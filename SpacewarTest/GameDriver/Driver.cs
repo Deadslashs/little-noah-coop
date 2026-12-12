@@ -1,0 +1,296 @@
+using System;
+using System.IO;
+using System.Reflection;
+using BepInEx;
+using BepInEx.Unity.IL2CPP;
+using HarmonyLib;
+using Game;
+using Game.Core;
+using UnityEngine;
+
+
+[BepInPlugin("local.noah.testdriver","Local Noah Test Driver","0.1.0")]
+[BepInDependency("noahcoop")]
+public class DriverPlugin : BasePlugin
+{
+    public override void Load(){
+        var h=new Harmony("local.noah.testdriver");
+        if(DualSession.Active) DualSession.Initialize(h);
+
+        h.PatchAll(typeof(EffectTrace));
+        if(Environment.GetEnvironmentVariable("NOAH_QA_INPUT")=="1")h.PatchAll(typeof(QaInput));
+
+        AddComponent<DriverLoop>();
+    }
+}
+public class DriverLoop : MonoBehaviour
+{
+    public DriverLoop(IntPtr p):base(p){}
+    internal static readonly string Dir=Path.Combine(BepInEx.Paths.GameRootPath,"SpacewarTest","GameDriver");
+    internal static readonly string Trace=Path.Combine(Dir,"trace.log");
+    internal static void Log(string s)=>File.AppendAllText(Trace,DateTime.UtcNow.ToString("O")+" "+s+Environment.NewLine);
+    static Type Mod(string name)=>Type.GetType("NoahCoop."+name+", NoahCoop",true);
+    const BindingFlags S=BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic;
+    static readonly FieldInfo Manager=Mod("ProbeBehaviour").GetField("Manager",S);
+    static readonly FieldInfo P2=Mod("SecondPlayer").GetField("P2Chara",S);
+    static readonly Type Peer=Mod("TestPeer");
+    internal static readonly FieldInfo Replaying=Mod("RemoteEffects").GetField("replaying",S);
+    internal static GameManager Gm=>(GameManager)Manager.GetValue(null);
+    internal static float Begin=-1;
+    string lastAnim, otherAnim; int pickupCount; bool dumped; float poll, nextSample;int lastCapture=-1;
+    internal static bool intro;
+    float deadline,stable,nextLayout;
+    void SetLayout(float now){
+        if(!DualSession.Active || now<nextLayout)return;
+        nextLayout=now+1.5f;
+        int width=int.Parse(Environment.GetEnvironmentVariable("NOAH_WIDTH"));
+        int height=int.Parse(Environment.GetEnvironmentVariable("NOAH_HEIGHT"));
+        if(Screen.fullScreen || Screen.width!=width || Screen.height!=height){
+            Log("QA resolution "+Screen.width+"x"+Screen.height+" "+Screen.fullScreenMode+" -> "+width+"x"+height);
+            Screen.SetResolution(width,height,FullScreenMode.Windowed,0);
+        }
+    }
+    bool entered;
+    string lastState;
+    void FastStart(float now){
+        if(!intro || Gm==null)return;
+        if(now>deadline){intro=false;Log("Direct entry timed out");return;}
+        var gm=Gm;var pc=gm.GetPlayerCtrl();
+        var state=gm.mState?.state.ToString();
+        if(lastState!=state){Log("QA state "+state);lastState=state;}
+        if(state=="MapJump")entered=true;
+        if(!entered || state!="Main" || gm.IsLoading() || pc?.Character?.Character==null){stable=0;return;}
+        if(stable==0){
+            stable=now;
+            pc.Character.Character.SetPosition(new Vector2(10.9f,.05f));
+            var target=gm.mTargetMng;
+            target.ResetInnerTarget();
+            target.ResetMemPos();
+            target.mPrePos=pc.Character.transform.position;
+            target.SetMemPos();
+            target.SetEnableTarget(true);
+            pc.Character.Character.ForceCutsceneMode=false;
+            pc.Character.gameObject.SetActive(true);
+            var play=gm.mState.GetState(GameStateType.Main).TryCast<MainState>();play.bFree=true;
+            gm.GetUI()?.SetActiveHUD(true);
+            GameMain.GetCurrent().GetFade()?.FadeIn(.1f);
+            gm.GetUI()?.CloseTutorial();
+            gm.FadeIn(.1f);
+            Log("Direct chest entry "+Describe(pc.Character));
+            return;
+        }
+        if(now-stable<1)return;
+        intro=false;
+        TimeManager.GetCurrent().ResetSlow();
+        foreach(var fade in GameMain.GetCurrent().GetFadeMng().mFadeList){
+            if(fade==null)continue;
+            Log("Chest fade "+fade.GetColor()+" "+fade.mState);
+            fade.mState=FadeObject.State.Off;
+            fade.mCurrent=fade.mTarget=fade.mInit=Color.clear;
+            fade.SetColor(Color.clear);
+        }
+        var stage=gm.GetStageMng();
+        Log("Chest entry "+Describe(pc.Character)+" "+stage.GetDungeonId()+"/"+stage.GetDungeonSeed()+"/"+stage.GetStageId()+"/"+stage.GetCurrentMapId()+"/"+stage.GetCurrentMapKey());
+        if(DualSession.Active){ DualSession.Ready=true; Begin=now; }
+        else Act("replay");
+    }
+    void Awake(){Directory.CreateDirectory(Dir);Log("Driver ready");if(DualSession.Active)Application.runInBackground=true;}
+    string lastLoot,lastParty; float lootTime;
+    void ObserveLoot(float now){
+        if(now<lootTime || !DualSession.Ready)return;
+        lootTime=now+.1f;
+        var slots=GameMain.GetCurrent()?.GetGameStatus()?.BtlDataStatus?.Slot;
+        if(slots!=null){
+            var owned=new System.Text.StringBuilder();
+            foreach(var group in slots)if(group?.Slot!=null)
+                foreach(var item in group.Slot)if(item.SmnId.IsValid())owned.Append(" "+item.SmnId);
+            if(lastParty!=owned.ToString()){lastParty=owned.ToString();Log("Native local equipment ["+lastParty+"]");}
+        }
+        var manager=Gm?.GetPlacementObjMng();
+        if(manager?.mCurrentMapData?.ObjList==null)return;
+        var report=new System.Text.StringBuilder();
+        foreach(var entry in manager.mCurrentMapData.ObjList){
+            var d=entry.Value;
+            if(d==null || (!d.Category.ToString().StartsWith("Tresure") && d.Category.ToString() is not ("Ally" or "Accessory" or "Item")))continue;
+            var b=manager.GetObjectBehavior(entry.Key);
+            report.Append($" {entry.Key} {d.Category} get={d.bGet} act={d.bActivated}/{d.bActivatedEnd}/{d.ActionNum} behavior={b?.bActivate}/{b?.bDeleteAnim}/{b?.bDisableIntractAction} contents={d.Item?.Count}");
+            if(d.Item!=null)foreach(var it in d.Item)report.Append($" {it.Id}");
+        }
+        var result=report.ToString();
+        if(lastLoot!=result){lastLoot=result;Log("Loot"+result);}
+    }
+    void Update(){
+        var now=Time.realtimeSinceStartup;
+        try {
+            SetLayout(now);
+
+            FastStart(now);ObserveLoot(now);
+            if(DualSession.Active && !DualSession.Ready && !intro && now>=nextMenu && DualSession.Verified){
+                nextMenu=now+.65f;
+                foreach(var command in new[]{"start","new","difficulty","hard","notice"}){
+                    Act(command);
+                    if(intro)break;
+                }
+            }
+            if(DualSession.Active && intro && now>=nextMenu){nextMenu=now+.45f;Act("notice");}
+            if(now>=poll){poll=now+.2f;string path=Path.Combine(Dir,"command.txt");if(File.Exists(path)){
+                string cmd=File.ReadAllText(path).Trim();File.Delete(path);Log("Command "+cmd);Act(cmd);
+            }}
+
+            if(Environment.GetEnvironmentVariable("NOAH_QA_INPUT")=="1" && Gm?.GetPlayerCtrl()?.Character is {} hero){
+                var otherName=((BattleCharaData)P2.GetValue(null))?.Character?.AnimState?.mCurrentAnimData?.AnimData?.AnimName;
+                if(otherName!=otherAnim){otherAnim=otherName;Log("P2 animation "+otherName);if(otherName?.Contains("GetSmnBeast0_Lop")==true)ScreenCapture.CaptureScreenshot(Path.Combine(Dir,"pickup-"+(++pickupCount)+".png"));}
+                var state=hero.Character.AnimState;
+                if(!dumped && state?.mAnimData?.Count>0){dumped=true;foreach(var a in hero.Character.ActionData) if(a?.InMotion!=null)Log("Action "+a.name+" "+a.InMotion.name+" "+a.LoopTime);}
+                var anim=state?.mCurrentAnimData?.AnimData?.AnimName;
+                if(lastAnim!=anim){lastAnim=anim;Log("P1 animation "+anim);}
+            }
+            if(Begin<0 || now<nextSample)return;
+            nextSample=now+.20f;float elapsed=now-Begin;
+            var local=Gm?.GetPlayerCtrl()?.Character;
+            var remote=(BattleCharaData)P2.GetValue(null);
+            Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,"t={0:F2} local={1} remote={2}",elapsed,Describe(local),Describe(remote)));
+            int sec=(int)elapsed;
+            if(!DualSession.Active && sec!=lastCapture && sec>=11 && sec<=20){lastCapture=sec;ScreenCapture.CaptureScreenshot(Path.Combine(Dir,"p2-"+sec+".png"));}
+            if(elapsed>=90 || (elapsed>=22 && !DualSession.Active)){Begin=-1;Log("Sequence complete");}
+        }catch(Exception ex){Log("Error "+ex.GetBaseException().Message);Begin=-1;}
+    }
+    static string Describe(BattleCharaData c){
+        if(c==null)return "none";
+        var tr=c.transform;var anim=c.Character.AnimState;
+        return tr.position.ToString()+" "+c.Character.GetCharaWay()+" "+anim?.mCurrentAnimData?.AnimData?.AnimName+" yaw="+tr.eulerAngles.y+" mirror="+anim?.mMirrorEnabled;
+    }
+    float nextMenu; bool choseSlot, started;
+    void Act(string cmd){
+        if(cmd.StartsWith("pad ")){QaInput.Press(cmd);return;}
+        if(cmd=="start"){
+            var title=UnityEngine.Object.FindObjectOfType<TitleMenu>();
+            if(title!=null && title.state==BaseMenu.State.Opened && (!DualSession.Active || !started)){title.OnClickStart();started=true;}
+            return;
+        }
+        if(cmd=="new"){
+            var menu=UnityEngine.Object.FindObjectOfType<LoadMenu>();
+            if(menu==null || menu.state!=BaseMenu.State.Opened || (DualSession.Active && choseSlot))return;
+            var headers=GameMain.GetCurrent()?.GetGameStatus()?.SystemDataStatus?.Header;
+            if(headers==null)return;
+            foreach(var slot in menu.Slot){
+                if(slot==null || slot.SlotIdx<0 || slot.SlotIdx>=headers.Length)continue;
+                var file=Path.Combine(DualSession.Active?DualSession.SaveRoot:Application.persistentDataPath,"SaveData"+slot.SlotIdx.ToString("D2")+".sav");
+                if(File.Exists(file) || slot.IsExistData() || slot.IsErrorData())continue;
+                Log("New game in empty slot "+(slot.SlotIdx+1));
+                choseSlot=true;menu.OnClick(slot);
+                return;
+            }
+            Log("No empty slot available");
+            return;
+        }
+        if(cmd=="difficulty"){
+            var dialog=UnityEngine.Object.FindObjectOfType<DialogMenu>();
+            if(dialog!=null && dialog.state==BaseMenu.State.Opened && dialog.MessageText?.text?.StartsWith("Select the difficulty")==true)
+                dialog.OnClick();
+            return;
+        }
+        if(cmd=="hard"){
+            var menu=UnityEngine.Object.FindObjectOfType<DifficultyMenu>();
+            if(menu==null || menu.state!=BaseMenu.State.Opened)return;
+            foreach(var item in menu.DifficultyMenuElements){
+                if(item!=null && item.Title?.text=="HARD" && item.Btn.IsInteractable()){
+                    intro=Environment.GetEnvironmentVariable("NOAH_QA_INPUT")=="1";
+                    deadline=Time.realtimeSinceStartup+25;Log("Selected HARD");
+                    menu.OnClick(item);
+                    return;
+                }
+            }
+            return;
+        }
+        if(cmd=="notice"){
+            var notice=UnityEngine.Object.FindObjectOfType<AutoSaveDialogMenu>();
+            if(notice!=null && notice.state==BaseMenu.State.Opened)notice.OnClick();
+            return;
+        }
+        if(cmd=="status"){Log("Remote "+Describe((BattleCharaData)P2.GetValue(null)));if(Gm!=null)Log("diag dt="+TimeManager.GetCurrent().UpdateTimeData.GetDeltaTime(TimeCategory.Player)+" main="+GameMain.GetCurrent().GetFade()?.mState+" battle="+Gm.mBattleFade?.mState+" started="+Gm.IsGameStarted()+" loading="+Gm.IsLoading()+" free="+Gm.IsFreePlay()+" fade="+Gm.IsFadeMoving()+" event="+Gm.IsEventState()+" state="+Gm.mState.state+" force="+Gm.GetPlayerCtrl()?.Character?.Character?.ForceCutsceneMode);Log("Player "+Describe(Gm?.GetPlayerCtrl()?.Character));foreach(var m in UnityEngine.Object.FindObjectsOfType<BaseMenu>())if(m.state==BaseMenu.State.Opened)Log("Menu "+m.GetIl2CppType().FullName);return;}
+        if(cmd=="frame"){ScreenCapture.CaptureScreenshot(Path.Combine(Dir,"current.png"));return;}
+        if(cmd=="stop" || cmd=="replay"){
+            if(DualSession.Active)return;
+            bool active=(bool)Peer.GetProperty("Active",S).GetValue(null);
+            if(active)Peer.GetMethod("Toggle",S).Invoke(null,null);
+            Begin=-1;
+              if(cmd=="stop")return;
+            if(Gm?.GetPlayerCtrl()?.Character==null){Log("Enter a playable room first");return;}
+            Peer.GetMethod("Toggle",S).Invoke(null,null);
+            if((bool)Peer.GetProperty("Active",S).GetValue(null)){Begin=Time.realtimeSinceStartup;nextSample=Begin;lastCapture=-1;}
+        }
+    }
+}
+
+
+
+
+
+internal static class EffectTrace
+{
+    [HarmonyPostfix,HarmonyPatch(typeof(EffectComponent),nameof(EffectComponent.OnEnable))]
+    static void Enabled(EffectComponent __instance){
+        if(__instance!=null && Environment.GetEnvironmentVariable("NOAH_QA_INPUT")=="1")DriverLoop.Log("Effect "+__instance.gameObject.name+" remoteReplay="+DriverLoop.Replaying.GetValue(null));
+    }
+}
+
+internal static class QaInput
+{
+    [HarmonyPrefix,HarmonyPatch(typeof(GameStateTarget),nameof(GameStateTarget.Reserve))]
+    static bool DirectEntry(BaseStateTarget __0){
+        if(!DriverLoop.intro || __0==null || __0.Type!=StateTargetType.Event || __0.Id.ToString() is not ("sev0010" or "ev_opening1" or "sev0011"))return true;
+        DriverLoop.Log("Bypassed opening "+__0.Type+" "+__0.Id);
+        return false;
+    }
+    static float until;
+    static long previous, buttons;
+    static Vector2 axis;
+    internal static void Press(string command)
+    {
+        var fields=command.Split(' ');
+        axis=new Vector2(Math.Clamp(int.Parse(fields[1]),-1,1),Math.Clamp(int.Parse(fields[2]),-1,1));
+        buttons=0;
+        for(int i=4;i<fields.Length;i++) buttons|=1L<<(int)Enum.Parse<ButtonTypes>(fields[i]);
+        until=Time.realtimeSinceStartup+Math.Clamp(int.Parse(fields[3]),50,5000)/1000f;
+    }
+    [HarmonyPostfix,HarmonyPatch(typeof(InputSystemGeneric.GenericControllerSupport),nameof(InputSystemGeneric.GenericControllerSupport.Update))]
+    static void Apply(InputSystemGeneric.GenericControllerSupport __instance)
+    {
+        if(DualSession.Active && !Application.isFocused){__instance.mButtonStates=0;__instance.mPressedButtons=0;__instance.mReleasedButtons=0;}
+        long active=Time.realtimeSinceStartup<until?buttons:0;
+        if((active|previous)==0 || __instance.Pointer!=Game.Core.InputSystem.GetCurrent().GetController(0).Pointer)return;
+        __instance.mButtonStates|=active;
+        __instance.mPressedButtons|=active & ~previous;
+        __instance.mReleasedButtons=(__instance.mReleasedButtons & ~active) | (previous & ~active);
+        previous=active;
+    }
+    [HarmonyPostfix,HarmonyPatch(typeof(InputSystemGeneric.GenericControllerSupport),nameof(InputSystemGeneric.GenericControllerSupport.GetPrimaryAxis))]
+    static void Axis(InputSystemGeneric.GenericControllerSupport __instance,ref Vector2 __result)
+    {
+        if(DualSession.Active && !Application.isFocused)__result=Vector2.zero;
+        if(Time.realtimeSinceStartup<until && axis.sqrMagnitude>0 && __instance.Pointer==Game.Core.InputSystem.GetCurrent().GetController(0).Pointer)
+            __result=axis;
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,427 @@
+using System;
+using System.Runtime.InteropServices;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using static NoahCoop.SteamLobbyApi;
+
+namespace NoahCoop
+{
+    // Two-member Steam lobby and a versioned handshake on a mod-specific channel.
+    internal static class SteamLobby
+    {
+        const int Channel = 73;
+        const int LobbyCreated = 513, LobbyEntered = 504;
+        static readonly byte[] Hello = { 78, 67, 4, 1 };
+        static readonly byte[] Ack = { 78, 67, 4, 2 };
+        static readonly byte[] incoming = new byte[4];
+        static IntPtr mm, net, utils;
+        static ulong call, lobby, peer, self;
+        static int callback;
+        static float nextPoll, nextHello;
+        static bool confirmed;
+        internal static bool LauncherGuest { get; private set; }
+        static bool hosting;
+        internal static bool Hosting { get => TestPeer.Active || hosting; private set => hosting = value; }
+        internal static bool CanTest => lobby == 0 && call == 0 && peer == 0;
+        internal static bool PlayingOnline => TestPeer.Active || (confirmed && peer != 0);
+        internal static ulong LobbyId => TestPeer.Active ? TestPeer.Id : lobby;
+        internal static void SendWorld(byte[] data) =>
+            SteamAPI_ISteamNetworking_SendP2PPacket(net,peer,data,(uint)data.Length,Hosting ? 0 : 2,Channel+7);
+        internal static bool ReadWorld(byte[] data,out uint size,out ulong sender) =>
+            SteamAPI_ISteamNetworking_ReadP2PPacket(net,data,(uint)data.Length,out size,out sender,Channel+7);
+        internal static void SendPose(byte[] packet) { if (TestPeer.Active) TestPeer.Send(packet); else SteamAPI_ISteamNetworking_SendP2PPacket(net, peer, packet, (uint)packet.Length, 0, Channel + 1); }
+        internal static bool ReadPose(byte[] packet, out uint size, out ulong sender) =>
+            TestPeer.Active ? TestPeer.Read(packet, out size, out sender) : SteamAPI_ISteamNetworking_ReadP2PPacket(net, packet, (uint)packet.Length, out size, out sender, Channel + 1);
+        internal static void SendEffect(byte[] data) { if (TestPeer.Active) TestPeer.Send(data); else SteamAPI_ISteamNetworking_SendP2PPacket(net, peer, data, (uint)data.Length, 2, Channel + 2); }
+        internal static bool ReadEffect(byte[] data, out uint size, out ulong sender) =>
+            TestPeer.Active ? TestPeer.Read(data, out size, out sender) : SteamAPI_ISteamNetworking_ReadP2PPacket(net, data, (uint)data.Length, out size, out sender, Channel + 2);
+        internal static bool IsPeer(ulong sender) => TestPeer.Active ? sender == TestPeer.Id : peer != 0 && sender == peer;
+        internal static bool PanelOpen => panelOpen;
+        internal static string Persona(bool other)
+        {
+            if (other && TestPeer.Active) return "P2 Companion";
+            var friends = SteamAPI_SteamFriends_v017();
+            if (friends == IntPtr.Zero) return null;
+            var name = other ? SteamAPI_ISteamFriends_GetFriendPersonaName(friends, peer)
+                             : SteamAPI_ISteamFriends_GetPersonaName(friends);
+            return Marshal.PtrToStringUTF8(name);
+        }
+        internal static void SendChest(byte[] packet) =>
+            SteamAPI_ISteamNetworking_SendP2PPacket(net, peer, packet, (uint)packet.Length, 0, Channel + 6);
+        internal static bool ReadChest(byte[] data, out uint size, out ulong sender) =>
+            SteamAPI_ISteamNetworking_ReadP2PPacket(net, data, (uint)data.Length, out size, out sender, Channel + 6);
+        internal static void SendDamage(byte[] packet) =>
+            SteamAPI_ISteamNetworking_SendP2PPacket(net, peer, packet, (uint)packet.Length, 0, Channel + 5);
+        internal static bool ReadDamage(byte[] data, out uint size, out ulong sender) =>
+            SteamAPI_ISteamNetworking_ReadP2PPacket(net, data, (uint)data.Length, out size, out sender, Channel + 5);
+        internal static void SendParty(byte[] packet) =>
+            SteamAPI_ISteamNetworking_SendP2PPacket(net, peer, packet, (uint)packet.Length, 0, Channel + 4);
+        internal static bool ReadParty(byte[] data, out uint size, out ulong sender) =>
+            SteamAPI_ISteamNetworking_ReadP2PPacket(net, data, (uint)data.Length, out size, out sender, Channel + 4);
+        internal static void SendHealth(byte[] packet) =>
+            SteamAPI_ISteamNetworking_SendP2PPacket(net, peer, packet, (uint)packet.Length, 0, Channel + 3);
+        internal static bool ReadHealth(byte[] data, out uint size, out ulong sender) =>
+            SteamAPI_ISteamNetworking_ReadP2PPacket(net, data, (uint)data.Length, out size, out sender, Channel + 3);
+
+        static bool panelOpen, joinPanel, joinRequested, copied;
+        static bool savedCursorVisible;
+        static CursorLockMode savedCursorLock;
+        static string status = "", joinId = "";
+        static float noticeUntil, checkStarted;
+        static bool slowConnectionReported;
+
+        internal static void Report(string text)
+        {
+            status = text;
+            noticeUntil = Time.realtimeSinceStartup + 12f;
+            Plugin.L.LogInfo("[online] " + text);
+        }
+
+        static void OpenPanel(bool joining)
+        {
+            if (!panelOpen)
+            {
+                savedCursorVisible = Cursor.visible;
+                savedCursorLock = Cursor.lockState;
+            }
+            panelOpen = true;
+            joinPanel = joining;
+            copied = false;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+
+        static int selectedDigit;
+
+        static readonly Color Ink = new Color(0.16f, 0.23f, 0.38f, 1f);
+        static readonly Color Gold = new Color(1f, 0.84f, 0.48f, 1f);
+        static readonly Color Ivory = new Color(1f, 0.97f, 0.86f, 1f);
+
+        internal static void DrawPanel()
+        {
+            if (!panelOpen)
+            {
+                if (status.Length > 0 && Time.realtimeSinceStartup < noticeUntil)
+                    GUI.Box(new Rect((Screen.width - 480) / 2f, 20, 480, 44), status);
+                return;
+            }
+            float scale = Mathf.Min(Screen.width * 0.88f / 690f, Screen.height * 0.84f / 448f);
+            scale = Mathf.Min(scale, 2f);
+            float left = (Screen.width - 690 * scale) / 2;
+            float top = (Screen.height - 448 * scale) / 2;
+            Rect Area(float x, float y, float width, float height) =>
+                new Rect(left + x * scale, top + (y + 88) * scale, width * scale, height * scale);
+
+            var box = GUI.skin.box;
+            var actionStyle = GUI.skin.button;
+            var oldAlignment = box.alignment;
+            int oldBoxSize = box.fontSize, oldButtonSize = actionStyle.fontSize;
+            GUIStyle BoxText(int size)
+            {
+                box.fontSize = Mathf.RoundToInt(size * scale);
+                return box;
+            }
+            var oldBg = GUI.backgroundColor;
+            var oldFg = GUI.contentColor;
+            try
+            {
+                box.alignment = TextAnchor.MiddleCenter;
+                actionStyle.fontSize = Mathf.RoundToInt(19 * scale);
+                GUI.backgroundColor = Gold;
+                GUI.Box(Area(0, -88, 690, 448), "");
+                GUI.backgroundColor = Ink;
+                GUI.Box(Area(4, -84, 682, 440), "");
+                LobbyArtwork.Draw(Area(8, -80, 674, 90), Area(22, -78, 224, 85));
+                GUI.contentColor = Gold;
+                GUI.Box(Area(18, 16, 654, 54), lobby != 0 ? "Steam Lobby" : joinPanel ? "Join a Steam Lobby" : "Host a Steam Lobby", BoxText(29));
+                GUI.contentColor = Ivory;
+                if (lobby != 0)
+                {
+                    GUI.Box(Area(38, 82, 614, 56), lobby.ToString(), BoxText(31));
+                    if (GUI.Button(Area(38, 152, 614, 44), copied ? "Lobby ID copied" : "Copy lobby ID   [Triangle / Ctrl+C]", actionStyle)) CopyId();
+                }
+                else if (joinPanel && call == 0)
+                {
+                    var input = Event.current;
+                    if (input.type == EventType.KeyDown)
+                    {
+                        char digit = input.character;
+                        if (digit >= '0' && digit <= '9' && joinId.Length < 20)
+                        {
+                            joinId += digit;
+                            input.Use();
+                        }
+                        else if (input.keyCode == KeyCode.Backspace && joinId.Length > 0)
+                        {
+                            RemoveDigit();
+                            input.Use();
+                        }
+                    }
+                    GUI.Box(Area(38, 82, 614, 54), joinId.Length == 0 ? "Enter lobby ID" : joinId, BoxText(31));
+                    if (GUI.Button(Area(38, 146, 296, 44), "Paste   [Square / Ctrl+V]", actionStyle)) PasteId();
+                    if (GUI.Button(Area(350, 146, 302, 44), "Join   [Cross / Enter]", actionStyle)) joinRequested = true;
+                    GUI.Box(Area(24, 198, 642, 38), $"Digit {selectedDigit}    D-pad Up/Down: select    Right: add    Left: erase", BoxText(18));
+                }
+                GUI.Box(Area(24, 240, 642, 44), status, BoxText(18));
+                if (GUI.Button(Area(203, 300, 284, 42), "Close   [Circle / Esc]", actionStyle)) ClosePanel();
+            }
+            finally
+            {
+                box.fontSize = oldBoxSize;
+                box.alignment = oldAlignment;
+                actionStyle.fontSize = oldButtonSize;
+                GUI.backgroundColor = oldBg;
+                GUI.contentColor = oldFg;
+            }
+        }
+
+        static void RemoveDigit()
+        {
+            if (joinId.Length > 0) joinId = joinId.Substring(0, joinId.Length - 1);
+        }
+
+        static void CopyId()
+        {
+            GUIUtility.systemCopyBuffer = lobby.ToString();
+            copied = true;
+        }
+
+        static void PasteId()
+        {
+            string value = GUIUtility.systemCopyBuffer ?? "";
+            string found = null;
+            foreach (System.Text.RegularExpressions.Match match in
+                     System.Text.RegularExpressions.Regex.Matches(value, @"[0-9]+"))
+            {
+                if (!ulong.TryParse(match.Value, out var id) || !IsLobbyId(id)) continue;
+                if (found != null && found != match.Value) { found = null; break; }
+                found = match.Value;
+            }
+            joinId = found ?? "";
+            Report(found == null ? "Copy a single Steam lobby ID, then paste again." : "Lobby ID pasted. Press Join to connect.");
+        }
+
+        static bool IsLobbyId(ulong id) =>
+            ((id >> 52) & 15) == 8 && ((id >> 32) & 0x40000) != 0 && (uint)id != 0;
+
+        static void ClosePanel()
+        {
+            panelOpen = false;
+            Cursor.lockState = savedCursorLock;
+            Cursor.visible = savedCursorVisible;
+        }
+
+        static float nextLauncherCheck;
+        static string ReadLauncherRequest()
+        {
+            float now = Time.realtimeSinceStartup;
+            if (now < nextLauncherCheck) return null;
+            nextLauncherCheck = now + 1f;
+            var path = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, "NoahCoop.launch");
+            if (!System.IO.File.Exists(path) || !SteamManager.Initialized) return null;
+            try
+            {
+                var age = DateTime.UtcNow - System.IO.File.GetLastWriteTimeUtc(path);
+                string value = System.IO.File.ReadAllText(path).Trim();
+                System.IO.File.Delete(path);
+                return age.TotalMinutes < 5 ? value : null;
+            }
+            catch (System.IO.IOException) { return null; }
+        }
+
+        internal static void Tick()
+        {
+            var kb = Keyboard.current;
+            if (panelOpen && kb != null)
+            {
+                if (kb.escapeKey.wasPressedThisFrame) ClosePanel();
+                else if (lobby != 0 && kb.ctrlKey.isPressed && kb.cKey.wasPressedThisFrame) CopyId();
+                else if (joinPanel && lobby == 0 && call == 0)
+                {
+                    if (kb.ctrlKey.isPressed && kb.vKey.wasPressedThisFrame) PasteId();
+                    if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) joinRequested = true;
+                }
+            }
+            var pad = Gamepad.current;
+            bool chord = pad != null && pad.leftShoulder.isPressed && pad.rightShoulder.isPressed;
+            bool host = (kb != null && kb.f7Key.wasPressedThisFrame) || (chord && pad.dpad.up.wasPressedThisFrame);
+            bool guestKey = (kb != null && kb.f6Key.wasPressedThisFrame) || (chord && pad.dpad.down.wasPressedThisFrame);
+            bool leave = (kb != null && kb.f5Key.wasPressedThisFrame) || (chord && pad.dpad.left.wasPressedThisFrame);
+            if (panelOpen && pad != null && !chord)
+            {
+                if (pad.buttonEast.wasPressedThisFrame) ClosePanel();
+                else if (lobby != 0 && pad.buttonNorth.wasPressedThisFrame) CopyId();
+                else if (joinPanel && lobby == 0 && call == 0)
+                {
+                    if (pad.buttonWest.wasPressedThisFrame) PasteId();
+                    if (pad.dpad.up.wasPressedThisFrame) selectedDigit = (selectedDigit + 1) % 10;
+                    if (pad.dpad.down.wasPressedThisFrame) selectedDigit = (selectedDigit + 9) % 10;
+                    if (pad.dpad.right.wasPressedThisFrame && joinId.Length < 20) joinId += selectedDigit.ToString();
+                    if (pad.dpad.left.wasPressedThisFrame) RemoveDigit();
+                    if (pad.buttonSouth.wasPressedThisFrame) joinRequested = true;
+                }
+            }
+            if ((host || guestKey) && lobby == 0 && call == 0) LauncherGuest = false;
+            var request = ReadLauncherRequest();
+            if (request != null && lobby == 0 && call == 0)
+            {
+                if (request == "host") host = true;
+                else if (ulong.TryParse(request, out var requestedId) && IsLobbyId(requestedId))
+                {
+                    OpenPanel(true);
+                    LauncherGuest = true;
+                    joinId = request;
+                    joinRequested = true;
+                }
+            }
+            bool join = joinRequested;
+            joinRequested = false;
+            if (host || guestKey) OpenPanel(guestKey);
+            if (guestKey && call == 0 && lobby == 0)
+            {
+                Report("Paste or enter a lobby ID, then press Join.");
+            }
+            if (call == 0 && lobby == 0 && !host && !join) return;
+            if (call == 0 && (host || join))
+            {
+                if (lobby != 0) return;
+                if (!SteamManager.Initialized) { Report("Steam is not ready."); return; }
+                mm = SteamNative.SteamAPI_SteamMatchmaking_v009();
+                net = SteamNative.SteamAPI_SteamNetworking_v006();
+                utils = SteamAPI_SteamUtils_v009();
+                var user = SteamNative.SteamAPI_SteamUser_v020();
+                if (mm == IntPtr.Zero || net == IntPtr.Zero || utils == IntPtr.Zero || user == IntPtr.Zero)
+                { Report("Steam interfaces unavailable."); return; }
+                self = SteamNative.SteamAPI_ISteamUser_GetSteamID(user);
+                if (host)
+                {
+                    callback = LobbyCreated;
+                    call = SteamAPI_ISteamMatchmaking_CreateLobby(mm, 1, 2); // Friends only
+                }
+                else
+                {
+                    if (!ulong.TryParse(joinId, out var id) || !IsLobbyId(id))
+                    { Report("Enter or paste the host's numeric lobby ID."); return; }
+                    callback = LobbyEntered;
+                    Plugin.L.LogInfo($"[online] Joining lobby {id}.");
+                    call = SteamAPI_ISteamMatchmaking_JoinLobby(mm, id);
+                }
+                Report(call == 0 ? "Steam rejected the lobby request." : "Waiting for Steam.");
+            }
+
+            if (call != 0)
+            {
+                if (!SteamAPI_ISteamUtils_IsAPICallCompleted(utils, call, out var failed)) return;
+                var result = new byte[callback == LobbyCreated ? 16 : 24];
+                bool ok = !failed && SteamAPI_ISteamUtils_GetAPICallResult(utils, call, result, result.Length, callback, out failed) && !failed;
+                call = 0;
+                if (!ok) { Report("Steam lobby request failed."); return; }
+                bool created = callback == LobbyCreated;
+                uint status = BitConverter.ToUInt32(result, created ? 0 : 16);
+                if (status != 1)
+                {
+                    Report(!created && status == 2 ? "Join failed. Lobby no longer exists. Ask for a fresh ID."
+                        : $"{(created ? "Host" : "Join")} failed (Steam status {status}).");
+                    return;
+                }
+                lobby = BitConverter.ToUInt64(result, created ? 8 : 0); Hosting = created;
+                Plugin.L.LogInfo($"[online] Lobby {lobby}. F5 leaves.");
+                Report(created ? "Waiting for your friend to join." : "Joined. Checking connection to host...");
+                nextPoll = 0;
+            }
+            if (lobby == 0) return;
+            if (leave)
+            {
+                SteamAPI_ISteamMatchmaking_LeaveLobby(mm, lobby);
+                lobby = 0;
+                SetPeer(0);
+                Report("Left lobby.");
+                return;
+            }
+            float now = Time.realtimeSinceStartup;
+            if (now < nextPoll) return;
+            nextPoll = now + 0.2f;
+            ulong member = 0;
+            int count = SteamAPI_ISteamMatchmaking_GetNumLobbyMembers(mm, lobby);
+            for (int i = 0; i < count; i++)
+            {
+                ulong candidate = SteamAPI_ISteamMatchmaking_GetLobbyMemberByIndex(mm, lobby, i);
+                if (candidate != self && candidate != 0) { member = candidate; break; }
+            }
+            SetPeer(member);
+            if (peer == 0) return;
+            SteamAPI_ISteamNetworking_AcceptP2PSessionWithUser(net, peer);
+            if (!confirmed && now >= nextHello)
+            {
+                Send(Hello);
+                nextHello = now + 2;
+                if (!slowConnectionReported && now - checkStarted >= 15)
+                {
+                    slowConnectionReported = true;
+                    Report("Peer joined. No packet reply yet. Retrying...");
+                }
+            }
+            for (int i = 0; i < 8 && SteamAPI_ISteamNetworking_ReadP2PPacket(net, incoming, 4, out uint size, out ulong sender, Channel); i++)
+            {
+                if (sender != peer || size != 4 || incoming[0] != 78 || incoming[1] != 67 || incoming[2] != 4) continue;
+                if (incoming[3] == 1) Send(Ack);
+                if (incoming[3] == 2 && !confirmed)
+                {
+                    confirmed = true;
+                    ClosePanel();
+                    Report("Shared game connected.");
+                }
+            }
+        }
+
+        static void Send(byte[] message) =>
+            SteamAPI_ISteamNetworking_SendP2PPacket(net, peer, message, 4, 2, Channel);
+
+        static void SetPeer(ulong member)
+        {
+            if (member == peer) return;
+            if (peer != 0)
+            {
+                WorldSync.Reset();
+                SteamAPI_ISteamNetworking_CloseP2PChannelWithUser(net,peer,Channel+7);
+                OnlinePlayers.Reset();
+                SteamAPI_ISteamNetworking_CloseP2PChannelWithUser(net, peer, Channel + 6);
+                SteamAPI_ISteamNetworking_CloseP2PChannelWithUser(net, peer, Channel + 5);
+                SteamAPI_ISteamNetworking_CloseP2PChannelWithUser(net, peer, Channel + 4);
+                SteamAPI_ISteamNetworking_CloseP2PChannelWithUser(net, peer, Channel + 3);
+                SteamAPI_ISteamNetworking_CloseP2PChannelWithUser(net, peer, Channel + 2);
+                SteamAPI_ISteamNetworking_CloseP2PChannelWithUser(net, peer, Channel + 1);
+                SteamAPI_ISteamNetworking_CloseP2PChannelWithUser(net, peer, Channel);
+            }
+            peer = member;
+            confirmed = false;
+            checkStarted = Time.realtimeSinceStartup;
+            slowConnectionReported = false;
+            nextHello = 0;
+            if (lobby != 0) Report(member == 0 ? "Waiting for another player." : "Checking connection to the other player...");
+        }
+    }
+
+    internal static class SteamLobbyApi
+    {
+        const string Dll = "steam_api64";
+        [DllImport(Dll)] internal static extern IntPtr SteamAPI_SteamFriends_v017();
+        [DllImport(Dll)] internal static extern IntPtr SteamAPI_ISteamFriends_GetPersonaName(IntPtr friends);
+        [DllImport(Dll)] internal static extern IntPtr SteamAPI_ISteamFriends_GetFriendPersonaName(IntPtr friends, ulong user);
+        [DllImport(Dll)] internal static extern IntPtr SteamAPI_SteamUtils_v009();
+        [DllImport(Dll)] internal static extern ulong SteamAPI_ISteamMatchmaking_CreateLobby(IntPtr mm, int type, int max);
+        [DllImport(Dll)] internal static extern ulong SteamAPI_ISteamMatchmaking_JoinLobby(IntPtr mm, ulong id);
+        [DllImport(Dll)] internal static extern void SteamAPI_ISteamMatchmaking_LeaveLobby(IntPtr mm, ulong id);
+        [DllImport(Dll)] internal static extern int SteamAPI_ISteamMatchmaking_GetNumLobbyMembers(IntPtr mm, ulong id);
+        [DllImport(Dll)] internal static extern ulong SteamAPI_ISteamMatchmaking_GetLobbyMemberByIndex(IntPtr mm, ulong id, int index);
+        [DllImport(Dll)] [return: MarshalAs(UnmanagedType.I1)] internal static extern bool SteamAPI_ISteamUtils_IsAPICallCompleted(IntPtr utils, ulong call, [MarshalAs(UnmanagedType.I1)] out bool failed);
+        [DllImport(Dll)] [return: MarshalAs(UnmanagedType.I1)] internal static extern bool SteamAPI_ISteamUtils_GetAPICallResult(IntPtr utils, ulong call, [Out] byte[] result, int size, int callback, [MarshalAs(UnmanagedType.I1)] out bool failed);
+        [DllImport(Dll)] [return: MarshalAs(UnmanagedType.I1)] internal static extern bool SteamAPI_ISteamNetworking_SendP2PPacket(IntPtr net, ulong peer, byte[] data, uint size, int mode, int channel);
+        [DllImport(Dll)] [return: MarshalAs(UnmanagedType.I1)] internal static extern bool SteamAPI_ISteamNetworking_ReadP2PPacket(IntPtr net, [Out] byte[] data, uint max, out uint size, out ulong sender, int channel);
+        [DllImport(Dll)] [return: MarshalAs(UnmanagedType.I1)] internal static extern bool SteamAPI_ISteamNetworking_AcceptP2PSessionWithUser(IntPtr net, ulong peer);
+        [DllImport(Dll)] [return: MarshalAs(UnmanagedType.I1)] internal static extern bool SteamAPI_ISteamNetworking_CloseP2PChannelWithUser(IntPtr net, ulong peer, int channel);
+    }
+}
+
+
+

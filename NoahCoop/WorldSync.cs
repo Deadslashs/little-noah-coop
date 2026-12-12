@@ -1,0 +1,209 @@
+using System;
+using System.Buffers.Binary;
+using System.Collections.Generic;
+using Game;
+using GR;
+using HarmonyLib;
+using UnityEngine;
+
+namespace NoahCoop
+{
+    // Stable generator IDs identify enemies across two native Unity scenes.
+    internal static class WorldSync
+    {
+        const int Size=72;
+        static readonly byte[] output=new byte[Size], input=new byte[Size];
+        static readonly Dictionary<IntKey128,uint> revisions=new();
+        static readonly Dictionary<IntKey128,int> health=new();
+        static readonly Dictionary<IntKey128,IntKey128> actions=new();
+        static readonly Dictionary<IntPtr,IntKey128> ids=new();
+        static readonly Dictionary<IntKey128,BattleCharaData> actors=new();
+        static readonly Dictionary<int,int> ordinal=new();
+        static readonly HashSet<IntKey128> dead=new();
+        static float repeat;
+        static ulong scope;
+        static uint sent;
+        static float next, warn, lastState;
+        static bool applying;
+
+        internal static void Reset()
+        {
+            scope=0; next=lastState=0;
+            actors.Clear();ordinal.Clear();dead.Clear();repeat=0;
+            revisions.Clear(); health.Clear(); ids.Clear(); actions.Clear();
+        }
+        static bool Together => !TestPeer.Active && SteamLobby.PlayingOnline && scope!=0 &&
+            OnlinePlayers.SameEffectRoom(OnlinePlayers.EffectRoom);
+        static void Put(Span<byte> b,IntKey128 k)
+        {
+            BinaryPrimitives.WriteUInt64LittleEndian(b,k.Value0);
+            BinaryPrimitives.WriteUInt64LittleEndian(b[8..],k.Value1);
+        }
+        static IntKey128 Key(ReadOnlySpan<byte> b)=>new IntKey128 {
+            Value0=BinaryPrimitives.ReadUInt64LittleEndian(b),Value1=BinaryPrimitives.ReadUInt64LittleEndian(b[8..])};
+        static void Send(IntKey128 id,BattleCharaData c,int value)
+        {
+            var b=output.AsSpan();
+            b.Clear();
+            BinaryPrimitives.WriteUInt64LittleEndian(b,SteamLobby.LobbyId);
+            BinaryPrimitives.WriteUInt64LittleEndian(b[8..],scope);
+            Put(b[16..],id);
+            BinaryPrimitives.WriteUInt32LittleEndian(b[32..],++sent);
+            BinaryPrimitives.WriteInt32LittleEndian(b[36..],value);
+            if(c!=null)
+            {
+                var p=c.transform.position;
+                BinaryPrimitives.WriteSingleLittleEndian(b[40..],p.x);
+                BinaryPrimitives.WriteSingleLittleEndian(b[44..],p.y);
+                BinaryPrimitives.WriteInt32LittleEndian(b[48..],(int)c.Character.GetCharaWay());
+                var act=c.Character.ActionState?.mCurrentData?.Data;
+                if(act!=null) {Put(b[52..],act.ActionName);b[68]=(byte)act.ActionType;}
+            }
+            SteamLobby.SendWorld(output);
+        }
+
+        internal static void Hit(BattleCharaData actor,int damage)
+        {
+            if(applying || SteamLobby.Hosting || !Together || damage<=0 || !ids.TryGetValue(actor.Pointer,out var id))return;
+            Send(id,actor,damage);
+            Plugin.L.LogInfo($"[world] Guest hit {id} for {damage}");
+        }
+
+        static void Apply(BattleCharaData actor,IntKey128 id,int hp)
+        {
+            if(actor.IsDeath() || actor.Parameter==null) return;
+            hp=Math.Clamp(hp,0,actor.Parameter.GetMaxHp());
+            if(!health.TryGetValue(id,out int old) || old!=hp)
+                Plugin.L.LogInfo($"[world] {id} HP {actor.Parameter.GetHp()} -> {hp}");
+            health[id]=hp;
+            applying=true;
+            try
+            {
+                if(actor.Parameter.GetHp()!=hp)actor.Parameter.SetHp(hp);
+                if(hp==0)
+                {
+                    actor.OnDead(SteamLobby.Hosting ? SecondPlayer.P2Chara : SecondPlayer.Gm.GetPlayerCtrl().Character);
+                    if(!actor.IsDeath()) actor.bDeath=true;
+                    dead.Add(id);
+                }
+            }
+            finally { applying=false; }
+        }
+
+        [HarmonyPrefix,HarmonyPatch(typeof(GameStateTarget),nameof(GameStateTarget.Reserve))]
+        static bool RoomAuthority(BaseStateTarget __0)
+        {
+            if (__0==null || SteamLobby.Hosting || !Together) return true;
+            return __0.Type is not (StateTargetType.MapJump or StateTargetType.NextStage or StateTargetType.EnterStage or StateTargetType.EnterDungeon or StateTargetType.EndDungeon);
+        }
+
+        // Suppress local steering only while authoritative snapshots are arriving.
+        [HarmonyPrefix,HarmonyPatch(typeof(EnemyController),nameof(EnemyController.UpdateEnemyThink))]
+        static bool Think()=>SteamLobby.Hosting || !Together || lastState==0 || Time.realtimeSinceStartup-lastState>.45f;
+
+        internal static void Tick(GameManager gm,float now)
+        {
+            if(!OnlinePlayers.SameEffectRoom(OnlinePlayers.EffectRoom) || gm==null) { if(scope!=0)Reset(); return; }
+            if(now<next)return;
+            next=now+.033f;
+            try
+            {
+                var gen=gm.GetEnemyGenerator()?.mCurrentMapData?.ConfigData?.GenerateList;
+                if(gen==null)return;
+                Span<byte> room=stackalloc byte[RoomAddress.Size];
+                var address=RoomAddress.Get(gm.GetStageMng());
+                address.List=default; address.Select=address.Index=0;
+                if(!address.Dungeon.IsValid())address.Seed=0;
+                address.Write(room);
+                ulong key=14695981039346656037UL;
+                foreach(byte b in room)key=unchecked((key^b)*1099511628211UL);
+                if(key!=scope){Reset();scope=key;Plugin.L.LogInfo($"[world] Room {scope:X}, generator records={gen.Count}");}
+                var active=gm.GetActiveList();
+                actors.Clear();
+                foreach(var row in gen)
+                {
+                    var d=row.Value;
+                    if(d==null)continue;
+                    if(d.bDead)
+                    {
+                        dead.Add(row.Key);
+                        continue;
+                    }
+                    if(!active.TryGetValue(d.CharaHdl,out var c) || c==null || c.Parameter==null ||
+                       c.BuildCharaType is not (BattleCharaData.CharaType.Enemy or BattleCharaData.CharaType.Boss))continue;
+                    ids[c.Pointer]=row.Key;
+                }
+                // Event-spawned enemies may have no generator handle. Bind by prefab and spawn order.
+                foreach(var entry in active)
+                {
+                    var actor=entry.Value;
+                    if(actor==null || actor.BuildCharaType is not (BattleCharaData.CharaType.Enemy or BattleCharaData.CharaType.Boss)
+                       || actor.Parameter==null)continue;
+                    if(!ids.TryGetValue(actor.Pointer,out var actorId))
+                    {
+                        int prefab=Animator.StringToHash(actor.gameObject.name);
+                        ordinal.TryGetValue(prefab,out int index);
+                        ordinal[prefab]=++index;
+                        actorId=new IntKey128{Value0=(uint)prefab,Value1=0x7FFF000000000000UL+(uint)index};
+                        ids[actor.Pointer]=actorId;
+                        Plugin.L.LogInfo($"[world] Dynamic enemy {actor.gameObject.name} #{index} HP={actor.Parameter.GetHp()}");
+                    }
+                    actors[actorId]=actor;
+                    if(actor.IsDeath()){dead.Add(actorId);continue;}
+                    if(SteamLobby.Hosting)Send(actorId,actor,actor.Parameter.GetHp());
+                }
+                if(SteamLobby.Hosting && now>=repeat)
+                {
+                    repeat=now+.5f;
+                    foreach(var tombstone in dead)Send(tombstone,null,0);
+                }
+                for(int n=0;n<128 && SteamLobby.ReadWorld(input,out var size,out var peer);n++)
+                {
+                    var b=input.AsSpan();
+                    if(size!=Size || !SteamLobby.IsPeer(peer) || BitConverter.ToUInt64(input)!=SteamLobby.LobbyId ||
+                        BitConverter.ToUInt64(input,8)!=scope)continue;
+                    var id=Key(b[16..]);
+                    uint sequence=BitConverter.ToUInt32(input,32);
+                    if(revisions.TryGetValue(id,out uint prev) && unchecked((int)(sequence-prev))<=0)continue;
+                    revisions[id]=sequence;
+                    if(!actors.TryGetValue(id,out var c) || c==null || c.IsDeath())continue;
+                    int value=BitConverter.ToInt32(input,36);
+                    Vector2 pos=new(BitConverter.ToSingle(input,40),BitConverter.ToSingle(input,44));
+                    if(value<0 || !float.IsFinite(pos.x) || !float.IsFinite(pos.y))continue;
+                    if(SteamLobby.Hosting)
+                    {
+                        if(value==0 || value>100000 || (pos-(Vector2)c.transform.position).sqrMagnitude>25 ||
+                            (pos-(Vector2)SecondPlayer.P2Chara.transform.position).sqrMagnitude>400)continue;
+                        int hp=Math.Max(0,c.Parameter.GetHp()-value);
+                        Apply(c,id,hp);
+                        Send(id,hp==0?null:c,hp);
+                        continue;
+                    }
+                    if(!gm.IsFreePlay() || gm.mState.state!=GameStateType.Main)continue;
+                    Apply(c,id,value);
+                    if(value==0 || c.IsDeath() || (pos-(Vector2)c.transform.position).sqrMagnitude>10000)continue;
+                    lastState=now;
+                    var body=c.Character;
+                    var way=(ActionWay)BitConverter.ToInt32(input,48);
+                    if(way is ActionWay.Left or ActionWay.Right)body.SetWay(way);
+                    body.SetPosition(pos);
+                    var name=Key(b[52..]);
+                    var type=(ActionType)b[68];
+                    if(!actions.TryGetValue(id,out var previous) || previous!=name)
+                    {
+                        actions[id]=name;
+                        if(name.IsValid() && type is ActionType.Basic or ActionType.Skill &&
+                            body.ActionState?.mCurrentData?.Data?.ActionName!=name)
+                        {
+                            var asset=body.FindActionAsset(name);
+                            if(asset!=null)body.RunAction(type,asset,default);
+                        }
+                    }
+                }
+            }
+            catch(Exception e){if(now>=warn){warn=now+3;Plugin.L.LogWarning("[world] "+e);}}
+        }
+    }
+}
+
+

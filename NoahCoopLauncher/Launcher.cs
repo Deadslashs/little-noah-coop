@@ -1,0 +1,199 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Windows.Forms;
+
+internal static class Launcher
+{
+    static Image Artwork(string folder, string name)
+    {
+        try
+        {
+            string path = Path.Combine(folder, name);
+            if (File.Exists(path)) using (var original = Image.FromFile(path)) return new Bitmap(original);
+        }
+        catch (ArgumentException) { }
+        catch (IOException) { }
+        return null;
+    }
+
+    [STAThread]
+    static void Main(string[] args)
+    {
+        Application.EnableVisualStyles();
+        string root = AppDomain.CurrentDomain.BaseDirectory;
+        int parent;
+        if (args.Length == 2 && (args[0] == "--apply" || args[0] == "--recover") && int.TryParse(args[1], out parent))
+        { Updates.RunHelper(args[0], parent); return; }
+        using (var gate = new System.Threading.Mutex(false, Updates.MutexName(root)))
+        {
+            bool acquired;
+            try { acquired = gate.WaitOne(0); } catch (System.Threading.AbandonedMutexException) { acquired = true; }
+            if (!acquired) { MessageBox.Show("The launcher is already open.", "Little Noah Co-op"); return; }
+            try
+            {
+                if (File.Exists(Path.Combine(Updates.Stage(root), "installing")))
+                { Updates.StartHelper(root, true); return; }
+                ShowLauncher(root);
+            }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Little Noah Co-op"); }
+            finally { gate.ReleaseMutex(); }
+        }
+    }
+    static void ShowLauncher(string root)
+    {
+        var form = new Form { Text = "Little Noah: Scion of Paradise | Co-op", ClientSize = new Size(650, 438),
+            StartPosition = FormStartPosition.CenterScreen, FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false, BackColor = Color.FromArgb(33, 45, 65), ForeColor = Color.Ivory,
+            Font = new Font("Segoe UI", 11) };
+        var banner = new Panel { Dock = DockStyle.Top, Height = 206, BackColor = Color.FromArgb(44, 72, 99) };
+        string steam = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam","SteamPath","") as string;
+        string art = Path.Combine(steam ?? "", "appcache", "librarycache", "1883260");
+        var hero = Artwork(art, "library_hero.jpg");
+        var logo = Artwork(art, "logo.png");
+        banner.Paint += (sender, args) =>
+        {
+            var g = args.Graphics;
+            if (hero != null)
+            {
+                float zoom = Math.Max((float)banner.Width / hero.Width, (float)banner.Height / hero.Height);
+                float width = hero.Width * zoom, height = hero.Height * zoom;
+                g.DrawImage(hero, (banner.Width-width)/2, (banner.Height-height)/2, width, height);
+            }
+            using (var shade = new System.Drawing.Drawing2D.LinearGradientBrush(banner.ClientRectangle,
+                Color.FromArgb(190, 15, 25, 38), Color.FromArgb(12, 15, 25, 38), 0f))
+                g.FillRectangle(shade, banner.ClientRectangle);
+            if (logo != null)
+            {
+                float fit = Math.Min(325f / logo.Width, 165f / logo.Height);
+                g.DrawImage(logo, 22, (banner.Height-logo.Height*fit)/2, logo.Width*fit, logo.Height*fit);
+            }
+            else using (var font = new Font("Georgia", 30, FontStyle.Bold))
+                g.DrawString("Little Noah", font, Brushes.Wheat, 22, 65);
+            using (var rule = new Pen(Color.Wheat, 3)) g.DrawLine(rule, 0, banner.Height-2, banner.Width, banner.Height-2);
+        };
+        var title = new Label {Text = "Steam Co-op", Left = 24, Top = 218, AutoSize = true,
+            ForeColor = Color.Wheat, Font = new Font("Georgia", 20, FontStyle.Bold)};
+        var label = new Label {Text = "Host's lobby ID", Left = 26, Top = 264, AutoSize = true};
+        var id = new TextBox { Left = 28, Top = 290, Width = 594, MaxLength = 22, Font = new Font("Segoe UI", 13) };
+        var join = new Button {Text = "Join friend", Left = 28, Top = 337, Width = 290, Height = 48,
+            BackColor = Color.Wheat, ForeColor = Color.FromArgb(31,44,62), FlatStyle = FlatStyle.Flat };
+        var host = new Button {Text = "Host a lobby", Left = 332, Top = 337, Width = 290, Height = 48,
+            BackColor = Color.FromArgb(46,68,88), ForeColor = Color.Ivory, FlatStyle = FlatStyle.Flat };
+        host.FlatAppearance.BorderColor = Color.Wheat;
+        form.Controls.Add(banner);
+        var updates = new LinkLabel { Text = "Checking for updates...", Left = 391, Top = 232, Width = 232,
+            TextAlign = ContentAlignment.MiddleRight, LinkColor = Color.Wheat, ActiveLinkColor = Color.White };
+        form.Controls.Add(updates);
+        var mod = new Label { Left = 28, Top = 394, Width = 594, Height = 32 };
+        form.Controls.Add(mod);
+        Action inspect = () =>
+        {
+            ModInstall.CheckGameFolder(root);
+            if (!BepRuntime.IsReady(root))
+            {
+                mod.Text = "BepInEx build 793 will be installed when you join or host.";
+                return;
+            }
+            var installed = ModInstall.Inspect(root);
+            mod.Text = "Installed mod: " + installed.Version + (installed.Extra.Count > 0 ? " (extra copies found)" : "")
+                + (installed.Healthy ? "" : "  |  Will repair before play");
+        };
+        Updates.Release latest = null;
+        Updates.Asset asset = null;
+        bool installing = false;
+        Func<bool, System.Threading.Tasks.Task> check = async manual =>
+        {
+            updates.Enabled = false;
+            try
+            {
+                latest = await System.Threading.Tasks.Task.Run(() => Updates.Latest());
+                if (form.IsDisposed) return;
+                asset = Updates.NewAsset(latest);
+                updates.Text = asset == null ? "Launcher v" + Updates.Current : "Install update  " + latest.tag_name;
+            }
+            catch (Exception ex)
+            {
+                if (form.IsDisposed) return;
+                asset = null; updates.Text = "Retry update check";
+                if (manual) MessageBox.Show(form, ex.Message, "Update check failed");
+            }
+            finally { if (!form.IsDisposed && !installing) updates.Enabled = true; }
+        };
+        form.Shown += async (sender,args) =>
+        {
+            try { inspect(); }
+            catch (Exception ex) { mod.Text = ex.Message; }
+            await check(false);
+        };
+        updates.LinkClicked += async (sender,args) =>
+        {
+            if (asset == null) { await check(true); return; }
+            installing = true;
+            updates.Enabled = join.Enabled = host.Enabled = false;
+            try
+            {
+                Updates.EnsureGameClosed();
+                updates.Text = "Downloading " + latest.tag_name;
+                await System.Threading.Tasks.Task.Run(() => Updates.Download(root, latest, asset));
+                Updates.StartHelper(root, false);
+                installing = false; form.Close();
+            }
+            catch (Exception ex)
+            {
+                installing = false; updates.Text = "Retry update  " + latest.tag_name;
+                updates.Enabled = join.Enabled = host.Enabled = true;
+                MessageBox.Show(form, ex.Message, "Update failed");
+            }
+        };
+        form.FormClosing += (sender,args) => { if (installing) args.Cancel = true; };
+        Action<bool> launch = async hosting =>
+        {
+            string temp = null;
+            try
+            {
+                ulong value;
+                string request = id.Text.Trim();
+                if (hosting) request = "host";
+                else if (!ulong.TryParse(request, out value) || ((value >> 52) & 15) != 8 || ((value >> 32) & 0x40000) == 0 || (uint)value == 0)
+                    throw new InvalidOperationException("Paste the full numeric Steam lobby ID from the host.");
+                ModInstall.CheckGameFolder(root);
+                installing = true;
+                updates.Enabled = join.Enabled = host.Enabled = false;
+                mod.Text = "Checking BepInEx and installing build 793 if needed...";
+                await System.Threading.Tasks.Task.Run(() => BepRuntime.Ensure(root));
+                ModInstall.Inspect(root).Repair(root);
+                ModInstall.CheckRunningGame(root);
+                string dir = Path.Combine(root, "BepInEx", "config");
+                Directory.CreateDirectory(dir);
+                string dest = Path.Combine(dir, "NoahCoop.launch");
+                temp = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".tmp");
+                File.WriteAllText(temp, request);
+                if (File.Exists(dest)) File.Replace(temp, dest, null); else File.Move(temp, dest);
+                Process.Start(new ProcessStartInfo("steam://rungameid/1883260") {UseShellExecute = true});
+                installing = false;
+                form.Close();
+            }
+            catch (Exception ex) { MessageBox.Show(form, ex.Message, "Little Noah Co-op"); }
+            finally
+            {
+                if (temp != null && File.Exists(temp)) File.Delete(temp);
+                installing = false;
+                if (!form.IsDisposed)
+                {
+                    updates.Enabled = join.Enabled = host.Enabled = true;
+                    try { inspect(); } catch (Exception ex) { mod.Text = ex.Message; }
+                }
+            }
+        };
+        join.Click += (sender, args) => launch(false);
+        host.Click += (sender, args) => launch(true);
+        form.AcceptButton = join;
+        form.Controls.AddRange(new Control[] {title, label, id, join, host});
+        form.Shown += (sender, args) => id.Focus();
+        Application.Run(form);
+    }
+}
+
+

@@ -1,0 +1,43 @@
+# This repo lives inside the Little Noah install folder.
+# Allow-list: ignore everything, then re-include only our own source and docs.
+# Never commit game files, BepInEx, build output, release zips, saves or logs.
+
+/*
+!/.gitignore
+!/README.md
+!/ARCHITECTURE.md
+!/TESTING.md
+!/PROGRESS.md
+
+# Mod plugin
+!/NoahCoop/
+/NoahCoop/*
+!/NoahCoop/*.cs
+!/NoahCoop/*.csproj
+
+# Launcher
+!/NoahCoopLauncher/
+/NoahCoopLauncher/*
+!/NoahCoopLauncher/*.cs
+!/NoahCoopLauncher/*.csproj
+!/NoahCoopLauncher/*.txt
+
+# One-PC Steam test tools (Dual/ holds full game copies and saves: never commit)
+!/SpacewarTest/
+/SpacewarTest/*
+!/SpacewarTest/*.cs
+!/SpacewarTest/*.ps1
+!/SpacewarTest/*.cmd
+!/SpacewarTest/*.wsb
+!/SpacewarTest/GameDriver/
+/SpacewarTest/GameDriver/*
+!/SpacewarTest/GameDriver/*.cs
+!/SpacewarTest/GameDriver/*.csproj
+!/SpacewarTest/GameDriver/*.ps1
+!/SpacewarTest/P2Monitor/
+/SpacewarTest/P2Monitor/*
+!/SpacewarTest/P2Monitor/*.cs
+!/SpacewarTest/client/
+/SpacewarTest/client/*
+!/SpacewarTest/client/*.cmd
+!/SpacewarTest/client/steam_appid.txt
