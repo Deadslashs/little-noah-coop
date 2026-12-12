@@ -51,7 +51,7 @@ namespace NoahCoop
         static float nextCheck, deadline;
         static RoomAddress pending;
         static readonly System.Collections.Generic.HashSet<string> transfers = new();
-        static float stableAfter;
+        static float stableAfter, hostRoomSince;
         internal static bool InTransition(GameManager gm) =>
             gm == null || gm.IsLoading() || gm.IsFadeMoving() || gm.IsEventState() ||
             MovieManager.GetCurrent()?.IsPlaying() == true ||
@@ -180,7 +180,12 @@ namespace NoahCoop
             else if (host.Stage != local.Stage || host.List != local.List) action = "stage";
             else action = "map";
             if (action == "map") { var gateWait = TakeStartingSet(gm, now); if (gateWait != null) return gateWait; }
-            if (!pending.SameRoom(host)) { pending = host; transfers.Clear(); }
+            if (!pending.SameRoom(host)) { pending = host; transfers.Clear(); hostRoomSince = now; }
+            // The host's room address can arrive a moment before its position does: right after
+            // a room change the reported position is still the exit spot in the old room, which
+            // dropped the guest on the wrong side of the new room (behind a locked door). Follow
+            // only once the host has been reported in the new room for half a second.
+            if (action == "map" && now - hostRoomSince < .5f) return "Loading host room...";
             if (transfers.Contains(action) && now < deadline) return "Loading host room...";
             if (action != "map" && (list == null || list.DungeonId != host.Dungeon)) return "Waiting for a valid host stage...";
             var position = new Vector3(pos.x + 1.5f, pos.y, 0);

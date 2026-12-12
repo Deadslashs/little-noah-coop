@@ -84,6 +84,11 @@ namespace NoahCoop
                 {
                     actor.OnDead(SteamLobby.Hosting ? SecondPlayer.P2Chara : SecondPlayer.Gm.GetPlayerCtrl().Character);
                     if(!actor.IsDeath()) actor.bDeath=true;
+                    // HP 0 and the dead flag alone leave the enemy walking and attacking (it can no
+                    // longer be hit). The game's death burst removes it. Apply only runs for a kill
+                    // made in the other player's game: the host's kills on the guest's copy, and the
+                    // guest's kills on the host's copy.
+                    actor.DeadEffect();
                     dead.Add(id);
                 }
             }

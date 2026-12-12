@@ -23,6 +23,7 @@ namespace NoahCoop
         internal static bool SameEffectRoom(uint room) => room != 0 && EffectRoom == room && remoteRoom == room
             && localAddress.SameRoom(remoteAddress);
         static bool nativeClip, nativeTarget;
+        static float recheckAt;
         static Vector2 displayPosition;
         static readonly System.Collections.Generic.Dictionary<int, AnimationClip> clips = new();
         static readonly System.Collections.Generic.Dictionary<int, string> clipNames = new();
@@ -213,7 +214,25 @@ namespace NoahCoop
             else
             {
                 if (!aligned && !SteamLobby.Hosting)
-                    controller.Warp(new Vector3(target.x + 1.5f, target.y, local.transform.position.z), true);
+                {
+                    var to = new Vector3(target.x + 1.5f, target.y, local.transform.position.z);
+                    Plugin.L.LogInfo($"[online] Placing the guest next to the host: {local.transform.position} -> {to}");
+                    controller.Warp(to, true);
+                    recheckAt = now + 1f;
+                }
+                else if (recheckAt != 0 && now >= recheckAt && !SteamLobby.Hosting)
+                {
+                    // The room load can move the guest after the placement (it was found behind a
+                    // locked door at the far entrance). Check once, a second later, and place again.
+                    recheckAt = 0;
+                    var at = local.transform.position;
+                    if (Mathf.Abs(at.x - target.x) > 5f || Mathf.Abs(at.y - target.y) > 5f)
+                    {
+                        var to = new Vector3(target.x + 1.5f, target.y, at.z);
+                        Plugin.L.LogWarning($"[online] Guest ended up away from the host after the room change ({at}); placing it again at {to}");
+                        controller.Warp(to, true);
+                    }
+                }
                 aligned = true;
                 if (!SecondPlayer.Active && now >= nextSpawn)
                 {

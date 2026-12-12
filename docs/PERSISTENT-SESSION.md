@@ -146,6 +146,14 @@ Decided rule: the world is shared, so gold is one pot. Every gold pickup is spli
 - **Open:** whether alternating the collector makes coins in flight wobble on the host's screen when players are far apart; gold spent at shops stays per player (each wallet is separate after the split).
 - **Real fight (dual):** 5 kills in `ma_0101_A_01_01` paid 50 gold; both players ended at 275. The guest's own pickups added nothing.
 
+### Enemy deaths and room entry (2026-12-13)
+
+- **Zombie enemies (fixed):** a kill made in one player's game reached the other game as HP 0 plus the dead flag (`WorldSync.Apply`: `SetHp(0)`, `OnDead`, `bDeath`). That copy kept walking and attacking but could no longer be hit, so it looked invincible. It happened both ways: host kills on the guest's copy, and guest kills on the host's copy. Measured with QA `enemies`: guest copies at `hp=0 death=True anim=walk` for 45 s+ while the host's copy was gone.
+- **Native death:** enemies here have no `DeathAction`, and `OnReaction` with `ReactionParam.bDead` did nothing on an already-dead copy. `BattleCharaData.DeadEffect()` plays the death burst (icon and coins) and removes the enemy. `Apply` now calls it for every remote kill. Do not Harmony-patch `CharacterBehaviour.OnReaction(ref ReactionParam)`: a logging prefix on it crashed both games at the first hit.
+- **Guest behind a locked door (fixed):** right after a room change the host's reported position was still its exit spot in the old room, so `GuestEntry` sent the guest to the far entrance (x 8.5 while the host entered at about -8.4). The guest now follows only after the host has been reported in the new room for 0.5 s. `OnlinePlayers` also checks once, 1 s after placing the guest, and places it again if it is more than 5 units from the host.
+- **Dual test (QA `clear`/`follow` bots, 10 room changes through 6 rooms):** guest followed every change; 0 zombie enemies in either game at every check; host-guest gap 1.0-4.2 after each move; gold equal (290/335/395); the re-check fired twice; 0 exceptions.
+- **QA driver:** `follow <s>` (steer toward the partner), `clear <s> [stay]` (attack the nearest living enemy, explore when clear; warps beside an enemy it cannot reach for 3 s), `enemies`, `deathtest`.
+
 ### Falling out of a room (2026-12-12)
 
 - **Seen:** in the real-fight dual test the guest's Noah dropped below the floating-island room `ma_0101_A_01_01` and fell for 61 s (trace: `fall` from 16:56:18 to 16:57:19 UTC) until the host's room change pulled it out. The host stayed on the ground. No room change was requested during the fall, so the room guard was not involved. These rooms have open sky below; a QA drop of 20 units kept falling (-54 after 1.5 s).

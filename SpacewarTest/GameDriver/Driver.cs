@@ -120,8 +120,64 @@ public class DriverLoop : MonoBehaviour
         if(lastLoot!=result){lastLoot=result;Log("Loot"+result);}
     }
     static LoadSkin skinLoad; static GR.IntKey128 skinTarget; static float skinDeadline;
+    // QA bot: "follow <seconds>" steers this Noah toward the other player's Noah, jumping when it is
+    // higher up or when stuck against a wall, and attacking on the way. "follow 0" stops.
+    // "clear <seconds>": goes for the nearest living enemy and attacks it; when none are left it
+    // explores sideways toward an exit, jumping when stuck and turning around at dead ends.
+    static bool clearing, clearStay; static float exploreDir=1, nextScan, turnAfter; static BattleCharaData target;
+    static float followUntil, nextSwing, stuckSince, reachSince; static float lastX;
+    static BattleCharaData NearestEnemy(Vector3 from){
+        BattleCharaData best=null; float bestD=float.MaxValue;
+        foreach(var ch in UnityEngine.Object.FindObjectsOfType<BattleCharaData>()){
+            if(ch==null || !ch.gameObject.activeInHierarchy || ch.Parameter==null || ch.BuildCharaType is not (BattleCharaData.CharaType.Enemy or BattleCharaData.CharaType.Boss)) continue;
+            if(ch.Parameter.IsDead() || ch.Parameter.GetHp()<=0) continue;
+            float dist=Vector2.Distance(from,ch.transform.position); if(dist<bestD){bestD=dist;best=ch;}
+        }
+        return best;
+    }
+    static void FollowTick(float now){
+        if(now>=followUntil)return;
+        var me=Gm?.GetPlayerCtrl()?.Character;
+        BattleCharaData other;
+        if(clearing){
+            if(me!=null && now>=nextScan){ nextScan=now+0.5f; target=NearestEnemy(me.transform.position); }
+            if(target!=null && (target.Parameter==null || target.Parameter.IsDead())) target=null;
+            other=target;
+            if(me!=null && other==null && clearStay){ QaInput.Hold(Vector2.zero,0); return; }
+            if(me!=null && other==null){
+                // explore: walk, hop when blocked, turn around if still blocked
+                bool blocked=Mathf.Abs(me.transform.position.x-lastX)<0.02f;
+                if(blocked){ if(stuckSince==0){stuckSince=now; turnAfter=now+3f;} } else stuckSince=0;
+                if(stuckSince!=0 && now>=turnAfter){ exploreDir=-exploreDir; stuckSince=0; DriverLoop.Log("clear: dead end, turning "+(exploreDir>0?"right":"left")); }
+                lastX=me.transform.position.x;
+                long hop=stuckSince!=0 && now-stuckSince>0.4f && (int)((now-stuckSince)*4)%2==0 ? 1L<<(int)ButtonTypes.A : 0;
+                QaInput.Hold(new Vector2(exploreDir,0),hop);
+                return;
+            }
+        }
+        else other=(BattleCharaData)P2.GetValue(null);
+        if(me==null || other==null){QaInput.Hold(Vector2.zero,0);return;}
+        var d=other.transform.position-me.transform.position;
+        // clear: an enemy the bot cannot reach for 3 s (on a ledge it cannot find the way up to) gets
+        // the bot warped beside it. QA only; the bot does not path-find.
+        if(clearing){
+            if(d.magnitude>2f){ if(reachSince==0)reachSince=now; else if(now-reachSince>3f){ reachSince=0;
+                Gm.GetPlayerCtrl().Warp(other.transform.position+new Vector3(-Mathf.Sign(d.x)*1.0f,0.3f,0),true); DriverLoop.Log("clear: warped beside "+other.name); return; } }
+            else reachSince=0;
+        }
+        // follow: stop beside the partner; clear: keep pressing toward the enemy so Noah faces it
+        float dir=Mathf.Abs(d.x)>(clearing?0.3f:1.2f)?Mathf.Sign(d.x):0;
+        bool stuck=false;
+        if(dir!=0 && Mathf.Abs(me.transform.position.x-lastX)<0.02f){ if(stuckSince==0)stuckSince=now; stuck=now-stuckSince>0.4f; } else stuckSince=0;
+        lastX=me.transform.position.x;
+        long buttons=0;
+        if(d.y>1.5f || stuck) buttons|=1L<<(int)ButtonTypes.A;
+        if(now>=nextSwing){ buttons|=1L<<(int)ButtonTypes.X; nextSwing=now+0.35f; }
+        QaInput.Hold(new Vector2(dir,0),buttons);
+    }
     void Update(){
         var now=Time.realtimeSinceStartup;
+        FollowTick(now);
         if(skinLoad!=null){
             try{
                 if(!skinLoad.IsLoading()){ skinLoad.RegistSkin(); GameUtility.ReserveChangeSkin(skinTarget); Log("skin: loaded; changing to "+skinTarget); skinLoad=null; }
@@ -177,7 +233,9 @@ public class DriverLoop : MonoBehaviour
     float nextMenu; bool choseSlot, started;
     void Act(string cmd){
         if(cmd.StartsWith("pad ")){QaInput.Press(cmd);return;}
-        if(cmd.StartsWith("seq ")){QaInput.Sequence(cmd.Substring(4));return;}
+        if(cmd.StartsWith("seq ")){followUntil=0;QaInput.Sequence(cmd.Substring(4));return;}
+        if(cmd.StartsWith("clear ")){var ca=cmd.Split(' ');clearing=true;clearStay=ca.Length>2&&ca[2]=="stay";target=null;followUntil=Time.realtimeSinceStartup+float.Parse(ca[1],System.Globalization.CultureInfo.InvariantCulture);stuckSince=0;Log("clear: for "+cmd.Substring(6)+"s");return;}
+        if(cmd.StartsWith("follow ")){clearing=false;followUntil=Time.realtimeSinceStartup+float.Parse(cmd.Substring(7),System.Globalization.CultureInfo.InvariantCulture);stuckSince=0;Log("follow: for "+cmd.Substring(7)+"s");return;}
         if(cmd=="start"){
             var title=UnityEngine.Object.FindObjectOfType<TitleMenu>();
             if(title!=null && title.state==BaseMenu.State.Opened && (!DualSession.Active || !started)){title.OnClickStart();started=true;}
@@ -250,6 +308,42 @@ public class DriverLoop : MonoBehaviour
             var me=Gm?.GetPlayerCtrl()?.Character; var p2=(BattleCharaData)P2.GetValue(null);
             Log("coins: local PlayerCharaData="+(me?.GetComponent<PlayerCharaData>()?.Pointer.ToString("X")??"none")+" remote PlayerCharaData="+(p2?.GetComponent<PlayerCharaData>()?.Pointer.ToString("X")??"none"));
             return;
+        }
+        if(cmd=="enemies"){
+            // QA only: every enemy/boss object with HP, death flags and the mod's sync id.
+            var ids=Mod("WorldSync").GetField("ids",S)?.GetValue(null) as System.Collections.IDictionary;
+            int n=0;
+            foreach(var ch in UnityEngine.Object.FindObjectsOfType<BattleCharaData>()){
+                if(ch==null || ch.BuildCharaType is not (BattleCharaData.CharaType.Enemy or BattleCharaData.CharaType.Boss)) continue;
+                var p=ch.transform.position; var hp=ch.Parameter;
+                string id = ids!=null && ids.Contains(ch.Pointer) ? ids[ch.Pointer].ToString() : "-";
+                Log($"enemies: {ch.name.Replace("(Clone)","")} id={id} at ({p.x:0.0},{p.y:0.0}) hp={(hp==null?"-":hp.GetHp()+"/"+hp.GetMaxHp())} paramDead={hp?.IsDead()} death={ch.IsDeath()} active={ch.gameObject.activeInHierarchy} anim={ch.Character?.AnimState?.mCurrentAnimData?.AnimData?.AnimName}");
+                n++;
+            }
+            Log("enemies: "+n+" total"); return;
+        }
+        if(cmd.StartsWith("deathtest ")){
+            // QA only: run the native death action on enemies that are flagged dead but still acting.
+            var mode=cmd.Substring(10); int n=0;
+            foreach(var ch in UnityEngine.Object.FindObjectsOfType<BattleCharaData>()){
+                if(ch==null || ch.BuildCharaType is not (BattleCharaData.CharaType.Enemy or BattleCharaData.CharaType.Boss) || !ch.IsDeath()) continue;
+                var anim=ch.Character?.AnimState?.mCurrentAnimData?.AnimData?.AnimName;
+                if(anim=="dead") continue;
+                if(mode is "react" or "both"){
+                    var rp=new CharacterBehaviour.ReactionParam(); rp.ReactionData=new Game.Database.BattleReactionData(){MotionType=Game.Database.ReactionMotionType.Small}; rp.bDead=true;
+                    rp.Way=new Vector2(ch.Character.GetCharaWay()==ActionWay.Left?1:-1,0);
+                    bool ok=ch.Character.OnReaction(ref rp);
+                    Log("deathtest: "+ch.name+" OnReaction(bDead) -> "+ok+" anim now "+ch.Character?.AnimState?.mCurrentAnimData?.AnimData?.AnimName); n++;
+                }
+                if(mode is "effect" or "both"){ ch.DeadEffect(); Log("deathtest: "+ch.name+" DeadEffect() anim now "+ch.Character?.AnimState?.mCurrentAnimData?.AnimData?.AnimName); n++; }
+                if(mode is "react" or "effect" or "both") continue;
+                var type=Enum.Parse<ActionType>(mode,true);
+                var act=ch.DeathAction;
+                if(act==null){ Log("deathtest: "+ch.name+" has no DeathAction"); continue; }
+                ch.mDeadActHdl=ch.Character.RunAction(type,act,default);
+                Log("deathtest: "+ch.name+" ran "+act.name+" as "+type+" (was "+anim+")"); n++;
+            }
+            Log("deathtest: "+n+" enemies"); return;
         }
         if(cmd=="drop"){
             // QA only: put your own Noah 20 units below where it stands, as if it fell out of the room.
@@ -347,6 +441,11 @@ internal static class QaInput
         buttons=0;
         for(int i=4;i<fields.Length;i++) buttons|=1L<<(int)Enum.Parse<ButtonTypes>(fields[i]);
         until=Time.realtimeSinceStartup+Math.Clamp(int.Parse(fields[3]),20,5000)/1000f;
+    }
+    // Holds a stick direction and buttons for the next few frames (used by the follow bot).
+    internal static void Hold(Vector2 stick,long held)
+    {
+        steps.Clear(); axis=stick; buttons=held; until=Time.realtimeSinceStartup+0.1f;
     }
     // "seq x y ms [buttons]; x y ms [buttons]; ..." runs timed pad steps back to back, frame-accurate.
     static readonly System.Collections.Generic.Queue<string> steps=new();
