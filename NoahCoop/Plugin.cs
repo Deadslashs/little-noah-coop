@@ -27,6 +27,7 @@ namespace NoahCoop
             L = Log;
             SecondPlayer.Init(Config);
             GuestEntry.Init(Config);
+            GoldShare.Init(Config);
             var h = new Harmony(Guid);
             h.PatchAll(typeof(Probes));
             h.PatchAll(typeof(ChestSync));
@@ -34,6 +35,7 @@ namespace NoahCoop
             h.PatchAll(typeof(RemoteSummons));
             h.PatchAll(typeof(SecondPlayer));
             PhaseProbe.Init();
+            try { h.PatchAll(typeof(GoldShare)); } catch (System.Exception e) { L.LogWarning("[gold] patch failed: " + e.Message); }
             try { h.PatchAll(typeof(PhaseProbe)); }
             catch (Exception ex) { L.LogWarning("[phase] Transition request logging unavailable: " + ex.Message); }
             try { h.PatchAll(typeof(HitOwnership)); }
@@ -102,6 +104,7 @@ namespace NoahCoop
         {
             PhaseProbe.Tick();
             SessionSync.Tick();
+            GoldShare.Tick();
             if (Keyboard.current?.f4Key.wasPressedThisFrame == true) TestPeer.Toggle();
             if (TestPeer.Active) TestPeer.Poll(); else SteamLobby.Tick();
             if (SteamLobby.PlayingOnline) OnlinePlayers.Tick();

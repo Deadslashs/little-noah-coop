@@ -23,7 +23,7 @@ namespace NoahCoop
         internal enum Phase : byte { None, Title, Hub, EnteringRun, InRun, RunEnding, Result, ReturningHub }
 
         const int Size = 120;
-        const byte Version = 1, HostState = 1, GuestReport = 2;
+        const byte Version = 1, HostState = 1, GuestReport = 2, GoldGift = 3, GoldClaim = 4;
         static readonly byte[] outgoing = new byte[Size], incoming = new byte[Size];
 
         // Local phase tracking (both roles).
@@ -58,6 +58,7 @@ namespace NoahCoop
             sessionId = 0; epoch = 0; lastSentPhase = Phase.None; guestPhase = Phase.None;
             hostSession = 0; hostEpoch = 0; hostPhase = Phase.None; haveHost = false;
             agreed = null; nextHeartbeat = nextReport = 0;
+            GoldShare.Reset();
         }
 
         // Maps the game's state onto a session phase. Sequence measured by the v0.5.0 probe:
@@ -143,6 +144,11 @@ namespace NoahCoop
             }
             while (Receive(out var kind, out var sid, out var ep, out var ph, out _, out var gr))
             {
+                if (kind == GoldClaim && sid == sessionId)
+                {
+                    GoldShare.OnGuestClaim(BinaryPrimitives.ReadInt32LittleEndian(incoming.AsSpan(28)), BinaryPrimitives.ReadUInt32LittleEndian(incoming.AsSpan(32)));
+                    continue;
+                }
                 if (kind != GuestReport || sid != sessionId) continue;
                 if (ph != guestPhase)
                 {
@@ -159,6 +165,12 @@ namespace NoahCoop
             float now = Time.realtimeSinceStartup;
             while (Receive(out var kind, out var sid, out var ep, out var ph, out _, out var hr))
             {
+                if (kind == GoldGift)
+                {
+                    if (sid == hostSession || hostSession == 0)
+                        GoldShare.Receive(BinaryPrimitives.ReadInt32LittleEndian(incoming.AsSpan(28)), BinaryPrimitives.ReadUInt32LittleEndian(incoming.AsSpan(32)));
+                    continue;
+                }
                 if (kind != HostState) continue;
                 if (sid != hostSession)
                 {
@@ -195,6 +207,26 @@ namespace NoahCoop
                 Send(GuestReport, hostSession, hostEpoch, local, gm, room);
                 nextReport = now + 1f;
             }
+        }
+
+        // Host -> guest: the guest's share of gold the host picked up (kind 3; amount at 28, sequence at 32).
+        internal static void SendGold(int amount, uint seq) => SendGoldPacket(GoldGift, amount, seq);
+        // Guest -> host: gold the guest picked up that the host should referee (kind 4).
+        internal static void SendGoldClaim(int amount, uint seq) => SendGoldPacket(GoldClaim, amount, seq);
+        static void SendGoldPacket(byte kind, int amount, uint seq)
+        {
+            ulong sid = SteamLobby.Hosting ? sessionId : hostSession;
+            if (sid == 0) return;
+            var b = outgoing.AsSpan();
+            b.Clear();
+            BinaryPrimitives.WriteUInt64LittleEndian(b, SteamLobby.LobbyId);
+            b[8] = (byte)'N'; b[9] = (byte)'S'; b[10] = Version; b[11] = kind;
+            BinaryPrimitives.WriteUInt64LittleEndian(b[12..], sid);
+            BinaryPrimitives.WriteUInt32LittleEndian(b[20..], SteamLobby.Hosting ? epoch : hostEpoch);
+            b[24] = (byte)local;
+            BinaryPrimitives.WriteInt32LittleEndian(b[28..], amount);
+            BinaryPrimitives.WriteUInt32LittleEndian(b[32..], seq);
+            SteamLobby.SendSession(outgoing);
         }
 
         // ---------- wire format ----------

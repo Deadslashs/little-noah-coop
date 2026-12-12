@@ -164,7 +164,9 @@ namespace NoahCoop
             }
             if (InTransition(gm)) { stableAfter = now + 1.5f; return "Waiting for guest intro or room transition..."; }
             if (now < stableAfter) return "Waiting for guest room to settle...";
-            if (local.SameRoom(host)) { transfers.Clear(); return null; }
+            // Shared world: the run's starting Lilliputs are handed out together, so the guest
+            // takes its own gate as soon as it is in the first room with the host.
+            if (local.SameRoom(host)) { transfers.Clear(); return TakeStartingSet(gm, now); }
             if (!gm.IsGameStarted() || gm.IsLoading() || gm.GetStateTarget().IsReserve()) return "Loading host room...";
             var db = GameDataManager.GetCurrent();
             if (db == null || !host.Map.IsValid() || db.MapData.Find(host.Map) == null ||

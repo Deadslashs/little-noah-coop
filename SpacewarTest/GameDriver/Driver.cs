@@ -243,6 +243,26 @@ public class DriverLoop : MonoBehaviour
             // Same order as the wardrobe menu: load the new skin's model, register it, then change.
             skinLoad=new LoadSkin(); skinLoad.StartLoadSkin(id); skinTarget=id; skinDeadline=Time.realtimeSinceStartup+20; Log("skin: loading "+id); return;
         }
+        if(cmd=="coins"){
+            // QA only: who collects coins, and whether the remote Noah could.
+            foreach(var m in UnityEngine.Object.FindObjectsOfType<Game.Gameplay.CoinParticleManager>())
+                Log("coins: manager "+m.name+" gatherer="+(m.Gatherer==null?"none":m.Gatherer.Pointer.ToString("X"))+" target="+(m.Target==null?"none":m.Target.name));
+            var me=Gm?.GetPlayerCtrl()?.Character; var p2=(BattleCharaData)P2.GetValue(null);
+            Log("coins: local PlayerCharaData="+(me?.GetComponent<PlayerCharaData>()?.Pointer.ToString("X")??"none")+" remote PlayerCharaData="+(p2?.GetComponent<PlayerCharaData>()?.Pointer.ToString("X")??"none"));
+            return;
+        }
+        if(cmd.StartsWith("spawngold ")){
+            // QA only: "spawngold me|remote <amount>" drops coins at a Noah through the game's own spawner.
+            var a=cmd.Split(' '); var who=a[1]; int amount=int.Parse(a[2]);
+            var at= who=="remote" ? ((BattleCharaData)P2.GetValue(null))?.transform.position : Gm?.GetPlayerCtrl()?.Character?.transform.position;
+            if(at==null){Log("spawngold: no "+who+" Noah");return;}
+            BattleUtil.SpawnGold(at.Value+new Vector3(0,1,0),amount,true); Log("spawngold: "+amount+" at "+who+" "+at.Value); return;
+        }
+        if(cmd=="gold"){
+            var st=GameMain.GetCurrent()?.GetGameStatus(); if(st==null){Log("gold: no status");return;}
+            var b=st.BtlDataStatus; Log("gold: gold="+b.Gold+" townFlag="+b.bEnableGoldGetTown+" townAmount="+b.GetGoldGetTown()+" state="+Gm?.mState?.state);
+            return;
+        }
         if(cmd=="players"){
             // QA only: every PlayerController and the character it holds, plus the game's own pick.
             var main=Gm?.GetPlayerCtrl(); Log("players: game player ctrl="+(main==null?"none":main.Pointer.ToString("X"))+" chara="+Describe(main?.Character));

@@ -33,6 +33,7 @@ namespace NoahCoop
             public bool PlayerCollected, RemoteCollected, RemoteHidden;
             public string Role;
             public string Supply;
+            public int Gold;
         }
 
         static Snap last;
@@ -86,6 +87,20 @@ namespace NoahCoop
             catch (Exception e) { Plugin.L.LogWarning("[phase] Reserve log failed: " + e.Message); }
         }
 
+        // ---------- gold (safe signatures: ints and a bool) ----------
+
+        [HarmonyPrefix, HarmonyPatch(typeof(BattleUtil), nameof(BattleUtil.AddGold))]
+        static void OnAddGold(int __0, bool __1)
+        {
+            try { Write("gold", $"AddGold({__0}, pop={__1}) gold={GameMain.GetCurrent()?.GetGameStatus()?.BtlDataStatus.Gold}"); } catch { }
+        }
+
+        [HarmonyPrefix, HarmonyPatch(typeof(BattleUtil), nameof(BattleUtil.UseGold))]
+        static void OnUseGold(int __0)
+        {
+            try { Write("gold", $"UseGold({__0}) gold={GameMain.GetCurrent()?.GetGameStatus()?.BtlDataStatus.Gold}"); } catch { }
+        }
+
         // ---------- per-frame snapshot ----------
 
         internal static void Tick()
@@ -119,6 +134,7 @@ namespace NoahCoop
                 Diff(sb, "role", last.Role, s.Role);
                 Diff(sb, "remoteHidden", last.RemoteHidden, s.RemoteHidden);
                 Diff(sb, "supply", last.Supply, s.Supply);
+                if (last.Gold != s.Gold) sb.Append($" gold:{last.Gold}->{s.Gold}");
                 if (s.Gm != last.Gm) sb.Append($" GameManager={(s.Gm == IntPtr.Zero ? "none" : "NEW")}");
                 if (s.Player != last.Player || s.PlayerCollected != last.PlayerCollected)
                     sb.Append($" player={Obj(s.Player, s.PlayerCollected)}(was {Obj(last.Player, last.PlayerCollected)})");
@@ -160,7 +176,7 @@ namespace NoahCoop
             {
                 // Run-start supply (starting Lilliputs and D bonus): enabled / paid out / stage list.
                 var status = GameMain.GetCurrent()?.GetGameStatus();
-                if (status != null) { var d = status.SupplyStatus.SupplyData; s.Supply = $"{(d.bEnableSupply ? "on" : "off")}/{(d.bGet ? "paid" : "unpaid")}/{K(d.StageListId)}"; }
+                if (status != null) { s.Gold = status.BtlDataStatus.Gold; var d = status.SupplyStatus.SupplyData; s.Supply = $"{(d.bEnableSupply ? "on" : "off")}/{(d.bGet ? "paid" : "unpaid")}/{K(d.StageListId)}"; }
             }
             catch { s.Supply = "?"; }
             var gm = ProbeBehaviour.Manager;

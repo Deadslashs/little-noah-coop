@@ -130,10 +130,20 @@ While the partner is connected and the local phase is Hub, EnteringRun or InRun,
 
 - **Where the starting set comes from:** each run's first room has a summon gate (`SmnGateEventObject`). Walking into it plays the Get scene and grants the save's starting Lilliputs. The game table `TownInitAllyData` picks the set: by default `al_ent_01..03` (always Ratty, Huey, Thump); while wearing the Anima `skinz`, `al_zip_01..03` (one random Lilliput from each of three large pools). The world map and `SupplyStatus` are not involved (supply stayed `off` on both sides).
 - **Bug:** follow could carry the guest out of the first room before it touched its gate, so it started with empty slots.
-- **Fix (`GuestEntry`):** before a map transfer, if this run's gate exists and has not played, the guest is warped into the gate (up to 4 tries), waits for the Get scene to end, then follows.
+- **Fix (`GuestEntry`):** as soon as the guest is in the first room with the host (and before any map transfer), if this run's gate exists and has not played, the guest is warped into the gate (up to 4 tries) and follow waits for the Get scene to end. Shared-world rule: the starting sets are handed out together, not when the guest happens to walk in.
 - **Dual test:** the host (normal skin) got Ratty/Huey/Thump (D 195); the guest (Anima `skinz`, unlocked only in its test copy) got `sm_ChrCle0 sm_ChrLio0 sm_ChrRon0` (D 253). The guest stood still; the gate fix worked on the first try. 0 exceptions.
 - **Skin (Anima) change:** `SecondPlayer` now removes the remote Noah when a ChangeSkin is requested and blocks respawn until the game is back in Main with the new player character bound. The stuck-in-town case seen during testing came from a QA command that changed skin without loading the model first (the menu runs `StartLoadSkin` → `RegistSkin` → `ReserveChangeSkin`); the driver now does the same.
-- **Open:** after a local skin change the remote Noah is rebuilt from the local skin id (route 4 / `lastGoodId`), so the partner may appear in your Anima. Gold from the chicken (`ChrCkn0`) goes only to the player who passes it; decide whether a follow-carried guest should get it too.
+- **Open:** after a local skin change the remote Noah is rebuilt from the local skin id (route 4 / `lastGoodId`), so the partner may appear in your Anima.
+
+### Shared gold (2026-12-12)
+
+Decided rule: the world is shared, so gold is one pot. Every gold pickup is split between both players by `[Gold] ShareToPartnerPercent` (default 50). Gold itself is per run (`BtlDataStatus.Gold`) and spent at in-run shops.
+
+- **Measured:** every coin pickup, chicken included, goes through `BattleUtil.AddGold(amount, pop=true)`. Each copy of the town has its own chicken (`TownGoldGetData`, 500 as a burst of coins; `bEnableGoldGetTown` until claimed). Enemy kills drop coins in both copies. The game has one coin collector (`PlayerCharaData` as the coin manager's `IGatherer`), at the local player's position.
+- **Chicken (`GoldShare`):** one chicken for the group. Whoever reaches it first claims it; the host referees (the guest's town pickups are held and sent as a claim, kind 4; the host accepts the first claim and sends the guest its share, kind 3). The other copy's chicken pays nothing. Tested both orders: 250/250, and the late claim was rejected or ignored.
+- **Run gold (`GoldShare`):** the host's copy is the only coin counter. Every coin the host's copy collects is split; coins the guest picks up in its own copy are visual only. So the guest can collect in the host's copy, the collector's reported position (`IGatherer.GetPosition`, out-params only, safe to patch) alternates frame by frame between both Noahs when they are more than two pickup radii apart.
+- **Dual test (QA `spawngold`):** coins at the guest's Noah in the host's copy, 13.4 units from the host and off its screen: +100 each from 200. Coins at the guest in its own copy: no change. Coins at the host: split. 0 exceptions.
+- **Open:** whether alternating the collector makes coins in flight wobble on the host's screen when players are far apart; gold spent at shops stays per player (each wallet is separate after the split).
 
 Patch rule from the v0.1 crash still applies: never Harmony-patch IL2CPP methods that take a struct larger than 8 bytes by value.
 
