@@ -30,7 +30,7 @@ namespace NoahCoop
             public string ReserveType, Scene, Dungeon, Stage, Map, Key;
             public int Seed;
             public IntPtr Gm, Player, Remote;
-            public bool PlayerCollected, RemoteCollected;
+            public bool PlayerCollected, RemoteCollected, RemoteHidden;
             public string Role;
         }
 
@@ -116,6 +116,7 @@ namespace NoahCoop
                 Diff(sb, "mapkey", last.Key, s.Key);
                 Diff(sb, "dead", last.Dead, s.Dead);
                 Diff(sb, "role", last.Role, s.Role);
+                Diff(sb, "remoteHidden", last.RemoteHidden, s.RemoteHidden);
                 if (s.Gm != last.Gm) sb.Append($" GameManager={(s.Gm == IntPtr.Zero ? "none" : "NEW")}");
                 if (s.Player != last.Player || s.PlayerCollected != last.PlayerCollected)
                     sb.Append($" player={Obj(s.Player, s.PlayerCollected)}(was {Obj(last.Player, last.PlayerCollected)})");
@@ -188,8 +189,9 @@ namespace NoahCoop
                 if (!chara.WasCollected) s.Dead = ctrl.IsDeath();
             }
 
-            var remote = SecondPlayer.P2Chara;
+            var remote = SecondPlayer.P2Chara ?? SecondPlayer.HiddenChara;
             if (remote != null) { s.Remote = remote.Pointer; s.RemoteCollected = remote.WasCollected; }
+            s.RemoteHidden = SecondPlayer.Hidden;
             return s;
         }
     }

@@ -18,7 +18,7 @@ namespace NoahCoop
     {
         public const string Guid = "noahcoop";
         public const string Name = "NoahCoop";
-        public const string Version = "0.5.1";
+        public const string Version = "0.5.2";
 
         internal static ManualLogSource L;
 

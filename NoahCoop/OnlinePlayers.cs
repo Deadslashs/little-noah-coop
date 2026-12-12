@@ -49,7 +49,7 @@ namespace NoahCoop
             ChestSync.Reset();
             Companion.EndSession();
             GuestEntry.Reset();
-            if (visible) SecondPlayer.Despawn("peer left");
+            if (visible || SecondPlayer.Hidden) SecondPlayer.Despawn("peer left");
             visible = aligned = havePose = false;
             localAnimator = remoteAnimator = null; clips.Clear(); playingClip = null;
             lastLocal = IntPtr.Zero;
@@ -198,7 +198,13 @@ namespace NoahCoop
             if (!together)
             {
                 Companion.Reset();
-                if (visible) SecondPlayer.Despawn($"waiting for matching room, state={gm?.mState?.state}, aligned={aligned}, ready={remoteReady}, fresh={fresh}");
+                // v0.5.2: keep the remote Noah (hidden) through room changes and loads while the
+                // partner is connected and this side is in the hub or a run. Despawn otherwise.
+                var phase = SessionSync.LocalPhase;
+                bool keep = fresh && phase is SessionSync.Phase.Hub or SessionSync.Phase.EnteringRun or SessionSync.Phase.InRun;
+                string why = $"waiting for matching room, state={gm?.mState?.state}, phase={phase}, aligned={aligned}, ready={remoteReady}, fresh={fresh}";
+                if (visible) { if (keep) SecondPlayer.Hide(why); else SecondPlayer.Despawn(why); }
+                else if (SecondPlayer.Hidden && !keep) SecondPlayer.Despawn(why);
                 visible = aligned = false;
                 if (following) { if (entry != null) Status(entry); }
                 else Status(localRoom == 0 ? "Connected. Enter a playable area." :

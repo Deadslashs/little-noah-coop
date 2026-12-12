@@ -24,6 +24,56 @@ namespace NoahCoop
         internal static Game.GameManager Gm => ProbeBehaviour.Manager;
         internal static bool Active => P2Chara != null && P2Ctrl != null;
 
+        // v0.5.2: during room changes and loads the remote Noah is hidden instead of despawned.
+        // While hidden it is parked here, so every other system sees "no P2" exactly as before.
+        static BattleCharaData hiddenChara;
+        static PlayerController hiddenCtrl;
+        internal static bool Hidden => hiddenChara != null;
+        static IntKey128? lastGoodId;
+        internal static BattleCharaData HiddenChara => hiddenChara;
+
+        internal static void Hide(string why)
+        {
+            if (!Active) return;
+            CompanionBag.ReleaseActors();
+            try { if (!P2Chara.WasCollected) P2Chara.gameObject.SetActive(false); }
+            catch (Exception e) { Plugin.L.LogWarning("[p2] Hide failed, despawning: " + e.Message); Despawn("hide failed"); return; }
+            hiddenChara = P2Chara; hiddenCtrl = P2Ctrl;
+            P2Chara = null; P2Ctrl = null; UpdatingP2 = false;
+            Plugin.L.LogInfo($"[p2] Hidden ({why}).");
+        }
+
+        static bool StillListed(BattleCharaData chara)
+        {
+            try
+            {
+                if (chara == null || chara.WasCollected || Gm == null) return false;
+                foreach (var kv in Gm.GetActiveList())
+                    if (kv.Value != null && kv.Value.Pointer == chara.Pointer) return true;
+            }
+            catch { }
+            return false;
+        }
+
+        // Shows the parked Noah again if the game still has it active. Returns false when the
+        // game released it during the load; the caller then spawns normally.
+        static bool Show()
+        {
+            var chara = hiddenChara; var ctrl = hiddenCtrl;
+            hiddenChara = null; hiddenCtrl = null;
+            try
+            {
+                if (chara == null || chara.WasCollected || Gm == null) { Plugin.L.LogInfo("[p2] Hidden Noah is gone; spawning again."); return false; }
+                if (!StillListed(chara)) { Plugin.L.LogInfo("[p2] The game released the hidden Noah during the load; spawning again."); return false; }
+                chara.gameObject.SetActive(true);
+                P2Chara = chara; P2Ctrl = ctrl;
+                Plugin.L.LogInfo("[p2] Shown again (same instance, no respawn).");
+                TeleportToP1();
+                return true;
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[p2] Show failed; spawning again: " + e.Message); return false; }
+        }
+
         internal static void Init(ConfigFile cfg)
         {
             NoahIdCfg = cfg.Bind("SecondPlayer", "CharacterId", "ChrNoa0",
@@ -154,13 +204,15 @@ namespace NoahCoop
 
         internal static void Spawn(BattleCharaData.CharaType type)
         {
+            if (Hidden && Show()) return;
             if (Active) { Plugin.L.LogInfo("[p2] Already spawned."); return; }
             if (Gm == null) { Plugin.L.LogWarning("[p2] Start a run first."); return; }
 
             try
             {
                 var p1 = Gm.GetPlayerCtrl()?.Character;
-                var id = new IntKey128(NoahIdCfg.Value);
+                // Reuse the id that worked last time (e.g. the local skin) so a respawn after a load takes route 1 directly.
+                var id = lastGoodId ?? new IntKey128(NoahIdCfg.Value);
                 Plugin.L.LogInfo($"[p2] Spawning id={id.ToString()} as {type}. Before:");
                 DumpCharacterLists(p1);
 
@@ -208,6 +260,7 @@ namespace NoahCoop
                         if (chara == null) { Gm.ActivateBattleChara(type, own); chara = FindOtherNoah(p1); }
                         if (chara == null && Cm != null) { var r5 = Cm.FindChara(Cm.CreateChara(own, true))?.BtlChara; if (IsUsable(r5, p1)) chara = r5; }
                         Plugin.L.LogInfo($"[p2]   local skin -> {(chara == null ? "none" : chara.gameObject.name)}");
+                        if (chara != null) lastGoodId = own;
                     }
                 }
 
@@ -291,6 +344,18 @@ namespace NoahCoop
 
         internal static void Despawn(string why)
         {
+            if (P2Chara == null && P2Ctrl == null && hiddenChara != null)
+            {
+                // Fully remove a parked Noah: if the game still lists it, re-enable it so the game
+                // deactivates it normally; if the game already released it, just forget it.
+                if (StillListed(hiddenChara))
+                {
+                    P2Chara = hiddenChara; P2Ctrl = hiddenCtrl;
+                    try { P2Chara.gameObject.SetActive(true); } catch { }
+                }
+                else Plugin.L.LogInfo($"[p2] Forgot hidden Noah already released by the game ({why}).");
+            }
+            hiddenChara = null; hiddenCtrl = null;
             if (P2Chara == null && P2Ctrl == null) return;
             CompanionBag.ReleaseActors();
             try { if (P2Chara != null && !P2Chara.WasCollected && Gm != null) Gm.DeactiveChara(P2Chara.Hdl, false); }

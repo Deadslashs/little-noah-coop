@@ -117,6 +117,15 @@ One-PC dual test, both copies loading a copy of a progressed save, Floating Ruin
 - Agreement: the guest joined the session on its first packet and was aligned in the hub. Entering the run, it re-aligned 11.5 s after the host (both walked separately). On the room change it re-aligned in 0.7 s, through the existing follow.
 - Confirms the D2 gap: after the host went down, the guest stayed `InRun` while the host went RunEnding → Result → Hub. The guest was never carried along, and was still alive in the dungeon 5 min later. This is the v0.5.3 work.
 
+### Hide/show results (v0.5.2, 2026-12-12)
+
+While the partner is connected and the local phase is Hub, EnteringRun or InRun, a room mismatch or load **hides** the remote Noah (`SecondPlayer.Hide`, parked so other systems see no P2) instead of despawning it. On arrival `Show` re-enables the same instance if the game still lists it as active; otherwise it falls back to a normal spawn. Despawn happens only when the partner goes stale, the run ends, or the player returns to the title screen.
+
+- **Correction to Q4:** the object survives, but whether the game keeps it *registered* through a load depends on how it was activated. Noahs created through the slow fallback (CreateChara / ActivateBattleChara) were released on every load. One activated with `ActivateChara` for the right id stays registered.
+- Fix: `SecondPlayer` remembers the character id that last worked (the local skin) and uses it first, so respawns go straight through `ActivateChara`.
+- Dual test result: a room change inside the run showed the **same instance with no respawn** on both sides. The partner was visible 0.12 s (guest) and 1.3 s (host) after arrival. Town → dungeon still needs one respawn (full scene change). 0 exceptions.
+- Coverage: only one in-run room change was confirmed before the host was downed by enemies. A full-stage pass is still owed (the "done when" criterion).
+
 Patch rule from the v0.1 crash still applies: never Harmony-patch IL2CPP methods that take a struct larger than 8 bytes by value.
 
 ## 8. Milestones

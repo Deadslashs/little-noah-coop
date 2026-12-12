@@ -48,6 +48,7 @@ namespace NoahCoop
         static float disagreeSince;
         static float nextReport;
 
+        internal static Phase LocalPhase => local;
         internal static ulong SessionId => SteamLobby.Hosting ? sessionId : hostSession;
         internal static uint Epoch => SteamLobby.Hosting ? epoch : hostEpoch;
         internal static Phase HostPhase => SteamLobby.Hosting ? local : hostPhase;
