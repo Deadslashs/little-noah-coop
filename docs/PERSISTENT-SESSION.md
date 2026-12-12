@@ -2,7 +2,7 @@
 
 Status: draft plan, 2026-12-12. Applies on top of [ARCHITECTURE.md](../ARCHITECTURE.md) (v0.4.0).
 
-Goal: co-op that feels like Elden Ring's Seamless Co-op mod. The group joins once and stays together through the hub, runs, rooms, bosses, deaths and result screens. A player who drops can rejoin where the group is. The project's own custom rules override anything here that conflicts with them (see [Open decisions](#open-decisions)).
+Goal: co-op that feels like Elden Ring's Seamless Co-op mod. The group joins once and stays together through the hub, runs, rooms, bosses, deaths and result screens. A player who drops can rejoin where the group is. The project's own custom rules override anything here that conflicts with them (see [Rules](#6-rules-decided-2026-12-12)).
 
 ## 1. Where v0.4.0 stands
 
@@ -24,7 +24,7 @@ The connection already persists. The **experience** doesn't: the group isn't mod
 1. **Join once.** A session starts in the hub or at the title screen and lasts until the host ends it.
 2. **The host leads every transition.** Hub → dungeon, room → room, stage → stage, boss → result → hub, and hub → next run. The guest is carried along, never stranded.
 3. **No teardown on transitions.** The other Noah stays part of the session through loads, cut-ins, cutscenes and events. It's hidden while one side is loading and reappears on arrival, without re-negotiation.
-4. **Defined death outcome.** One player down doesn't end the session (rule TBD, §6).
+4. **Defined death outcome.** One player down doesn't end the session. They revive after the next boss clear, and the run ends only when everyone is down (§6, D1/D2).
 5. **Defined run end.** Both players see the result screen and return to the hub together.
 6. **Rejoin.** A crashed or disconnected player gets back into the same session and is moved to the group's current location.
 
@@ -72,22 +72,22 @@ SessionState {
 4. **Timeouts:** after N seconds without packets the member is marked `Disconnected` (no despawn storm). The host keeps playing, and the guest's slot is held for M minutes.
 5. **Joining:** replace hand-copied lobby IDs with a Steam overlay invite (`ActivateGameOverlayInviteDialog`, exported) and/or a short session password stored in lobby data.
 
-## 6. Open decisions
+## 6. Rules (decided 2026-12-12)
 
-These depend on the project's custom rules. Each one becomes a flag in `SessionState.rules`, fixed at session start and checked on join.
+These are the project's custom rules. Each one becomes a flag in `SessionState.rules`, fixed at session start and checked on join.
 
-| # | Decision | Options |
-| --- | --- | --- |
-| D1 | **One player dies** | Spectate until room clear · Revive at next room · Revive at next stage · Revive by partner action |
-| D2 | **Run ends when** | Everyone is down · Host is down · Anyone is down |
-| D3 | **Guest progress** | Guest keeps run rewards in their own save · Guest keeps nothing · Partial |
-| D4 | **Loot** | Per-player drops (current chests) · Shared · First come |
-| D5 | **Room separation** | Always together (host leads) · Allowed within a stage · Free |
-| D6 | **Difficulty** | Unchanged · Enemy HP/damage scales per player |
-| D7 | **Player count** | 2 (current) · up to 4 |
-| D8 | **Mid-run join** | Hub only · Any time (guest is moved to the current room) |
+| # | Decision | Rule | Differs from today's code? |
+| --- | --- | --- | --- |
+| D1 | **One player dies** | The downed player stays down (spectating) and **revives after the next boss is cleared**. | New. |
+| D2 | **Run ends when** | **Everyone is down.** One survivor keeps the run going. | New. |
+| D3 | **Guest progress** | **The guest keeps the run rewards in their own save.** | New. Needs a safe guest-side run end (Q2, Q5). |
+| D4 | **Loot** | **Shared,** except boss rewards, quest items and similar key items, which every player gets separately. | Yes. Today's chests are per player. Which item categories count as "boss/quest" is still to be listed. |
+| D5 | **Room separation** | **Always together.** The host leads every room change. | No, matches today's code. |
+| D6 | **Difficulty** | **Enemy HP and damage scale with the player count, set by a slider.** | New. Open: where the slider lives (launcher, in-game mod menu or the game's own difficulty setting) and its range. |
+| D7 | **Player count** | **2 players for now.** Keep code paths ready for more later where it costs little. | No. |
+| D8 | **Mid-run join** | **Any time.** A joining guest is moved to the host's current room. | Partly. `Follow` can do it, but it's untested as a feature. |
 
-Today the code is effectively D4 per-player (host awards chest drops per placement), D5 always together (host leads), D6 unchanged and D7 = 2. D8 is undefined: `Follow` can move a guest into the host's dungeon and seed at any point, but mid-run joining hasn't been tested as a feature.
+Still to clarify: the D6 slider (location, range, default) and the D4 list of items that stay per player.
 
 ## 7. Open technical questions
 
