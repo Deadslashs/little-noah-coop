@@ -25,6 +25,11 @@ namespace NoahCoop
         internal static bool CanTest => lobby == 0 && call == 0 && peer == 0;
         internal static bool PlayingOnline => TestPeer.Active || (confirmed && peer != 0);
         internal static ulong LobbyId => TestPeer.Active ? TestPeer.Id : lobby;
+        // Session state (v0.5.1): small, change-driven, so always reliable.
+        internal static void SendSession(byte[] data) =>
+            SteamAPI_ISteamNetworking_SendP2PPacket(net,peer,data,(uint)data.Length,2,Channel+8);
+        internal static bool ReadSession(byte[] data,out uint size,out ulong sender) =>
+            SteamAPI_ISteamNetworking_ReadP2PPacket(net,data,(uint)data.Length,out size,out sender,Channel+8);
         internal static void SendWorld(byte[] data) =>
             SteamAPI_ISteamNetworking_SendP2PPacket(net,peer,data,(uint)data.Length,Hosting ? 0 : 2,Channel+7);
         internal static bool ReadWorld(byte[] data,out uint size,out ulong sender) =>
@@ -383,6 +388,8 @@ namespace NoahCoop
             if (peer != 0)
             {
                 WorldSync.Reset();
+                SessionSync.Reset();
+                SteamAPI_ISteamNetworking_CloseP2PChannelWithUser(net,peer,Channel+8);
                 SteamAPI_ISteamNetworking_CloseP2PChannelWithUser(net,peer,Channel+7);
                 OnlinePlayers.Reset();
                 SteamAPI_ISteamNetworking_CloseP2PChannelWithUser(net, peer, Channel + 6);

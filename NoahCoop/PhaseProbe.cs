@@ -54,7 +54,7 @@ namespace NoahCoop
             catch (Exception e) { Plugin.L.LogWarning("[phase] Could not open NoahCoop-phase.log: " + e.Message); }
         }
 
-        static void Write(string evt, string details)
+        internal static void Write(string evt, string details)
         {
             if (t0 < 0) t0 = Time.realtimeSinceStartup;
             string role = Role();

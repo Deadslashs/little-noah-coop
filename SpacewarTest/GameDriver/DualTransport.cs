@@ -11,8 +11,8 @@ using HarmonyLib;
 internal static class DualTransport
 {
     const int Header = 18; // Session GUID, sender role, channel.
-    static readonly string[] Channels = { "Pose", "Effect", "Health", "Party", "Damage", "Chest", "World" };
-    static readonly int[] Sizes = { 132, 62, 24, 276, 28, 48, 72 };
+    static readonly string[] Channels = { "Pose", "Effect", "Health", "Party", "Damage", "Chest", "World", "Session" };
+    static readonly int[] Sizes = { 132, 62, 24, 276, 28, 48, 72, 120 };
     static readonly Dictionary<string, int> routes = new();
     static readonly Queue<byte[]>[] incoming = new Queue<byte[]>[Channels.Length];
     static readonly int[] sent = new int[Channels.Length], read = new int[Channels.Length];
@@ -51,7 +51,7 @@ internal static class DualTransport
         for (int i = 0; i < Channels.Length; i++)
         {
             incoming[i] = new Queue<byte[]>();
-            if (i==5 && type.GetMethod("SendChest",flags)==null) continue;
+            if (type.GetMethod("Send" + Channels[i], flags) == null) continue; // older mod builds lack some channels
             string send = "Send" + Channels[i], receive = "Read" + Channels[i];
             routes[send] = routes[receive] = i;
             Add(send, nameof(Send));
@@ -152,7 +152,7 @@ internal static class DualTransport
         if (Environment.TickCount64 >= nextReport)
         {
             nextReport = Environment.TickCount64 + 10000;
-            DriverLoop.Log($"Dual QA pose/effect/health/party/damage/chest/world sent={string.Join("/", sent)} read={string.Join("/", read)}");
+            DriverLoop.Log($"Dual QA pose/effect/health/party/damage/chest/world/session sent={string.Join("/", sent)} read={string.Join("/", read)}");
         }
         return false;
     }

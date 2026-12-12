@@ -18,7 +18,7 @@ namespace NoahCoop
     {
         public const string Guid = "noahcoop";
         public const string Name = "NoahCoop";
-        public const string Version = "0.5.0";
+        public const string Version = "0.5.1";
 
         internal static ManualLogSource L;
 
@@ -101,6 +101,7 @@ namespace NoahCoop
         void Update()
         {
             PhaseProbe.Tick();
+            SessionSync.Tick();
             if (Keyboard.current?.f4Key.wasPressedThisFrame == true) TestPeer.Toggle();
             if (TestPeer.Active) TestPeer.Poll(); else SteamLobby.Tick();
             if (SteamLobby.PlayingOnline) OnlinePlayers.Tick();

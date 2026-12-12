@@ -109,6 +109,14 @@ One-PC dual test, both copies loading a copy of a progressed save, Floating Ruin
 - **Found:** story events play separately on each PC. The guest stays in a cutscene until its own player advances it.
 - **Fixed during the probe:** the remote Noah failed to spawn when the local player wears a non-default skin (`ChrNoa2`), because only `ChrNoa0` was tried. It now falls back to the local player's loaded character id.
 
+### Session state results (v0.5.1, 2026-12-12)
+
+`SessionSync.cs` gives the host a session id and an epoch, derives the phase from the Q1 sequence, and sends both on reliable channel 81 (on change, plus a 1 s heartbeat). The guest derives its own phase and room, logs agreement against the host, and reports back. Logging only. Dual test: town → run → room change → host downed → Results → town. 0 exceptions, about 1,140 session packets each way, no stale packets.
+
+- Host phases, one epoch each: Title(1) → Hub(2) → EnteringRun(3) → InRun(4) → RunEnding(5) → Result(6) → ReturningHub(7) → Hub(8). The guest received every step.
+- Agreement: the guest joined the session on its first packet and was aligned in the hub. Entering the run, it re-aligned 11.5 s after the host (both walked separately). On the room change it re-aligned in 0.7 s, through the existing follow.
+- Confirms the D2 gap: after the host went down, the guest stayed `InRun` while the host went RunEnding → Result → Hub. The guest was never carried along, and was still alive in the dungeon 5 min later. This is the v0.5.3 work.
+
 Patch rule from the v0.1 crash still applies: never Harmony-patch IL2CPP methods that take a struct larger than 8 bytes by value.
 
 ## 8. Milestones
