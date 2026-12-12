@@ -125,6 +125,10 @@ public class DriverLoop : MonoBehaviour
             SetLayout(now);
 
             FastStart(now);ObserveLoot(now);
+            if(DualSession.Active && !DualSession.Ready && choseSlot && Environment.GetEnvironmentVariable("NOAH_LOAD")=="1"
+               && Gm!=null && Gm.mState?.state.ToString()=="Main" && !Gm.IsLoading() && Gm.GetPlayerCtrl()?.Character!=null){
+                DualSession.Ready=true;Log("Seeded save in play; co-op online");
+            }
             if(DualSession.Active && !DualSession.Ready && !intro && now>=nextMenu && DualSession.Verified){
                 nextMenu=now+.65f;
                 foreach(var command in new[]{"start","new","difficulty","hard","notice"}){
@@ -163,6 +167,7 @@ public class DriverLoop : MonoBehaviour
     float nextMenu; bool choseSlot, started;
     void Act(string cmd){
         if(cmd.StartsWith("pad ")){QaInput.Press(cmd);return;}
+        if(cmd.StartsWith("seq ")){QaInput.Sequence(cmd.Substring(4));return;}
         if(cmd=="start"){
             var title=UnityEngine.Object.FindObjectOfType<TitleMenu>();
             if(title!=null && title.state==BaseMenu.State.Opened && (!DualSession.Active || !started)){title.OnClickStart();started=true;}
@@ -173,6 +178,16 @@ public class DriverLoop : MonoBehaviour
             if(menu==null || menu.state!=BaseMenu.State.Opened || (DualSession.Active && choseSlot))return;
             var headers=GameMain.GetCurrent()?.GetGameStatus()?.SystemDataStatus?.Header;
             if(headers==null)return;
+            if(Environment.GetEnvironmentVariable("NOAH_LOAD")=="1"){
+                foreach(var slot in menu.Slot){
+                    if(slot==null || !slot.IsExistData() || slot.IsErrorData())continue;
+                    Log("Loading seeded save in slot "+(slot.SlotIdx+1));
+                    choseSlot=true;menu.OnClick(slot);
+                    return;
+                }
+                Log("No seeded save to load");
+                return;
+            }
             foreach(var slot in menu.Slot){
                 if(slot==null || slot.SlotIdx<0 || slot.SlotIdx>=headers.Length)continue;
                 var file=Path.Combine(DualSession.Active?DualSession.SaveRoot:Application.persistentDataPath,"SaveData"+slot.SlotIdx.ToString("D2")+".sav");
@@ -252,12 +267,21 @@ internal static class QaInput
         axis=new Vector2(Math.Clamp(int.Parse(fields[1]),-1,1),Math.Clamp(int.Parse(fields[2]),-1,1));
         buttons=0;
         for(int i=4;i<fields.Length;i++) buttons|=1L<<(int)Enum.Parse<ButtonTypes>(fields[i]);
-        until=Time.realtimeSinceStartup+Math.Clamp(int.Parse(fields[3]),50,5000)/1000f;
+        until=Time.realtimeSinceStartup+Math.Clamp(int.Parse(fields[3]),20,5000)/1000f;
+    }
+    // "seq x y ms [buttons]; x y ms [buttons]; ..." runs timed pad steps back to back, frame-accurate.
+    static readonly System.Collections.Generic.Queue<string> steps=new();
+    internal static void Sequence(string list)
+    {
+        steps.Clear();
+        foreach(var s in list.Split(';')){var t=s.Trim();if(t.Length>0)steps.Enqueue("pad "+t);}
+        if(steps.Count>0)Press(steps.Dequeue());
     }
     [HarmonyPostfix,HarmonyPatch(typeof(InputSystemGeneric.GenericControllerSupport),nameof(InputSystemGeneric.GenericControllerSupport.Update))]
     static void Apply(InputSystemGeneric.GenericControllerSupport __instance)
     {
         if(DualSession.Active && !Application.isFocused){__instance.mButtonStates=0;__instance.mPressedButtons=0;__instance.mReleasedButtons=0;}
+        if(Time.realtimeSinceStartup>=until && steps.Count>0 && __instance.Pointer==Game.Core.InputSystem.GetCurrent().GetController(0).Pointer)Press(steps.Dequeue());
         long active=Time.realtimeSinceStartup<until?buttons:0;
         if((active|previous)==0 || __instance.Pointer!=Game.Core.InputSystem.GetCurrent().GetController(0).Pointer)return;
         __instance.mButtonStates|=active;

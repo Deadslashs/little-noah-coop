@@ -18,7 +18,7 @@ namespace NoahCoop
     {
         public const string Guid = "noahcoop";
         public const string Name = "NoahCoop";
-        public const string Version = "0.4.0";
+        public const string Version = "0.5.0";
 
         internal static ManualLogSource L;
 
@@ -33,6 +33,9 @@ namespace NoahCoop
             h.PatchAll(typeof(WorldSync));
             h.PatchAll(typeof(RemoteSummons));
             h.PatchAll(typeof(SecondPlayer));
+            PhaseProbe.Init();
+            try { h.PatchAll(typeof(PhaseProbe)); }
+            catch (Exception ex) { L.LogWarning("[phase] Transition request logging unavailable: " + ex.Message); }
             try { h.PatchAll(typeof(HitOwnership)); }
             catch (Exception ex) { L.LogWarning("[party] Hit ownership unavailable: " + ex); }
             try { h.PatchAll(typeof(DamageRelay)); }
@@ -97,6 +100,7 @@ namespace NoahCoop
 
         void Update()
         {
+            PhaseProbe.Tick();
             if (Keyboard.current?.f4Key.wasPressedThisFrame == true) TestPeer.Toggle();
             if (TestPeer.Active) TestPeer.Poll(); else SteamLobby.Tick();
             if (SteamLobby.PlayingOnline) OnlinePlayers.Tick();

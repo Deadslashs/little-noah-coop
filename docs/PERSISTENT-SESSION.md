@@ -97,6 +97,18 @@ Still to clarify: the D6 slider (location, range, default) and the D4 list of it
 - **Q4:** Whether the remote actor can stay alive across `EnterStage`/`MapJump` loads, or whether the game destroys every character on load (then hide + respawn on arrival, reusing the same session member).
 - **Q5:** The save impact of the guest leaving a run early (crash, quit) under each D3 option.
 
+### Probe results (v0.5.0, 2026-12-12)
+
+One-PC dual test, both copies loading a copy of a progressed save, Floating Ruins: town → run → host downed → guest downed → results → town. Zero exceptions on both sides.
+
+- **Q1 (answered):** Host sequence: town `Main` → `EnterDungeon` (seed set) → `EnterStage` → `MapJump` → `Main`, with `Event` for room intros. Each room change is `Main` → `MapJump` → `Main`. On death: `Main` → `Dead` (the downed flag sets about 2 s later) → about 7 s → `EndDungeon` → `Main` → `Menu` (Results) → `Main` → `MapJump` → town `Main`. Pickups use `Get`.
+- **Q2 (partly):** The game's own path, `Reserve(Dead)` then `Reserve(EndDungeon)`, ended the guest's run cleanly into Results and town. Calling `EndDungeon` on the guest *without* a death is not tested yet, and neither is save integrity after it.
+- **Q3 (answered):** In town, map = key = `Town0001`, with no dungeon or stage. The follow logic already matches it: both Noahs appear in town.
+- **Q4 (answered):** The remote actor object survives every load. The mod drops it on `EnterDungeon`/`MapJump`/`EndDungeon` and gets the **same** instance back on arrival, with no garbage collection seen. Hide and show is enough; no rebuild is needed.
+- **Found, matters for D2:** when the host is downed, the host's game ends the run alone. The guest stays in the dungeon ("Host room is unavailable") until it dies itself. `RoomAuthority` blocked nothing: the guest's `Dead` and `EndDungeon` ran with `together=False`.
+- **Found:** story events play separately on each PC. The guest stays in a cutscene until its own player advances it.
+- **Fixed during the probe:** the remote Noah failed to spawn when the local player wears a non-default skin (`ChrNoa2`), because only `ChrNoa0` was tried. It now falls back to the local player's loaded character id.
+
 Patch rule from the v0.1 crash still applies: never Harmony-patch IL2CPP methods that take a struct larger than 8 bytes by value.
 
 ## 8. Milestones

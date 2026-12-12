@@ -195,6 +195,22 @@ namespace NoahCoop
                 }
                 else if (chara == null) Plugin.L.LogWarning("[p2] Route 3 skipped: CharacterManager not captured yet.");
 
+                // The configured id (default ChrNoa0) is not loaded when the local Noah wears another skin.
+                // Fall back to the local player's own character id, which is always loaded.
+                if (chara == null && p1?.Parameter != null)
+                {
+                    var own = p1.Parameter.CharaId;
+                    if (own.ToString() != id.ToString())
+                    {
+                        Plugin.L.LogInfo($"[p2] Route 4: local skin id={own.ToString()}");
+                        var r4 = Gm.ActivateChara(type, own);
+                        if (IsUsable(r4, p1)) chara = r4;
+                        if (chara == null) { Gm.ActivateBattleChara(type, own); chara = FindOtherNoah(p1); }
+                        if (chara == null && Cm != null) { var r5 = Cm.FindChara(Cm.CreateChara(own, true))?.BtlChara; if (IsUsable(r5, p1)) chara = r5; }
+                        Plugin.L.LogInfo($"[p2]   local skin -> {(chara == null ? "none" : chara.gameObject.name)}");
+                    }
+                }
+
                 Plugin.L.LogInfo("[p2] After:");
                 DumpCharacterLists(p1);
 

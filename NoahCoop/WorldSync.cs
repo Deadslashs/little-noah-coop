@@ -32,7 +32,7 @@ namespace NoahCoop
             actors.Clear();ordinal.Clear();dead.Clear();repeat=0;
             revisions.Clear(); health.Clear(); ids.Clear(); actions.Clear();
         }
-        static bool Together => !TestPeer.Active && SteamLobby.PlayingOnline && scope!=0 &&
+        internal static bool Together =>!TestPeer.Active && SteamLobby.PlayingOnline && scope!=0 &&
             OnlinePlayers.SameEffectRoom(OnlinePlayers.EffectRoom);
         static void Put(Span<byte> b,IntKey128 k)
         {

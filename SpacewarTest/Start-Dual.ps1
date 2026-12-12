@@ -1,4 +1,4 @@
-param([switch]$ArrangeOnly,[switch]$Restart,[switch]$Candidate,[switch]$SteamBridge)
+param([switch]$ArrangeOnly,[switch]$Restart,[switch]$Candidate,[switch]$SteamBridge,[string]$SeedSave)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $base=Join-Path $PSScriptRoot Dual
@@ -51,6 +51,12 @@ if(!$ArrangeOnly){
         Copy-Item -LiteralPath "$PSScriptRoot\GameDriver\bin\Release\net6.0\NoahTestDriver.dll" -Destination "$dir\BepInEx\plugins\NoahTestDriver\NoahTestDriver.dll" -Force
         $plugin=if($Candidate){"$root\NoahCoop\bin\Release\net6.0\NoahCoop.dll"}else{"$root\BepInEx\plugins\NoahCoop\NoahCoop.dll"}
         Copy-Item -LiteralPath $plugin -Destination "$dir\BepInEx\plugins\NoahCoop\NoahCoop.dll" -Force
+        $env:NOAH_LOAD=if($SeedSave){"1"}else{"0"}
+        if($SeedSave){
+            # Copies (never moves) the given save folder's .sav files into this session's test save folder.
+            $saves=New-Item -ItemType Directory -Force -Path "$dir\TestSaves\$env:NOAH_SESSION"
+            Get-ChildItem -LiteralPath $SeedSave -Filter *.sav | Copy-Item -Destination $saves.FullName
+        }
         $env:NOAH_DUAL=$role
         $argsGame="-screen-fullscreen 0 -screen-width $width -screen-height $height -logFile Player-$role.log"
         $apps[$role]=Start-Process -FilePath "$dir\LittleNoah.exe" -WorkingDirectory $dir -ArgumentList $argsGame -WindowStyle Hidden -PassThru
