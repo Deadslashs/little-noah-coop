@@ -1,0 +1,124 @@
+# Persistent session design
+
+Status: draft plan, 2026-12-12. Applies on top of [ARCHITECTURE.md](../ARCHITECTURE.md) (v0.4.0).
+
+Goal: co-op that feels like Elden Ring's Seamless Co-op mod. The group joins once and stays together through the hub, runs, rooms, bosses, deaths and result screens. A player who drops can rejoin where the group is. The project's own custom rules override anything here that conflicts with them (see [Open decisions](#open-decisions)).
+
+## 1. Where v0.4.0 stands
+
+| Area | Today | Code |
+| --- | --- | --- |
+| Steam lobby | Lives until F5 or game exit. Runs, deaths and room changes don't close it. | `SteamLobby.cs` |
+| Room following | Guest follows the host's **dungeon + seed**, stage list/stage, and map. | `GuestEntry.Follow` |
+| Room authority | While together, the guest's own MapJump/NextStage/EnterStage/EnterDungeon/EndDungeon transitions are blocked. | `WorldSync.RoomAuthority` |
+| Remote Noah | Exists only while both players are in the same room and not in a transition. It's despawned during EnterDungeon, EndDungeon, EnterStage, NextStage, MapJump, ReturnTitle, LoadResult, Movie, Event, Dead, and whenever the rooms differ. | `OnlinePlayers.cs` ~L186-206 |
+| Death | No rule. `Dead` only despawns the remote actor. | - |
+| Run end / result / hub | Not handled explicitly. What the guest does when the host dies, clears a run, or returns to the hub is unverified. | - |
+| Reconnect | None. A dropped player needs a new lobby ID ("Lobby no longer exists"). | `SteamLobby.cs` |
+| Join | Host shares a lobby ID by hand; friends-only lobby, max 2. | `SteamLobby.cs:299` |
+
+The connection already persists. The **experience** doesn't: the group isn't modelled at all, so every transition breaks "togetherness", and death, run end and drops have no defined outcome.
+
+## 2. Target behaviour
+
+1. **Join once.** A session starts in the hub or at the title screen and lasts until the host ends it.
+2. **The host leads every transition.** Hub → dungeon, room → room, stage → stage, boss → result → hub, and hub → next run. The guest is carried along, never stranded.
+3. **No teardown on transitions.** The other Noah stays part of the session through loads, cut-ins, cutscenes and events. It's hidden while one side is loading and reappears on arrival, without re-negotiation.
+4. **Defined death outcome.** One player down doesn't end the session (rule TBD, §6).
+5. **Defined run end.** Both players see the result screen and return to the hub together.
+6. **Rejoin.** A crashed or disconnected player gets back into the same session and is moved to the group's current location.
+
+## 3. Session model
+
+The host owns one authoritative `SessionState`, sent on a new reliable channel whenever it changes, and re-sent to anyone who joins.
+
+```
+SessionState {
+  sessionId     : 64-bit random, fixed for the session's lifetime
+  epoch         : u32, +1 on every phase change (stale-message guard)
+  phase         : Hub | EnteringRun | InRun | RunEnding | Result | ReturningHub
+  run           : { dungeonId, seed, runNumber }      // valid in EnteringRun..Result
+  room          : RoomAddress (existing struct)       // valid in InRun
+  members[]     : { steamId, role, status, lastRoom }
+                  status = Alive | Down | Spectating | Loading | Disconnected
+  rules         : version + flags agreed at session start (§6)
+}
+```
+
+- **Phases are the host's game phases, mapped from `GameStateType`:** Main in the hub → `Hub`; EnterDungeon → `EnteringRun`; Main in a dungeon → `InRun`; Dead/EndDungeon → `RunEnding`; LoadResult → `Result`; return to the hub → `ReturningHub`. The exact mapping must be confirmed in game (open question Q1).
+- **The guest never decides a phase on its own.** Its local game transitions are blocked or redirected to match the host's phase. This extends today's `RoomAuthority` from in-run room changes to every phase.
+- **`epoch` lets both sides ignore late packets from the previous phase,** for example a pose from the old room or a chest grant from the last run.
+
+## 4. Transition handling (host leads)
+
+| Host does | Guest must | Mechanism |
+| --- | --- | --- |
+| Starts a run from the hub | Enter the same dungeon with the same seed | Exists: `ReserveDungeon(dungeon, seed)`. Trigger it from the phase change instead of room diffing. |
+| Changes room/stage/map | Follow | Exists (`Follow`), unchanged |
+| Opens a cutscene/event | Hold position; skip or wait | New: show "Host in cutscene"; don't despawn the remote actor |
+| Dies / run ends (all down) | Go to the result screen | New: guest reserves its own run end when `phase = RunEnding` (Q2: which call?) |
+| Leaves the result screen | Return to the hub | New: follow `ReturningHub` |
+| Quits to title | Stay in the session; wait | New: the session survives; the guest sees "Host at title" |
+
+**Remote actor lifetime:** today the `!together` branch calls `SecondPlayer.Despawn` on every mismatch. Change it to: hide when `room` differs or either side is `Loading`, and despawn only when the session ends or the phase leaves `InRun`/`Hub`. Re-show and warp on arrival. This removes the spawn churn and makes transitions feel continuous.
+
+**The hub:** decide whether both players are visible to each other there (Q3). If so, the hub becomes a shared room like any other `RoomAddress`.
+
+## 5. Rejoin and reconnect
+
+1. **Stable session key:** the host advertises `sessionId` plus the host's Steam ID in lobby data (`SetLobbyData`, already exported by steam_api64).
+2. **Lobby lost (host restarted):** the host's game re-creates a lobby with the same `sessionId` and invites or advertises again. Returning guests match on `sessionId`, not on the lobby ID.
+3. **Guest dropped:** on reconnect the guest receives the current `SessionState` and is driven to the current phase/room with the existing reservation calls. Its member status goes `Disconnected → Loading → Alive` (or `Spectating`, depending on the death rule).
+4. **Timeouts:** after N seconds without packets the member is marked `Disconnected` (no despawn storm). The host keeps playing, and the guest's slot is held for M minutes.
+5. **Joining:** replace hand-copied lobby IDs with a Steam overlay invite (`ActivateGameOverlayInviteDialog`, exported) and/or a short session password stored in lobby data.
+
+## 6. Open decisions
+
+These depend on the project's custom rules. Each one becomes a flag in `SessionState.rules`, fixed at session start and checked on join.
+
+| # | Decision | Options |
+| --- | --- | --- |
+| D1 | **One player dies** | Spectate until room clear · Revive at next room · Revive at next stage · Revive by partner action |
+| D2 | **Run ends when** | Everyone is down · Host is down · Anyone is down |
+| D3 | **Guest progress** | Guest keeps run rewards in their own save · Guest keeps nothing · Partial |
+| D4 | **Loot** | Per-player drops (current chests) · Shared · First come |
+| D5 | **Room separation** | Always together (host leads) · Allowed within a stage · Free |
+| D6 | **Difficulty** | Unchanged · Enemy HP/damage scales per player |
+| D7 | **Player count** | 2 (current) · up to 4 |
+| D8 | **Mid-run join** | Hub only · Any time (guest is moved to the current room) |
+
+Today the code is effectively D4 per-player (host awards chest drops per placement), D5 always together (host leads), D6 unchanged and D7 = 2. D8 is undefined: `Follow` can move a guest into the host's dungeon and seed at any point, but mid-run joining hasn't been tested as a feature.
+
+## 7. Open technical questions
+
+- **Q1:** The exact `GameStateType` sequence for hub → run → death → result → hub on the host. Log it with a probe before building phases.
+- **Q2:** The game call that ends a run cleanly on the guest (the equivalent of the host's death or clear) without corrupting the guest's save.
+- **Q3:** Whether the hub has a `RoomAddress` that the existing follow logic can use.
+- **Q4:** Whether the remote actor can stay alive across `EnterStage`/`MapJump` loads, or whether the game destroys every character on load (then hide + respawn on arrival, reusing the same session member).
+- **Q5:** The save impact of the guest leaving a run early (crash, quit) under each D3 option.
+
+Patch rule from the v0.1 crash still applies: never Harmony-patch IL2CPP methods that take a struct larger than 8 bytes by value.
+
+## 8. Milestones
+
+| Version | Scope | Done when |
+| --- | --- | --- |
+| v0.5.0 | Probe: log host and guest phase sequences (Q1-Q4) | A full hub → run → death → hub loop is logged on both sides |
+| v0.5.1 | `SessionState` + reliable channel + `epoch`; no behaviour change | Both sides agree on phase and room in logs for a full loop |
+| v0.5.2 | Remote actor hide/show instead of despawn | No despawn or respawn during room changes in a full stage |
+| v0.5.3 | Host-led run start, run end, result and hub return | The guest is never stranded across 3 consecutive runs |
+| v0.5.4 | Death rule (D1/D2) | Both outcomes of D2 tested: one down, all down |
+| v0.5.5 | Rejoin: guest crash, guest network drop, host restart | The guest returns to the group's current room in each case |
+| v0.5.6 | Steam invite / password join | Join without copying a lobby ID |
+
+## 9. Testing
+
+Use the one-PC setup in `SpacewarTest/` (two game processes, Spacewar relay) for every milestone, then one real two-PC session per milestone. Each milestone adds a scripted loop to the game driver:
+
+- full run loop (hub → run → result → hub) ×3
+- host death mid-room, guest death mid-room, both down
+- kill the guest process mid-room and restart it
+- kill the host process in the hub and restart it
+- packet loss / delay (if the bridge supports it)
+
+Pass criteria: no stranded guest, no duplicate or missing remote Noah, no save corruption on either profile, and both logs show the same `sessionId`/`epoch` sequence.
