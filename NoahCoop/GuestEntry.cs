@@ -52,6 +52,8 @@ namespace NoahCoop
         static RoomAddress pending;
         static readonly System.Collections.Generic.HashSet<string> transfers = new();
         static float stableAfter, hostRoomSince;
+        // True while the mod itself starts the guest's run to follow the host (see WorldSync.RoomAuthority).
+        internal static bool OwnTransfer;
         internal static bool InTransition(GameManager gm) =>
             gm == null || gm.IsLoading() || gm.IsFadeMoving() || gm.IsEventState() ||
             MovieManager.GetCurrent()?.IsPlaying() == true ||
@@ -191,7 +193,12 @@ namespace NoahCoop
             var position = new Vector3(pos.x + 1.5f, pos.y, 0);
             transfers.Add(action); deadline = now + 8; stableAfter = now + 1.5f;
             Plugin.L.LogInfo($"[online] Guest transfer {action}: {host.Stage}/{host.Map} ({host.Key})");
-            if (action == "dungeon") GameUtility.ReserveDungeon(host.Dungeon, host.Seed);
+            if (action == "dungeon")
+            {
+                OwnTransfer = true;
+                try { GameUtility.ReserveDungeon(host.Dungeon, host.Seed); }
+                finally { OwnTransfer = false; }
+            }
             else if (action == "stage")
             {
                 var param = new ReserveEnterStageParam { LoadData = new LoadData { StageIdx = host.Index, StageSelectIdx = host.Select } };

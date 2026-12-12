@@ -309,6 +309,48 @@ public class DriverLoop : MonoBehaviour
             Log("coins: local PlayerCharaData="+(me?.GetComponent<PlayerCharaData>()?.Pointer.ToString("X")??"none")+" remote PlayerCharaData="+(p2?.GetComponent<PlayerCharaData>()?.Pointer.ToString("X")??"none"));
             return;
         }
+        if(cmd=="fonts"){
+            // QA only: fonts loaded in the game, and the TextMeshPro fonts its visible text uses.
+            foreach(var f in Resources.FindObjectsOfTypeAll<Font>()) Log("fonts: Font "+f.name+" dynamic="+f.dynamic+" size="+f.fontSize);
+            foreach(var a in Resources.FindObjectsOfTypeAll<TMPro.TMP_FontAsset>()) Log("fonts: TMP "+a.name+" source="+(a.sourceFontFile==null?"none":a.sourceFontFile.name)+" mode="+a.atlasPopulationMode);
+            var used=new System.Collections.Generic.Dictionary<string,int>();
+            foreach(var t in UnityEngine.Object.FindObjectsOfType<TMPro.TextMeshProUGUI>()){ var k=(t.font==null?"null":t.font.name)+" mat="+(t.fontSharedMaterial==null?"null":t.fontSharedMaterial.name); used[k]=used.TryGetValue(k,out var n)?n+1:1; }
+            foreach(var kv in used) Log("fonts: used by "+kv.Value+" texts: "+kv.Key);
+            return;
+        }
+        if(cmd.StartsWith("cutin ")||cmd.StartsWith("msgwin ")){
+            // QA only: show text in the game's own info banner (cutin) or message window (msgwin).
+            var text=cmd.Substring(cmd.IndexOf(' ')+1);
+            if(cmd.StartsWith("cutin")){
+                foreach(var v in Resources.FindObjectsOfTypeAll<Game.InformationCutinView>()){
+                    if(!v.gameObject.scene.IsValid()) continue;
+                    v.gameObject.SetActive(true);
+                    var tmp=v.Text==null?null:v.Text.GetComponentInChildren<TMPro.TMP_Text>(true);
+                    Log("cutin: "+v.name+" text="+(tmp==null?"none":tmp.name+" '"+tmp.text+"'")+" default="+v.DefaultTime);
+                    v.Play(-1f); if(tmp!=null) tmp.text=text;
+                    foreach(var t in v.GetComponentsInChildren<TMPro.TMP_Text>(true)) Log("cutin:   child "+t.name+" '"+t.text+"' font="+(t.font==null?"":t.font.name));
+                }
+            } else {
+                foreach(var v in Resources.FindObjectsOfTypeAll<Game.MsgWindowPopup>()){
+                    if(!v.gameObject.scene.IsValid() || !v.name.Contains("Clone")) continue;
+                    v.gameObject.SetActive(true); v.bView=true;
+                    if(v.Anim!=null){ v.Anim.SetBool(v.VisiblityParameterID,true); v.Anim.Play(v.OpenStateID,0,0f); }
+                    if(v.Msg!=null) v.Msg.text=text;
+                    Log("msgwin: "+v.name+" opened, msg="+(v.Msg==null?"none":v.Msg.name));
+                }
+            }
+            return;
+        }
+        if(cmd=="ui"){
+            // QA only: every visible TextMeshPro text with its path, font, material, size and text.
+            string Path(Transform t){ var p=t.name; for(var q=t.parent;q!=null;q=q.parent) p=q.name+"/"+p; return p; }
+            foreach(var t in UnityEngine.Object.FindObjectsOfType<TMPro.TextMeshProUGUI>())
+                Log("ui: "+Path(t.transform)+" | "+(t.font==null?"null":t.font.name)+" | "+(t.fontSharedMaterial==null?"null":t.fontSharedMaterial.name)+" | size="+t.fontSize+" | color="+t.color+" | '"+(t.text??"").Replace("\n"," ")+"'");
+            foreach(var (n,ty) in new[]{("MsgWindowPopup",Il2CppInterop.Runtime.Il2CppType.Of<Game.MsgWindowPopup>()),("HudPopupView",Il2CppInterop.Runtime.Il2CppType.Of<Game.HudPopupView>()),("InformationCutinView",Il2CppInterop.Runtime.Il2CppType.Of<Game.InformationCutinView>()),("GetItemTelop",Il2CppInterop.Runtime.Il2CppType.Of<Game.GetItemTelop>())}){
+                foreach(var o in Resources.FindObjectsOfTypeAll(ty)){ var c=o.TryCast<Component>(); Log("ui: "+n+" "+(c==null?o.name:Path(c.transform)+" active="+c.gameObject.activeInHierarchy+" scene="+c.gameObject.scene.name)); }
+            }
+            return;
+        }
         if(cmd=="enemies"){
             // QA only: every enemy/boss object with HP, death flags and the mod's sync id.
             var ids=Mod("WorldSync").GetField("ids",S)?.GetValue(null) as System.Collections.IDictionary;

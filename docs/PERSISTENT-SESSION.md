@@ -146,6 +146,14 @@ Decided rule: the world is shared, so gold is one pot. Every gold pickup is spli
 - **Open:** whether alternating the collector makes coins in flight wobble on the host's screen when players are far apart; gold spent at shops stays per player (each wallet is separate after the split).
 - **Real fight (dual):** 5 kills in `ma_0101_A_01_01` paid 50 gold; both players ended at 275. The guest's own pickups added nothing.
 
+### Host leads, but never drags P2 (2026-12-13)
+
+- **Only the host picks the run:** a guest jumping off the airship's edge in town asks for `EnterDungeon`. `WorldSync.RoomAuthority` refuses it whenever online, and the game returns the guest to the town start. The guest's run starts when the mod follows the host (`GuestEntry.OwnTransfer` lets that one through).
+- **Gather to move on:** during a run, the host's `MapJump`/`NextStage` is refused unless P2 is in the same room and within 4 units (`WorldSync.HostMustWait`). If P2 has not been in the host's room for 10 s (loading, disconnecting), the host may go. Exits sit past the camera's edge, so a refused host is stepped 2.5 units back into the room to stay visible; walking out again once P2 is close goes through. Do not hold the exit request and replay it later: the exit fires only on entering it.
+- **Messages in the game's style:** rule messages use the game's own information banner (`InformationCutinView`, `LogBase_c`, the one that says "FOES DEFEATED!") via `GameNotice.Show`, which restores the banner's own text afterwards and never interrupts the game's announcement. Other status lines are drawn in the HUD font (`FOT-HummingStd-E`), white with a dark outline. In this game `new GUIStyle()`, `GUI.Label` and `GUIStyleState.textColor` fail with "Method unstripping failed"; use `GUI.skin.label` with `GUI.Box` and `GUI.contentColor`.
+- **Dual test:** guest cliff jump refused with the banner, guest stayed in town; host refused 3 times while the guest stood 7+ units away, host visible after each step back; after the guest walked over, both left together; 0 exceptions. In the multi-room bot run the host waited on a ledge the follow bot cannot climb, which is the rule working; the bot needs to jump to its partner.
+- **QA driver:** `ui` (lists the game's TMP texts and popups), `fonts`, `cutin <text>`, `msgwin <text>`.
+
 ### Enemy deaths and room entry (2026-12-13)
 
 - **Zombie enemies (fixed):** a kill made in one player's game reached the other game as HP 0 plus the dead flag (`WorldSync.Apply`: `SetHp(0)`, `OnDead`, `bDeath`). That copy kept walking and attacking but could no longer be hit, so it looked invincible. It happened both ways: host kills on the guest's copy, and guest kills on the host's copy. Measured with QA `enemies`: guest copies at `hp=0 death=True anim=walk` for 45 s+ while the host's copy was gone.

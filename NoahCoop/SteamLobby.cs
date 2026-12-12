@@ -75,6 +75,13 @@ namespace NoahCoop
         static float noticeUntil, checkStarted;
         static bool slowConnectionReported;
 
+        // A message about play, shown in the game's own banner (falls back to the status line).
+        internal static void Notice(string text)
+        {
+            if (GameNotice.Show(text)) { Plugin.L.LogInfo("[online] " + text); return; }
+            Report(text);
+        }
+
         internal static void Report(string text)
         {
             status = text;
@@ -102,12 +109,52 @@ namespace NoahCoop
         static readonly Color Gold = new Color(1f, 0.84f, 0.48f, 1f);
         static readonly Color Ivory = new Color(1f, 0.97f, 0.86f, 1f);
 
+        static readonly Color Outline = new Color(0.10f, 0.14f, 0.24f, 1f);
+
+        // The status line in the style of the game's HUD labels: its font, white, dark outline,
+        // fading out over the last second. Borrows the skin's label style (new GUIStyle() is
+        // stripped from this game) and restores it afterwards.
+        static bool fontSetFails;
+        static void DrawStatusLine()
+        {
+            float scale = Screen.height / 1080f;
+            var line = GUI.skin.label;
+            Font oldFont = null; int oldSize = line.fontSize; var oldAlign = line.alignment;
+            bool oldWrap = line.wordWrap, oldRich = line.richText; var oldFg = GUI.contentColor;
+            bool fontSet = false;
+            try
+            {
+                var hud = GameNotice.HudFont;
+                if (hud != null && !fontSetFails)
+                {
+                    try { oldFont = line.font; line.font = hud; fontSet = true; }
+                    catch (Exception e) { fontSetFails = true; Plugin.L.LogWarning("[online] Status line keeps the default font: " + e.Message); }
+                }
+                line.fontSize = Mathf.RoundToInt(26 * scale);
+                line.alignment = TextAnchor.MiddleCenter; line.wordWrap = false; line.richText = false;
+                float fade = Mathf.Clamp01(noticeUntil - Time.realtimeSinceStartup);
+                var area = new Rect(0, 26 * scale, Screen.width, 40 * scale);
+                float o = Mathf.Max(1f, 2f * scale);
+                GUI.contentColor = new Color(Outline.r, Outline.g, Outline.b, fade);
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dy = -1; dy <= 1; dy++)
+                        if (dx != 0 || dy != 0) GUI.Box(new Rect(area.x + dx * o, area.y + dy * o, area.width, area.height), status, line);
+                GUI.contentColor = new Color(1f, 1f, 1f, fade);
+                GUI.Box(area, status, line);
+            }
+            finally
+            {
+                if (fontSet) line.font = oldFont;
+                line.fontSize = oldSize; line.alignment = oldAlign;
+                line.wordWrap = oldWrap; line.richText = oldRich; GUI.contentColor = oldFg;
+            }
+        }
+
         internal static void DrawPanel()
         {
             if (!panelOpen)
             {
-                if (status.Length > 0 && Time.realtimeSinceStartup < noticeUntil)
-                    GUI.Box(new Rect((Screen.width - 480) / 2f, 20, 480, 44), status);
+                if (status.Length > 0 && Time.realtimeSinceStartup < noticeUntil) DrawStatusLine();
                 return;
             }
             float scale = Mathf.Min(Screen.width * 0.88f / 690f, Screen.height * 0.84f / 448f);

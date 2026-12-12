@@ -95,10 +95,63 @@ namespace NoahCoop
             finally { applying=false; }
         }
 
+        // Host side of the room rule: during a run the host may change rooms only while every
+        // player stands close by, so the guest is never dragged along. If the guest has not been
+        // in the host's room for MissingGrace seconds (loading, desync, leaving), the host may go.
+        const float GatherDistance = 4f, MissingGrace = 10f;
+        static float guestSeenAt;
+        internal static bool HostMustWait(out string why)
+        {
+            why = null;
+            if (!SteamLobby.Hosting || !SteamLobby.PlayingOnline || TestPeer.Active ||
+                SessionSync.LocalPhase != SessionSync.Phase.InRun) return false;
+            var gm = SecondPlayer.Gm; var me = gm?.GetPlayerCtrl()?.Character; var partner = SecondPlayer.P2Chara;
+            float now = Time.realtimeSinceStartup;
+            bool here = partner != null && OnlinePlayers.SameEffectRoom(OnlinePlayers.EffectRoom);
+            if (here) guestSeenAt = now;
+            if (me == null) return false;
+            if (!here)
+            {
+                if (now - guestSeenAt > MissingGrace) return false;
+                why = "Wait for your partner to arrive!";
+                return true;
+            }
+            float gap = Vector2.Distance(me.transform.position, partner.transform.position);
+            if (gap <= GatherDistance) return false;
+            why = "Gather together to move on!";
+            return true;
+        }
+
         [HarmonyPrefix,HarmonyPatch(typeof(GameStateTarget),nameof(GameStateTarget.Reserve))]
         static bool RoomAuthority(BaseStateTarget __0)
         {
-            if (__0==null || SteamLobby.Hosting || !Together) return true;
+            if (__0==null) return true;
+            if (SteamLobby.Hosting)
+            {
+                if (__0.Type is not (StateTargetType.MapJump or StateTargetType.NextStage)) return true;
+                if (!HostMustWait(out var why)) return true;
+                SteamLobby.Notice(why);
+                Plugin.L.LogInfo("[online] Host room change refused: " + why);
+                // Exits sit past the camera's edge, so a host left standing in one is off-screen.
+                // Step it back into the room; walking out again once P2 is close goes through.
+                var ctrl=SecondPlayer.Gm?.GetPlayerCtrl(); var me=ctrl?.Character;
+                if (me?.Character != null)
+                {
+                    float back = me.Character.GetCharaWay()==ActionWay.Right ? -2.5f : 2.5f;
+                    ctrl.Warp(me.transform.position + new Vector3(back,0,0), true);
+                }
+                return false;
+            }
+            // Only the host chooses where the run goes. Jumping off the airship's edge in town asks
+            // for EnterDungeon; a guest's own jump is refused whenever online (not only when the
+            // pair counts as together), and the game returns the guest to the town start. The
+            // guest's run starts when the mod follows the host (GuestEntry.OwnTransfer).
+            if (__0.Type==StateTargetType.EnterDungeon && SteamLobby.PlayingOnline && !TestPeer.Active && !GuestEntry.OwnTransfer)
+            {
+                SteamLobby.Notice("Only the host can choose the destination.");
+                return false;
+            }
+            if (!Together) return true;
             return __0.Type is not (StateTargetType.MapJump or StateTargetType.NextStage or StateTargetType.EnterStage or StateTargetType.EnterDungeon or StateTargetType.EndDungeon);
         }
 
