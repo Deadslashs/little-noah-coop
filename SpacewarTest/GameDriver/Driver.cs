@@ -119,12 +119,22 @@ public class DriverLoop : MonoBehaviour
         var result=report.ToString();
         if(lastLoot!=result){lastLoot=result;Log("Loot"+result);}
     }
+    static LoadSkin skinLoad; static GR.IntKey128 skinTarget; static float skinDeadline;
     void Update(){
         var now=Time.realtimeSinceStartup;
+        if(skinLoad!=null){
+            try{
+                if(!skinLoad.IsLoading()){ skinLoad.RegistSkin(); GameUtility.ReserveChangeSkin(skinTarget); Log("skin: loaded; changing to "+skinTarget); skinLoad=null; }
+                else if(now>skinDeadline){ Log("skin: load timed out"); skinLoad=null; }
+            }catch(Exception e){ Log("skin: "+e.Message); skinLoad=null; }
+        }
         try {
             SetLayout(now);
 
             FastStart(now);ObserveLoot(now);
+            // QA only (Start-Dual -God): keep the local test player at full HP so traversal tests aren't cut short by combat.
+            if(Environment.GetEnvironmentVariable("NOAH_GOD")=="1" && Gm?.GetPlayerCtrl()?.Character?.Parameter is {} hp && hp.GetHp()>0 && hp.GetHp()<hp.GetMaxHp())
+                hp.SetHp(hp.GetMaxHp());
             if(DualSession.Active && !DualSession.Ready && choseSlot && Environment.GetEnvironmentVariable("NOAH_LOAD")=="1"
                && Gm!=null && Gm.mState?.state.ToString()=="Main" && !Gm.IsLoading() && Gm.GetPlayerCtrl()?.Character!=null){
                 DualSession.Ready=true;Log("Seeded save in play; co-op online");
@@ -224,6 +234,50 @@ public class DriverLoop : MonoBehaviour
             return;
         }
         if(cmd=="status"){Log("Remote "+Describe((BattleCharaData)P2.GetValue(null)));if(Gm!=null)Log("diag dt="+TimeManager.GetCurrent().UpdateTimeData.GetDeltaTime(TimeCategory.Player)+" main="+GameMain.GetCurrent().GetFade()?.mState+" battle="+Gm.mBattleFade?.mState+" started="+Gm.IsGameStarted()+" loading="+Gm.IsLoading()+" free="+Gm.IsFreePlay()+" fade="+Gm.IsFadeMoving()+" event="+Gm.IsEventState()+" state="+Gm.mState.state+" force="+Gm.GetPlayerCtrl()?.Character?.Character?.ForceCutsceneMode);Log("Player "+Describe(Gm?.GetPlayerCtrl()?.Character));foreach(var m in UnityEngine.Object.FindObjectsOfType<BaseMenu>())if(m.state==BaseMenu.State.Opened)Log("Menu "+m.GetIl2CppType().FullName);return;}
+        if(cmd=="skin" || cmd.StartsWith("skin ")){
+            // QA only: "skin" reports the worn skin; "skin <id>" wears it (unlocking it in this test copy's save if needed).
+            var status=GameMain.GetCurrent()?.GetGameStatus(); if(status==null){Log("skin: no status");return;}
+            if(cmd=="skin"){Log("skin: wearing "+BattleUtil.GetSkin()+" have skinz="+status.HaveSkin(new GR.IntKey128("skinz")));return;}
+            var id=new GR.IntKey128(cmd.Substring(5).Trim());
+            if(!status.HaveSkin(id)){status.AddSkin(id);Log("skin: unlocked "+id+" in this test copy");}
+            // Same order as the wardrobe menu: load the new skin's model, register it, then change.
+            skinLoad=new LoadSkin(); skinLoad.StartLoadSkin(id); skinTarget=id; skinDeadline=Time.realtimeSinceStartup+20; Log("skin: loading "+id); return;
+        }
+        if(cmd=="players"){
+            // QA only: every PlayerController and the character it holds, plus the game's own pick.
+            var main=Gm?.GetPlayerCtrl(); Log("players: game player ctrl="+(main==null?"none":main.Pointer.ToString("X"))+" chara="+Describe(main?.Character));
+            foreach(var n in new[]{"P2Ctrl","hiddenCtrl"}){ var pc=Mod("SecondPlayer").GetField(n,S)?.GetValue(null) as PlayerController; Log("players: mod "+n+" ctrl="+(pc==null?"none":pc.Pointer.ToString("X"))+" chara="+Describe(pc?.Character)); }
+            Log("players: mod hiddenChara="+Describe(Mod("SecondPlayer").GetField("hiddenChara",S)?.GetValue(null) as BattleCharaData));
+            foreach(var ch in UnityEngine.Object.FindObjectsOfType<BattleCharaData>()) if(ch.gameObject.activeInHierarchy) Log("players: chara "+ch.Parameter?.CharaId+" "+ch.name+" active="+ch.gameObject.activeInHierarchy+" "+Describe(ch));
+            return;
+        }
+        if(cmd=="starters"){
+            // QA only: dump the game's starting-ally table (which set a run starts with, by condition).
+            var db=GameDataManager.GetCurrent();
+            var rows=db?.TownInitAllyData?.Rows; if(rows==null){Log("starters: no table");return;}
+            foreach(var r in rows){ if(r==null)continue; var lots=new System.Text.StringBuilder(); if(r.AllyLotIds!=null) foreach(var l in r.AllyLotIds) lots.Append(' ').Append(l.ToString());
+                Log("starters: "+r.ID+" cond="+r.Condition+" target="+r.ConditionTarget+" lots=["+lots+" ]");
+                if(r.AllyLotIds!=null) foreach(var l in r.AllyLotIds){ var lot=db.AllyLotteryData?.Find(l); if(lot?.Lottery==null) continue;
+                    var e=new System.Text.StringBuilder(); foreach(var x in lot.Lottery) if(x!=null) e.Append(' ').Append(x.ItemId.ToString()).Append(':').Append(x.Weight);
+                    Log("  lot "+l+" ->"+e); } }
+            var ranks=db.TownInitItemRankData?.Rows; if(ranks!=null) foreach(var r in ranks) if(r!=null) Log("supplyrank: "+r.ID+" rank="+r.Rank+" val="+r.Val+" reward="+r.RewardId);
+            return;
+        }
+        if(cmd=="nextroom"){
+            // QA only: ask the game for a normal room change to the next map of the current stage
+            // (the same reservation a door makes), so room-change tests don't depend on pathfinding.
+            var stage=Gm?.GetStageMng(); var pc=Gm?.GetPlayerCtrl()?.Character;
+            if(stage==null || pc==null){Log("nextroom: not in a stage");return;}
+            var dict=stage.mapList; if(dict==null){Log("nextroom: no map list");return;} var cur=stage.GetCurrentMapKey();
+            var maps=new System.Collections.Generic.List<StageManager.MapData>();
+            foreach(var kv in dict) if(kv.Value!=null) maps.Add(kv.Value);
+            int at=-1; for(int i=0;i<maps.Count;i++) if(maps[i].mapKey==cur){at=i;break;}
+            if(at<0 || maps.Count<2){Log("nextroom: current map not in list ("+maps.Count+" maps)");return;}
+            var next=maps[(at+1)%maps.Count];
+            Log("nextroom: "+maps[at].mapId+" -> "+next.mapId+" ("+(at+1)+"/"+maps.Count+")");
+            GameUtility.ReserveStageMapJump(next.mapKey,pc.transform.position,ActionWay.Right,default);
+            return;
+        }
         if(cmd=="frame"){ScreenCapture.CaptureScreenshot(Path.Combine(Dir,"current.png"));return;}
         if(cmd=="stop" || cmd=="replay"){
             if(DualSession.Active)return;

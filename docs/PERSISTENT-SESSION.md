@@ -126,6 +126,15 @@ While the partner is connected and the local phase is Hub, EnteringRun or InRun,
 - Dual test result: a room change inside the run showed the **same instance with no respawn** on both sides. The partner was visible 0.12 s (guest) and 1.3 s (host) after arrival. Town → dungeon still needs one respawn (full scene change). 0 exceptions.
 - Coverage: only one in-run room change was confirmed before the host was downed by enemies. A full-stage pass is still owed (the "done when" criterion).
 
+### Starting Lilliputs and skin changes (2026-12-12)
+
+- **Where the starting set comes from:** each run's first room has a summon gate (`SmnGateEventObject`). Walking into it plays the Get scene and grants the save's starting Lilliputs. The game table `TownInitAllyData` picks the set: by default `al_ent_01..03` (always Ratty, Huey, Thump); while wearing the Anima `skinz`, `al_zip_01..03` (one random Lilliput from each of three large pools). The world map and `SupplyStatus` are not involved (supply stayed `off` on both sides).
+- **Bug:** follow could carry the guest out of the first room before it touched its gate, so it started with empty slots.
+- **Fix (`GuestEntry`):** before a map transfer, if this run's gate exists and has not played, the guest is warped into the gate (up to 4 tries), waits for the Get scene to end, then follows.
+- **Dual test:** the host (normal skin) got Ratty/Huey/Thump (D 195); the guest (Anima `skinz`, unlocked only in its test copy) got `sm_ChrCle0 sm_ChrLio0 sm_ChrRon0` (D 253). The guest stood still; the gate fix worked on the first try. 0 exceptions.
+- **Skin (Anima) change:** `SecondPlayer` now removes the remote Noah when a ChangeSkin is requested and blocks respawn until the game is back in Main with the new player character bound. The stuck-in-town case seen during testing came from a QA command that changed skin without loading the model first (the menu runs `StartLoadSkin` → `RegistSkin` → `ReserveChangeSkin`); the driver now does the same.
+- **Open:** after a local skin change the remote Noah is rebuilt from the local skin id (route 4 / `lastGoodId`), so the partner may appear in your Anima. Gold from the chicken (`ChrCkn0`) goes only to the player who passes it; decide whether a follow-carried guest should get it too.
+
 Patch rule from the v0.1 crash still applies: never Harmony-patch IL2CPP methods that take a struct larger than 8 bytes by value.
 
 ## 8. Milestones

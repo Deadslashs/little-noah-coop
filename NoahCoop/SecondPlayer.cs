@@ -204,6 +204,7 @@ namespace NoahCoop
 
         internal static void Spawn(BattleCharaData.CharaType type)
         {
+            if (SkinChangeBlocksSpawn()) return;
             if (Hidden && Show()) return;
             if (Active) { Plugin.L.LogInfo("[p2] Already spawned."); return; }
             if (Gm == null) { Plugin.L.LogWarning("[p2] Start a run first."); return; }
@@ -340,6 +341,37 @@ namespace NoahCoop
                 Plugin.L.LogInfo($"[p2] Warped P2 next to P1 at {pos}");
             }
             catch (Exception e) { Plugin.L.LogError("[p2] Warp failed: " + e.Message); }
+        }
+
+        // The game's skin change unregisters the old skin's characters and binds the new one to the
+        // player controller. A remote Noah of the same skin confuses that step (the local player
+        // ended up with no character), so remove the remote first; normal sync respawns it after.
+        static bool skinChanging;
+        // No remote Noah may exist until the game is back in Main with the new player character bound.
+        static bool SkinChangeBlocksSpawn()
+        {
+            if (!skinChanging) return false;
+            var gm = Gm;
+            if (gm != null && gm.mState?.state == GameStateType.Main && gm.GetPlayerCtrl()?.Character != null)
+            {
+                skinChanging = false;
+                Plugin.L.LogInfo("[p2] Skin change finished; remote Noah may spawn again.");
+                return false;
+            }
+            return true;
+        }
+
+        [HarmonyPrefix, HarmonyPatch(typeof(GameStateTarget), nameof(GameStateTarget.Reserve))]
+        static void BeforeSkinChange(BaseStateTarget __0)
+        {
+            try
+            {
+                if (__0 == null || __0.Type != StateTargetType.ChangeSkin) return;
+                if (Active || Hidden) Despawn("local skin change");
+                lastGoodId = null;
+                skinChanging = true;
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[p2] Skin-change cleanup failed: " + e.Message); }
         }
 
         internal static void Despawn(string why)

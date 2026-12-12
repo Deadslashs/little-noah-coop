@@ -112,9 +112,48 @@ namespace NoahCoop
             return "Loading guest session...";
         }
 
+        // Starting Lilliputs: each run's first room has a summon gate; walking into it grants the
+        // save's starting set. If the host leaves that room first, the guest would be carried past
+        // the gate and start empty, so the guest goes through its own gate before following.
+        static bool gateDone;
+        static int gateSeed, gateTries;
+        static float gateNext;
+        static void WatchGate(RoomAddress local)
+        {
+            if (local.Seed != gateSeed) { gateSeed = local.Seed; gateDone = false; gateTries = 0; }
+            var gate = SmnGateEventObject.Instatnce;
+            if (!gateDone && gate != null && gate.IsPlaying())
+            {
+                gateDone = true;
+                Plugin.L.LogInfo("[online] Guest took the starting Lilliputs at the summon gate.");
+            }
+        }
+        static string TakeStartingSet(GameManager gm, float now)
+        {
+            var gate = SmnGateEventObject.Instatnce;
+            if (gateDone) return gate != null && gate.IsPlaying() ? "Taking your starting Lilliputs..." : null;
+            if (gate == null || !gate.isActiveAndEnabled || gate.ColObject == null) return null;
+            if (gateTries >= 4)
+            {
+                if (gateTries++ == 4) Plugin.L.LogWarning("[online] Summon gate did not trigger for the guest; following without the starting set.");
+                return null;
+            }
+            if (now >= gateNext)
+            {
+                var ctrl = gm.GetPlayerCtrl(); var me = ctrl?.Character;
+                if (ctrl == null || me == null) return null;
+                gateTries++; gateNext = now + 3f;
+                var at = gate.ColObject.transform.position;
+                Plugin.L.LogInfo($"[online] Guest walking into the summon gate before following (try {gateTries}).");
+                ctrl.Warp(new Vector3(at.x, at.y, me.transform.position.z), true);
+            }
+            return "Taking your starting Lilliputs...";
+        }
+
         internal static string Follow(GameManager gm, RoomAddress local, RoomAddress host, Vector2 pos, bool playable)
         {
             float now = Time.realtimeSinceStartup;
+            if (playable) WatchGate(local);
             if (now < nextCheck) return null;
             nextCheck = now + .5f;
             if (!playable) { stableAfter = now + 1.5f; return StartGuest(); }
@@ -138,6 +177,7 @@ namespace NoahCoop
                 action = "dungeon";
             else if (host.Stage != local.Stage || host.List != local.List) action = "stage";
             else action = "map";
+            if (action == "map") { var gateWait = TakeStartingSet(gm, now); if (gateWait != null) return gateWait; }
             if (!pending.SameRoom(host)) { pending = host; transfers.Clear(); }
             if (transfers.Contains(action) && now < deadline) return "Loading host room...";
             if (action != "map" && (list == null || list.DungeonId != host.Dungeon)) return "Waiting for a valid host stage...";

@@ -32,6 +32,7 @@ namespace NoahCoop
             public IntPtr Gm, Player, Remote;
             public bool PlayerCollected, RemoteCollected, RemoteHidden;
             public string Role;
+            public string Supply;
         }
 
         static Snap last;
@@ -117,6 +118,7 @@ namespace NoahCoop
                 Diff(sb, "dead", last.Dead, s.Dead);
                 Diff(sb, "role", last.Role, s.Role);
                 Diff(sb, "remoteHidden", last.RemoteHidden, s.RemoteHidden);
+                Diff(sb, "supply", last.Supply, s.Supply);
                 if (s.Gm != last.Gm) sb.Append($" GameManager={(s.Gm == IntPtr.Zero ? "none" : "NEW")}");
                 if (s.Player != last.Player || s.PlayerCollected != last.PlayerCollected)
                     sb.Append($" player={Obj(s.Player, s.PlayerCollected)}(was {Obj(last.Player, last.PlayerCollected)})");
@@ -154,6 +156,13 @@ namespace NoahCoop
         static Snap Take()
         {
             var s = new Snap { Role = Role(), Scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name };
+            try
+            {
+                // Run-start supply (starting Lilliputs and D bonus): enabled / paid out / stage list.
+                var status = GameMain.GetCurrent()?.GetGameStatus();
+                if (status != null) { var d = status.SupplyStatus.SupplyData; s.Supply = $"{(d.bEnableSupply ? "on" : "off")}/{(d.bGet ? "paid" : "unpaid")}/{K(d.StageListId)}"; }
+            }
+            catch { s.Supply = "?"; }
             var gm = ProbeBehaviour.Manager;
             if (gm == null || gm.WasCollected) { s.Dungeon = s.Stage = s.Map = s.Key = "-"; s.ReserveType = "-"; return s; }
 
