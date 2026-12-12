@@ -251,6 +251,11 @@ public class DriverLoop : MonoBehaviour
             Log("coins: local PlayerCharaData="+(me?.GetComponent<PlayerCharaData>()?.Pointer.ToString("X")??"none")+" remote PlayerCharaData="+(p2?.GetComponent<PlayerCharaData>()?.Pointer.ToString("X")??"none"));
             return;
         }
+        if(cmd=="drop"){
+            // QA only: put your own Noah 20 units below where it stands, as if it fell out of the room.
+            var ctrl=Gm?.GetPlayerCtrl(); var me=ctrl?.Character; if(me==null){Log("drop: no Noah");return;}
+            var p=me.transform.position; ctrl.Warp(p+new Vector3(0,-20,0),true); Log("drop: from "+p); return;
+        }
         if(cmd.StartsWith("spawngold ")){
             // QA only: "spawngold me|remote <amount>" drops coins at a Noah through the game's own spawner.
             var a=cmd.Split(' '); var who=a[1]; int amount=int.Parse(a[2]);

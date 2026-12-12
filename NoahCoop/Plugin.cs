@@ -105,6 +105,7 @@ namespace NoahCoop
             PhaseProbe.Tick();
             SessionSync.Tick();
             GoldShare.Tick();
+            FallRescue.Tick();
             if (Keyboard.current?.f4Key.wasPressedThisFrame == true) TestPeer.Toggle();
             if (TestPeer.Active) TestPeer.Poll(); else SteamLobby.Tick();
             if (SteamLobby.PlayingOnline) OnlinePlayers.Tick();

@@ -144,6 +144,14 @@ Decided rule: the world is shared, so gold is one pot. Every gold pickup is spli
 - **Run gold (`GoldShare`):** the host's copy is the only coin counter. Every coin the host's copy collects is split; coins the guest picks up in its own copy are visual only. So the guest can collect in the host's copy, the collector's reported position (`IGatherer.GetPosition`, out-params only, safe to patch) alternates frame by frame between both Noahs when they are more than two pickup radii apart.
 - **Dual test (QA `spawngold`):** coins at the guest's Noah in the host's copy, 13.4 units from the host and off its screen: +100 each from 200. Coins at the guest in its own copy: no change. Coins at the host: split. 0 exceptions.
 - **Open:** whether alternating the collector makes coins in flight wobble on the host's screen when players are far apart; gold spent at shops stays per player (each wallet is separate after the split).
+- **Real fight (dual):** 5 kills in `ma_0101_A_01_01` paid 50 gold; both players ended at 275. The guest's own pickups added nothing.
+
+### Falling out of a room (2026-12-12)
+
+- **Seen:** in the real-fight dual test the guest's Noah dropped below the floating-island room `ma_0101_A_01_01` and fell for 61 s (trace: `fall` from 16:56:18 to 16:57:19 UTC) until the host's room change pulled it out. The host stayed on the ground. No room change was requested during the fall, so the room guard was not involved. These rooms have open sky below; a QA drop of 20 units kept falling (-54 after 1.5 s).
+- **Game:** has no fall-out rescue (no kill plane, return point or respawn in the decompiled code); in solo play the level cannot be left except through exits.
+- **Cause:** not found. A filmed rerun of the same fight (18 frames) and a guest walk into the left exit did not reproduce it.
+- **Safety net (`FallRescue`):** online in a run, if your own Noah has been off the ground (`CharacterBehaviour.IsGround()`) for 4 s and is 8 units below the last ground it stood on in this room, it is put back there. Each rescue logs `[fall]` with both positions and the animation, to find the cause. Dual test with QA `drop`: guest and host each back on the ground within 7 s; 4 normal fight rounds, 0 rescues; 0 exceptions.
 
 Patch rule from the v0.1 crash still applies: never Harmony-patch IL2CPP methods that take a struct larger than 8 bytes by value.
 
