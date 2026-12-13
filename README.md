@@ -2,6 +2,8 @@
 
 An unofficial online co-op mod and launcher for **Little Noah: Scion of Paradise** (Steam, Windows).
 
+The [published co-op roadmap](https://little-noah-coop-roadmap.brinysardine32.chatgpt.site) is the single source of truth for priorities, milestone order and reported progress. Local HTML copies may differ.
+
 Two players, two PCs, one Steam friends lobby. Each player controls their own Noah in their own game, with the game's own camera, controls, audio and HUD. The host's game decides the room, chests and enemies, and the guest follows. No screen streaming: only small gameplay messages cross the connection.
 
 > **Status:** early and experimental. The current release is **v0.3.10**, and **v0.4.0** is in development. Expect bugs and desyncs, and keep backups of your saves.
