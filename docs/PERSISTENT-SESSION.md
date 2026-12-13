@@ -2,6 +2,8 @@
 
 Status: draft plan, 2026-12-12. Applies on top of [ARCHITECTURE.md](../ARCHITECTURE.md) (v0.4.0).
 
+> **Since 2026-12-14 the only track is the [third instance](#third-instance-v05x-b):** a headless copy on P1's PC runs the world. Where this document says "the host's game" runs the world (enemies, gold, chests, room rules, D3, D4, D9, D10), read "the server".
+
 Goal: co-op that feels like Elden Ring's Seamless Co-op mod. The group joins once and stays together through the hub, runs, rooms, bosses, deaths and result screens. A player who drops can rejoin where the group is. The project's own custom rules override anything here that conflicts with them (see [Rules](#6-rules-decided-2026-12-12)).
 
 ## 1. Where v0.4.0 stands
@@ -81,8 +83,8 @@ These are the project's custom rules. Each one becomes a flag in `SessionState.r
 | --- | --- | --- | --- |
 | D1 | **One player down** | The downed player spectates the survivor and **revives after the next boss is cleared**. | Planned for v0.5.4. |
 | D2 | **Defeat** | Everyone is down and neither player has a pending native revival. One survivor keeps the run going. | Planned for v0.5.4. |
-| D3 | **Guest progress** | **The guest keeps the run rewards in their own save.** | Planned for v0.5.3 with run completion (Q2). Crash recovery and duplicate prevention on rejoin follow in v0.5.5 (Q5). |
-| D4 | **Loot** | Ordinary unlocked chests share one set of drops. Each player gets their own boss rewards, quest items and other key items. | **Partially implemented.** The host synchronizes ordinary chest contents and awards each pickup to one player. Next, verify individual rewards in the sandbox. |
+| D3 | **Player progress** | **Each player keeps their own run rewards in their own save.** On the -b track the server keeps none. | Planned for v0.5.3 with run completion (Q2). Crash recovery and duplicate prevention on rejoin follow in v0.5.5 (Q5). |
+| D4 | **Loot** | Ordinary unlocked chests share one set of drops. Each player gets their own boss rewards, quest items and other key items. | **Partially implemented** before the third copy: the host synchronizes ordinary chest contents and awards each pickup to one player. On -b, rebuild this on the server (awards name a player ID), then verify individual rewards. |
 | D5 | **Room separation** | **Always together.** The host leads while alive. A surviving guest leads while the host spectates. | The downed-host exception is planned for v0.5.4. |
 | D6 | **Difficulty** | **Enemy HP and damage scale with the player count, set by a slider.** | New. Open: where the slider lives (launcher, in-game mod menu or the game's own difficulty setting) and its range. |
 | D7 | **Player count** | **2 players for now.** Keep code paths ready for more later where it costs little. | No. |
@@ -121,6 +123,7 @@ After the next boss clear, revive the downed player and return room leadership t
 
 **D10, Passives in shared loot.** Values below are the game's own, read with the driver's `passivedata` report. Values from several sources add up.
 
+- **On the -b track** the server counts every coin and referees the town chicken; its own Noah never collects or keeps gold, and its profile's bonuses never apply. Read "the host's game" below as "the server".
 - **Gold bonus (GoldUp):** statues +5 / +10 / +15%, accessories +5% and +10%, an ability +10%, a skin +5%. The host's game counts the coins **without** the host's bonus, splits them 50/50, then **each player's own GoldUp is applied to their own half.** Example: the host picks up 200 coins; the host has no GoldUp and the guest has +10%. The host gets 100, the guest gets 110.
 - **No-hit chest bonus (AddItemTresureNoDamge, one accessory):** the game's text: "Grants an extra 100 gold from treasure boxes when clearing a room without getting hit." It's **gold, not an item** (an earlier reading of the name was wrong). **Decided 2026-12-13: each wearer who cleared the room without being hit gets +100 gold, to themselves only, not split.** Judged on that player's own hits, also for the host's chests. If both qualify, each gets their own +100.
 - **Low-HP herb (AddItemTresureHalfDamge, one accessory):** "Gain an extra herb after clearing a room with less than 50% of maximum HP remaining." Per player: a player below half HP when the room is cleared gets the herb in their own game.
@@ -302,6 +305,7 @@ The only development track since 2026-12-14. P1's PC runs two copies of Little N
 - **No audio on the server (decided 2026-12-14).** The server plays no music or effects and uses no sound device. Unity's no-graphics mode leaves audio running, so the mod switches it off when it runs as the server.
 - **Enemy spawning (decided 2026-12-14).** Only the server decides which enemies exist; players' games never spawn their own and only show what the server sends. This is host-only spawning with the server as the host, and replaces mirrored waves. The server has no real player in its world, so both players report the trigger spots they walk into, and the server's own Noah never triggers a wave. If spawning fails, fix it on the server; there is no mirrored fallback.
 - **Who owns what on recovery (decided 2026-12-14).** Each player's own save wins for everything kept between runs: gold, items, unlocks and stats. The server never writes to it. The server checkpoint wins only for the current run (each player's run items and run gold) and for which payouts are already done, so a resume puts each player back where they were and nothing is paid twice.
+- **Gold and loot move to the server (decided 2026-12-14).** Today's code splits everything between a host that is also a player and a guest: `GoldShare.cs` (the host's copy counts coins and keeps its half, the collector alternates between the host's Noah and P2's, chicken claims are Host or Guest) and `ChestSync.cs` (each award goes to the host or to the guest). These must be rebuilt, not just retested. The server counts every coin and referees the town chicken, splits 50/50 and awards chest pickups by player ID. Its own Noah never collects coins, opens chests or receives a drop, and its profile's bonuses never apply. Each player's own passives then apply to their share (D10). Open: whether in-run shop stock is shared and who checks each player's gold.
 - **Go/no-go after v0.5.1-b.** Continue to v0.5.2-b only if these passed with evidence: the server runs with nobody at the controls; its own Noah is never targeted, never collides, never picks up loot and never triggers anything; both players can trigger encounters, including outside the server's camera; two players connect to one server that never counts as a player; P2 keeps playing when P1's game closes, and the reverse. If one cannot be made to work, stop and choose another approach.
 - **Before release.** All v0.5.3-b checks (two players, combat, room changes, rewards, recovery) must pass together, then repeat on two PCs over Steam. A crash, failed restore, missing evidence, duplicate reward or stranded player blocks the release. Never run two world simulations for one session.
 
