@@ -226,6 +226,8 @@ Result (spawn test, 200 s, bots clearing rooms): enemy counts equal on 33 of 33 
 
 ### Testing
 
+How tests are run, the test commands and the fresh save: [TESTING.md](TESTING.md).
+
 Every test films both windows (PrintWindow, side by side, 4–6 frames a second) through each event, and the frames are read in order. Each capture first checks that both games are responding and stops the test if one is not.
 
 Both test games start from a new file kept in `SpacewarTest\FreshSave` (not in git): level 1, no passives, no Lilliputs, no gold, no town upgrades. It was made by starting a new game and ending the tutorial with the driver's `town` command (`EndDungeonTarget(EndDungeonType.Tutorial)`, the game's own tutorial end). On a new file the airship is not repaired: a run starts from the stone platform to the right of the town start, which opens the world map (A, then right to Floating Ruins). Two findings for v0.5.3: when the host left the tutorial for town, the guest's game stayed in the tutorial room; and while the host is on the world map, the guest's game shows "Host room is unavailable in this game build." until the host arrives in the run.
@@ -280,7 +282,7 @@ Also noted: a guest's hit briefly flickers the enemy's HP (it drops locally, an 
 
 ## 9. Testing
 
-Use the one-PC setup in `SpacewarTest/` (two game processes, Spacewar relay) for every milestone, then one real two-PC session per milestone. Each milestone adds a scripted loop to the game driver:
+Use the one-PC setup in `SpacewarTest/` (two game copies talking over a local link; see [TESTING.md](TESTING.md)) for every milestone, then one real two-PC session per milestone. Each milestone adds a scripted loop to the game driver:
 
 - full run loop (hub → run → result → hub) ×3
 - host death mid-room, guest death mid-room, both down
