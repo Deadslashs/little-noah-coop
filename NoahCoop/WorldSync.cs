@@ -102,9 +102,8 @@ namespace NoahCoop
         // Host side of the room rule: during a run the host may change rooms only while every
         // player stands close by, so the guest is never dragged along. If the guest has not been
         // in the host's room for MissingGrace seconds (loading, desync, leaving), the host may go.
-        // Close means within GatherX sideways and GatherY up or down: a partner on the ledge just
-        // above or below counts as together.
-        const float GatherX = 5f, GatherY = 5f, MissingGrace = 10f;
+        // Close means standing on top of each other: within GatherX sideways and GatherY up or down.
+        const float GatherX = 1.5f, GatherY = 1.5f, MissingGrace = 10f;
         static float guestSeenAt;
         internal static bool HostMustWait(out string why)
         {
@@ -120,6 +119,11 @@ namespace NoahCoop
             {
                 if (now - guestSeenAt > MissingGrace) return false;
                 why = "Wait for your partner to arrive!";
+                return true;
+            }
+            if (GameShow.StoneUnfinished())
+            {
+                why = "Everyone must take the summon stone first!";
                 return true;
             }
             var gap = partner.transform.position - me.transform.position;

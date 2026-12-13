@@ -196,6 +196,11 @@ The host's game is the authority for the room both players are in; the guest's g
 
 Result (spawn test, 200 s, bots clearing rooms): enemy counts equal on 33 of 33 same-room checks, chests matching in every picture taken, no exceptions.
 
+### Leaving a room (rules added 2026-12-13)
+
+- **Standing together:** the host may take an exit only while the guest stands on top of the host's Noah: within 1.5 units sideways and 1.5 up or down (was 5 and 5). A refused host steps 2.5 back into the room, and both games show "Gather together to move on!".
+- **The summon stone:** in a room with the summon stone, nobody leaves until every player has taken their Lilliputs from it. Each game marks its player done once the Lilliput pick (state `Get`) is over and the player is back in normal play, and tells the other game every second (`GameShow.GateDone`). Finished stone rooms are remembered for the run, so walking back into one does not block. Until both are done the host's exit is refused with "Everyone must take the summon stone first!", shown in both games.
+
 ### Hangs
 
 `Watchdog` writes `BepInEx\NoahCoop-hang.log` when a game stops ticking for 5 seconds, and names the part of the mod that was running, or "game". The guest froze for good when the mod warped it into the summon stone during its first frames in the run's first room, while its intro event was starting. The guest now waits until it has been in normal play, free to move with nothing queued, for 2.5 seconds. No hang in 5 launches since.
