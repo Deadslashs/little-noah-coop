@@ -172,6 +172,30 @@ Decided rule: the world is shared, so gold is one pot. Every gold pickup is spli
 
 Patch rule from the v0.1 crash still applies: never Harmony-patch IL2CPP methods that take a struct larger than 8 bytes by value.
 
+## One shared world: what each game shows (2026-12-13)
+
+The host's game is the authority for the room both players are in; the guest's game follows.
+
+- **Leaving together.** When the host takes an exit, the host sends the exit to the guest, and the guest takes the same exit in the same frame. Both fade out and in together, instead of the guest following a moment later.
+- **"Gather together to move on!"** The banner shows in both games, not just the host's.
+- **Item drops.** Only the host's drops are real. The guest's game removes its own drops and places the host's, under the host's ids and positions.
+- **Objects in the room.** Chests, doors and other placement objects stand where they stand in the host's game. Each game used to pick some positions itself, so a chest could be on the left for one player and on the right for the other.
+- **Room rules** (`RoomRules`): twice a second the host sends the room's challenge id, whether the challenge ended and passed, and whether the room is cleared. The guest's game adopts the host's challenge (it used to roll its own: "without getting hit" for one player, "within the time limit" for the other), copies the result, and runs the game's own room clear when the host's room is cleared. Any enemies only the guest's game still has are removed first, so doors unlock and the clear chest appears in both games.
+- **Breakable objects** (`BreakSync`): breaking one in either game breaks it in the other. Not yet confirmed in a test: the QA rooms visited had no objects in `DestructibleObjectManager`.
+- **Effects** (`RemoteEffects`): effects attached to my Noah or to my Lilliputs (their slashes, swings and wind), and unowned effects made right beside my Noah (the summon stone's glow and light beam, the summon flash, footsteps), are recreated on my copy in the partner's game. Copies never carry a hit box, and left-facing ones are flipped. Enemy effects are never sent.
+- **The summon stone** (`GameShow`): when a player takes it, the partner's game also plays the stone's animation and its effects.
+- **Facing.** The partner's pose is played through the game's own animation graph, so its left-facing mirror applies. Sampling the clip onto the bones after the graph ran dropped the mirror, and a left-facing partner looked turned away.
+
+Known gap: each game's enemy spawners still decide on their own when to spawn, so a spawner can produce enemies in one game only (two extra Vgl0 on a ledge in the host's game, for example). The room clear above covers the result; matching spawns exactly is still to do.
+
+### Hangs
+
+`Watchdog` writes `BepInEx\NoahCoop-hang.log` when a game stops ticking for 5 seconds, and names the part of the mod that was running, or "game". The guest froze for good when the mod warped it into the summon stone during its first frames in the run's first room, while its intro event was starting. The guest now waits until it has been in normal play, free to move with nothing queued, for 2.5 seconds. No hang in 5 launches since.
+
+### Testing
+
+Every test films both windows (PrintWindow, side by side, 4–6 frames a second) through each event, and the frames are read in order. Each capture first checks that both games are responding and stops the test if one is not.
+
 ## 8. Milestones
 
 | Version | Scope | Done when |

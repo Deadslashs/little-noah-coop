@@ -98,7 +98,9 @@ namespace NoahCoop
         // Host side of the room rule: during a run the host may change rooms only while every
         // player stands close by, so the guest is never dragged along. If the guest has not been
         // in the host's room for MissingGrace seconds (loading, desync, leaving), the host may go.
-        const float GatherDistance = 4f, MissingGrace = 10f;
+        // Close means within GatherX sideways and GatherY up or down: a partner on the ledge just
+        // above or below counts as together.
+        const float GatherX = 5f, GatherY = 5f, MissingGrace = 10f;
         static float guestSeenAt;
         internal static bool HostMustWait(out string why)
         {
@@ -116,8 +118,8 @@ namespace NoahCoop
                 why = "Wait for your partner to arrive!";
                 return true;
             }
-            float gap = Vector2.Distance(me.transform.position, partner.transform.position);
-            if (gap <= GatherDistance) return false;
+            var gap = partner.transform.position - me.transform.position;
+            if (Mathf.Abs(gap.x) <= GatherX && Mathf.Abs(gap.y) <= GatherY) return false;
             why = "Gather together to move on!";
             return true;
         }
@@ -129,8 +131,17 @@ namespace NoahCoop
             if (SteamLobby.Hosting)
             {
                 if (__0.Type is not (StateTargetType.MapJump or StateTargetType.NextStage)) return true;
-                if (!HostMustWait(out var why)) return true;
+                if (!HostMustWait(out var why))
+                {
+                    // Both leave in the same moment: tell the guest where the host is going.
+                    if (SteamLobby.PlayingOnline && !TestPeer.Active && OnlinePlayers.SameEffectRoom(OnlinePlayers.EffectRoom))
+                        try { SessionSync.SendLeave(__0, RoomAddress.Get(SecondPlayer.Gm.GetStageMng())); }
+                        catch (Exception e) { Plugin.L.LogWarning("[online] Could not send the room change: " + e.Message); }
+                    return true;
+                }
                 SteamLobby.Notice(why);
+                // The guest sees the same banner, so both know why the host cannot leave.
+                SessionSync.SendShow(GameShow.Notice, (byte)Array.IndexOf(GameShow.Notices, why));
                 Plugin.L.LogInfo("[online] Host room change refused: " + why);
                 // Exits sit past the camera's edge, so a host left standing in one is off-screen.
                 // Step it back into the room; walking out again once P2 is close goes through.
@@ -151,7 +162,7 @@ namespace NoahCoop
                 SteamLobby.Notice("Only the host can choose the destination.");
                 return false;
             }
-            if (!Together) return true;
+            if (!Together || GuestEntry.OwnTransfer) return true;
             return __0.Type is not (StateTargetType.MapJump or StateTargetType.NextStage or StateTargetType.EnterStage or StateTargetType.EnterDungeon or StateTargetType.EndDungeon);
         }
 

@@ -124,12 +124,12 @@ public class DriverLoop : MonoBehaviour
     // higher up or when stuck against a wall, and attacking on the way. "follow 0" stops.
     // "clear <seconds>": goes for the nearest living enemy and attacks it; when none are left it
     // explores sideways toward an exit, jumping when stuck and turning around at dead ends.
-    static bool clearing, clearStay; static float exploreDir=1, nextScan, turnAfter; static BattleCharaData target;
+    static bool clearing, clearStay, clearAssist; static float exploreDir=1, nextScan, turnAfter; static BattleCharaData target;
     static float followUntil, nextSwing, stuckSince, reachSince; static float lastX;
     static readonly System.Collections.Generic.Dictionary<int,float> skipUntil=new();
     // Jumping: press A for a full jump, let go, press again near the top for the double jump,
     // then wait to land. The QA pad only sends a new press after A has been up for a few frames.
-    static int jumpPhase, climbTries; static float jumpPhaseUntil, detourUntil, detourDir=1;
+    static int jumpPhase, climbTries; static float jumpPhaseUntil, detourUntil, detourDir=1, dropDir=1;
     static long JumpButtons(float now,bool want,bool onGround){
         long a=1L<<(int)ButtonTypes.A;
         switch(jumpPhase){
@@ -155,11 +155,16 @@ public class DriverLoop : MonoBehaviour
         var me=Gm?.GetPlayerCtrl()?.Character;
         BattleCharaData other;
         if(clearing){
-            if(me!=null && now>=nextScan){ nextScan=now+0.5f; target=NearestEnemy(me.transform.position); }
+            if(me!=null && now>=nextScan){ nextScan=now+0.5f;
+                // assist: only fight enemies near the partner, otherwise stay with the partner
+                var partner=clearAssist?(BattleCharaData)P2.GetValue(null):null;
+                target=NearestEnemy(partner!=null?partner.transform.position:me.transform.position);
+                if(clearAssist && (partner==null || target==null || Vector2.Distance(target.transform.position,partner.transform.position)>7f)) target=null; }
             if(target!=null && (target.Parameter==null || target.Parameter.IsDead())) target=null;
             other=target;
             if(me!=null && other==null && clearStay){ QaInput.Hold(Vector2.zero,0); return; }
-            if(me!=null && other==null){
+            if(other==null && clearAssist) other=(BattleCharaData)P2.GetValue(null);
+            if(me!=null && other==null && !clearAssist){
                 // explore: walk, hop when blocked, turn around if still blocked
                 bool blocked=Mathf.Abs(me.transform.position.x-lastX)<0.02f;
                 if(blocked){ if(stuckSince==0){stuckSince=now; turnAfter=now+3f;} } else stuckSince=0;
@@ -174,17 +179,20 @@ public class DriverLoop : MonoBehaviour
         if(me==null || other==null){QaInput.Hold(Vector2.zero,0);return;}
         var d=other.transform.position-me.transform.position;
         bool onGround=me.Character!=null && me.Character.IsGround();
+        bool fighting=clearing && target!=null && other==target;
         // clear: an enemy still out of reach after 10 s of climbing is skipped for 20 s.
-        if(clearing){
+        if(fighting){
             if(d.magnitude>2f){ if(reachSince==0)reachSince=now; else if(now-reachSince>10f){ reachSince=0; skipUntil[other.GetInstanceID()]=now+20f; target=null;
                 DriverLoop.Log("clear: cannot reach "+other.name+", trying another"); return; } }
             else reachSince=0;
         }
         bool above=d.y>1.2f;
         // follow: stop beside the partner; clear: keep pressing toward the enemy so Noah faces it
-        float dir=Mathf.Abs(d.x)>(clearing?0.3f:1.2f)?Mathf.Sign(d.x):0;
+        float dir=Mathf.Abs(d.x)>(fighting?0.3f:1.2f)?Mathf.Sign(d.x):0;
         // up a ledge: jump toward it; after two failed climbs back off for a run-up, then try again
         if(above && dir==0) dir=Mathf.Sign(d.x==0?1:d.x);
+        // partner below: walk off this ledge (turn around if a wall stops the walk for 1.5 s)
+        if(!fighting && d.y<-1.5f && dir==0){ dir=dropDir; if(stuckSince!=0 && now-stuckSince>1.5f){ dropDir=-dropDir; stuckSince=0; } }
         if(now<detourUntil) dir=detourDir;
         bool stuck=false;
         if(dir!=0 && onGround && Mathf.Abs(me.transform.position.x-lastX)<0.02f){ if(stuckSince==0)stuckSince=now; stuck=now-stuckSince>0.3f; } else stuckSince=0;
@@ -257,7 +265,7 @@ public class DriverLoop : MonoBehaviour
     void Act(string cmd){
         if(cmd.StartsWith("pad ")){QaInput.Press(cmd);return;}
         if(cmd.StartsWith("seq ")){followUntil=0;QaInput.Sequence(cmd.Substring(4));return;}
-        if(cmd.StartsWith("clear ")){var ca=cmd.Split(' ');clearing=true;clearStay=ca.Length>2&&ca[2]=="stay";target=null;followUntil=Time.realtimeSinceStartup+float.Parse(ca[1],System.Globalization.CultureInfo.InvariantCulture);stuckSince=0;Log("clear: for "+cmd.Substring(6)+"s");return;}
+        if(cmd.StartsWith("clear ")){var ca=cmd.Split(' ');clearing=true;clearStay=ca.Length>2&&ca[2]=="stay";clearAssist=ca.Length>2&&ca[2]=="assist";target=null;followUntil=Time.realtimeSinceStartup+float.Parse(ca[1],System.Globalization.CultureInfo.InvariantCulture);stuckSince=0;Log("clear: for "+cmd.Substring(6)+"s");return;}
         if(cmd.StartsWith("follow ")){clearing=false;followUntil=Time.realtimeSinceStartup+float.Parse(cmd.Substring(7),System.Globalization.CultureInfo.InvariantCulture);stuckSince=0;Log("follow: for "+cmd.Substring(7)+"s");return;}
         if(cmd=="start"){
             var title=UnityEngine.Object.FindObjectOfType<TitleMenu>();
@@ -362,6 +370,57 @@ public class DriverLoop : MonoBehaviour
                     Log("msgwin: "+v.name+" opened, msg="+(v.Msg==null?"none":v.Msg.name));
                 }
             }
+            return;
+        }
+        if(cmd=="pull"){
+            // QA only: bring every live enemy in this room next to my Noah (for bots that can't reach ledges).
+            var me=Gm?.GetPlayerCtrl()?.Character; if(me==null) return; int n=0; var at=me.transform.position;
+            foreach(var ch in UnityEngine.Object.FindObjectsOfType<BattleCharaData>()){
+                if(ch==null || ch.BuildCharaType is not (BattleCharaData.CharaType.Enemy or BattleCharaData.CharaType.Boss) || ch.IsDeath() || !ch.gameObject.activeInHierarchy) continue;
+                ch.Character.SetPosition(new Vector2(at.x+1.5f+n*0.6f, at.y+0.5f)); n++;
+            }
+            Log("pull: "+n+" enemies moved next to me");
+            return;
+        }
+        if(cmd=="cleared"){
+            // QA only: is this room's content cleared (doors unlocked, clear chest out).
+            var st=Gm?.GetStageMng();
+            Log("cleared: map="+st?.GetCurrentMapId()+" clear="+st?.IsClearContent()+" mission="+st?.mCurrentMapData?.MissionId+" missionClear="+st?.mCurrentMapData?.bClearMission+" exited="+st?.MissionStatus?.bExitMission);
+            return;
+        }
+        if(cmd=="breakables"){
+            // QA only: breakable objects in this room (id, position, active).
+            var dm=Gm?.GetDestructibleObjMng(); int n=0;
+            if(dm?.BehaviorList!=null) foreach(var e in dm.BehaviorList){ var b=e.Value; if(b==null) continue; n++;
+                Log("breakables: "+e.Key+" at "+b.transform.position.ToString("F1")+" active="+b.gameObject.activeInHierarchy+" name="+b.name); }
+            Log("breakables: "+n+" total");
+            return;
+        }
+        if(cmd=="pose"){
+            // QA only: transform tree (3 levels) of my Noah and of the other player's copy.
+            void Dump(string who, Transform t, int depth){
+                if(t==null||depth>3) return;
+                Log("pose: "+who+" "+new string(' ',depth*2)+t.name+" rot="+t.localEulerAngles+" scale="+t.localScale+" active="+t.gameObject.activeSelf);
+                for(int i=0;i<t.childCount && i<12;i++) Dump(who,t.GetChild(i),depth+1);
+            }
+            var mine=Gm?.GetPlayerCtrl()?.Character; var theirs=(BattleCharaData)P2.GetValue(null);
+            Log("pose: mine way="+mine?.Character?.GetCharaWay()+" mirror="+mine?.Character?.AnimState?.mMirrorEnabled+" | theirs way="+theirs?.Character?.GetCharaWay()+" mirror="+theirs?.Character?.AnimState?.mMirrorEnabled);
+            Dump("mine",mine?.transform,0); Dump("theirs",theirs?.transform,0);
+            return;
+        }
+        if(cmd=="items"){
+            // QA only: every placement object in this room (items, chests, gimmicks) with its state.
+            var mng=Gm?.GetPlacementObjMng(); var recs=mng?.mCurrentMapData?.ObjList;
+            if(mng?.BehaviorList==null){ Log("items: no placement manager"); return; }
+            int n=0;
+            foreach(var e in mng.BehaviorList){
+                var o=e.Value?.Obj; if(o==null) continue; n++;
+                PlacementObjectManager.PlacementObjData d=null; recs?.TryGetValue(e.Key,out d);
+                var tr=o.GetTransform();
+                string items=""; if(d?.Item!=null) foreach(var it in d.Item) items+=it.Id.ToString()+"x"+it.Val+",";
+                Log("items: "+e.Key+" "+o.Category+" "+(tr==null?"":tr.gameObject.name+" at "+tr.position+" active="+tr.gameObject.activeInHierarchy)+" get="+(d?.bGet)+" items="+items);
+            }
+            Log("items: "+n+" total");
             return;
         }
         if(cmd=="ui"){

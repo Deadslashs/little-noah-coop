@@ -13,7 +13,7 @@ namespace NoahCoop
     internal static class ChestSync
     {
         const int Bytes = 48, MaxContents = 24;
-        const byte OpenRequest = 1, Open = 2, Item = 3, ItemValue = 4, Claim = 5, HostAward = 6, GuestAward = 7;
+        const byte OpenRequest = 1, Open = 2, Item = 3, ItemValue = 4, Claim = 5, HostAward = 6, GuestAward = 7, Pop = 8, PopAt = 9, PlaceAt = 10;
         const ulong ScopeMask = (1UL << 48) - 1;
         static readonly byte[] outgoing = new byte[Bytes], incoming = new byte[Bytes];
         static readonly Dictionary<IntKey128, Contents> opened = new();
@@ -43,9 +43,152 @@ namespace NoahCoop
         {
             opened.Clear(); awards.Clear(); requests.Clear(); pickups.Clear(); pickupActions.Clear();
             opening.Clear(); ownerPending.Clear(); applied.Clear();
+            popped.Clear(); mirrored.Clear(); placed.Clear(); placeWant.Clear();
             lobby = scope = 0;
             next = announce = 0;
             replaying = false;
+        }
+
+        // ---------- dropped items (enemy and chest drops: placement ids "popItem_N") ----------
+        // Each game rolls its own drops, so the host's drops are the real ones: the host sends each
+        // drop's item and position, the guest removes its own drops and pops the host's under the
+        // host's placement id. Picking one up then uses the claim/award flow above, by that id.
+        sealed class Popped { public IntKey128 Item; public int Val; public Vector2 Pos; public bool HaveItem, HavePos; }
+        static readonly Dictionary<IntKey128, Popped> popped = new();
+        static readonly HashSet<IntKey128> mirrored = new();
+        static readonly List<IntKey128> scratch = new();
+        // Every other object in the room (chests, doors, ...): where it stands in the host's game.
+        // Each game picks some positions itself (a chest on the left or the right of the room).
+        static readonly Dictionary<IntKey128, Vector2> placed = new(), placeWant = new();
+
+        static bool IsPop(IntKey128 id)
+        {
+            try { return id.ToString().StartsWith("popItem", StringComparison.Ordinal); } catch { return false; }
+        }
+
+        static void SendPopAt(IntKey128 id, Vector2 pos, int val)
+        {
+            var packet = outgoing.AsSpan();
+            BinaryPrimitives.WriteUInt64LittleEndian(packet, lobby);
+            BinaryPrimitives.WriteUInt64LittleEndian(packet[8..], scope);
+            packet[14] = PopAt; packet[15] = 0;
+            WriteKey(packet[16..], id);
+            BinaryPrimitives.WriteSingleLittleEndian(packet[32..], pos.x);
+            BinaryPrimitives.WriteSingleLittleEndian(packet[36..], pos.y);
+            BinaryPrimitives.WriteInt32LittleEndian(packet[40..], val);
+            BinaryPrimitives.WriteInt32LittleEndian(packet[44..], 0);
+            SteamLobby.SendChest(outgoing);
+        }
+
+        static void HostPlaces(PlacementObjectManager manager, Il2CppSystem.Collections.Generic.Dictionary<IntKey128, PlacementObjectManager.PlacementObjData> records, bool announceAll)
+        {
+            foreach (var entry in records)
+            {
+                if (IsPop(entry.Key) || entry.Value == null) continue;
+                var obj = manager.GetObjectBehavior(entry.Key);
+                var tr = obj == null || obj.WasCollected ? null : obj.GetTransform();
+                if (tr == null) continue;
+                Vector2 pos = tr.position;
+                if (placed.TryGetValue(entry.Key, out var was) && (was - pos).sqrMagnitude < .04f && !announceAll) continue;
+                placed[entry.Key] = pos;
+                var packet = outgoing.AsSpan();
+                BinaryPrimitives.WriteUInt64LittleEndian(packet, lobby);
+                BinaryPrimitives.WriteUInt64LittleEndian(packet[8..], scope);
+                packet[14] = PlaceAt; packet[15] = 0;
+                WriteKey(packet[16..], entry.Key);
+                BinaryPrimitives.WriteSingleLittleEndian(packet[32..], pos.x);
+                BinaryPrimitives.WriteSingleLittleEndian(packet[36..], pos.y);
+                BinaryPrimitives.WriteInt64LittleEndian(packet[40..], 0);
+                SteamLobby.SendChest(outgoing);
+            }
+        }
+
+        static void GuestPlaces(PlacementObjectManager manager, Il2CppSystem.Collections.Generic.Dictionary<IntKey128, PlacementObjectManager.PlacementObjData> records)
+        {
+            foreach (var entry in placeWant)
+            {
+                if (!records.ContainsKey(entry.Key)) continue;
+                var obj = manager.GetObjectBehavior(entry.Key);
+                var tr = obj == null || obj.WasCollected ? null : obj.GetTransform();
+                if (tr == null) continue;
+                var at = tr.position;
+                if (((Vector2)at - entry.Value).sqrMagnitude <= .25f) continue;
+                manager.UpdatePos(entry.Key, new Vector3(entry.Value.x, entry.Value.y, at.z));
+                Plugin.L.LogInfo($"[loot] Moved {entry.Key} to where it is in the host's game: {(Vector2)at} -> {entry.Value}");
+            }
+        }
+
+        static void HostPops(PlacementObjectManager manager, Il2CppSystem.Collections.Generic.Dictionary<IntKey128, PlacementObjectManager.PlacementObjData> records, bool announceAll)
+        {
+            foreach (var entry in records)
+            {
+                var record = entry.Value;
+                if (!IsPop(entry.Key) || !Eligible(record) || record.bGet || (record.Item?.Count ?? 0) != 1) continue;
+                var obj = manager.GetObjectBehavior(entry.Key);
+                var tr = obj == null || obj.WasCollected ? null : obj.GetTransform();
+                if (tr == null) continue;
+                Vector2 pos = tr.position;
+                if (!popped.TryGetValue(entry.Key, out var p))
+                {
+                    p = new Popped { Item = record.Item[0].Id, Val = record.Item[0].Val, Pos = pos };
+                    popped.Add(entry.Key, p);
+                    Plugin.L.LogInfo($"[loot] Host drop {entry.Key}: {p.Item} at {pos}");
+                }
+                else if ((p.Pos - pos).sqrMagnitude < .04f && !announceAll) continue;
+                p.Pos = pos;
+                Send(Pop, entry.Key, p.Item);
+                SendPopAt(entry.Key, pos, p.Val);
+            }
+        }
+
+        static void ReceivePop(IntKey128 id, byte kind, ReadOnlySpan<byte> packet)
+        {
+            if (!popped.TryGetValue(id, out var p)) popped.Add(id, p = new Popped());
+            if (kind == Pop) { p.Item = ReadKey(packet[32..]); p.HaveItem = p.Item.IsValid(); }
+            else
+            {
+                p.Pos = new Vector2(BinaryPrimitives.ReadSingleLittleEndian(packet[32..]), BinaryPrimitives.ReadSingleLittleEndian(packet[36..]));
+                p.Val = BinaryPrimitives.ReadInt32LittleEndian(packet[40..]);
+                p.HavePos = true;
+            }
+        }
+
+        static void GuestPops(PlacementObjectManager manager, Il2CppSystem.Collections.Generic.Dictionary<IntKey128, PlacementObjectManager.PlacementObjData> records)
+        {
+            // 1. The guest's own drops (and any drop whose contents no longer match the host's) go.
+            scratch.Clear();
+            foreach (var entry in records)
+            {
+                if (!IsPop(entry.Key) || entry.Value == null || entry.Value.bGet) continue;
+                bool ours = mirrored.Contains(entry.Key);
+                if (ours && popped.TryGetValue(entry.Key, out var want) && (entry.Value.Item?.Count ?? 0) == 1 && entry.Value.Item[0].Id == want.Item) continue;
+                if (ours) mirrored.Remove(entry.Key);
+                scratch.Add(entry.Key);
+            }
+            foreach (var id in scratch)
+            {
+                manager.DeleteObject(id);
+                records.Remove(id);
+                Plugin.L.LogInfo("[loot] Removed a drop that exists only in the guest's game: " + id);
+            }
+            // 2. The host's drops appear here under the host's ids, and follow the host's position.
+            foreach (var entry in popped)
+            {
+                var p = entry.Value;
+                if (!p.HaveItem || !p.HavePos || awards.ContainsKey(entry.Key)) continue;
+                if (mirrored.Contains(entry.Key))
+                {
+                    var obj = manager.GetObjectBehavior(entry.Key);
+                    var tr = obj == null || obj.WasCollected ? null : obj.GetTransform();
+                    if (tr != null && ((Vector2)tr.position - p.Pos).sqrMagnitude > .25f) manager.UpdatePos(entry.Key, new Vector3(p.Pos.x, p.Pos.y, 0));
+                    continue;
+                }
+                if (records.ContainsKey(entry.Key)) continue;
+                var param = new PlacementObjectManager.PopParam { PlacementId = entry.Key, Pos = new Vector3(p.Pos.x, p.Pos.y, 0), ItemId = p.Item, val = p.Val };
+                manager.PopObject(ref param, false);
+                mirrored.Add(entry.Key);
+                Plugin.L.LogInfo($"[loot] Placed the host's drop {entry.Key}: {p.Item} at {p.Pos}");
+            }
         }
 
         static bool FreeChest(PlecementCategory type) => type is PlecementCategory.Tresure_Nornal
@@ -95,13 +238,13 @@ namespace NoahCoop
             return hash & ScopeMask;
         }
 
-        static void WriteKey(Span<byte> to, IntKey128 id)
+        internal static void WriteKey(Span<byte> to, IntKey128 id)
         {
             BinaryPrimitives.WriteUInt64LittleEndian(to, id.Value0);
             BinaryPrimitives.WriteUInt64LittleEndian(to[8..], id.Value1);
         }
 
-        static IntKey128 ReadKey(ReadOnlySpan<byte> from) => new()
+        internal static IntKey128 ReadKey(ReadOnlySpan<byte> from) => new()
         {
             Value0 = BinaryPrimitives.ReadUInt64LittleEndian(from),
             Value1 = BinaryPrimitives.ReadUInt64LittleEndian(from[8..])
@@ -315,6 +458,17 @@ namespace NoahCoop
                     if (size != Bytes || !SteamLobby.IsPeer(sender) || BinaryPrimitives.ReadUInt64LittleEndian(packet) != lobby ||
                         (BinaryPrimitives.ReadUInt64LittleEndian(packet[8..]) & ScopeMask) != scope) continue;
                     var id = ReadKey(packet[16..]);
+                    if (packet[14] == PlaceAt)
+                    {
+                        if (!SteamLobby.Hosting && id.IsValid())
+                            placeWant[id] = new Vector2(BinaryPrimitives.ReadSingleLittleEndian(packet[32..]), BinaryPrimitives.ReadSingleLittleEndian(packet[36..]));
+                        continue;
+                    }
+                    if (packet[14] is Pop or PopAt)
+                    {
+                        if (!SteamLobby.Hosting && id.IsValid()) ReceivePop(id, packet[14], packet);
+                        continue;
+                    }
                     if (!id.IsValid() || !records.TryGetValue(id, out var record) || !Eligible(record)) continue;
                     byte kind = packet[14];
                     var item = ReadKey(packet[32..]);
@@ -347,13 +501,18 @@ namespace NoahCoop
                         PublishAward(entry.Key, award);
                         Plugin.L.LogInfo("[loot] Host collected " + entry.Key);
                     }
-                    if (now < announce) return;
+                    bool announceAll = now >= announce;
+                    HostPops(manager, records, announceAll);
+                    HostPlaces(manager, records, announceAll);
+                    if (!announceAll) return;
                     announce = now + 1.5f;
                     foreach (var entry in opened) Publish(entry.Key, entry.Value);
                     foreach (var entry in awards) PublishAward(entry.Key, entry.Value);
                 }
                 else
                 {
+                    GuestPops(manager, records);
+                    GuestPlaces(manager, records);
                     ApplyGuest(gm, manager, records);
                     foreach (var entry in requests)
                     {

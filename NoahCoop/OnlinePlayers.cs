@@ -101,13 +101,20 @@ namespace NoahCoop
                     }
                     else clipTime = Mathf.Max(0,phase) + Mathf.Min(.1f,Time.realtimeSinceStartup-lastSeen)*Time.timeScale;
                     var state = other.Character.AnimState;
-                    
+                    // The game mirrors a Noah that faces left inside its animation graph (a mirror job).
+                    // Sampling the clip straight onto the bones here, after the graph ran, threw that
+                    // away: a left-facing partner showed the unmirrored pose and looked turned away.
+                    // So when the game's own animation state can play the clip, let it; sample only
+                    // as a fallback.
+                    bool byGraph = false;
                     if ((orientation & 0x8000) != 0 && state != null && clipNames.TryGetValue(animation, out var key))
                     {
-                        state.SetMirrorEnable((orientation & 0x4000) != 0);
-                        if(!state.CheckPlayAnimation(key))state.PlayAnim(key, 0f, default);
+                        bool mirror = (orientation & 0x4000) != 0;
+                        if (state.mMirrorEnabled != mirror) state.SetMirrorEnable(mirror);
+                        byGraph = state.CheckPlayAnimation(key) || state.PlayAnim(key, 0f, default);
                     }
-                    clip.SampleAnimation(other.gameObject, clip.isLooping ? Mathf.Repeat(clipTime, clip.length) : Mathf.Min(clipTime, clip.length));
+                    if (!byGraph)
+                        clip.SampleAnimation(other.gameObject, clip.isLooping ? Mathf.Repeat(clipTime, clip.length) : Mathf.Min(clipTime, clip.length));
                 }
                 else if (!nativeClip && animation != 0 && remoteAnimator != null && remoteAnimator.HasState(0, animation))
                 {
@@ -277,6 +284,7 @@ namespace NoahCoop
             else PartyHud.Hide();
             if (!TestPeer.Active) WorldSync.Tick(gm,now);
             ChestSync.Tick(gm, now);
+            BreakSync.Tick(gm, now);
             PartySync.Tick(visible && SecondPlayer.Active ? localRoom : 0, now);
             if (!TestPeer.Active && visible && SecondPlayer.Active)
                 CompanionBag.Mirror(PartySync.Remote);

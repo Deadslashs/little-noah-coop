@@ -119,7 +119,8 @@ namespace NoahCoop
         // the gate and start empty, so the guest goes through its own gate before following.
         static bool gateDone;
         static int gateSeed, gateTries;
-        static float gateNext;
+        static float gateNext, gateCalmSince;
+        static int gateSettledSeed;
         static void WatchGate(RoomAddress local)
         {
             if (local.Seed != gateSeed) { gateSeed = local.Seed; gateDone = false; gateTries = 0; }
@@ -140,6 +141,13 @@ namespace NoahCoop
                 if (gateTries++ == 4) Plugin.L.LogWarning("[online] Summon gate did not trigger for the guest; following without the starting set.");
                 return null;
             }
+            // Warping into the stone while the guest's game was still arriving (its intro event
+            // starts on the first frames in the room) froze the guest's game for good. Warp only
+            // once the guest has been in normal play, free to move, for a while.
+            bool settled = gm.mState.state == GameStateType.Main && gm.IsFreePlay() && !gm.IsLoading() &&
+                           !gm.GetStateTarget().IsReserve();
+            if (!settled || gateSeed != gateSettledSeed) { gateSettledSeed = gateSeed; gateCalmSince = now; }
+            if (!settled || now - gateCalmSince < 2.5f) return "Taking your starting Lilliputs...";
             if (now >= gateNext)
             {
                 var ctrl = gm.GetPlayerCtrl(); var me = ctrl?.Character;
@@ -150,6 +158,52 @@ namespace NoahCoop
                 ctrl.Warp(new Vector3(at.x, at.y, me.transform.position.z), true);
             }
             return "Taking your starting Lilliputs...";
+        }
+
+        // The host just left the room it shares with us: take the same exit now, so both games
+        // fade out and load the next room (or stage) together. Follow() remains the fallback.
+        internal static void LeaveWithHost(byte[] packet)
+        {
+            try
+            {
+                var gm = SecondPlayer.Gm;
+                if (gm == null || gm.WasCollected || !gm.IsGameStarted() || gm.IsLoading()) return;
+                var b = (ReadOnlySpan<byte>)packet;
+                var here = RoomAddress.Get(gm.GetStageMng());
+                var fromKey = ChestSync.ReadKey(b[28..]); var fromMap = ChestSync.ReadKey(b[96..]);
+                if (here.Map != fromMap || here.Key != fromKey)
+                {
+                    Plugin.L.LogInfo("[online] Host left another room; following the usual way.");
+                    return;
+                }
+                var type = (StateTargetType)b[44];
+                byte flags = b[45];
+                var id = ChestSync.ReadKey(b[48..]);
+                float now = Time.realtimeSinceStartup;
+                OwnTransfer = true;
+                try
+                {
+                    if (type == StateTargetType.NextStage)
+                        GameUtility.ReserveNextStage(BinaryPrimitives.ReadInt32LittleEndian(b[92..]), (flags & 4) != 0);
+                    else if (type == StateTargetType.MapJump)
+                    {
+                        var warp = ChestSync.ReadKey(b[64..]);
+                        var pos = new Vector3(BinaryPrimitives.ReadSingleLittleEndian(b[80..]), BinaryPrimitives.ReadSingleLittleEndian(b[84..]), BinaryPrimitives.ReadSingleLittleEndian(b[88..]));
+                        var way = (ActionWay)b[46];
+                        bool byKey = (flags & 1) != 0, byPos = (flags & 2) != 0;
+                        if (byKey && byPos) GameUtility.ReserveStageMapJump(id, pos, way, default);
+                        else if (byKey) GameUtility.ReserveStageMapJump(id, warp, default);
+                        else if (byPos) GameUtility.ReserveMapJump(id, pos, way);
+                        else GameUtility.ReserveMapJump(id, warp);
+                    }
+                    else return;
+                }
+                finally { OwnTransfer = false; }
+                // Arriving with the host: no follow transfer for this move.
+                stableAfter = now + 2f;
+                Plugin.L.LogInfo($"[online] Leaving with the host: {type} {id}");
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[online] Could not leave with the host: " + e.Message); }
         }
 
         internal static string Follow(GameManager gm, RoomAddress local, RoomAddress host, Vector2 pos, bool playable)

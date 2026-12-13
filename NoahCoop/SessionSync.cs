@@ -23,7 +23,7 @@ namespace NoahCoop
         internal enum Phase : byte { None, Title, Hub, EnteringRun, InRun, RunEnding, Result, ReturningHub }
 
         const int Size = 120;
-        const byte Version = 1, HostState = 1, GuestReport = 2, GoldGift = 3, GoldClaim = 4;
+        const byte Version = 1, HostState = 1, GuestReport = 2, GoldGift = 3, GoldClaim = 4, Leave = 5, Show = 6, Break = 7, Rules = 8;
         static readonly byte[] outgoing = new byte[Size], incoming = new byte[Size];
 
         // Local phase tracking (both roles).
@@ -149,6 +149,8 @@ namespace NoahCoop
                     GoldShare.OnGuestClaim(BinaryPrimitives.ReadInt32LittleEndian(incoming.AsSpan(28)), BinaryPrimitives.ReadUInt32LittleEndian(incoming.AsSpan(32)));
                     continue;
                 }
+                if (kind == Show) { if (sid == sessionId) GameShow.Receive(incoming[28], incoming[29]); continue; }
+                if (kind == Break) { if (sid == sessionId) BreakSync.Receive(ChestSync.ReadKey(incoming.AsSpan(28))); continue; }
                 if (kind != GuestReport || sid != sessionId) continue;
                 if (ph != guestPhase)
                 {
@@ -165,6 +167,26 @@ namespace NoahCoop
             float now = Time.realtimeSinceStartup;
             while (Receive(out var kind, out var sid, out var ep, out var ph, out _, out var hr))
             {
+                if (kind == Show)
+                {
+                    if (sid == hostSession) GameShow.Receive(incoming[28], incoming[29]);
+                    continue;
+                }
+                if (kind == Break)
+                {
+                    if (sid == hostSession) BreakSync.Receive(ChestSync.ReadKey(incoming.AsSpan(28)));
+                    continue;
+                }
+                if (kind == Rules)
+                {
+                    if (sid == hostSession) RoomRules.Receive(incoming);
+                    continue;
+                }
+                if (kind == Leave)
+                {
+                    if (sid == hostSession) GuestEntry.LeaveWithHost(incoming);
+                    continue;
+                }
                 if (kind == GoldGift)
                 {
                     if (sid == hostSession || hostSession == 0)
@@ -229,8 +251,96 @@ namespace NoahCoop
             SteamLobby.SendSession(outgoing);
         }
 
-        // ---------- wire format ----------
-        // 0 lobby id (u64) | 8 'N' 'S' | 10 version | 11 kind | 12 sessionId (u64) | 20 epoch (u32)
+        // Either way: something the other game should show (GameShow codes; kind 6, code at 28, arg at 29).
+        internal static void SendShow(byte code, byte arg = 0)
+        {
+            ulong sid = SteamLobby.Hosting ? sessionId : hostSession;
+            if (sid == 0) return;
+            var b = outgoing.AsSpan();
+            b.Clear();
+            BinaryPrimitives.WriteUInt64LittleEndian(b, SteamLobby.LobbyId);
+            b[8] = (byte)'N'; b[9] = (byte)'S'; b[10] = Version; b[11] = Show;
+            BinaryPrimitives.WriteUInt64LittleEndian(b[12..], sid);
+            BinaryPrimitives.WriteUInt32LittleEndian(b[20..], SteamLobby.Hosting ? epoch : hostEpoch);
+            b[24] = (byte)local;
+            b[28] = code; b[29] = arg;
+            SteamLobby.SendSession(outgoing);
+        }
+
+        // Either way: a breakable object was broken in this game (kind 7, object id at 28).
+        internal static void SendBreak(IntKey128 id)
+        {
+            ulong sid = SteamLobby.Hosting ? sessionId : hostSession;
+            if (sid == 0) return;
+            var b = outgoing.AsSpan();
+            b.Clear();
+            BinaryPrimitives.WriteUInt64LittleEndian(b, SteamLobby.LobbyId);
+            b[8] = (byte)'N'; b[9] = (byte)'S'; b[10] = Version; b[11] = Break;
+            BinaryPrimitives.WriteUInt64LittleEndian(b[12..], sid);
+            BinaryPrimitives.WriteUInt32LittleEndian(b[20..], SteamLobby.Hosting ? epoch : hostEpoch);
+            b[24] = (byte)local;
+            ChestSync.WriteKey(b[28..], id);
+            SteamLobby.SendSession(outgoing);
+        }
+
+        // Host -> guest: the rules of the host's room (kind 8): challenge id at 28, flags at 44,
+        // room key at 48. See RoomRules.
+        internal static void SendRoomRules(IntKey128 room, IntKey128 mission, byte flags)
+        {
+            if (sessionId == 0) return;
+            var b = outgoing.AsSpan();
+            b.Clear();
+            BinaryPrimitives.WriteUInt64LittleEndian(b, SteamLobby.LobbyId);
+            b[8] = (byte)'N'; b[9] = (byte)'S'; b[10] = Version; b[11] = Rules;
+            BinaryPrimitives.WriteUInt64LittleEndian(b[12..], sessionId);
+            BinaryPrimitives.WriteUInt32LittleEndian(b[20..], epoch);
+            b[24] = (byte)local;
+            ChestSync.WriteKey(b[28..], mission);
+            b[44] = flags;
+            ChestSync.WriteKey(b[48..], room);
+            SteamLobby.SendSession(outgoing);
+        }
+
+        // Host -> guest: the host is leaving this room now, so the guest leaves in the same moment
+        // instead of following once the host has arrived (kind 5).
+        // 28 host room key | 44 target type | 45 flags (bit0 map key, bit1 position, bit2 white-out)
+        // 46 way | 48 target id | 64 warp id | 80 position x,y,z | 92 stage select | 96 host map id
+        internal static void SendLeave(BaseStateTarget target, RoomAddress from)
+        {
+            if (sessionId == 0 || target == null) return;
+            var b = outgoing.AsSpan();
+            b.Clear();
+            BinaryPrimitives.WriteUInt64LittleEndian(b, SteamLobby.LobbyId);
+            b[8] = (byte)'N'; b[9] = (byte)'S'; b[10] = Version; b[11] = Leave;
+            BinaryPrimitives.WriteUInt64LittleEndian(b[12..], sessionId);
+            BinaryPrimitives.WriteUInt32LittleEndian(b[20..], epoch);
+            b[24] = (byte)local;
+            ChestSync.WriteKey(b[28..], from.Key);
+            ChestSync.WriteKey(b[96..], from.Map);
+            b[44] = (byte)target.Type;
+            ChestSync.WriteKey(b[48..], target.Id);
+            var jump = target.TryCast<MapJumpTarget>();
+            if (jump != null)
+            {
+                byte flags = 0;
+                if (jump.bEnableMapKey) flags |= 1;
+                if (jump.bSetPos) flags |= 2;
+                b[45] = flags; b[46] = (byte)jump.way;
+                ChestSync.WriteKey(b[64..], jump.warpId);
+                BinaryPrimitives.WriteSingleLittleEndian(b[80..], jump.pos.x);
+                BinaryPrimitives.WriteSingleLittleEndian(b[84..], jump.pos.y);
+                BinaryPrimitives.WriteSingleLittleEndian(b[88..], jump.pos.z);
+            }
+            var next = target.TryCast<NextStageTarget>();
+            if (next != null)
+            {
+                if (next.bWhiteOut) b[45] |= 4;
+                BinaryPrimitives.WriteInt32LittleEndian(b[92..], next.StageSelectIdx);
+            }
+            SteamLobby.SendSession(outgoing);
+        }
+
+        // ---------- wire format ----------        // 0 lobby id (u64) | 8 'N' 'S' | 10 version | 11 kind | 12 sessionId (u64) | 20 epoch (u32)
         // 24 phase | 25 game state | 26 flags (bit0 loading, bit1 dead) | 27 reserved | 28 RoomAddress (92)
 
         static void Send(byte kind, ulong sid, uint ep, Phase ph, GameManager gm, RoomAddress room)

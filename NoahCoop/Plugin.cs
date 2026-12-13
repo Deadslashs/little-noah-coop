@@ -47,6 +47,7 @@ namespace NoahCoop
             try { h.PatchAll(typeof(RemoteEffects)); }
             catch (Exception ex) { L.LogWarning("[online] Visual effect capture unavailable: " + ex.Message); }
             AddComponent<ProbeBehaviour>();
+            Watchdog.Start(BepInEx.Paths.BepInExRootPath);
             L.LogInfo($"{Name} {Version} loaded. In a run: F9 = spawn P2 (as Ally), Shift+F9 = spawn P2 (as Player type), " +
                       "F10 = remove P2, F11 = bring P2 to P1, F8 = debug dump. P2 test controls: IJKL move, U jump, O attack, H dash, Y/P skills.");
         }
@@ -90,27 +91,31 @@ namespace NoahCoop
         void LateUpdate()
         {
             if (!SteamLobby.PlayingOnline) return;
-            OnlinePlayers.Render();
+            Watchdog.At("Render"); OnlinePlayers.Render(); Watchdog.Beat();
         }
         void OnGUI()
         {
             
+            Watchdog.At("OnGUI");
             PartyHud.Draw();
             HitOwnership.Draw();
             SteamLobby.DrawPanel();
+            Watchdog.Beat();
         }
 
         void Update()
         {
-            PhaseProbe.Tick();
-            SessionSync.Tick();
-            GoldShare.Tick();
-            FallRescue.Tick();
-            GameNotice.Tick();
+            Watchdog.At("PhaseProbe"); PhaseProbe.Tick();
+            Watchdog.At("SessionSync"); SessionSync.Tick();
+            Watchdog.At("GoldShare"); GoldShare.Tick();
+            Watchdog.At("FallRescue"); FallRescue.Tick();
+            Watchdog.At("GameNotice"); GameNotice.Tick();
+            Watchdog.At("GameShow"); GameShow.Tick();
             if (Keyboard.current?.f4Key.wasPressedThisFrame == true) TestPeer.Toggle();
-            if (TestPeer.Active) TestPeer.Poll(); else SteamLobby.Tick();
-            if (SteamLobby.PlayingOnline) OnlinePlayers.Tick();
+            Watchdog.At("SteamLobby"); if (TestPeer.Active) TestPeer.Poll(); else SteamLobby.Tick();
+            Watchdog.At("OnlinePlayers"); if (SteamLobby.PlayingOnline) OnlinePlayers.Tick();
             else SecondPlayer.Tick();
+            Watchdog.Beat();
 
             var kb = Keyboard.current;
             if (kb == null) return;

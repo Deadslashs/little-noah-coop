@@ -16,6 +16,18 @@ namespace NoahCoop
         static readonly Dictionary<int, EffectComponent> assets = new();
         static float nextIndex, nextWarning;
         static bool replaying;
+        // QA counters, logged every 5 s while effects are flowing
+        static int seen, sent, got, made, noAsset; static float nextStats;
+        static readonly HashSet<string> nearby = new();
+        static readonly HashSet<IntPtr> myAllies = new();
+        static void Stats()
+        {
+            if (Time.realtimeSinceStartup < nextStats) return;
+            nextStats = Time.realtimeSinceStartup + 5;
+            if (seen + got == 0) return;
+            Plugin.L.LogInfo($"[fx] seen {seen}, sent {sent}, received {got}, created {made}, unknown {noAsset}; not owned near me: {string.Join(",", nearby)}");
+            seen = sent = got = made = noAsset = 0; nearby.Clear();
+        }
 
         static void Warn(Exception ex)
         {
@@ -37,6 +49,14 @@ namespace NoahCoop
             {
                 var local = SecondPlayer.Gm?.GetPlayerCtrl()?.Character;
                 if (local == null || OnlinePlayers.EffectRoom == 0) return;
+                // My Lilliputs: their attack effects (slashes, swings, wind) are attached to them,
+                // not to Noah, and must show in the partner's game too.
+                myAllies.Clear();
+                var allies = SecondPlayer.Gm.mAllyCharaMng?.charaList;
+                if (allies != null && !CompanionBag.Controlling)
+                    foreach (var entry in allies)
+                        if (entry?.Chara?.Character != null) myAllies.Add(entry.Chara.Character.Pointer);
+                var partner = SecondPlayer.Active ? SecondPlayer.P2Chara : null;
                 foreach (var fx in pending)
                 {
                     if (fx == null || fx.WasCollected || !fx.gameObject.activeInHierarchy) continue;
@@ -45,10 +65,28 @@ namespace NoahCoop
                     var offset = fx.transform.position - actor.position;
                     bool owned = fx.transform.IsChildOf(actor) ||
                         (fx.AttachObject != null && fx.AttachObject == local.Character.GetEffectAttachObject());
-                    var jump = local.Character.EffectJump;
-                    var land = local.Character.EffectGround;
-                    if (!owned && !(offset.sqrMagnitude < 4f &&
-                        ((jump != null && jump.gameObject.name == name) || (land != null && land.gameObject.name == name)))) continue;
+                    var ownerChara = fx.AttachObject?.Character;
+                    if (!owned && ownerChara != null && myAllies.Contains(ownerChara.Pointer)) owned = true;
+                    // Effects with no owner made right beside my Noah: the summon stone's glow and
+                    // light beam, the summon flash, footsteps. Never enemy effects, never ones on
+                    // the partner's copy.
+                    if (!owned && ownerChara == null && offset.sqrMagnitude < 9f &&
+                        (partner == null || !fx.transform.IsChildOf(partner.transform)) &&
+                        name.IndexOf("Enm", StringComparison.OrdinalIgnoreCase) < 0 &&
+                        name.IndexOf("Dead", StringComparison.OrdinalIgnoreCase) < 0) owned = true;
+                    seen++;
+                    if (!owned)
+                    {
+                        if (offset.sqrMagnitude < 9f && nearby.Count < 14)
+                        {
+                            string owner = fx.AttachObject?.Character != null ? fx.AttachObject.Character.gameObject.name : "-";
+                            string par = fx.transform.parent != null ? fx.transform.parent.name : "-";
+                            string combat = fx.mCombatData != null ? "combat" : "";
+                            nearby.Add($"{name}[{owner}|{par}|{combat}|att={fx.IsAttach}]");
+                        }
+                        continue;
+                    }
+                    sent++;
                     var b = send.AsSpan();
                     BinaryPrimitives.WriteUInt64LittleEndian(b,SteamLobby.LobbyId);
                     BinaryPrimitives.WriteUInt32LittleEndian(b[8..],OnlinePlayers.EffectRoom);
@@ -57,12 +95,13 @@ namespace NoahCoop
                     var q=fx.transform.rotation;
                     Put(b,28,q.x); Put(b,32,q.y); Put(b,36,q.z); Put(b,40,q.w);
                     b[44..60].Clear();
+                    b[44] = (byte)(fx.transform.lossyScale.x < 0 ? 1 : 0);
                     b[60]=0; b[61]=1;
                     SteamLobby.SendEffect(send);
                 }
             }
             catch(Exception ex){Warn(ex);}
-            finally{pending.Clear();}
+            finally{pending.Clear(); Stats();}
         }
         static int lastCommand;
         internal static void Attack(int mask)
@@ -122,8 +161,9 @@ namespace NoahCoop
                     float length = Quaternion.Dot(q,q);
                     if (length == 0f) q = Quaternion.identity;
                     else if (!(length > .98f && length < 1.02f)) continue;
+                    got++;
                     var asset = Find(BinaryPrimitives.ReadInt32LittleEndian(b[12..]));
-                    if (asset == null) continue;
+                    if (asset == null) { noAsset++; continue; }
                     var actor = SecondPlayer.P2Chara;
                     bool attach = b[60] == 1;
                     var param = new EffectManager.CreateEffectParam {
@@ -133,7 +173,13 @@ namespace NoahCoop
                             Value1 = BinaryPrimitives.ReadUInt64LittleEndian(b[52..]) }
                     };
                     replaying = true;
-                    GameMain.GetCurrent()?.GetEffectMng()?.CreateEffect(asset, ref param);
+                    var made1 = GameMain.GetCurrent()?.GetEffectMng()?.CreateEffect(asset, ref param);
+                    if (made1 != null)
+                    {
+                        made++;
+                        made1.StopHitCollision();
+                        if (!attach && b[44] == 1) made1.ScaleInvert(true);
+                    }
                 }
                 catch (Exception ex) { Warn(ex); }
                 finally { replaying = false; }
