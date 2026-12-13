@@ -157,7 +157,7 @@ A test passes only with **0 exceptions** in every mod log: both games', and the 
 
 The test scripts are in `SpacewarTest/Scenarios/`. Each one launches both games from the fresh save and walks into a run (unless given `-NoLaunch`), then prints what it found. Pictures and copied logs go to `SpacewarTest/Results/<test>` (not in git).
 
-Every script except the two v0.5.0-b ones was written for two games, with P1's game running the world. Their results describe that setup. On the third copy each must be rerun through the server once the [three-process setup](#three-process-setup-planned) exists.
+Every script except the v0.5.0-b ones was written for two games, with P1's game running the world. Their results describe that setup. On the third copy each must be rerun through the server once the [three-process setup](#three-process-setup-planned) exists.
 
 ```powershell
 pwsh -NoProfile -File SpacewarTest\Scenarios\Test-Spawns.ps1 -Seconds 150
@@ -175,6 +175,7 @@ pwsh -NoProfile -File SpacewarTest\Scenarios\Test-Spawns.ps1 -Seconds 150
 | `Test-Stages.ps1` | A long play-through (up to 35 minutes): stage, room, kills, gold, refused exits and fall rescues every 30 s. |
 | `Test-SteamServer.ps1` | v0.5.0-b: the server's anonymous Steam login next to P1's signed-in client under Little Noah's App ID, with messages both ways, in both startup orders; the server stays signed in after P1's client closes. Evidence in `SpacewarTest/Evidence/v0.5.0-b-steam/` (Steam IDs masked). |
 | `Test-ServerSave.ps1` | v0.5.0-b: one copy without graphics, from the fresh profile, to town and the first dungeon, stopped as in a crash, then reloaded from its own save; checks the stage and room match and P1's real save is unchanged. Evidence in `SpacewarTest/Evidence/v0.5.0-b-save/`. |
+| `Test-HeadlessServer.ps1` | v0.5.0-b: the mod's server mode (`-noah-server`) in the server's own copy (`SpacewarTest/New-ServerCopy.ps1`, Unity audio disabled). Run 1: a fresh profile seeded with P1's world data only, then town and Floating Ruins with no test commands, one room change (the driver's `nextroom`, standing in for a player), stopped as in a crash. Run 2: same command line; must load its own save, not seed again, and return to the room it reached. Checks no audio session or Windows audio library in the server process, P1's real save unchanged, P1's personal data not copied, 0 exceptions. `-NoSeed` skips the seed. Evidence in `SpacewarTest/Evidence/v0.5.0-b-server/` (logs only, no saves). |
 
 Building blocks:
 
@@ -250,7 +251,7 @@ Record the build, the startup order and all three processes for each check. A pa
 - It starts from a fresh profile seeded only with the world data it needs from P1, reaches town and an eligible dungeon without test commands, and runs with nobody at the controls through tutorials, story prompts, loading screens and pauses.
 - It reloads its own save after a restart. P1's save files stay unchanged, and the server never writes to either player's save.
 - Its own Noah never affects targeting, collisions, loot, exits, camera checks or defeat.
-- It plays no audio. No-graphics mode does not turn sound off: on 2026-12-14 the server still loaded Windows audio (`MMDevApi.dll`, `AUDIOSES.DLL`). Check that the server process opens no audio session and never appears in Windows' volume mixer.
+- It plays no audio. No-graphics mode does not turn sound off: on 2026-12-14 the server still loaded Windows audio (`MMDevApi.dll`, `AUDIOSES.DLL`). Check that the server process opens no audio session and never appears in Windows' volume mixer. Since 2026-12-14 the server runs from its own copy with Unity's "Disable Unity Audio" setting on in `globalgamemanagers` (`SpacewarTest/New-ServerCopy.ps1`); server mode quits if audio is on. `Test-HeadlessServer.ps1` checks both.
 
 **Connections**
 - Both players connect with stable identities, and the server never counts as a third player.

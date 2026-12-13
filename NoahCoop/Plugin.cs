@@ -31,6 +31,8 @@ namespace NoahCoop
             GuestEntry.Init(Config);
             GoldShare.Init(Config);
             var h = new Harmony(Guid);
+            try { ServerMode.Init(h); }
+            catch (Exception ex) { L.LogError("[server] Server mode failed to start: " + ex); UnityEngine.Application.Quit(); }
             h.PatchAll(typeof(Probes));
             h.PatchAll(typeof(ChestSync));
             h.PatchAll(typeof(WorldSync));
@@ -92,12 +94,12 @@ namespace NoahCoop
 
         void LateUpdate()
         {
-            if (!SteamLobby.PlayingOnline) return;
+            if (ServerMode.Active || !SteamLobby.PlayingOnline) return;
             Watchdog.At("Render"); OnlinePlayers.Render(); Watchdog.Beat();
         }
         void OnGUI()
         {
-            
+            if (ServerMode.Active) return;
             Watchdog.At("OnGUI");
             PartyHud.Draw();
             HitOwnership.Draw();
@@ -108,6 +110,7 @@ namespace NoahCoop
         void Update()
         {
             Watchdog.At("PhaseProbe"); PhaseProbe.Tick();
+            if (ServerMode.Active) { Watchdog.At("ServerMode"); ServerMode.Tick(); Watchdog.Beat(); return; }
             Watchdog.At("SessionSync"); SessionSync.Tick();
             Watchdog.At("GoldShare"); GoldShare.Tick();
             Watchdog.At("FallRescue"); FallRescue.Tick();
