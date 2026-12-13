@@ -22,9 +22,9 @@ The connection already persists. The **experience** doesn't: the group isn't mod
 ## 2. Target behaviour
 
 1. **Join once.** A session starts in the hub or at the title screen and lasts until the host ends it.
-2. **The host leads every transition.** Hub → dungeon, room → room, stage → stage, boss → result → hub, and hub → next run. The guest is carried along, never stranded.
+2. **The host coordinates every transition.** Both games move together. While the host is down, the surviving guest chooses exits and triggers encounters. The host validates those requests and advances both games.
 3. **No teardown on transitions.** The other Noah stays part of the session through loads, cut-ins, cutscenes and events. It's hidden while one side is loading and reappears on arrival, without re-negotiation.
-4. **Defined death outcome.** One player down doesn't end the session. They revive after the next boss clear, and the run ends only when everyone is down (§6, D1/D2).
+4. **Defined death outcome.** Preserve native self-revival for each player. In v0.5.4, a player who remains down spectates until the next boss clear if a survivor remains. Defeat requires everyone down with no revival pending (§6, D1/D2).
 5. **Defined run end.** Both players see the result screen and return to the hub together.
 6. **Rejoin.** A crashed or disconnected player gets back into the same session and is moved to the group's current location.
 
@@ -45,18 +45,19 @@ SessionState {
 }
 ```
 
-- **Phases are the host's game phases, mapped from `GameStateType`:** Main in the hub → `Hub`; EnterDungeon → `EnteringRun`; Main in a dungeon → `InRun`; Dead/EndDungeon → `RunEnding`; LoadResult → `Result`; return to the hub → `ReturningHub`. The exact mapping must be confirmed in game (open question Q1).
+- **Observed phases in v0.5.1.** Main in the hub → `Hub`; EnterDungeon → `EnteringRun`; Main in a dungeon → `InRun`; Dead/EndDungeon → `RunEnding`; LoadResult → `Result`; return to the hub → `ReturningHub`. The tracker groups death and dungeon exit together. A tracked `RunEnding` alone cannot trigger a shared ending.
 - **The guest never decides a phase on its own.** Its local game transitions are blocked or redirected to match the host's phase. This extends today's `RoomAuthority` from in-run room changes to every phase.
 - **`epoch` lets both sides ignore late packets from the previous phase,** for example a pose from the old room or a chest grant from the last run.
 
-## 4. Transition handling (host leads)
+## 4. Transition handling (host coordinates)
 
 | Host does | Guest must | Mechanism |
 | --- | --- | --- |
 | Starts a run from the hub | Enter the same dungeon with the same seed | Exists: `ReserveDungeon(dungeon, seed)`. Trigger it from the phase change instead of room diffing. |
-| Changes room/stage/map | Follow | Exists (`Follow`), unchanged |
+| Changes room/stage/map while alive | Follow | Existing `Follow` path |
+| Spectates the surviving guest | Choose exits and trigger encounters | Planned for v0.5.4. The host validates requests and publishes the shared destination and wave state. |
 | Opens a cutscene/event | Hold position; skip or wait | New: show "Host in cutscene"; don't despawn the remote actor |
-| Dies / run ends (all down) | Go to the result screen | New: guest reserves its own run end when `phase = RunEnding` (Q2: which call?) |
+| Synchronizes a confirmed clear or failure (v0.5.3) | Follow the confirmed outcome through results and town once | Wait for native revival to resolve. Never force results on a raw death signal. The v0.5.4 defeat rule feeds this same path. |
 | Leaves the result screen | Return to the hub | New: follow `ReturningHub` |
 | Quits to title | Stay in the session; wait | New: the session survives; the guest sees "Host at title" |
 
@@ -78,20 +79,30 @@ These are the project's custom rules. Each one becomes a flag in `SessionState.r
 
 | # | Decision | Rule | Differs from today's code? |
 | --- | --- | --- | --- |
-| D1 | **One player dies** | The downed player stays down (spectating) and **revives after the next boss is cleared**. | New. |
-| D2 | **Run ends when** | **Everyone is down.** One survivor keeps the run going. | New. |
-| D3 | **Guest progress** | **The guest keeps the run rewards in their own save.** | New. Needs a safe guest-side run end (Q2, Q5). |
-| D4 | **Loot** | **Shared,** except boss rewards, quest items and similar key items, which every player gets separately. | Yes. Today's chests are per player. Which item categories count as "boss/quest" is still to be listed. |
-| D5 | **Room separation** | **Always together.** The host leads every room change. | No, matches today's code. |
+| D1 | **One player down** | The downed player spectates the survivor and **revives after the next boss is cleared**. | Planned for v0.5.4. |
+| D2 | **Defeat** | Everyone is down and neither player has a pending native revival. One survivor keeps the run going. | Planned for v0.5.4. |
+| D3 | **Guest progress** | **The guest keeps the run rewards in their own save.** | Planned for v0.5.3 with run completion (Q2). Crash recovery and duplicate prevention on rejoin follow in v0.5.5 (Q5). |
+| D4 | **Loot** | Ordinary unlocked chests share one set of drops. Each player gets their own boss rewards, quest items and other key items. | **Partially implemented.** The host synchronizes ordinary chest contents and awards each pickup to one player. Next, verify individual rewards in the sandbox. |
+| D5 | **Room separation** | **Always together.** The host leads while alive. A surviving guest leads while the host spectates. | The downed-host exception is planned for v0.5.4. |
 | D6 | **Difficulty** | **Enemy HP and damage scale with the player count, set by a slider.** | New. Open: where the slider lives (launcher, in-game mod menu or the game's own difficulty setting) and its range. |
 | D7 | **Player count** | **2 players for now.** Keep code paths ready for more later where it costs little. | No. |
 | D8 | **Mid-run join** | **Any time.** A joining guest is moved to the host's current room. | Partly. `Follow` can do it, but it's untested as a feature. |
 | D9 | **Aggro** (decided 2026-12-13) | **Nearest living player, plus threat.** Each enemy targets the closer living Noah; hitting an enemy pulls it to the attacker for a few seconds, so it doesn't flip between equally close players. Downed players are never targets. Targets are chosen only in the host's game; damage to each player is still resolved in that player's own game. | Yes. No aggro code exists; enemies probably target only the host (Q6). |
 | D10 | **Passives in shared loot** (decided 2026-12-13) | **Each player's own passives apply to what they get,** even though the host's game counts the gold and fills the chests. See the notes below. | Yes. Today only the host's passives count; the guest's gold and chest bonuses do nothing. |
 
-Still to clarify: the D6 slider (location, range, default), the D4 list of items that stay per player, and the D9 threat duration (a few seconds; tune in testing).
+Still to clarify: the D6 slider (location, range, default) and the D9 threat duration (a few seconds; tune in testing).
 
 ### Notes per rule
+
+**Native revival and milestone boundaries.** Leave activation, timing and consumption of [extra lives](PASSIVES-AND-SKILLS.md) to each player's game. In v0.5.3 synchronize confirmed run outcomes, results, rewards and return to town. A successful self-revival keeps the current run open. In v0.5.4 decide who stays down after native recovery resolves. Even if both players take lethal damage together, wait for both outcomes before declaring defeat. A native revival never also grants a boss-clear revival for the same fall.
+
+**D1, D2 and D5, surviving guest (v0.5.4 plan).** A downed host watches the guest through the spectator camera. Keep the host's simulation in the run. Only living players count for targeting, gathering at an exit and required pickups. The guest chooses a valid exit and reports encounter triggers. The host checks the current room, survivor and trigger, applies each transition or wave once and keeps both copies together. Under mirrored spawning, synchronize the wave in both games. With host-only spawning, the host starts the wave and sends the guest the enemies to display. Enemy AI stays on the host either way.
+
+After the next boss clear, revive the downed player and return room leadership to the host. If only the guest is down, the host keeps leading. Losing the host connection is a separate recovery case. Verify the game's [built-in extra lives](PASSIVES-AND-SKILLS.md) before treating a death signal as a confirmed down. The timing of that signal still needs a sandbox trace.
+
+**D3, Guest rewards.** In v0.5.3, both cleared and failed runs must finish through each player's own results and save flow. Apply the rewards earned for that outcome and each player's own run-end bonuses exactly once. Verify both saves after reload, including a host-led end while the guest is alive. See the [sandbox checks](TESTING.md#guest-rewards-d3). In v0.5.5, recovery must preserve an already recorded payout and avoid replaying it when the guest reconnects.
+
+**D4, Shared loot.** Both games see the same ordinary chest drops. Each placement can be collected once, even when several drops have the same item type. The Next task covers boss rewards, quest items and other key items. Map the item IDs, verify each player receives their own grant once in either collection order, and fix and retest any discrepancies. Mark D4 complete only after all [sandbox loot checks](TESTING.md#shared-loot-d4) pass. Spending a Ruins Key on a locked chest is a separate interaction.
 
 **D6, Difficulty.** Not implemented: enemy HP and damage don't scale with the player count yet.
 
@@ -124,7 +135,7 @@ Still to clarify: the D6 slider (location, range, default), the D4 list of items
 - **Q2:** The game call that ends a run cleanly on the guest (the equivalent of the host's death or clear) without corrupting the guest's save.
 - **Q3:** Whether the hub has a `RoomAddress` that the existing follow logic can use.
 - **Q4:** Whether the remote actor can stay alive across `EnterStage`/`MapJump` loads, or whether the game destroys every character on load (then hide + respawn on arrival, reusing the same session member).
-- **Q5:** The save impact of the guest leaving a run early (crash, quit) under each D3 option.
+- **Q5:** What happens to the guest's save if they quit or crash before, during or after the results screen? Verify recovery without a second payout in v0.5.5.
 - **Q6:** Whether the host's enemies ever target the guest's Noah (spawned in the host's game as `CharaType.Ally`, `OnlinePlayers.cs`). The game's `TargetManager` is set up with one player (`SetupPlayer`, `mPlayer`). Test: the guest stands alone near enemies while the host stays away.
 
 ### Probe results (v0.5.0, 2026-12-12)
@@ -145,7 +156,7 @@ One-PC dual test, both copies loading a copy of a progressed save, Floating Ruin
 
 - Host phases, one epoch each: Title(1) → Hub(2) → EnteringRun(3) → InRun(4) → RunEnding(5) → Result(6) → ReturningHub(7) → Hub(8). The guest received every step.
 - Agreement: the guest joined the session on its first packet and was aligned in the hub. Entering the run, it re-aligned 11.5 s after the host (both walked separately). On the room change it re-aligned in 0.7 s, through the existing follow.
-- Confirms the D2 gap: after the host went down, the guest stayed `InRun` while the host went RunEnding → Result → Hub. The guest was never carried along, and was still alive in the dungeon 5 min later. This is the v0.5.3 work.
+- After the host went down, the guest stayed `InRun` while the host went RunEnding → Result → Hub. The guest was still alive in the dungeon 5 min later. v0.5.3 addresses a stranded guest after a confirmed ending. v0.5.4 prevents a lone down from causing defeat.
 
 ### Hide/show results (v0.5.2, 2026-12-12)
 
@@ -255,7 +266,7 @@ A design review, discussion only (no code changed).
 | Newer Steam networking (`SteamNetworkingSockets`) | Not in the game's `steam_api64.dll` version; would mean replacing a game file. |
 | LiteNetLib, ENet | Need port forwarding or a punch-through server; Steam already avoids that. |
 | Own relay or lobby server | Costs money and duplicates what Steam does. |
-| Dedicated server running the game logic | Would be a third, headless copy of the game. No gain for 2 players. |
+| Dedicated server running the game logic | Originally rejected: a third, headless copy of the game, with no gain for 2 players. **Revisited 2026-12-14 as the v0.5.x-b prototype** (see [Third instance](#third-instance-v05x-b)): P2 can keep playing when P1's game closes, and the world can be checkpointed and resumed. **Adopted 2026-12-14 as the only track**; the player-hosted design is no longer developed or kept as a backup. |
 
 A message library for the join snapshot: see D8 in [Notes per rule](#notes-per-rule).
 
@@ -266,34 +277,63 @@ A message library for the join snapshot: see D8 in [Notes per rule](#notes-per-r
 | # | Suggested | Now | Status | Why the suggestion is better |
 | --- | --- | --- | --- | --- |
 | Overall design | Each player controls their own Noah locally, the host owns the world, Steam carries the messages | Exactly this | ✅ Same | Nothing to add; they're the same. This split gives both players instant controls and one source of truth for the world. |
-| 1a. Guest enemy AI | Off completely: guest enemies only ever follow the host's updates | Off while host snapshots arrive; local AI returns after 0.45 s of silence (`WorldSync.Think`) | 🟡 Partly | When the connection hiccups, a fully puppet enemy just pauses. With the fallback, the guest's enemies make their own moves during the gap, drift away from the host's, then snap back when updates resume. The gap can also leave the two games disagreeing about whether an attack happened and where. |
-| 1b. Guest enemy spawning | Off in the guest's game | Both games spawn from the same room data, matched by generator id, waves mirrored (`EnemySpawns`) | ✅ Current is better | The suggestion isn't better here. The guest needs real enemy objects on screen anyway, and spawning them from the same room data is the simplest way to get them. The only gain would be a guarantee that the guest can never have an extra enemy; mirrored waves and the host-driven room clear already handle that in practice. |
+| 1a. Guest enemy AI | Host-only in v0.5.3 under either spawning model | `WorldSync.Think` blocks the connected guest's decision loop even before the first snapshot and during gaps. | Implemented, sandbox check pending | A missing update cannot grant AI control to the guest. Test targeting and attacks separately from visual movement. |
+| 1b. Guest enemy spawning | Only the host initiates spawns. The guest creates local copies on request. | Both games currently spawn from the same room data, matched by generator ID, with mirrored waves (`EnemySpawns`). | Preferred if the sandbox test passes | Test before v0.5.3. A single spawn decision can prevent independent enemy sets, but the guest must still reproduce every enemy and summon correctly. |
 | 2. Smooth enemy movement | Show enemies a little in the past and blend between positions | `SetPosition` snap, about 30 times a second | ❌ Not done | Updates never arrive perfectly evenly over the internet: some come late, some in bunches. Blending between known positions turns that into smooth movement; snapping shows every irregularity as a jitter or teleport, very noticeable on fast enemies and bosses. Showing enemies slightly in the past means the guest always has two real positions to blend between instead of guessing. |
 | 3. Lenient hit checks | Accept guest hits with tolerance; fine for friends | Accepted within 20 units of the guest's Noah | ✅ Same | Nothing to add; already done. It fixed the "enemy dead for the guest, alive for the host" bug. |
 | 4. Join snapshot (D8) | On join, send everything at once: room, every enemy and its HP, opened chests, downed players | None; a joiner relies on ongoing updates and dead messages every 0.5 s | ❌ Not done | See D8 in [Notes per rule](#notes-per-rule). |
 | 5. Transport | Keep old Steam P2P unless it causes problems | Kept | ✅ Same | Nothing to add. It works, it's free, and it already uses the game's own Steam login. |
 
-In short, the suggestion is better in three places: **2** (smoothing, the most visible improvement), **4** (join snapshot, needed for D8) and **1a** (no AI fallback, fewer drift-and-snap moments on a bad connection). On spawning (**1b**) the current approach is better.
+**Spawning decision (1b).** *Superseded 2026-12-14: on the third copy the server is the only spawner; see [Third instance](#third-instance-v05x-b) and the [server-only spawning checks](TESTING.md#server-only-spawning-v052-b). Kept for history:* Run the sandbox feasibility test before v0.5.3. If all cases pass, implement host-only spawning alongside run synchronization and repeat the checks on the integrated build. If the prototype fails or the results are inconclusive, retain mirrored spawning and continue run synchronization. Record the failing case before revisiting the decision.
+
+Spawn ownership determines which enemies exist. AI authority (1a) determines their actions, including targeting (D9). Movement smoothing (2) blends position updates on the guest under either spawning model. A joining guest still needs a snapshot of enemies already present (4, D8).
 
 Also noted: a guest's hit briefly flickers the enemy's HP (it drops locally, an older host snapshot restores it, then the confirmation arrives). Enemy attacks on the guest are resolved in the guest's own game. D6 scaling: see [Notes per rule](#notes-per-rule).
 
 **Aggro:** moved to D9 in [Notes per rule](#notes-per-rule) (decided 2026-12-13: B).
+
+## Third instance (v0.5.x-b)
+
+The only development track since 2026-12-14. P1's PC runs two copies of Little Noah: one playable, one without graphics that runs the world. P2 runs one playable copy. There is no player-hosted backup. Earlier sections of this doc describe the player-hosted v0.5.x design, where P1's own game ran the world; its findings still apply, but each feature must be retested on the third copy.
+
+- **Who controls what.** P1 owns the lobby, chooses settings and leads while alive; a surviving P2 leads when P1 is down. Leadership decides who requests an exit, never who simulates the world. Each player controls their own Noah, camera, attacks, Lilliputs and inventory, keeps local hit feedback and their own save. One process owns the session ID, phase, seed, room, triggers, enemies, challenges, drops and reward records, and validates both players' requests: the server.
+- **Starting a session.** The launcher checks the build, starts an isolated server profile and waits for it to report ready (a new run seeds it with the world data needed from P1; a returning session loads its own checkpoint). Then it opens P1's game, connects locally and creates a friends-only two-player lobby. P2 pastes the lobby ID and connects through Steam. If startup fails, stop only that attempt's processes and offer Retry.
+- **Disconnects.** One game closes: the server keeps running and the other player continues; the missing slot is reserved. P1 loses internet: P2 sees a reconnect screen; resynchronize before resuming. Server crash or P1's PC off: both stop; Resume session restarts one server from the last valid checkpoint. P2 never starts a second world. End session saves and stops the server cleanly.
+- **No audio on the server (decided 2026-12-14).** The server plays no music or effects and uses no sound device. Unity's no-graphics mode leaves audio running, so the mod switches it off when it runs as the server.
+- **Enemy spawning (decided 2026-12-14).** Only the server decides which enemies exist; players' games never spawn their own and only show what the server sends. This is host-only spawning with the server as the host, and replaces mirrored waves. The server has no real player in its world, so both players report the trigger spots they walk into, and the server's own Noah never triggers a wave. If spawning fails, fix it on the server; there is no mirrored fallback.
+- **Who owns what on recovery (decided 2026-12-14).** Each player's own save wins for everything kept between runs: gold, items, unlocks and stats. The server never writes to it. The server checkpoint wins only for the current run (each player's run items and run gold) and for which payouts are already done, so a resume puts each player back where they were and nothing is paid twice.
+- **Go/no-go after v0.5.1-b.** Continue to v0.5.2-b only if these passed with evidence: the server runs with nobody at the controls; its own Noah is never targeted, never collides, never picks up loot and never triggers anything; both players can trigger encounters, including outside the server's camera; two players connect to one server that never counts as a player; P2 keeps playing when P1's game closes, and the reverse. If one cannot be made to work, stop and choose another approach.
+- **Before release.** All v0.5.3-b checks (two players, combat, room changes, rewards, recovery) must pass together, then repeat on two PCs over Steam. A crash, failed restore, missing evidence, duplicate reward or stranded player blocks the release. Never run two world simulations for one session.
 
 ## 8. Milestones
 
 | Version | Scope | Done when |
 | --- | --- | --- |
 | v0.5.0 | Probe: log host and guest phase sequences (Q1-Q4) | A full hub → run → death → hub loop is logged on both sides |
-| v0.5.1 | `SessionState` + reliable channel + `epoch`; no behaviour change | Both sides agree on phase and room in logs for a full loop |
+| v0.5.1 | Session tracking via `SessionState`, reliable channel and `epoch` | Both games exchange session updates, record every host transition and log phase or room mismatches over a full loop without stale updates or communication errors. Tracking is complete. Gameplay synchronization belongs to v0.5.3. |
 | v0.5.2 | Remote actor hide/show instead of despawn | No despawn or respawn during room changes in a full stage |
-| v0.5.3 | Host-led run start, run end, result and hub return | The guest is never stranded across 3 consecutive runs |
-| v0.5.4 | Death rule (D1/D2) | Both outcomes of D2 tested: one down, all down |
-| v0.5.5 | Rejoin: guest crash, guest network drop, host restart | The guest returns to the group's current room in each case |
+| v0.5.3 | Synchronize confirmed run outcomes, preserve native self-revival, save guest rewards (D3) and run enemy AI on the host. Host-only spawning depends on the preceding test. | Both games agree on phase and room after each transition from run start through results and hub return for 3 consecutive runs, with no stranded guest. Run the [revival checks](TESTING.md#native-revival-and-run-endings-in-v053) and verify payouts on both saves. Run the [AI checks](TESTING.md#enemy-ai-in-v053) regardless of spawning. If host-only spawning is adopted, repeat the spawning checks on the integrated build. |
+| v0.5.4 | Downed players and survivor-led rooms (D1/D2/D5) | [Sandbox checks](TESTING.md#downed-players-in-v054) cover extra lives, both survivor roles, wave triggers, room changes, boss revival and all down. |
+| v0.5.5 | Rejoin after a guest crash, network drop or host restart | The guest rejoins the group in each case. Recovery preserves earned rewards without duplicating a payout. |
 | v0.5.6 | Steam invite / password join | Join without copying a lobby ID |
+
+Third instance ([v0.5.x-b](#third-instance-v05x-b)), the current milestones. The v0.5.x rows above are the earlier player-hosted milestones, kept for history. Each needs three isolated processes (two clients, one server).
+
+| Version | Scope | Done when |
+| --- | --- | --- |
+| v0.5.0-b | Headless server | One server process logs into Steam anonymously, starts a fresh profile from P1's world progress without test commands, runs with nobody at the controls, and reloads its own save. Its native Noah never affects targeting, loot, exits or defeat. |
+| v0.5.1-b | Two clients | Host a lobby / Join friend starts one server per session; both players connect with stable identities, the server never counts as a player, and P2 keeps playing after P1's game closes (and the reverse). |
+| v0.5.2-b | Combat and rooms | Room changes and combat agree on both clients; only the server runs enemy AI; enemies target either living player (D9). |
+| v0.5.3-b | Full-stage test and recovery | Run sync, payouts (D3), checkpoints and the interrupt-and-resume cases pass, then a full stage passes. |
+| v0.5.4-b | Downed players | Same checks as v0.5.4, on the server. |
+| v0.5.5-b | Mid-run joins | Same checks as v0.5.5, plus a server restart tested separately from a client restart. |
+| v0.5.6-b | Steam invites | Same as v0.5.6, routed to the right session after the owner's client closes. |
 
 ## 9. Testing
 
-Use the one-PC setup in `SpacewarTest/` (two game copies talking over a local link; see [TESTING.md](TESTING.md)) for every milestone, then one real two-PC session per milestone. Each milestone adds a scripted loop to the game driver:
+Passing the relevant milestone criteria in the one-PC sandbox completes development for that milestone. Follow the [verification policy](TESTING.md#before-each-milestone-is-done) for evidence and separate two-PC playtests before major public releases. Record human playtest issues in the [roadmap Bugs section](https://deadslashs.github.io/little-noah-coop-roadmap/#bugs).
+
+Use the applicable scenarios as each feature becomes available:
 
 - full run loop (hub → run → result → hub) ×3
 - host death mid-room, guest death mid-room, both down
@@ -301,4 +341,4 @@ Use the one-PC setup in `SpacewarTest/` (two game copies talking over a local li
 - kill the host process in the hub and restart it
 - packet loss / delay (if the bridge supports it)
 
-Pass criteria: no stranded guest, no duplicate or missing remote Noah, no save corruption on either profile, and both logs show the same `sessionId`/`epoch` sequence.
+For an end-to-end run, check that the guest is never stranded, neither game has a duplicate or missing remote Noah, both saves remain intact and both logs show the same `sessionId`/`epoch` sequence. Apply the milestone-specific checks in §8 when testing individual features.

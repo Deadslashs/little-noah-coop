@@ -1,0 +1,25 @@
+﻿# NoahCoop 0.5.2 phase probe, started 2026-12-14 01:01:55
+# time | role | event | details
+    0.00 | solo  | start      | state=ReturnTitle reserve=- scene=BootScene dungeon=- seed=0 stage=- map=- player=none remote=none
+    0.16 | solo  | flags      | supply:->off/unpaid/-
+    0.30 | solo  | flags      | scene:BootScene->LogoScene
+    6.25 | solo  | flags      | scene:LogoScene->TitleScene
+    9.63 | solo  | request    | Reserve(EnterDungeon) together=False
+    9.64 | solo  | flags      | supply:off/unpaid/-->off/unpaid/sl0101
+   10.39 | solo  | phase      | state:ReturnTitle->Main (pre=Enter next=Max) reserve:-->EnterDungeon started:False->True freeplay:False->True dungeon:-->d0001 stage:-->stg_0101_n GameManager=NEW player=2112ACB17E0(was none)
+   10.40 | host  | phase      | state:Main->EnterDungeon (pre=Main next=Max) reserve:EnterDungeon->- loading:False->True freeplay:True->False role:solo->host
+   10.41 | host  | session    | host opened session 3E838AD9627EC54B epoch=1 phase=EnteringRun
+   10.44 | host  | flags      | loading:True->False
+   11.07 | host  | request    | Reserve(EnterStage) together=False
+   11.07 | host  | phase      | state:EnterDungeon->EnterStage (pre=EnterDungeon next=Max)
+   11.07 | host  | request    | Reserve(MapJump) together=False
+   11.07 | host  | flags      | reserve:-->MapJump loading:False->True
+   11.18 | host  | flags      | loading:True->False
+   15.54 | host  | phase      | state:EnterStage->MapJump (pre=EnterStage next=Max) reserve:MapJump->-
+   15.54 | host  | room       | scene:TitleScene->Empty map:-->ma_0101_A_sta mapkey:-->6
+   15.57 | host  | flags      | scene:Empty->01_01_Nea_A_Ent
+   15.68 | host  | request    | Reserve(Event) together=False
+   15.69 | host  | phase      | state:MapJump->Main (pre=MapJump next=Max) reserve:-->Event freeplay:False->True
+   15.69 | host  | session    | phase EnteringRun->InRun epoch=2 [d0001/0/stg_0101_n/ma_0101_A_sta/6]
+   15.69 | host  | phase      | state:Main->Event (pre=Main next=Max) reserve:Event->- event:False->True freeplay:True->False
+   17.02 | host  | phase      | state:Event->Main (pre=Event next=Max) event:True->False freeplay:False->True

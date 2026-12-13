@@ -2,7 +2,7 @@
 
 An unofficial online co-op mod and launcher for **Little Noah: Scion of Paradise** (Steam, Windows).
 
-The [published co-op roadmap](https://little-noah-coop-roadmap.brinysardine32.chatgpt.site) is the single source of truth for priorities, milestone order and reported progress. Local HTML copies may differ.
+The [published co-op roadmap](https://deadslashs.github.io/little-noah-coop-roadmap/) is the single source of truth for priorities, milestone order and reported progress. Local HTML copies may differ.
 
 Two players, two PCs, one Steam friends lobby. Each player controls their own Noah in their own game, with the game's own camera, controls, audio and HUD. The host's game decides the room, chests and enemies, and the guest follows. No screen streaming: only small gameplay messages cross the connection.
 
@@ -63,7 +63,7 @@ In the join panel on a controller, D-pad Up/Down picks a digit, Right adds it an
 
 ## Updating
 
-The launcher checks GitHub Releases each time it opens. When a newer version is available, close the game and click **Install update**. The launcher downloads and checks the zip, replaces the launcher and the mod, then reopens. Saves and mod settings are kept. **Both players should update before playing together.**
+In release mode the launcher checks GitHub Releases each time it opens. When a newer version is available, close the game and click **Install update**. The launcher downloads and checks the zip, replaces the launcher and the mod, then reopens. Saves and mod settings are kept. **Both players should update before playing together.**
 
 ## Uninstall
 
@@ -84,6 +84,10 @@ To build the plugin you need the .NET SDK, and BepInEx must have been run once (
 ```powershell
 dotnet build NoahCoop/NoahCoop.csproj -c Release
 ```
+
+**Protect local builds.** Build the new launcher with PowerShell 7 using `./NoahCoopLauncher/Build.ps1`. Back up the existing launcher and copy just `NoahCoopLauncher/bin/NoahCoopLauncher.exe` beside `LittleNoah.exe`. Run `.\NoahCoopLauncher.exe --dev` each time you test a local plugin. Older launchers may ignore this flag. Rebuild older plugins once to add version metadata.
+
+Opening the launcher normally selects **release mode**. Hosting or joining restores the bundled plugin if its SHA-256 differs, even when the version number matches. See [package checks](docs/TESTING.md#launcher-package-checks).
 
 ## Disclaimer
 
