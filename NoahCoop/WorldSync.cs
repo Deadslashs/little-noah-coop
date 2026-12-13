@@ -27,12 +27,12 @@ namespace NoahCoop
         static float repeat;
         static ulong scope;
         static uint sent;
-        static float next, warn, lastState;
+        static float next, warn;
         static bool applying;
 
         internal static void Reset()
         {
-            scope=0; next=lastState=0;
+            scope=0; next=0;
             actors.Clear();ordinal.Clear();dead.Clear();seenAlive.Clear();repeat=0;
             revisions.Clear(); health.Clear(); ids.Clear(); actions.Clear();
         }
@@ -174,9 +174,10 @@ namespace NoahCoop
             return __0.Type is not (StateTargetType.MapJump or StateTargetType.NextStage or StateTargetType.EnterStage or StateTargetType.EnterDungeon or StateTargetType.EndDungeon);
         }
 
-        // Suppress local steering only while authoritative snapshots are arriving.
+        // AI belongs to the session host, even before the first snapshot, across
+        // room changes and during packet gaps. Spawning and rendering are separate.
         [HarmonyPrefix,HarmonyPatch(typeof(EnemyController),nameof(EnemyController.UpdateEnemyThink))]
-        static bool Think()=>SteamLobby.Hosting || !Together || lastState==0 || Time.realtimeSinceStartup-lastState>.45f;
+        static bool Think()=>!SteamLobby.PlayingOnline || SteamLobby.Hosting;
 
         internal static void Tick(GameManager gm,float now)
         {
@@ -276,7 +277,6 @@ namespace NoahCoop
                     if(!gm.IsFreePlay() || gm.mState.state!=GameStateType.Main)continue;
                     Apply(c,id,value);
                     if(value==0 || c.IsDeath() || (pos-(Vector2)c.transform.position).sqrMagnitude>10000)continue;
-                    lastState=now;
                     var body=c.Character;
                     var way=(ActionWay)BitConverter.ToInt32(input,48);
                     if(way is ActionWay.Left or ActionWay.Right)body.SetWay(way);

@@ -10,14 +10,14 @@ using System.Security.Cryptography;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyVersion("0.4.0.0")]
+[assembly: AssemblyVersion(BuildInfo.Version)]
 internal static class Updates
 {
     const string Repo = "Deadslashs/little-noah-coop";
     const string StageName = ".NoahCoopUpdate";
     internal const string LauncherName = "NoahCoopLauncher.exe";
     internal const string PluginPath = "BepInEx/plugins/NoahCoop/NoahCoop.dll";
-    internal static readonly Version Current = new Version(0, 4, 0);
+    internal static readonly Version Current = new Version(BuildInfo.Version);
 
     [DataContract] internal class Asset {
         [DataMember] public string name { get; set; }

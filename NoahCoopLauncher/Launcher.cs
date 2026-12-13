@@ -26,6 +26,9 @@ internal static class Launcher
         int parent;
         if (args.Length == 2 && (args[0] == "--apply" || args[0] == "--recover") && int.TryParse(args[1], out parent))
         { Updates.RunHelper(args[0], parent); return; }
+        bool development = args.Length == 1 && args[0] == "--dev";
+        if (!development && args.Length != 0)
+        { MessageBox.Show("Run without arguments for release mode or use --dev for development."); return; }
         using (var gate = new System.Threading.Mutex(false, Updates.MutexName(root)))
         {
             bool acquired;
@@ -34,14 +37,17 @@ internal static class Launcher
             try
             {
                 if (File.Exists(Path.Combine(Updates.Stage(root), "installing")))
-                { Updates.StartHelper(root, true); return; }
-                ShowLauncher(root);
+                {
+                    if (development) throw new IOException("Unfinished release update. Back up your local build before recovering in release mode.");
+                    Updates.StartHelper(root, true); return;
+                }
+                ShowLauncher(root, development);
             }
             catch (Exception ex) { MessageBox.Show(ex.Message, "Little Noah Co-op"); }
             finally { gate.ReleaseMutex(); }
         }
     }
-    static void ShowLauncher(string root)
+    static void ShowLauncher(string root, bool development)
     {
         var form = new Form { Text = "Little Noah: Scion of Paradise | Co-op", ClientSize = new Size(650, 438),
             StartPosition = FormStartPosition.CenterScreen, FormBorderStyle = FormBorderStyle.FixedDialog,
@@ -86,19 +92,17 @@ internal static class Launcher
         var updates = new LinkLabel { Text = "Checking for updates...", Left = 391, Top = 232, Width = 232,
             TextAlign = ContentAlignment.MiddleRight, LinkColor = Color.Wheat, ActiveLinkColor = Color.White };
         form.Controls.Add(updates);
+        form.Text += development ? " (Development)" : " (Release)";
+        if (development) { updates.Enabled = false; updates.Text = "Local build | Updates off"; }
         var mod = new Label { Left = 28, Top = 394, Width = 594, Height = 32 };
         form.Controls.Add(mod);
         Action inspect = () =>
         {
             ModInstall.CheckGameFolder(root);
-            if (!BepRuntime.IsReady(root))
-            {
-                mod.Text = "BepInEx build 793 will be installed when you join or host.";
-                return;
-            }
-            var installed = ModInstall.Inspect(root);
+            var installed = ModInstall.Inspect(root, development);
             mod.Text = "Installed mod: " + installed.Version + (installed.Extra.Count > 0 ? " (extra copies found)" : "")
-                + (installed.Healthy ? "" : "  |  Will repair before play");
+                + (installed.Healthy ? "" : development ? "  |  Check local build" : "  |  Will repair before play")
+                + (BepRuntime.IsReady(root) ? "" : "  |  BepInEx 793 required");
         };
         Updates.Release latest = null;
         Updates.Asset asset = null;
@@ -125,10 +129,11 @@ internal static class Launcher
         {
             try { inspect(); }
             catch (Exception ex) { mod.Text = ex.Message; }
-            await check(false);
+            if (!development) await check(false);
         };
         updates.LinkClicked += async (sender,args) =>
         {
+            if (development) return;
             if (asset == null) { await check(true); return; }
             installing = true;
             updates.Enabled = join.Enabled = host.Enabled = false;
@@ -163,8 +168,8 @@ internal static class Launcher
                 updates.Enabled = join.Enabled = host.Enabled = false;
                 mod.Text = "Checking BepInEx and installing build 793 if needed...";
                 await System.Threading.Tasks.Task.Run(() => BepRuntime.Ensure(root));
-                ModInstall.Inspect(root).Repair(root);
-                ModInstall.CheckRunningGame(root);
+                var version = ModInstall.Inspect(root, development).Prepare(root);
+                ModInstall.CheckRunningGame(root, version);
                 string dir = Path.Combine(root, "BepInEx", "config");
                 Directory.CreateDirectory(dir);
                 string dest = Path.Combine(dir, "NoahCoop.launch");
@@ -182,7 +187,8 @@ internal static class Launcher
                 installing = false;
                 if (!form.IsDisposed)
                 {
-                    updates.Enabled = join.Enabled = host.Enabled = true;
+                    updates.Enabled = !development;
+                    join.Enabled = host.Enabled = true;
                     try { inspect(); } catch (Exception ex) { mod.Text = ex.Message; }
                 }
             }

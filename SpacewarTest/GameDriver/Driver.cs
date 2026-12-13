@@ -449,16 +449,23 @@ public class DriverLoop : MonoBehaviour
         }
         if(cmd=="enemies"){
             // QA only: every enemy/boss object with HP, death flags and the mod's sync id.
-            var ids=Mod("WorldSync").GetField("ids",S)?.GetValue(null) as System.Collections.IDictionary;
+            var world=Mod("WorldSync");
+            var ids=(System.Collections.IDictionary)world.GetField("ids",S).GetValue(null);
+            var handleKey=world.GetMethod("HandleKey",S);
             int n=0;
             foreach(var ch in UnityEngine.Object.FindObjectsOfType<BattleCharaData>()){
                 if(ch==null || ch.BuildCharaType is not (BattleCharaData.CharaType.Enemy or BattleCharaData.CharaType.Boss)) continue;
                 var p=ch.transform.position; var hp=ch.Parameter;
-                string id = ids!=null && ids.Contains(ch.Pointer) ? ids[ch.Pointer].ToString() : "-";
+                // The game reuses objects. Resolve the current handle generation exactly as WorldSync does.
+                var handle=ch.Hdl;
+                var key=handle is null ? null : handleKey.Invoke(null,new object[]{handle});
+                string id=key!=null && ids[key] is GR.IntKey128 sync
+                    ? $"{sync.Value0:X16}{sync.Value1:X16}" : "-";
                 Log($"enemies: {ch.name.Replace("(Clone)","")} id={id} at ({p.x:0.0},{p.y:0.0}) hp={(hp==null?"-":hp.GetHp()+"/"+hp.GetMaxHp())} paramDead={hp?.IsDead()} death={ch.IsDeath()} active={ch.gameObject.activeInHierarchy} anim={ch.Character?.AnimState?.mCurrentAnimData?.AnimData?.AnimName}");
                 n++;
             }
-            Log("enemies: "+n+" total"); return;
+            var scope=(ulong)world.GetField("scope",S).GetValue(null);
+            Log($"enemies: {n} total room={scope:X16}"); return;
         }
         if(cmd.StartsWith("deathtest ")){
             // QA only: run the native death action on enemies that are flagged dead but still acting.

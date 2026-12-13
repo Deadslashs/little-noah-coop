@@ -8,6 +8,8 @@ using HarmonyLib;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[assembly: System.Reflection.AssemblyFileVersion(NoahCoop.Plugin.Version)]
+
 namespace NoahCoop
 {
     // v0.0 "probe": no gameplay changes. It only logs what we need to know before
