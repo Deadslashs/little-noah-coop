@@ -126,9 +126,34 @@ A test is a PowerShell script that launches both games, sends commands to each, 
 
 A test passes only with **0 exceptions** in both games' mod logs.
 
-### Where the test scripts are
+### Test scripts
 
-The scripts for each test (enemy spawns, chests, fliers, falls, coins and others) were written during development and are not in the repo yet. Moving them to `SpacewarTest/` so they can be rerun is still to do.
+The test scripts are in `SpacewarTest/Scenarios/`. Each one launches both games from the fresh save and walks into a run (unless given `-NoLaunch`), then prints what it found. Pictures and copied logs go to `SpacewarTest/Results/<test>` (not in git).
+
+```powershell
+pwsh -NoProfile -File SpacewarTest\Scenarios\Test-Spawns.ps1 -Seconds 150
+```
+
+| Script | Checks |
+| --- | --- |
+| `Test-Spawns.ps1` | Bots clear rooms while both games are compared: live enemies per room and the chests. Pictures on any difference. |
+| `Test-RoomClear.ps1` | Both games agree on when a room is cleared, and on its chest. |
+| `Test-Leave.ps1` | Leaving a room together: the guest follows, the host walks to the exit. Filmed. |
+| `Test-Events.ps1` | The summon stone from each side, facing, attacks both ways, and the "gather together" banner. Filmed. |
+| `Test-Effects.ps1` | Effects of the summon stone and of each Noah's swings show in both games. Filmed. |
+| `Test-Pose.ps1` | Both Noahs facing each way, running, jumping and attacking, with model-tree reports. |
+| `Test-Fliers.ps1` | Every live enemy's position in both games every 2 s, to spot enemies stuck in walls or ledges. |
+| `Test-Stages.ps1` | A long play-through (up to 35 minutes): stage, room, kills, gold, refused exits and fall rescues every 30 s. |
+
+Building blocks:
+
+| Script | Does |
+| --- | --- |
+| `Start-Run.ps1` | Launch both games from the fresh save and walk the host into Floating Ruins. |
+| `Send-Command.ps1 -Role Host\|Guest -Action '<command>'` | Send one driver command. `-Frame` saves a screenshot from inside the game. |
+| `Common.ps1` | Shared helpers: send commands, read logs, wait for a phase, film both windows, stop on a frozen game. |
+
+One-off repros for bugs that are already fixed (early gold experiments, a skin bug, the original fall) were not kept.
 
 ## Speeding up development
 
@@ -145,6 +170,7 @@ Most of a test's time goes into getting to the right spot: walking to a run, fin
 | `follow` and `clear` bots | A whole room played with no one at the controls. |
 | Comparing both games by script | Differences found and photographed automatically instead of watched for. |
 | `-Candidate` with `SkipDeploy` | Test a new build without touching the installed mod. |
+| [Test scripts](#test-scripts) | Rerun any past test with one command after a change. |
 
 **Planned**
 
@@ -154,7 +180,6 @@ Most of a test's time goes into getting to the right spot: walking to a run, fin
 | Spawn chosen enemies | Repeat an enemy bug (a flier in a ledge, a fast enemy) on demand. |
 | Give passives, items or gold, and `passives` | Gold and passive tests without playing until a passive drops. |
 | Freeze or clear a room | Hold a moment still to inspect it, or skip a fight. |
-| Test scripts kept in the repo | Rerun any past test with one command after a change. |
 | Lag and message loss on the local link | Test bad connections without a second PC. |
 | A short check run after every build | Launch, play a few rooms, compare both games, report pass or fail, so a regression shows up straight away. |
 
