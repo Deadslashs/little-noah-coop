@@ -153,6 +153,7 @@ Decided rule: the world is shared, so gold is one pot. Every gold pickup is spli
 - **Messages in the game's style:** rule messages use the game's own information banner (`InformationCutinView`, `LogBase_c`, the one that says "FOES DEFEATED!") via `GameNotice.Show`, which restores the banner's own text afterwards and never interrupts the game's announcement. Other status lines are drawn in the HUD font (`FOT-HummingStd-E`), white with a dark outline. In this game `new GUIStyle()`, `GUI.Label` and `GUIStyleState.textColor` fail with "Method unstripping failed"; use `GUI.skin.label` with `GUI.Box` and `GUI.contentColor`.
 - **Dual test:** guest cliff jump refused with the banner, guest stayed in town; host refused 3 times while the guest stood 7+ units away, host visible after each step back; after the guest walked over, both left together; 0 exceptions. In the multi-room bot run the host waited on a ledge the follow bot cannot climb, which is the rule working; the bot needs to jump to its partner.
 - **QA driver:** `ui` (lists the game's TMP texts and popups), `fonts`, `cutin <text>`, `msgwin <text>`.
+- **QA bots climb instead of warping:** `follow` and `clear` jump, then double-jump near the top of the arc, steering in the air. After two failed climbs they back off for a run-up. `clear` skips an enemy it cannot reach in 10 s for 20 s. Dual run: 10 room changes, guest followed every one, host refused 6 times then left together, 0 warps, gold equal, 0 exceptions.
 
 ### Enemy deaths and room entry (2026-12-13)
 

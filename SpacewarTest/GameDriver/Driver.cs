@@ -126,11 +126,26 @@ public class DriverLoop : MonoBehaviour
     // explores sideways toward an exit, jumping when stuck and turning around at dead ends.
     static bool clearing, clearStay; static float exploreDir=1, nextScan, turnAfter; static BattleCharaData target;
     static float followUntil, nextSwing, stuckSince, reachSince; static float lastX;
+    static readonly System.Collections.Generic.Dictionary<int,float> skipUntil=new();
+    // Jumping: press A for a full jump, let go, press again near the top for the double jump,
+    // then wait to land. The QA pad only sends a new press after A has been up for a few frames.
+    static int jumpPhase, climbTries; static float jumpPhaseUntil, detourUntil, detourDir=1;
+    static long JumpButtons(float now,bool want,bool onGround){
+        long a=1L<<(int)ButtonTypes.A;
+        switch(jumpPhase){
+            case 0: if(want && onGround){ jumpPhase=1; jumpPhaseUntil=now+0.30f; return a; } return 0;
+            case 1: if(now<jumpPhaseUntil) return a; jumpPhase=2; jumpPhaseUntil=now+0.08f; return 0;
+            case 2: if(now<jumpPhaseUntil) return 0; jumpPhase=3; jumpPhaseUntil=now+0.30f; return a;
+            case 3: if(now<jumpPhaseUntil) return a; jumpPhase=4; jumpPhaseUntil=now+0.35f; return 0;
+            default: if(now>=jumpPhaseUntil && onGround) jumpPhase=0; return 0;
+        }
+    }
     static BattleCharaData NearestEnemy(Vector3 from){
         BattleCharaData best=null; float bestD=float.MaxValue;
         foreach(var ch in UnityEngine.Object.FindObjectsOfType<BattleCharaData>()){
             if(ch==null || !ch.gameObject.activeInHierarchy || ch.Parameter==null || ch.BuildCharaType is not (BattleCharaData.CharaType.Enemy or BattleCharaData.CharaType.Boss)) continue;
             if(ch.Parameter.IsDead() || ch.Parameter.GetHp()<=0) continue;
+            if(skipUntil.TryGetValue(ch.GetInstanceID(),out var skip) && Time.realtimeSinceStartup<skip) continue;
             float dist=Vector2.Distance(from,ch.transform.position); if(dist<bestD){bestD=dist;best=ch;}
         }
         return best;
@@ -150,7 +165,7 @@ public class DriverLoop : MonoBehaviour
                 if(blocked){ if(stuckSince==0){stuckSince=now; turnAfter=now+3f;} } else stuckSince=0;
                 if(stuckSince!=0 && now>=turnAfter){ exploreDir=-exploreDir; stuckSince=0; DriverLoop.Log("clear: dead end, turning "+(exploreDir>0?"right":"left")); }
                 lastX=me.transform.position.x;
-                long hop=stuckSince!=0 && now-stuckSince>0.4f && (int)((now-stuckSince)*4)%2==0 ? 1L<<(int)ButtonTypes.A : 0;
+                long hop=JumpButtons(now,stuckSince!=0 && now-stuckSince>0.3f,me.Character!=null && me.Character.IsGround());
                 QaInput.Hold(new Vector2(exploreDir,0),hop);
                 return;
             }
@@ -158,21 +173,29 @@ public class DriverLoop : MonoBehaviour
         else other=(BattleCharaData)P2.GetValue(null);
         if(me==null || other==null){QaInput.Hold(Vector2.zero,0);return;}
         var d=other.transform.position-me.transform.position;
-        // clear: an enemy the bot cannot reach for 3 s (on a ledge it cannot find the way up to) gets
-        // the bot warped beside it. QA only; the bot does not path-find.
+        bool onGround=me.Character!=null && me.Character.IsGround();
+        // clear: an enemy still out of reach after 10 s of climbing is skipped for 20 s.
         if(clearing){
-            if(d.magnitude>2f){ if(reachSince==0)reachSince=now; else if(now-reachSince>3f){ reachSince=0;
-                Gm.GetPlayerCtrl().Warp(other.transform.position+new Vector3(-Mathf.Sign(d.x)*1.0f,0.3f,0),true); DriverLoop.Log("clear: warped beside "+other.name); return; } }
+            if(d.magnitude>2f){ if(reachSince==0)reachSince=now; else if(now-reachSince>10f){ reachSince=0; skipUntil[other.GetInstanceID()]=now+20f; target=null;
+                DriverLoop.Log("clear: cannot reach "+other.name+", trying another"); return; } }
             else reachSince=0;
         }
+        bool above=d.y>1.2f;
         // follow: stop beside the partner; clear: keep pressing toward the enemy so Noah faces it
         float dir=Mathf.Abs(d.x)>(clearing?0.3f:1.2f)?Mathf.Sign(d.x):0;
+        // up a ledge: jump toward it; after two failed climbs back off for a run-up, then try again
+        if(above && dir==0) dir=Mathf.Sign(d.x==0?1:d.x);
+        if(now<detourUntil) dir=detourDir;
         bool stuck=false;
-        if(dir!=0 && Mathf.Abs(me.transform.position.x-lastX)<0.02f){ if(stuckSince==0)stuckSince=now; stuck=now-stuckSince>0.4f; } else stuckSince=0;
+        if(dir!=0 && onGround && Mathf.Abs(me.transform.position.x-lastX)<0.02f){ if(stuckSince==0)stuckSince=now; stuck=now-stuckSince>0.3f; } else stuckSince=0;
         lastX=me.transform.position.x;
-        long buttons=0;
-        if(d.y>1.5f || stuck) buttons|=1L<<(int)ButtonTypes.A;
-        if(now>=nextSwing){ buttons|=1L<<(int)ButtonTypes.X; nextSwing=now+0.35f; }
+        int phaseBefore=jumpPhase;
+        long buttons=JumpButtons(now,(above||stuck) && now>=detourUntil,onGround);
+        if(phaseBefore==4 && jumpPhase==0){
+            if(above || stuck){ if(++climbTries>=2){ climbTries=0; detourDir=-Mathf.Sign(d.x==0?1:d.x); detourUntil=now+0.9f; DriverLoop.Log("bot: climb failed, taking a run-up"); } }
+            else climbTries=0;
+        }
+        if(now>=nextSwing && jumpPhase==0){ buttons|=1L<<(int)ButtonTypes.X; nextSwing=now+0.35f; }
         QaInput.Hold(new Vector2(dir,0),buttons);
     }
     void Update(){
