@@ -267,6 +267,11 @@ public class DriverLoop : MonoBehaviour
         if(cmd.StartsWith("seq ")){followUntil=0;QaInput.Sequence(cmd.Substring(4));return;}
         if(cmd.StartsWith("clear ")){var ca=cmd.Split(' ');clearing=true;clearStay=ca.Length>2&&ca[2]=="stay";clearAssist=ca.Length>2&&ca[2]=="assist";target=null;followUntil=Time.realtimeSinceStartup+float.Parse(ca[1],System.Globalization.CultureInfo.InvariantCulture);stuckSince=0;Log("clear: for "+cmd.Substring(6)+"s");return;}
         if(cmd.StartsWith("follow ")){clearing=false;followUntil=Time.realtimeSinceStartup+float.Parse(cmd.Substring(7),System.Globalization.CultureInfo.InvariantCulture);stuckSince=0;Log("follow: for "+cmd.Substring(7)+"s");return;}
+        if(cmd=="town"){
+            // QA only: end the tutorial the way the game does at its end, so a new file lands in town.
+            var st=Gm?.GetStateTarget(); if(st==null){Log("town: no game");return;}
+            st.Reserve(new EndDungeonTarget(EndDungeonType.Tutorial)); Log("town: asked the game to end the tutorial"); return;
+        }
         if(cmd=="start"){
             var title=UnityEngine.Object.FindObjectOfType<TitleMenu>();
             if(title!=null && title.state==BaseMenu.State.Opened && (!DualSession.Active || !started)){title.OnClickStart();started=true;}
