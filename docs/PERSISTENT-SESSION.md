@@ -186,7 +186,15 @@ The host's game is the authority for the room both players are in; the guest's g
 - **The summon stone** (`GameShow`): when a player takes it, the partner's game also plays the stone's animation and its effects.
 - **Facing.** The partner's pose is played through the game's own animation graph, so its left-facing mirror applies. Sampling the clip onto the bones after the graph ran dropped the mirror, and a left-facing partner looked turned away.
 
-Known gap: each game's enemy spawners still decide on their own when to spawn, so a spawner can produce enemies in one game only (two extra Vgl0 on a ledge in the host's game, for example). The room clear above covers the result; matching spawns exactly is still to do.
+### Enemies: same waves, same ids
+
+- **Waves** (`EnemySpawns`): a room's enemies come in wave groups. Some start with the room, some when an earlier wave dies, and some when a player walks into a trigger spot. The partner's Noah is only a puppet, so it never touches those spots, and a wave one player set off used to appear in that player's game only. Now whenever a wave starts in either game, the other game starts it too (`EnemyGenerator.GenerateWaveGroup`, kind 9 on the session channel). A wave whose enemies are all dead is not sent.
+- **Matching** (`WorldSync`): each enemy is matched by its generator id (`ge_0101_C_45`). The game's own dictionary lookup by chara handle never matched through the interop layer, so every enemy fell back to prefab and spawn order. Handles are now compared by index and version. Ids are keyed by handle, not by object: the game reuses a dead enemy's object for a later one, which kept the dead one's id and was killed by the host's repeated "dead" messages.
+- **Guest hits:** the host accepts a guest's hit when the enemy is within 20 units of the guest's Noah. It used to also require the host's copy to be within 5 units of the guest's copy. That refused hits when the guest's copy lagged, and left the enemy alive in the host's game after it died in the guest's.
+- **Enemies that leave without dying:** an enemy that falls out of the room is removed, not killed. The host now also ends, in the guest's game, any enemy that is gone from its own room (seen alive and now missing, or its spawn is `End`).
+- **Chests the host does not have** (`ChestSync`): each game can make a chest itself, such as the challenge reward when that game passed the challenge. The guest's game removes a chest that the host's game has not named for 6 seconds. Adding a chest only the host has was tried and dropped: one created from outside the room stayed behind after a room change.
+
+Result (spawn test, 200 s, bots clearing rooms): enemy counts equal on 33 of 33 same-room checks, chests matching in every picture taken, no exceptions.
 
 ### Hangs
 

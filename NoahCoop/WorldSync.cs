@@ -16,10 +16,14 @@ namespace NoahCoop
         static readonly Dictionary<IntKey128,uint> revisions=new();
         static readonly Dictionary<IntKey128,int> health=new();
         static readonly Dictionary<IntKey128,IntKey128> actions=new();
-        static readonly Dictionary<IntPtr,IntKey128> ids=new();
+        // Keyed by the enemy's chara handle (index and version), not its object: the game reuses a dead
+        // enemy's object for a later one, which then has a new handle version.
+        static readonly Dictionary<long,IntKey128> ids=new();
+        static readonly Dictionary<long,BattleCharaData> byHandle=new();
+        static long HandleKey(Game.Core.Handle<CharaTag> h)=>h is null?0:((long)h.index<<32)|(uint)h.version;
         static readonly Dictionary<IntKey128,BattleCharaData> actors=new();
         static readonly Dictionary<int,int> ordinal=new();
-        static readonly HashSet<IntKey128> dead=new();
+        static readonly HashSet<IntKey128> dead=new(), seenAlive=new();
         static float repeat;
         static ulong scope;
         static uint sent;
@@ -29,7 +33,7 @@ namespace NoahCoop
         internal static void Reset()
         {
             scope=0; next=lastState=0;
-            actors.Clear();ordinal.Clear();dead.Clear();repeat=0;
+            actors.Clear();ordinal.Clear();dead.Clear();seenAlive.Clear();repeat=0;
             revisions.Clear(); health.Clear(); ids.Clear(); actions.Clear();
         }
         internal static bool Together =>!TestPeer.Active && SteamLobby.PlayingOnline && scope!=0 &&
@@ -64,7 +68,7 @@ namespace NoahCoop
 
         internal static void Hit(BattleCharaData actor,int damage)
         {
-            if(applying || SteamLobby.Hosting || !Together || damage<=0 || !ids.TryGetValue(actor.Pointer,out var id))return;
+            if(applying || SteamLobby.Hosting || !Together || damage<=0 || !ids.TryGetValue(HandleKey(actor.Hdl),out var id))return;
             Send(id,actor,damage);
             Plugin.L.LogInfo($"[world] Guest hit {id} for {damage}");
         }
@@ -187,8 +191,13 @@ namespace NoahCoop
                 ulong key=14695981039346656037UL;
                 foreach(byte b in room)key=unchecked((key^b)*1099511628211UL);
                 if(key!=scope){Reset();scope=key;Plugin.L.LogInfo($"[world] Room {scope:X}, generator records={gen.Count}");}
+                EnemySpawns.Tick(gm,now,scope);
                 var active=gm.GetActiveList();
                 actors.Clear();
+                // The game's own dictionary lookup by handle never matches through the interop
+                // layer (every enemy ended up bound by prefab and order), so match index and version.
+                byHandle.Clear();
+                foreach(var entry in active) if(entry.Value!=null) byHandle[HandleKey(entry.Key)]=entry.Value;
                 foreach(var row in gen)
                 {
                     var d=row.Value;
@@ -198,9 +207,17 @@ namespace NoahCoop
                         dead.Add(row.Key);
                         continue;
                     }
-                    if(!active.TryGetValue(d.CharaHdl,out var c) || c==null || c.Parameter==null ||
-                       c.BuildCharaType is not (BattleCharaData.CharaType.Enemy or BattleCharaData.CharaType.Boss))continue;
-                    ids[c.Pointer]=row.Key;
+                    if(!byHandle.TryGetValue(HandleKey(d.CharaHdl),out var c) || c==null || c.Parameter==null ||
+                       c.BuildCharaType is not (BattleCharaData.CharaType.Enemy or BattleCharaData.CharaType.Boss))
+                    {
+                        // Host: an enemy that left the room without dying (one that fell out of the
+                        // world is removed, not killed) is gone here, so end it in the guest's game too.
+                        if(SteamLobby.Hosting && (seenAlive.Contains(row.Key) || d.State==EnemyGenerator.PopState.End) && dead.Add(row.Key))
+                            Plugin.L.LogInfo($"[world] {row.Key} is gone from the host's room without dying (state {d.State}); ending it in the guest's game too.");
+                        continue;
+                    }
+                    seenAlive.Add(row.Key);
+                    if(!ids.TryGetValue(HandleKey(c.Hdl),out var was) || was!=row.Key){ ids[HandleKey(c.Hdl)]=row.Key; Plugin.L.LogInfo($"[world] Generator enemy {c.gameObject.name} bound to {row.Key}"); }
                 }
                 // Event-spawned enemies may have no generator handle. Bind by prefab and spawn order.
                 foreach(var entry in active)
@@ -208,13 +225,13 @@ namespace NoahCoop
                     var actor=entry.Value;
                     if(actor==null || actor.BuildCharaType is not (BattleCharaData.CharaType.Enemy or BattleCharaData.CharaType.Boss)
                        || actor.Parameter==null)continue;
-                    if(!ids.TryGetValue(actor.Pointer,out var actorId))
+                    if(!ids.TryGetValue(HandleKey(actor.Hdl),out var actorId))
                     {
                         int prefab=Animator.StringToHash(actor.gameObject.name);
                         ordinal.TryGetValue(prefab,out int index);
                         ordinal[prefab]=++index;
                         actorId=new IntKey128{Value0=(uint)prefab,Value1=0x7FFF000000000000UL+(uint)index};
-                        ids[actor.Pointer]=actorId;
+                        ids[HandleKey(actor.Hdl)]=actorId;
                         Plugin.L.LogInfo($"[world] Dynamic enemy {actor.gameObject.name} #{index} HP={actor.Parameter.GetHp()}");
                     }
                     actors[actorId]=actor;
@@ -241,8 +258,12 @@ namespace NoahCoop
                     if(value<0 || !float.IsFinite(pos.x) || !float.IsFinite(pos.y))continue;
                     if(SteamLobby.Hosting)
                     {
-                        if(value==0 || value>100000 || (pos-(Vector2)c.transform.position).sqrMagnitude>25 ||
-                            (pos-(Vector2)SecondPlayer.P2Chara.transform.position).sqrMagnitude>400)continue;
+                        // The guest's copy can lag behind the host's by several units, so only check
+                        // that the hit enemy is near the guest's Noah. A refused hit left the enemy
+                        // alive here while it had already died in the guest's game.
+                        if(value==0 || value>100000)continue;
+                        if(SecondPlayer.P2Chara==null || (pos-(Vector2)SecondPlayer.P2Chara.transform.position).sqrMagnitude>400)
+                        { Plugin.L.LogInfo($"[world] Refused guest hit on {id}: too far from the guest's Noah"); continue; }
                         int hp=Math.Max(0,c.Parameter.GetHp()-value);
                         Apply(c,id,hp);
                         Send(id,hp==0?null:c,hp);

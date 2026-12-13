@@ -43,7 +43,7 @@ namespace NoahCoop
         {
             opened.Clear(); awards.Clear(); requests.Clear(); pickups.Clear(); pickupActions.Clear();
             opening.Clear(); ownerPending.Clear(); applied.Clear();
-            popped.Clear(); mirrored.Clear(); placed.Clear(); placeWant.Clear();
+            popped.Clear(); mirrored.Clear(); placed.Clear(); placeWant.Clear(); placeHeard.Clear(); chestFixed.Clear(); missingSince.Clear(); roomSince = 0;
             lobby = scope = 0;
             next = announce = 0;
             replaying = false;
@@ -60,6 +60,14 @@ namespace NoahCoop
         // Every other object in the room (chests, doors, ...): where it stands in the host's game.
         // Each game picks some positions itself (a chest on the left or the right of the room).
         static readonly Dictionary<IntKey128, Vector2> placed = new(), placeWant = new();
+        // Guest: when the host last named each object, and the chests this game already removed
+        // to match the host's set. Each game decides some chests itself (a challenge's
+        // reward chest when that game passed it), which left two chests side by side.
+        static readonly Dictionary<IntKey128, float> placeHeard = new();
+        static readonly HashSet<IntKey128> chestFixed = new();
+        static readonly Dictionary<IntKey128, float> missingSince = new();
+        static readonly List<IntKey128> chestDrop = new();
+        static float roomSince;
 
         static bool IsPop(IntKey128 id)
         {
@@ -115,6 +123,31 @@ namespace NoahCoop
                 if (((Vector2)at - entry.Value).sqrMagnitude <= .25f) continue;
                 manager.UpdatePos(entry.Key, new Vector3(entry.Value.x, entry.Value.y, at.z));
                 Plugin.L.LogInfo($"[loot] Moved {entry.Key} to where it is in the host's game: {(Vector2)at} -> {entry.Value}");
+            }
+            // Same chests as the host: the host names every object it has every 1.5 s.
+            float now = Time.realtimeSinceStartup;
+            if (roomSince == 0) roomSince = now;
+            if (now - roomSince < 4f || placeHeard.Count == 0) return;
+            // A chest counts as missing in the host's game only after several of the host's 1.5 s
+            // rounds without it: a chest that appears in both games at a room clear can show up here
+            // a moment before the host's game names it.
+            chestDrop.Clear();
+            foreach (var entry in records)
+            {
+                var record = entry.Value;
+                if (record == null || IsPop(entry.Key) || !FreeChest(record.Category) || record.bGet || chestFixed.Contains(entry.Key)) continue;
+                var obj = manager.GetObjectBehavior(entry.Key);
+                bool here = obj != null && !obj.WasCollected && obj.gameObject.activeInHierarchy;
+                bool hostHas = placeHeard.TryGetValue(entry.Key, out var heard) && now - heard < 4f;
+                if (!here || hostHas) { missingSince.Remove(entry.Key); continue; }
+                if (!missingSince.TryGetValue(entry.Key, out var since)) { missingSince[entry.Key] = now; continue; }
+                if (now - since >= 6f) chestDrop.Add(entry.Key);
+            }
+            foreach (var id in chestDrop)
+            {
+                chestFixed.Add(id);
+                manager.DeleteObject(id);
+                Plugin.L.LogInfo($"[loot] Removed chest {id}: the host's game has no such chest.");
             }
         }
 
@@ -460,6 +493,7 @@ namespace NoahCoop
                     var id = ReadKey(packet[16..]);
                     if (packet[14] == PlaceAt)
                     {
+                        if (!SteamLobby.Hosting && id.IsValid()) placeHeard[id] = Time.realtimeSinceStartup;
                         if (!SteamLobby.Hosting && id.IsValid())
                             placeWant[id] = new Vector2(BinaryPrimitives.ReadSingleLittleEndian(packet[32..]), BinaryPrimitives.ReadSingleLittleEndian(packet[36..]));
                         continue;

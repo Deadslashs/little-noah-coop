@@ -23,7 +23,7 @@ namespace NoahCoop
         internal enum Phase : byte { None, Title, Hub, EnteringRun, InRun, RunEnding, Result, ReturningHub }
 
         const int Size = 120;
-        const byte Version = 1, HostState = 1, GuestReport = 2, GoldGift = 3, GoldClaim = 4, Leave = 5, Show = 6, Break = 7, Rules = 8;
+        const byte Version = 1, HostState = 1, GuestReport = 2, GoldGift = 3, GoldClaim = 4, Leave = 5, Show = 6, Break = 7, Rules = 8, Wave = 9;
         static readonly byte[] outgoing = new byte[Size], incoming = new byte[Size];
 
         // Local phase tracking (both roles).
@@ -151,6 +151,7 @@ namespace NoahCoop
                 }
                 if (kind == Show) { if (sid == sessionId) GameShow.Receive(incoming[28], incoming[29]); continue; }
                 if (kind == Break) { if (sid == sessionId) BreakSync.Receive(ChestSync.ReadKey(incoming.AsSpan(28))); continue; }
+                if (kind == Wave) { if (sid == sessionId) EnemySpawns.Receive(ChestSync.ReadKey(incoming.AsSpan(28)), BinaryPrimitives.ReadUInt64LittleEndian(incoming.AsSpan(44))); continue; }
                 if (kind != GuestReport || sid != sessionId) continue;
                 if (ph != guestPhase)
                 {
@@ -175,6 +176,11 @@ namespace NoahCoop
                 if (kind == Break)
                 {
                     if (sid == hostSession) BreakSync.Receive(ChestSync.ReadKey(incoming.AsSpan(28)));
+                    continue;
+                }
+                if (kind == Wave)
+                {
+                    if (sid == hostSession) EnemySpawns.Receive(ChestSync.ReadKey(incoming.AsSpan(28)), BinaryPrimitives.ReadUInt64LittleEndian(incoming.AsSpan(44)));
                     continue;
                 }
                 if (kind == Rules)
@@ -280,6 +286,24 @@ namespace NoahCoop
             BinaryPrimitives.WriteUInt32LittleEndian(b[20..], SteamLobby.Hosting ? epoch : hostEpoch);
             b[24] = (byte)local;
             ChestSync.WriteKey(b[28..], id);
+            SteamLobby.SendSession(outgoing);
+        }
+
+        // Either way: an enemy wave started in this game (kind 9): wave id at 28, the WorldSync
+        // room key at 44. See EnemySpawns.
+        internal static void SendWave(IntKey128 wave, ulong room)
+        {
+            ulong sid = SteamLobby.Hosting ? sessionId : hostSession;
+            if (sid == 0) return;
+            var b = outgoing.AsSpan();
+            b.Clear();
+            BinaryPrimitives.WriteUInt64LittleEndian(b, SteamLobby.LobbyId);
+            b[8] = (byte)'N'; b[9] = (byte)'S'; b[10] = Version; b[11] = Wave;
+            BinaryPrimitives.WriteUInt64LittleEndian(b[12..], sid);
+            BinaryPrimitives.WriteUInt32LittleEndian(b[20..], SteamLobby.Hosting ? epoch : hostEpoch);
+            b[24] = (byte)local;
+            ChestSync.WriteKey(b[28..], wave);
+            BinaryPrimitives.WriteUInt64LittleEndian(b[44..], room);
             SteamLobby.SendSession(outgoing);
         }
 
