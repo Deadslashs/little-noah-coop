@@ -1,6 +1,8 @@
 # Testing the co-op mod on one PC
 
-How the mod is tested: two copies of the game on one PC, played by bots, filmed and logged. Everything here is **for testing only**. None of it ships in the installed mod: the test driver, the fresh test save, the bots and the test commands live in `SpacewarTest/` and in the test copies of the game.
+How the mod is tested: copies of the game on one PC, played by bots, filmed and logged. Everything here is **for testing only**.
+
+**Third copy (v0.5.x-b).** Since 2026-12-14 the only track is the [third instance](PERSISTENT-SESSION.md#third-instance-v05x-b): a copy without graphics on P1's PC runs the world, and both players' games are clients. A milestone now needs three processes: P1's game, P2's game and the server. The rig below still launches two copies. Only `Test-SteamServer.ps1` and `Test-ServerSave.ps1` exercise the server so far, and the three-process launcher is a planned task (see [Three-process setup](#three-process-setup-planned)). Checks written before 2026-12-14 that say "host" meant P1's game running the world. On the third copy, read "the server" for the world and "P1" and "P2" for the players. None of it ships in the installed mod: the test driver, the fresh test save, the bots and the test commands live in `SpacewarTest/` and in the test copies of the game.
 
 ## Launcher package checks
 
@@ -24,6 +26,17 @@ For a separate Steam smoke test, follow the [local launcher setup](../README.md)
 | Test driver | `SpacewarTest/GameDriver/` (`NoahTestDriver.dll`, a separate BepInEx plugin) | Gets both games into play, runs the bots and the test commands, writes `trace.log`. Only in the test copies. |
 | Connection | `SpacewarTest/GameDriver/DualTransport.cs` | The two games talk over UDP on the PC itself (`127.0.0.1`, a random port), carrying the same messages as Steam would. `-SteamBridge` sends them through a Steam relay instead. |
 | Fresh save | `SpacewarTest/FreshSave` (not in git) | The save both games start from. See [The fresh save](#the-fresh-save). |
+| Server copy | Not built yet | `Test-ServerSave.ps1` runs the Host copy with `-batchmode -nographics` as a stand-in. A separate server copy with its own profile comes with the [three-process setup](#three-process-setup-planned). |
+
+### Three-process setup (planned)
+
+Road map task "Three-process test setup". Extend the scripts to launch, film and stop the server alongside both games, each with its own profile and save folder:
+
+- Start the server first and wait until it reports ready. Stop only that test's processes, including after a failure.
+- Collect the server log and all three saves (P1's, P2's and the server's world save) with every run.
+- Check that the server never touches P1's real save or either player's test save.
+- Extend `EnemyReplication.ps1` to compare the server with P1's game and with P2's game in the same room.
+- Extend `Test-Pose.ps1` and `Test-Events.ps1` to run through the server (see [Animation, facing and visibility](#animation-facing-and-visibility-v052-b)).
 
 ### Launcher options
 
@@ -138,11 +151,13 @@ A test is a PowerShell script that launches both games, sends commands to each, 
 | Driver log | `Dual/<Role>/SpacewarTest/GameDriver/trace.log` | Commands received and their reports. |
 | Unity log | `Dual/<Role>/Player-<Role>.log` | The game's own log, including crashes. |
 
-A test passes only with **0 exceptions** in both games' mod logs.
+A test passes only with **0 exceptions** in every mod log: both games', and the server's on the third copy.
 
 ### Test scripts
 
 The test scripts are in `SpacewarTest/Scenarios/`. Each one launches both games from the fresh save and walks into a run (unless given `-NoLaunch`), then prints what it found. Pictures and copied logs go to `SpacewarTest/Results/<test>` (not in git).
+
+Every script except the two v0.5.0-b ones was written for two games, with P1's game running the world. Their results describe that setup. On the third copy each must be rerun through the server once the [three-process setup](#three-process-setup-planned) exists.
 
 ```powershell
 pwsh -NoProfile -File SpacewarTest\Scenarios\Test-Spawns.ps1 -Seconds 150
@@ -150,7 +165,7 @@ pwsh -NoProfile -File SpacewarTest\Scenarios\Test-Spawns.ps1 -Seconds 150
 
 | Script | Checks |
 | --- | --- |
-| `Test-Spawns.ps1` | Bots clear rooms while the script compares live enemy IDs, names, HP and chests. Flagged snapshots are diagnostic because the games are sampled in sequence. Use the controlled checks below for host-only spawning. |
+| `Test-Spawns.ps1` | Bots clear rooms while the script compares live enemy IDs, names, HP and chests. Flagged snapshots are diagnostic because the games are sampled in sequence. Use the controlled checks below for server-only spawning. |
 | `Test-RoomClear.ps1` | Both games agree on when a room is cleared, and on its chest. |
 | `Test-Leave.ps1` | Leaving a room together: the guest follows, the host walks to the exit. Filmed. |
 | `Test-Events.ps1` | The summon stone from each side, facing, attacks both ways, and the "gather together" banner. Filmed. |
@@ -199,6 +214,7 @@ Most of a test's time goes into getting to the right spot: walking to a run, fin
 | Freeze or clear a room | Hold a moment still to inspect it, or skip a fight. |
 | Lag and message loss on the local link | Test bad connections without a second PC. |
 | A short check run after every build | Launch, play a few rooms, compare both games, report pass or fail, so a regression shows up straight away. |
+| [Three-process setup](#three-process-setup-planned) | Run every test through the server with one command, instead of the two-copy rig. |
 
 ## Limits of the one-PC test
 
@@ -209,21 +225,21 @@ Most of a test's time goes into getting to the right spot: walking to a run, fin
 
 ## Before each milestone is done
 
-**Sandbox verification completes a development milestone.** Use two isolated game instances on one PC. A second physical PC is optional during development.
+**Sandbox verification completes a development milestone.** Use three isolated processes on one PC: P1's game, P2's game and the server, each with its own profile. A second physical PC is optional during development.
 
 | Status | Evidence |
 | --- | --- |
 | Planned | Work is queued. |
 | In development | Implementation is underway. |
 | Implemented | The code is in place. Verification is pending. |
-| Sandbox verified | The milestone passed its [acceptance criteria](PERSISTENT-SESSION.md#8-milestones) on both instances. Development can proceed. |
+| Sandbox verified | The milestone passed its [acceptance criteria](PERSISTENT-SESSION.md#8-milestones) on all three processes. Development can proceed. |
 | Real-world verified | Two people on separate PCs also confirmed the behavior on the recorded build. |
 
-For each sandbox pass, record the build, date, scenario, expected result, actual result and evidence for both players. Run bots where applicable, compare both logs and inspect both windows. Check both saves when progress, rewards or recovery are involved. Include simulated latency once supported and record the settings. Identify any coverage gaps. A clean exception count alone cannot establish a pass.
+For each sandbox pass, record the build, date, startup order, scenario, expected result, actual result and evidence for both players. Run bots where applicable, compare all three logs and inspect both windows. Check both player saves and the server's world save when progress, rewards or recovery are involved. Include simulated latency once supported and record the settings. Identify any coverage gaps. A clean exception count alone cannot establish a pass.
 
-For example, v0.5.2 needs a full stage with no remote Noah despawn or respawn during in-stage room changes. Check both actor logs as well as the visuals. A single successful transition is insufficient.
+For example, a room change needs the same remote Noah to stay through a full stage, with no despawn or respawn, on both players' screens. Check the actor logs as well as the visuals. A single successful transition is insufficient.
 
-**Third-copy milestones (v0.5.x-b)** need three isolated processes on one PC: P1's game, P2's game and the background server, each with its own profile. Evidence covers both game windows, the server log, both player saves and the server's world save. Apply the [third-copy checks](#third-copy-checks-v05x-b) as each feature becomes available.
+A feature that passed before 2026-12-14 on two games ("Already working" on the road map) counts only after it passes again through the server. Apply the [third-copy checks](#third-copy-checks-v05x-b) as each feature becomes available.
 
 ## Third-copy checks (v0.5.x-b)
 
@@ -251,15 +267,37 @@ Record the build, the startup order and all three processes for each check. A pa
 - Measure CPU, memory and responsiveness on P1's PC during a boss fight.
 - Repeat on two PCs over Steam. A crash, failed restore, missing evidence, duplicate reward or stranded player blocks the release.
 
-## Enemy AI in v0.5.3
+## Enemy AI (v0.5.2-b)
 
-Run this check with mirrored spawning and repeat on the integrated host-only build if adopted. Passing the spawning experiment is independent of this requirement.
+Only the server decides enemy actions. Neither player's game runs its own.
 
-1. Confirm a solo game and the host can run enemy AI. On a connected guest, check that the original `EnemyController.UpdateEnemyThink` is skipped before the first snapshot and during room changes.
-2. In a test build, withhold enemy updates for at least one second while keeping the session connected. This exceeds the former 450 ms fallback. Record both games and the guest's AI calls. Confirm the host keeps making decisions and the guest never independently retargets or starts a new attack. Distinguish animation already in progress from a new decision.
-3. Restore updates. Verify guest actions follow the host again and compare IDs and HP after settling. Score visual smoothing separately. End the session and confirm local AI works again in solo play.
+1. Confirm the server and a solo game run enemy AI. On both connected clients, check that the original `EnemyController.UpdateEnemyThink` is skipped before the first update and during room changes.
+2. In a test build, withhold enemy updates for at least one second while keeping the session connected. Record both games and each client's AI calls. Confirm the server keeps making decisions and neither client independently retargets or starts a new attack. Distinguish animation already in progress from a new decision.
+3. Restore updates. Verify both clients follow the server again and compare IDs and HP after settling. Score visual smoothing separately. End the session and confirm local AI works again in solo play.
+4. Targeting (D9): let each player approach alone. Both must attract enemies; the server's own Noah never does. Test equal distances, a hit pulling an enemy to the attacker, switching targets and losing a target.
 
-Record the build, spawning model and evidence. A role check alone does not verify a live packet gap.
+Record the build and evidence. A role check alone does not verify a live packet gap.
+
+## Hit reactions (v0.5.2-b)
+
+The server decides whether an enemy hit by either player flinches, is knocked back or keeps attacking, and both games show the same reaction. Before the third copy a guest's hit only lowered the enemy's HP in the host's game, and hit reactions were never copied.
+
+1. Hit the same enemy from P1, then from P2. In both windows, check that the enemy flinches or is knocked back the same way and its attack is interrupted in all three processes, not only in the attacker's game.
+2. Check a boss and an enemy that does not flinch: neither game shows a reaction the server did not play.
+3. Check brief invincibility after a hit, and the Treacherous Gloves' forced reaction on a back attack.
+4. Let an enemy hit each player. The partner sees that Noah's hurt animation. Damage is applied once, in the hit player's own game.
+
+Do not hook `CharacterBehaviour.OnReaction` to observe reactions: a logging hook on it crashed both games at the first hit.
+
+## Animation, facing and visibility (v0.5.2-b)
+
+Pretty much every animation one player sees must play the same way on the other player's screen, sent through the server. Film both windows and compare them frame by frame.
+
+1. **Each Noah:** idle, running, jumping, attacks and combos, skills, hurt, falling, downed and revived, facing each way. A left-facing partner must never look turned away (fixed before the third copy; [Facing](PERSISTENT-SESSION.md#one-shared-world-what-each-game-shows-2026-12-13)).
+2. **Lilliputs:** summons, attacks and skills on both screens.
+3. **Enemies and bosses:** every action the server plays, including attacks, skills, hit reactions and deaths. Before the third copy only normal attacks and skills were copied.
+4. **Visibility:** the other Noah hides and reappears cleanly on room changes and loads, as the same instance within a stage. The server's own Noah never appears on either screen.
+5. **Skins:** each player appears in their own skin, including after a skin change (open before the third copy: the partner could appear in your skin).
 
 ## Server-only spawning (v0.5.2-b)
 
@@ -275,52 +313,61 @@ Judge movement by whether each player's game follows the correct enemy. Evaluate
 
 ### Controlled replication checks
 
-Rebuild the test driver for both sandbox copies. With the encounter already running, use the first command after spawns settle, after each summon and after damage from each player. Use the second after the last death before leaving the room. Neither command launches games, starts bots or changes the spawning model.
+Rebuild the test driver for every sandbox copy. Today the commands compare two games; until `EnemyReplication.ps1` also compares the server, add the server's enemy report by hand. With the encounter already running, use the first command after spawns settle, after each summon and after damage from each player. Use the second after the last death before leaving the room. Neither command launches games, starts bots or changes the spawning model.
 
 ```powershell
 pwsh -NoProfile -File SpacewarTest/Scenarios/Test-Spawns.ps1 -ReplicationOnly
 pwsh -NoProfile -File SpacewarTest/Scenarios/Test-Spawns.ps1 -ReplicationOnly -ExpectClear
 ```
 
-Save the JSON for each checkpoint. Check the live ID list against the preceding snapshot to confirm new summons appear and killed enemies disappear. The live check requires at least one active, living enemy. The clear check requires zero on both sides. Both require complete reports in the same known room, unique IDs and matching names and HP per ID. Missing IDs, extra guest copies and mismatches block a pass. The reports are sequential, so repeat a sample taken during a transition after both games settle. Investigate persistent differences. Missing evidence is inconclusive.
+Save the JSON for each checkpoint. Check the live ID list against the preceding snapshot to confirm new summons appear and killed enemies disappear. The live check requires at least one active, living enemy. The clear check requires zero in every process. Both require complete reports in the same known room, unique IDs and matching names and HP per ID. Missing IDs, extra copies in either player's game and mismatches block a pass. The reports are sequential, so repeat a sample taken during a transition after all processes settle. Investigate persistent differences. Missing evidence is inconclusive.
 
-These snapshots cannot prove independent guest spawning is disabled or capture every short-lived enemy. Use the prototype configuration, spawn logs and gameplay checks above as well.
+These snapshots cannot prove that the players' own spawning is disabled or capture every short-lived enemy. Use the spawn logs and gameplay checks above as well.
 
-## Native revival and run endings in v0.5.3
+## Native revival and run endings (v0.5.3-b)
 
 1. Record a solo baseline with and without a native extra life. Capture the activation prompt if present, `Continue` count, death and recovery states, and return to control. Use a [Revival perk or Resurrection Doll](PASSIVES-AND-SKILLS.md).
-2. Repeat on host and guest separately. Compare each player's own input, timing and extra-life consumption with solo play. The other player's count must stay unchanged. A pending or successful revival must never force results, rewards or a town transition.
-3. Trace the observed `Dead` and `RunEnding` signals separately from the confirmed run outcome. Verify both players follow an actual clear or failure through results and town once. Record which native signal confirms the ending. Do not infer defeat from elapsed time.
+2. Repeat on P1 and P2 separately. Compare each player's own input, timing and extra-life consumption with solo play. The other player's count must stay unchanged. A pending or successful revival must never force results, rewards or a town transition.
+3. Trace the observed `Dead` and `RunEnding` signals separately from the confirmed run outcome. Verify both players follow an actual clear or failure through results and town once. Record which native signal confirms the ending. Do not infer defeat from elapsed time. The server's own Noah never dies, revives or ends a run.
 
-This milestone synchronizes the outcome. Spectating, leadership changes and the all-down rule are tested in v0.5.4.
+This milestone synchronizes the outcome. Spectating, leadership changes and the all-down rule are tested in v0.5.4-b.
 
 ## Shared loot (D4)
 
-**Partially implemented.** Steps 1 and 2 check existing shared loot for regressions. Step 3 is the remaining Next task. Use a separate row in the test results for each category, item ID and collection order. Record the build, both players' outcomes and supporting logs. Fix and retest missing or duplicate grants. Keep D4 open until every shared and individual category passes in the sandbox.
+**Partly built before the third copy; rebuild on the server.** The existing chest code awards each pickup to the host or the guest (`ChestSync.cs`). On the third copy the server places chests and awards each pickup by player ID, so steps 1 and 2 test the rebuilt code, not only regressions. Step 3 is the remaining individual-rewards check. In every step, the server's own Noah never opens a chest or receives a drop. Use a separate row in the test results for each category, item ID and collection order. Record the build, both players' outcomes and supporting logs. Fix and retest missing or duplicate grants. Keep D4 open until every shared and individual category passes in the sandbox.
 
-1. Open an unlocked normal, rare, super rare and large chest in the sandbox. Alternate who opens each chest. Compare the contents and placement IDs in both games using the item reports and chest logs.
+1. Open an unlocked normal, rare, super rare and large chest in the sandbox. Alternate who opens each chest. Compare the contents and placement IDs in both games and on the server using the item reports and chest logs.
 2. Have both players attempt to collect the same drop. Check that only one player receives it and it disappears in both games. With two identical drops, confirm the second placement remains collectible.
-3. List the item IDs for boss rewards, quest items and other key items. Record both players' inventories or progression before and after each grant. Test host first and guest first wherever collection order applies. Verify each player receives their own reward once. Flag untested IDs for review.
-4. Record locked chests and shops separately. An ordinary chest pass does not verify key spending or purchases.
+3. List the item IDs for boss rewards, quest items and other key items. Record both players' inventories or progression before and after each grant. Test P1 first and P2 first wherever collection order applies. Verify each player receives their own reward once. Flag untested IDs for review.
+4. Record locked chests and shops separately. An ordinary chest pass does not verify key spending or purchases. Whether in-run shop stock is shared is still open.
 
-## Guest rewards (D3)
+## Gold and passives (D10)
 
-For v0.5.3, use isolated sandbox profiles with recorded starting balances and progression. Include a confirmed clear and a confirmed failure in the three consecutive run checks. Verify the guest follows a confirmed clear while alive.
+The existing gold code counts coins in the host's copy and keeps the host's half there (`GoldShare.cs`). On the third copy the server counts every coin and referees the town chicken, then splits 50/50 between the two players.
+
+1. Kill enemies near each player in turn, including far from the server's own Noah. Every coin either player collects counts once, and each player gets half. The server's own Noah never collects or keeps gold.
+2. Reach the town chicken with P1 first, then with P2 first, and with both at once. It pays out once, split 50/50.
+3. Give the players different GoldUp values. Each player's bonus applies only to their own half. Check the no-hit chest bonus (+100 to each qualifying wearer, judged on their own hits) and the low-HP herb per player.
+4. Wallets stay separate after the split. Starting keys, shop discounts and conversions use each player's own passives, never the server profile's.
+
+## Player rewards (D3)
+
+For v0.5.3-b, use isolated sandbox profiles with recorded starting balances and progression. Include a confirmed clear and a confirmed failure in the three consecutive run checks. Verify each player follows a confirmed clear while alive. The server's profile gains nothing.
 
 1. Record what each player earned and the bonuses that apply to that player for the outcome. Use different bonuses where possible to detect swapped values.
 2. Compare both results screens with the expected individual payouts. Check both players return to town.
-3. Reload both profiles and compare each save with its own starting state and expected changes. Check that each payout was applied once, unrelated progress is intact and the guest's results did not overwrite the host's.
+3. Reload both profiles and compare each save with its own starting state and expected changes. Check that each payout was applied once, unrelated progress is intact, neither player's results overwrote the other's and the server never wrote to either save.
 
-For v0.5.5, repeat with disconnections and crashes around the results screen. Verify recovery before and after a payout is saved, including a second reconnect. Record missing or duplicate rewards as failures.
+For v0.5.5-b, repeat with disconnections and crashes around the results screen. Verify recovery before and after a payout is saved, including a second reconnect. Record missing or duplicate rewards as failures.
 
-## Downed players in v0.5.4
+## Downed players (v0.5.4-b)
 
-Use isolated profiles. Capture phase logs, both cameras, wave IDs and enemy reports. Record the room and player state before and after each transition.
+Use isolated profiles. Capture phase logs, both cameras, the server log, wave IDs and enemy reports. Record the room and player state before and after each transition.
 
-1. Repeat the [native revival checks](#native-revival-and-run-endings-in-v053). A player who self-revives keeps control without entering spectator mode, handing off leadership or receiving another revival for that fall at the next boss.
-2. With no extra life left, down the host. Confirm the host watches the guest and the world keeps running. Only the survivor draws aggro. Have the guest choose exits across multiple rooms without waiting for the spectator to gather or take a stone.
-3. Trigger a wave by walking into it, then clear a wave that starts another wave. Verify the host processes each trigger once. Run the [replication checks](#controlled-replication-checks) for each wave and the boss. Confirm the host still runs enemy AI.
-4. Clear the boss. Verify one revival, normal cameras and host-led exits again. Repeat with only the guest down and confirm the host keeps leading.
+1. Repeat the [native revival checks](#native-revival-and-run-endings-v053-b). A player who self-revives keeps control without entering spectator mode, handing off leadership or receiving another revival for that fall at the next boss.
+2. With no extra life left, down P1. Confirm P1 watches P2 and the server keeps the world running. Only the survivor draws aggro. Have P2 choose exits across multiple rooms without waiting for the spectator to gather or take a stone.
+3. Trigger a wave by walking into it, then clear a wave that starts another wave. Verify the server processes each trigger once. Run the [replication checks](#controlled-replication-checks) for each wave and the boss. Confirm only the server runs enemy AI.
+4. Clear the boss. Verify one revival, normal cameras and P1-led exits again. Repeat with only P2 down and confirm P1 keeps leading.
 5. Apply simultaneous lethal damage with zero, one and two players eligible for native revival. Wait for both outcomes. If one revives, that player leads while the other spectates. If both revive, both keep playing. Only if both remain down should a single shared defeat trigger results.
 
 ## Two-PC playtests and bugs

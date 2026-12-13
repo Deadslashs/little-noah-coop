@@ -45,7 +45,7 @@ For v0.5.3, `WorldSync.Think` permits `EnemyController.UpdateEnemyThink` only of
 
 Each player's game handles its own extra lives, including activation and consumption. The current session tracker maps both `Dead` and `EndDungeon` to `RunEnding`. Treat that as an observation. A death flag or tracked phase alone cannot authorize results, rewards or a return to town.
 
-In v0.5.3 the host synchronizes an already confirmed clear or failure. While a native revival is unresolved, keep the run open. A successful revival returns that player to play without a payout or a co-op revival. See the [sandbox checks](docs/TESTING.md#native-revival-and-run-endings-in-v053).
+In v0.5.3 the host synchronizes an already confirmed clear or failure. While a native revival is unresolved, keep the run open. A successful revival returns that player to play without a payout or a co-op revival. See the [sandbox checks](docs/TESTING.md#native-revival-and-run-endings-v053-b).
 
 In v0.5.4 the host determines defeat from both players' confirmed downed states. Resolve native revival independently for both players even on simultaneous lethal hits. Only a player who remains down enters the spectator system. When everyone is down and no revival is pending, use the same synchronized ending path.
 
