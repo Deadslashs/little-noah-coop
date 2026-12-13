@@ -86,8 +86,26 @@ These are the project's custom rules. Each one becomes a flag in `SessionState.r
 | D6 | **Difficulty** | **Enemy HP and damage scale with the player count, set by a slider.** | New. Open: where the slider lives (launcher, in-game mod menu or the game's own difficulty setting) and its range. |
 | D7 | **Player count** | **2 players for now.** Keep code paths ready for more later where it costs little. | No. |
 | D8 | **Mid-run join** | **Any time.** A joining guest is moved to the host's current room. | Partly. `Follow` can do it, but it's untested as a feature. |
+| D9 | **Aggro** (decided 2026-12-13) | **Nearest living player, plus threat.** Each enemy targets the closer living Noah; hitting an enemy pulls it to the attacker for a few seconds, so it doesn't flip between equally close players. Downed players are never targets. Targets are chosen only in the host's game; damage to each player is still resolved in that player's own game. | Yes. No aggro code exists; enemies probably target only the host (Q6). |
 
-Still to clarify: the D6 slider (location, range, default) and the D4 list of items that stay per player.
+Still to clarify: the D6 slider (location, range, default), the D4 list of items that stay per player, and the D9 threat duration (a few seconds; tune in testing).
+
+### Notes per rule
+
+**D6, Difficulty.** Not implemented: enemy HP and damage don't scale with the player count yet.
+
+**D8, Mid-run join: needs a join snapshot.** Today a joiner gets no full state; it relies on ongoing updates and the dead messages sent every 0.5 s. Ongoing updates only describe things that are still changing, so some state never arrives: chests already opened, enemies killed before the join if their dead message is missed, a player already downed (D1), the exact HP of enemies nobody is fighting. The joiner then sees a different room from the host, possibly for the rest of the run. On join, the host should send everything at once: the room, every enemy and its HP, opened chests and downed players. That gives both games the same starting point, the normal updates keep them in step from there, and it's the only way to make D8 dependable. Worth doing with it: a message library (e.g. MessagePack) instead of hand-packed bytes, for the snapshot and for keeping messages compatible between versions.
+
+**D9, Aggro.** No code chooses whom an enemy attacks today. Enemy decisions are made only in the host's game, where the guest's Noah is an `Ally`-type character, and the game's targeting is single-player (`TargetManager`, one `AiActionPlayer` target per enemy). Likely result, not yet measured (Q6): every enemy targets the host and ignores the guest, which breaks D1/D2 (once the host is down, enemies have no target).
+
+| Option | How it plays | Effort |
+| --- | --- | --- |
+| A. Nearest living player | Each enemy goes after whichever Noah is closer. Downed players are skipped. | Small. The host's game checks distances and calls `SetTarget` on each enemy. That method takes a plain object, so it's safe to hook. |
+| B. Nearest, plus threat | Like A, but whoever hit the enemy recently pulls it toward them for a few seconds, so it doesn't flip back and forth when both players are equally close. | Small to medium. The host already receives the guest's hit reports, which can feed the threat. |
+| C. Split | Enemies are spread across both players, roughly half each. | Medium. Fair, but it can feel artificial. |
+| D. Leave it as is | Enemies focus the host. | None, but it breaks D1/D2 and makes the guest's job too easy. |
+
+**Decided 2026-12-13: B.** It feels natural: the enemy you hit turns on you, and nobody gets ignored. Downed players are never targets. In the host's game the guest's Noah only attracts enemies; damage to the guest stays resolved in the guest's own game, so nothing counts twice. `AiActionPlayer.SetTarget(BattleCharaData)` takes an object, so it's safe to hook or call. First step: measure Q6.
 
 ## 7. Open technical questions
 
@@ -96,6 +114,7 @@ Still to clarify: the D6 slider (location, range, default) and the D4 list of it
 - **Q3:** Whether the hub has a `RoomAddress` that the existing follow logic can use.
 - **Q4:** Whether the remote actor can stay alive across `EnterStage`/`MapJump` loads, or whether the game destroys every character on load (then hide + respawn on arrival, reusing the same session member).
 - **Q5:** The save impact of the guest leaving a run early (crash, quit) under each D3 option.
+- **Q6:** Whether the host's enemies ever target the guest's Noah (spawned in the host's game as `CharaType.Ally`, `OnlinePlayers.cs`). The game's `TargetManager` is set up with one player (`SetupPlayer`, `mPlayer`). Test: the guest stands alone near enemies while the host stays away.
 
 ### Probe results (v0.5.0, 2026-12-12)
 
@@ -210,6 +229,42 @@ Result (spawn test, 200 s, bots clearing rooms): enemy counts equal on 33 of 33 
 Every test films both windows (PrintWindow, side by side, 4–6 frames a second) through each event, and the frames are read in order. Each capture first checks that both games are responding and stops the test if one is not.
 
 Both test games start from a new file kept in `SpacewarTest\FreshSave` (not in git): level 1, no passives, no Lilliputs, no gold, no town upgrades. It was made by starting a new game and ending the tutorial with the driver's `town` command (`EndDungeonTarget(EndDungeonType.Tutorial)`, the game's own tutorial end). On a new file the airship is not repaired: a run starts from the stone platform to the right of the town start, which opens the world map (A, then right to Floating Ruins). Two findings for v0.5.3: when the host left the tutorial for town, the guest's game stayed in the tutorial room; and while the host is on the world map, the guest's game shows "Host room is unavailable in this game build." until the host arrives in the run.
+
+### Networking and enemy-sync review (2026-12-13)
+
+A design review, discussion only (no code changed).
+
+**Networking: keep Steam.** Elden Ring's Seamless Co-op reuses that game's own netcode; Little Noah has none, so there is nothing comparable to reuse. The "server" part is already Steam: friends lobbies plus the old P2P messaging (`SendP2PPacket` on the game's `steam_api64.dll`), relayed by Steam, free, no port forwarding. Ruled out:
+
+| Option | Why not |
+| --- | --- |
+| Unity netcode (Mirror, Netcode for GameObjects, Photon, FishNet) | Must be built into the game's Unity project; can't be added to a compiled IL2CPP game. |
+| Newer Steam networking (`SteamNetworkingSockets`) | Not in the game's `steam_api64.dll` version; would mean replacing a game file. |
+| LiteNetLib, ENet | Need port forwarding or a punch-through server; Steam already avoids that. |
+| Own relay or lobby server | Costs money and duplicates what Steam does. |
+| Dedicated server running the game logic | Would be a third, headless copy of the game. No gain for 2 players. |
+
+A message library for the join snapshot: see D8 in [Notes per rule](#notes-per-rule).
+
+**Design: keep it.** Each player owns their own Noah locally (no input lag), the host owns the world, the guest shows it and reports hits. Rejected: host moves both Noahs from the guest's inputs (input lag for the guest), lockstep (the game isn't deterministic), dedicated server.
+
+**Enemy sync: current code vs the review's suggestions.**
+
+| # | Suggested | Now | Status | Why the suggestion is better |
+| --- | --- | --- | --- | --- |
+| Overall design | Each player controls their own Noah locally, the host owns the world, Steam carries the messages | Exactly this | ✅ Same | Nothing to add; they're the same. This split gives both players instant controls and one source of truth for the world. |
+| 1a. Guest enemy AI | Off completely: guest enemies only ever follow the host's updates | Off while host snapshots arrive; local AI returns after 0.45 s of silence (`WorldSync.Think`) | 🟡 Partly | When the connection hiccups, a fully puppet enemy just pauses. With the fallback, the guest's enemies make their own moves during the gap, drift away from the host's, then snap back when updates resume. The gap can also leave the two games disagreeing about whether an attack happened and where. |
+| 1b. Guest enemy spawning | Off in the guest's game | Both games spawn from the same room data, matched by generator id, waves mirrored (`EnemySpawns`) | ✅ Current is better | The suggestion isn't better here. The guest needs real enemy objects on screen anyway, and spawning them from the same room data is the simplest way to get them. The only gain would be a guarantee that the guest can never have an extra enemy; mirrored waves and the host-driven room clear already handle that in practice. |
+| 2. Smooth enemy movement | Show enemies a little in the past and blend between positions | `SetPosition` snap, about 30 times a second | ❌ Not done | Updates never arrive perfectly evenly over the internet: some come late, some in bunches. Blending between known positions turns that into smooth movement; snapping shows every irregularity as a jitter or teleport, very noticeable on fast enemies and bosses. Showing enemies slightly in the past means the guest always has two real positions to blend between instead of guessing. |
+| 3. Lenient hit checks | Accept guest hits with tolerance; fine for friends | Accepted within 20 units of the guest's Noah | ✅ Same | Nothing to add; already done. It fixed the "enemy dead for the guest, alive for the host" bug. |
+| 4. Join snapshot (D8) | On join, send everything at once: room, every enemy and its HP, opened chests, downed players | None; a joiner relies on ongoing updates and dead messages every 0.5 s | ❌ Not done | See D8 in [Notes per rule](#notes-per-rule). |
+| 5. Transport | Keep old Steam P2P unless it causes problems | Kept | ✅ Same | Nothing to add. It works, it's free, and it already uses the game's own Steam login. |
+
+In short, the suggestion is better in three places: **2** (smoothing, the most visible improvement), **4** (join snapshot, needed for D8) and **1a** (no AI fallback, fewer drift-and-snap moments on a bad connection). On spawning (**1b**) the current approach is better.
+
+Also noted: a guest's hit briefly flickers the enemy's HP (it drops locally, an older host snapshot restores it, then the confirmation arrives). Enemy attacks on the guest are resolved in the guest's own game. D6 scaling: see [Notes per rule](#notes-per-rule).
+
+**Aggro:** moved to D9 in [Notes per rule](#notes-per-rule) (decided 2026-12-13: B).
 
 ## 8. Milestones
 
