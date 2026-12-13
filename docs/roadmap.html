@@ -3,113 +3,159 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Little Noah co-op road map</title>
-<meta name="claude:search" content="A road map for a fan-made online co-op mod of a 2D fantasy action game: milestones drawn as floating ruin islands along an airship flight path, with what is done, what is being built now, what comes next and which rules still need a decision. Storybook game styling with a bright sky, parchment panels, wooden frames, gold coins and outlined lettering, like a quest map or release plan.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<title>Little Noah | Co-op Roadmap</title>
 <style>
-:root{color-scheme:light;
---sky:#5fb8f0;--sky2:#bfe7ff;--bg:#e9f6ff;--ink:#3a2412;--soft:#6e5034;
---parch:#fff6df;--parch2:#f6e6bd;--wood:#8a5a2b;--wood2:#5e3a17;--gold:#ffcc33;--gold2:#e89a12;--line:#e2cd99;
---done:#3fae5a;--now:#f07a1c;--next:#2f8fe0;--later:#8d7a63}
+:root{--ink:#22243c;--soft:#56566a;--gold:#d5ab60;--done:#217567;--now:#ac3c40;--next:#465e91;--later:#655e76}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,h4{font-family:Fredoka,Nunito,sans-serif;line-height:1.05;margin:0}
-.out{color:#fff;-webkit-text-stroke:6px var(--wood2);paint-order:stroke fill;text-shadow:0 4px 0 rgba(60,30,5,.35)}
-h1{font-size:clamp(34px,5.4vw,56px);font-weight:700}
-h2{font-size:clamp(28px,3.6vw,38px);font-weight:700;margin-bottom:8px}
-h3{font-size:20px}
-p{margin:0}
-.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-.hero{position:relative;background:linear-gradient(180deg,var(--sky) 0%,var(--sky2) 78%,#e9f6ff 100%);padding-bottom:0;overflow:hidden}
-.hero .wrap{position:relative}
-.back{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.ribbon{display:inline-block;background:var(--wood);color:#fff3d0;font:600 14px Fredoka,sans-serif;padding:5px 14px;border-radius:99px;border:2px solid var(--wood2);margin-bottom:12px}
-.lede{max-width:60ch;margin-top:14px;font-size:17px;font-weight:600;color:#123250;background:rgba(255,255,255,.72);padding:12px 16px;border-radius:14px}
-.stats{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
-.stat{background:var(--parch);border:3px solid var(--wood);border-radius:16px;padding:10px 16px;box-shadow:0 4px 0 var(--wood2)}
-.stat b{display:block;font:700 32px/1 Fredoka,sans-serif;color:var(--wood2)}
-.stat span{font-size:14px;color:var(--soft);font-weight:700}
-.stat.key{background:linear-gradient(180deg,#ffe27a,var(--gold));border-color:var(--gold2);box-shadow:0 4px 0 #a96a05}
-.stat.key b{color:#5a3200}
-.map{margin-top:14px;overflow-x:auto}
-.map svg{display:block;width:100%;min-width:760px;height:auto}
-.nav{position:sticky;top:0;z-index:5;background:var(--wood);border-block:3px solid var(--wood2)}
-.nav .wrap{display:flex;gap:6px;overflow-x:auto;padding:6px max(5vw,16px)}
-.nav a{flex:none;color:#fff3d0;text-decoration:none;font:600 16px Fredoka,sans-serif;padding:10px 16px;border-radius:99px;min-height:44px;display:flex;align-items:center}
-.nav a:hover,.nav a:focus-visible{background:var(--wood2);outline:none;color:var(--gold)}
-.sub{color:var(--soft);max-width:70ch;font-weight:600}
-.filters{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
-.filters button{font:600 15px Fredoka,sans-serif;color:var(--wood2);background:var(--parch);border:3px solid var(--wood);border-radius:99px;padding:8px 16px;min-height:44px;cursor:pointer;box-shadow:0 3px 0 var(--wood2)}
-.filters button[aria-pressed=true]{background:linear-gradient(180deg,#ffe27a,var(--gold));border-color:var(--gold2);color:#5a3200;box-shadow:0 3px 0 #a96a05}
-.filters button:focus-visible{outline:3px solid var(--next);outline-offset:2px}
-.lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:16px}
-@media(max-width:900px){.lanes{grid-template-columns:minmax(0,1fr)}}
-.lane h3{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:24px}
-.gem{width:18px;height:18px;transform:rotate(45deg);border-radius:4px;border:2px solid #fff;box-shadow:0 0 0 2px var(--wood2);flex:none}
-.card{background:linear-gradient(180deg,var(--parch),var(--parch2));border:3px solid var(--wood);border-radius:18px;padding:14px 16px;margin-bottom:14px;box-shadow:0 5px 0 var(--wood2),inset 0 0 0 3px rgba(255,255,255,.55)}
-.card h4{margin:0 0 6px;font-size:19px;font-weight:700;color:var(--wood2)}
-.card p{font-size:15px;color:var(--soft)}
-.card ul{margin:8px 0 0;padding-left:20px;font-size:15px}
-.card li{margin:3px 0}.card li::marker{color:var(--gold2)}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.tag{font:600 13px Fredoka,sans-serif;padding:3px 10px;border-radius:99px;background:#fff;border:2px solid var(--line);color:var(--wood2)}
-.tag.st{color:#fff;border-color:rgba(0,0,0,.15)}
-.hidden{display:none}
-.parchband{background:var(--parch2);border-block:4px solid var(--wood)}
-.donegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:16px}
-.coin{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3a8,var(--gold) 55%,var(--gold2));border:2px solid #a96a05;color:#7a4a00;font:700 13px Fredoka,sans-serif;margin-right:8px;vertical-align:-4px}
-.rules{width:100%;border-collapse:separate;border-spacing:0;margin-top:16px;background:var(--parch);border:3px solid var(--wood);border-radius:18px;overflow:hidden;box-shadow:0 5px 0 var(--wood2)}
-.rules th,.rules td{text-align:left;padding:11px 14px;border-bottom:2px solid var(--line);vertical-align:top;font-size:15px}
-.rules tr:last-child td{border-bottom:0}
-.rules th{font-family:Fredoka,sans-serif;font-weight:600;background:var(--wood);color:#fff3d0}
-.rules td b{font-family:Fredoka,sans-serif;color:var(--wood2)}
-.chip{display:inline-block;font:600 13px Fredoka,sans-serif;padding:3px 10px;border-radius:99px;color:#fff;white-space:nowrap}
-.open{margin-top:14px;padding-left:0;list-style:none}
-.open li{margin:8px 0;padding:10px 14px 10px 44px;background:var(--parch);border:2px solid var(--line);border-radius:14px;position:relative}
-.open li::before{content:"?";position:absolute;left:12px;top:9px;width:22px;height:22px;border-radius:50%;background:var(--next);color:#fff;font:700 14px/22px Fredoka,sans-serif;text-align:center}
-.foot{color:var(--soft);font-size:14px;font-weight:600}.disc{background:var(--wood2);color:#fff3d0}.disc h3{color:var(--gold);margin-bottom:10px}.disc p{max-width:78ch;font-size:15px;margin-top:8px}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:2px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:calc(8em + 14px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}
-@media(prefers-reduced-motion:no-preference){.cloud{animation:drift 40s linear infinite alternate}.ship{animation:bob 3s ease-in-out infinite alternate}@keyframes drift{to{transform:translateX(40px)}}@keyframes bob{to{transform:translateY(-6px)}}}
+html{scroll-padding-top:76px}
+body{margin:0;background:#faf7ef;color:var(--ink);font:16px/1.55 "Segoe UI",sans-serif}
+h1,h2,h3,h4,p{margin:0}
+h1,h2,h3,h4,.nav,.stop b{font-family:Georgia,serif;line-height:1.15}
+.wrap{width:min(90%,1180px);margin:auto}
+.band{padding:54px 0}
+.nav{position:sticky;top:0;z-index:5;background:#fffefa;border-bottom:1px solid #bf9a5a;box-shadow:0 2px 10px #25243720}
+.nav .wrap,.scroll,.filters,.tags,.stats,.detail,.lane h3{display:flex;align-items:center}
+.nav .wrap{justify-content:space-between}
+.brand{width:161px;height:68px;display:grid;place-items:center;font-size:23px;font-weight:bold;letter-spacing:1px}
+.brand img{width:100%;height:68px;object-fit:cover}
+.scroll{overflow:auto;gap:clamp(14px,3vw,42px)}
+.nav a{text-decoration:none;color:inherit;white-space:nowrap}
+.scroll a{padding:22px 0;border-bottom:3px solid transparent;font-weight:bold}
+.scroll a:hover,.scroll a[aria-current]{color:#a3393c;border-color:currentColor}
+.hero{background:linear-gradient(90deg,#fffbf2 0%,#fffaf0ee 22%,#fffaf0ba 36%,transparent 61%),var(--art,url(airship.png)) center top/cover no-repeat}
+.hero .wrap{padding:clamp(40px,4.4vw,82px) 0}
+.kicker,.detail b,.stat span,.tag,.chip{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+.kicker{color:#973c39;letter-spacing:2.5px}
+.kicker:before,.kicker:after{content:'✦';color:#b18236;font-size:17px;vertical-align:-1px}
+.kicker:before{margin-right:10px}.kicker:after{margin-left:10px}
+h1{font-size:clamp(48px,5.25vw,84px);letter-spacing:-.055em;margin:8px 0 14px}
+.lede{font-size:clamp(16px,1.3vw,20px);max-width:min(45%,490px);font-weight:500}
+.stats{margin-top:26px}
+.stat{padding:0 20px;border-left:1px solid #bc9b6d}
+.stat:first-child{padding-left:0;border:0}
+.stat b{display:block;font:700 28px/1.1 Georgia}
+.stat span{font-size:10px;letter-spacing:1px}
+.route,.disc{background:radial-gradient(ellipse at top,#393b59,#1d2035 85%);color:#fffaf0;border-block:3px double var(--gold)}
+.route{padding:22px 0 16px}
+#map{display:grid;grid-template-columns:repeat(7,1fr)}
+button{cursor:pointer;color:inherit;font:inherit}
+.stop{position:relative;border:0;background:none;padding:6px 0 14px;display:grid;justify-items:center;align-content:start;gap:5px;font-size:14px;color:#e0dfeb}
+.stop:before{content:'';position:absolute;top:24px;left:-50%;width:100%;border-top:2px dotted #c4b497}
+.stop:first-child:before{display:none}
+.stop i{position:relative;z-index:1;display:grid;place-items:center;border-radius:50%;background:#343650;box-shadow:0 0 0 3px #232339,0 0 0 4px #ae9366;border:1px solid #f4d69f;width:36px;height:36px;margin-bottom:7px;font:bold 19px Georgia;color:#ffe2a8}
+.stop.done i{background:#297768;color:white}
+.stop.now i{background:#a63c40}
+.stop b{font-size:19px;color:white}
+.stop:hover b,.stop[aria-pressed=true] b,.detail b{color:#ffda8e}
+.stop[aria-pressed=true] i{outline:2px solid #ffda8e;outline-offset:5px;box-shadow:0 0 20px #ffc76799}
+.detail{justify-content:center;text-align:center;border-top:1px solid #e5c48755;padding-top:13px;gap:15px;font-size:15px}
+h2{font-size:clamp(31px,3vw,43px);letter-spacing:-.035em}
+.sub{color:var(--soft);margin:9px 0 22px}
+.filters,.tags{gap:8px;flex-wrap:wrap}
+.filters button{padding:9px 18px;border:1px solid #cbb999;background:#fffcf6;border-radius:5px;font-size:15px;font-weight:600}
+.filters button:hover{border-color:#883735}
+.filters button[aria-pressed=true]{background:#30324d;border-color:#30324d;color:white}
+.lanes,.donegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;margin-top:24px}
+.lane h3{background:var(--tone);color:white;gap:12px;padding:12px 20px;border-radius:7px 7px 0 0;font-size:23px;border-bottom:3px double #efd193}
+.gem{width:12px;height:12px;transform:rotate(45deg);border:1px solid white;background:#efca82;box-shadow:inset 0 0 0 2px var(--tone)}
+.card,.rules,.open li{background:#fffdf7;border:1px solid #dfd2b8;box-shadow:0 3px 6px #5441230a}
+.card{padding:20px;margin-bottom:12px;border-radius:6px}
+.lane .card{border-top:0;border-radius:0 0 6px 6px}
+.card h4{font-size:21px;margin-bottom:8px}
+.card p,.card ul{font-size:15px;color:#49495a}
+.card ul{padding-left:20px;margin:10px 0}
+li::marker,.coin{color:#ae792b}
+.coin{margin-right:10px}
+.tags{margin-top:14px}
+.tag,.chip{display:inline-block;letter-spacing:.5px;border-radius:4px;padding:3px 9px;background:#ece6d8}
+.st,.chip{color:white}
+.parchband{background:#eee8da;border-block:1px solid #dacbae}
+.donegrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.donegrid .card{margin:0}
+.rules{width:100%;border-spacing:0;border-radius:6px;overflow:hidden}
+.rules th,.rules td{padding:12px 16px;text-align:left;border-bottom:1px solid #eee4d0}
+.rules th{background:#30324d;color:white}
+.open{list-style:none;padding:0}
+.open li{padding:13px 18px;margin-bottom:6px;border-left:3px solid #b88c45}
+.foot,.disc p{font-size:14px;margin-top:14px}
+.disc h3{color:#f2d391;font-size:24px}
+.hidden,[hidden]{display:none}
+@media(max-width:950px){
+.hero{background-position:center,62% top}
+.hero .wrap{padding-block:32px}
+.stat{padding:0 10px}
+.lede{max-width:51%}
+.stop{font-size:12px}
+.lanes{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+html{scroll-padding-top:52px}
+.nav .wrap{width:100%;display:block}
+.nav{top:-60px}
+.brand{margin:auto;height:60px;width:142px}
+.brand img{height:60px}
+.scroll{padding:0 4%;font-size:14px;justify-content:space-between}
+.scroll a{padding:12px 0}
+.hero{background:linear-gradient(transparent 0,transparent 30vw,#fffaf0 54vw),var(--art,url(airship.png)) 93% top/auto 55vw no-repeat,#fffaf0}
+.hero .wrap{padding:47vw 0 26px}
+h1{font-size:clamp(36px,10vw,60px)}
+.lede{max-width:100%}
+.stat{flex:1;padding:0 6px;text-align:center}
+.stat b{font-size:23px}.stat span{display:block;font-size:10px;letter-spacing:0;margin-top:5px}
+.stats{align-items:flex-start}
+#map{grid-template-columns:repeat(4,1fr);row-gap:8px}
+.stop:nth-child(5):before{display:none}
+.stop b{font-size:16px}.stop i{width:30px;height:30px}.stop:before{top:21px}
+.detail{display:block;font-size:14px}.detail b{display:block;margin-bottom:5px}
+.band{padding:34px 0}
+.filters button{padding:9px 11px}
+.rules thead{display:none}.rules tr{display:grid;grid-template-columns:auto 1fr;align-items:center;border-bottom:1px solid #dfd2b8;padding:10px}
+.rules td{border:0;padding:4px}.rules td:nth-child(2){grid-column:1/-1;grid-row:2}
+}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>
+// Optional, untracked UI resources from this installation.
+if(location.protocol==='file:'){
+ const probe=new Image();
+ probe.onload=()=>{
+  const sheet=document.createElement('link');
+  sheet.rel='stylesheet';
+  sheet.href='roadmap-game.css';
+  document.head.append(sheet);
+ };
+ probe.src='roadmap-local/UI_tab_normal.png';
+}
+</script>
 </head>
 <body>
-
-<header class="band hero">
-  <svg class="back" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <g fill="#ffffff" opacity=".75" class="cloud"><ellipse cx="980" cy="90" rx="120" ry="34"/><ellipse cx="1050" cy="70" rx="70" ry="36"/><ellipse cx="120" cy="330" rx="110" ry="26"/><ellipse cx="180" cy="312" rx="60" ry="28"/></g>
-    <g fill="#7fb8de" opacity=".55">
-      <path d="M860,230 h150 l-25,40 q-50,30 -100,0 z"/><rect x="890" y="170" width="16" height="60" rx="3"/><rect x="930" y="150" width="18" height="80" rx="3"/><rect x="972" y="180" width="14" height="50" rx="3"/><path d="M884,170 h28 v-8 h-28 z M926,150 h26 v-8 h-26 z"/>
-      <path d="M1060,300 h90 l-15,28 q-30,18 -60,0 z"/><rect x="1085" y="262" width="12" height="38" rx="3"/><rect x="1110" y="270" width="12" height="30" rx="3"/>
-    </g>
-  </svg>
+<nav class="nav"><div class="wrap">
+  <a href="#overview" class="brand">Little Noah</a>
+  <div class="scroll"><a href="#overview">Overview</a><a href="#plan">Plan</a><a href="#done">Done</a><a href="#rules">Rules</a><a href="#open">Questions</a><a href="#disclaimer">Disclaimer</a></div>
+</div></nav>
+<header id="overview" class="hero">
   <div class="wrap">
-    <span class="ribbon">Fan-made online co-op mod</span>
-    <h1 class="out">Co-op road map: the shared world works, runs are next</h1>
-    <p class="lede">Two players share one world: rooms, enemies, chests and gold match in both games. Still to build: who enemies chase, the host-led start and end of runs, downed players, and rejoining.</p>
+    <div class="kicker">Fan-made online co-op mod</div>
+    <h1>Co-op Roadmap</h1>
+    <p class="lede">Two players now share rooms, enemies, chests and gold. Next up are enemy targeting and starting and finishing runs together.</p>
     <div class="stats">
-      <div class="stat key"><b>2 of 7</b><span>milestones done, 1 more built but not yet fully checked</span></div>
-      <div class="stat"><b>10</b><span>co-op rules decided</span></div>
-      <div class="stat"><b>2</b><span>rules built</span></div>
-      <div class="stat"><b>0</b><span>errors in the last test</span></div>
-    </div>
-    <div class="map" aria-label="Milestones from v0.5.0 to v0.5.6 drawn as islands along a flight path">
-      <svg id="map" viewBox="0 0 1200 280" role="img"></svg>
+      <div class="stat"><b>2 / 7</b><span>Milestones done</span></div>
+      <div class="stat"><b>10</b><span>Rules decided</span></div>
+      <div class="stat"><b>2</b><span>Rules built</span></div>
+      <div class="stat"><b>0</b><span>Last test errors</span></div>
     </div>
   </div>
 </header>
-
-<nav class="nav"><div class="wrap scroll">
-  <a href="#plan">Plan</a><a href="#done">Done</a><a href="#rules">Rules</a><a href="#open">Open questions</a><a href="#disclaimer">Disclaimer</a>
-</div></nav>
+<div class="route">
+  <div class="wrap">
+    <div id="map" role="group" aria-label="Select a milestone"></div>
+    <div class="detail" aria-live="polite"></div>
+  </div>
+</div>
 
 <section class="band" id="plan">
   <div class="wrap">
-    <h2 class="out">What gets built, in order</h2>
-    <p class="sub">Top to bottom within each column is the working order. Each card names the rules it builds (D numbers, from the plan document).</p>
+    <div class="chapter"><h2>Development plan</h2>
+    <p class="sub">Read each column from top to bottom. D numbers refer to the co-op rules below.</p></div>
     <div class="filters" role="group" aria-label="Show work by area">
       <button id="f-all" data-f="all" aria-pressed="true">All work</button>
       <button id="f-play" data-f="play" aria-pressed="false">Gameplay</button>
@@ -123,17 +169,17 @@ p{margin:0}
 
 <section class="band parchband" id="done">
   <div class="wrap">
-    <h2 class="out">Already working</h2>
-    <p class="sub">Confirmed in two-game tests on one PC, filmed in both windows.</p>
+    <div class="chapter"><h2>Already working</h2>
+    <p class="sub">Confirmed in two-game tests on one PC, filmed in both windows.</p></div>
     <div class="donegrid" id="donegrid"></div>
   </div>
 </section>
 
 <section class="band" id="rules">
   <div class="wrap">
-    <h2 class="out">The co-op rules</h2>
-    <p class="sub">Your decisions on how co-op should behave, and where each one stands.</p>
-    <div class="scroll"><table class="rules stack" id="ruletable">
+    <div class="chapter"><h2>The co-op rules</h2>
+    <p class="sub">Your decisions on how co-op should behave, and where each one stands.</p></div>
+    <div class="table-wrap"><table class="rules stack" id="ruletable">
       <thead><tr><th>Rule</th><th>Decision</th><th>Status</th></tr></thead><tbody></tbody>
     </table></div>
   </div>
@@ -141,16 +187,16 @@ p{margin:0}
 
 <section class="band parchband" id="open">
   <div class="wrap">
-    <h2 class="out">Still to decide or test</h2>
+    <div class="chapter"><h2>Still to decide or test</h2></div>
     <ul class="open" id="openlist"></ul>
     <p class="foot" style="margin-top:24px">Source: docs/PERSISTENT-SESSION.md and docs/TESTING.md in the mod's repository, as of 13 December 2026.</p>
   </div>
 </section>
 <footer class="band disc" id="disclaimer">
   <div class="wrap">
-    <h3>Disclaimer</h3>
+    <div class="chapter"><h3>Disclaimer</h3></div>
     <p>This is an unofficial, fan-made project. It is not affiliated with, endorsed by or sponsored by Cygames, Inc. or the makers of Little Noah: Scion of Paradise. Little Noah: Scion of Paradise and its names, characters and artwork are the property of their owners.</p>
-    <p>The mod contains no game files or assets: every player needs their own copy of the game. Everything on this page is drawn for this road map and is not taken from the game. Plans and dates may change. Use the mod at your own risk and keep backups of your saves.</p>
+    <p>Every player needs their own copy of the game. This page can use artwork, interface elements and fonts from your local installation. These assets are excluded from the mod package. Plans and dates may change. Use the mod at your own risk and keep backups of your saves.</p>
   </div>
 </footer>
 
@@ -161,9 +207,9 @@ const L={done:'Done',now:'Now',next:'Next',later:'Later'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const miles=[
- {v:'v0.5.0',t:'Track the game',s:'done'},
+ {v:'v0.5.0',t:'Game tracking',s:'done'},
  {v:'v0.5.1',t:'Shared state',s:'done'},
- {v:'v0.5.2',t:'Hide, not remove',s:'now'},
+ {v:'v0.5.2',t:'Room transitions',s:'now'},
  {v:'v0.5.3',t:'Host-led runs',s:'next'},
  {v:'v0.5.4',t:'Downed players',s:'later'},
  {v:'v0.5.5',t:'Rejoin',s:'later'},
@@ -219,44 +265,61 @@ const open=[
  'Run end: what KeepGold and the mana conversion bonus do per player (with v0.5.3).',
  'Story scenes while playing together; breakable objects (synced, never seen in a test).'];
 
-/* map: islands on a flight path */
-const svg=document.getElementById('map');
-const n=miles.length,W=1200,y0=150;
-const xs=miles.map((m,i)=>90+i*(W-180)/(n-1));
-const ys=miles.map((m,i)=>y0+(i%2?-34:22));
-let path=`M${xs[0]},${ys[0]-30}`;
-for(let i=1;i<n;i++){const mx=(xs[i-1]+xs[i])/2;path+=` C${mx},${ys[i-1]-30} ${mx},${ys[i]-30} ${xs[i]},${ys[i]-30}`}
-const curIdx=miles.findIndex(m=>m.s!=='done');
-let g=`<g class="cloud" opacity=".55"><ellipse cx="210" cy="40" rx="70" ry="16" fill="#fff"/><ellipse cx="250" cy="30" rx="40" ry="16" fill="#fff"/><ellipse cx="860" cy="52" rx="80" ry="15" fill="#fff"/><ellipse cx="905" cy="42" rx="44" ry="15" fill="#fff"/></g>`;
-g+=`<path d="${path}" fill="none" stroke="#ffffff" stroke-opacity=".95" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/>`;
+// Use Steam's local artwork only when viewing from the installed game folder.
+if(location.protocol==='file:'){
+ const cache='../../../../appcache/librarycache/1883260/';
+ const logo=new Image(), hero=new Image();
+ logo.alt='Little Noah: Scion of Paradise';
+ logo.onload=()=>document.querySelector('.brand').replaceChildren(logo);
+ hero.onload=()=>document.querySelector('.hero').style.setProperty('--art','url("'+hero.src+'")');
+ logo.onerror=()=>{logo.onerror=null;logo.src=cache+'logo.png'};
+ logo.src='roadmap-local/UI_titlelogo_en.png';
+ hero.src=cache+'library_hero.jpg';
+}
+
+const tabs=[...document.querySelectorAll('.nav .scroll a')];
+const sections=tabs.map(a=>document.querySelector(a.hash));
+function updateTab(){
+ const bottom=window.scrollY+innerHeight>=document.documentElement.scrollHeight-2;
+ const threshold=Math.max(120,Math.min(300,innerHeight*.4));
+ const active=bottom?tabs.length-1:Math.max(0,sections.findLastIndex(s=>s.getBoundingClientRect().top<=threshold));
+ tabs.forEach((a,i)=>{
+  if(i===active)a.setAttribute('aria-current','location');
+  else a.removeAttribute('aria-current');
+ });
+}
+addEventListener('scroll',updateTab,{passive:true});
+addEventListener('resize',updateTab);
+addEventListener('load',updateTab);
+updateTab();
+const notes=[
+ 'Both games track room changes and player actions.',
+ 'Rooms, enemies, chests and gold match for both players.',
+ 'The other Noah now hides during room changes. A full-stage test is still pending.',
+ 'The host will start and end runs for both players.',
+ 'A fallen player will return after the next boss. The run ends when both players fall.',
+ 'Guests will be able to join mid-run or reconnect in the host’s room.',
+ 'Players will be able to join through Steam without copying a lobby ID.'
+];
+const map=document.getElementById('map');
+function selectMile(index){
+ const m=miles[index];
+ [...map.children].forEach((button,i)=>button.setAttribute('aria-pressed',i===index));
+ document.querySelector('.detail').innerHTML=`<b>${m.v} · ${m.s==='now'?'In testing':L[m.s]}</b> ${esc(notes[index])}`;
+}
 miles.forEach((m,i)=>{
- const x=xs[i],y=ys[i],c=C[m.s],r=m.s==='done'?1:.85;
- g+=`<g transform="translate(${x},${y})">
-  <ellipse cx="0" cy="52" rx="46" ry="8" fill="#000" opacity=".08"/>
-  <path d="M-58,-8 Q0,8 58,-8 L30,30 Q0,48 -30,30 Z" fill="#a8743f"/>
-  <path d="M-58,-8 Q0,8 58,-8 L44,10 Q0,22 -44,10 Z" fill="#7c5229" opacity=".6"/>
-  <ellipse cx="0" cy="-10" rx="60" ry="14" fill="${m.s==='done'?'#56c26e':'#9ad66f'}"/><rect x="24" y="-40" width="9" height="30" rx="2" fill="#efe2c2" stroke="#b79a64" stroke-width="2"/><rect x="21" y="-44" width="15" height="6" rx="2" fill="#efe2c2" stroke="#b79a64" stroke-width="2"/><rect x="-36" y="-30" width="8" height="20" rx="2" fill="#efe2c2" stroke="#b79a64" stroke-width="2"/>
-  <ellipse cx="-14" cy="-14" rx="30" ry="6" fill="#fff" opacity=".25"/>
-  <circle cx="0" cy="-30" r="${16*r}" fill="${c}" stroke="#fff" stroke-width="3"/>
-  ${m.s==='done'?'<path d="M-7,-30 l5,5 l9,-10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>':''}
-  <text x="0" y="74" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="21" fill="#fff" stroke="#5e3a17" stroke-width="5" paint-order="stroke">${esc(m.v)}</text>
-  <text x="0" y="96" text-anchor="middle" font-family="Nunito,sans-serif" font-size="16" font-weight="700" fill="#2b4a66">${esc(m.t)}</text>
- </g>`});
-/* airship marker at the current milestone */
-const ax=xs[curIdx],ay=ys[curIdx]-86;
-g+=`<g transform="translate(${ax},${ay})"><g class="ship">
- <ellipse cx="0" cy="0" rx="40" ry="16" fill="var(--gold)" stroke="#5a3b00" stroke-width="2"/>
- <path d="M-30,-4 Q0,-14 30,-4" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3"/>
- <rect x="-14" y="16" width="28" height="12" rx="4" fill="#7c5229"/>
- <line x1="-10" y1="14" x2="-12" y2="18" stroke="#5a3b00" stroke-width="2"/><line x1="10" y1="14" x2="12" y2="18" stroke="#5a3b00" stroke-width="2"/>
- <path d="M40,0 l12,-9 v18 z" fill="var(--now)"/>
- <text x="56" y="-14" font-family="Fredoka,sans-serif" font-weight="700" font-size="18" fill="#fff" stroke="#5e3a17" stroke-width="5" paint-order="stroke">we are here</text>
-</g></g>`;
-svg.innerHTML=g;
+ const button=document.createElement('button');
+ button.className='stop '+m.s;
+ button.innerHTML=`<i aria-hidden="true">${({done:'✓',now:'✦',next:'◆',later:'◇'})[m.s]}</i><b>${m.v}</b>${esc(m.t)}`;
+ button.setAttribute('aria-label',m.v+' '+m.t+', '+L[m.s]);
+ button.onclick=()=>selectMile(i);
+ map.append(button);
+});
+selectMile(miles.findIndex(m=>m.s==='now'));
 
 /* lanes */
 const lanesEl=document.getElementById('lanes');
-lanesEl.innerHTML=['now','next','later'].map(k=>`<div class="lane"><h3><span class="gem" style="background:${C[k]}"></span>${L[k]}</h3>${
+lanesEl.innerHTML=['now','next','later'].map(k=>`<div class="lane" style="--tone:${C[k]}"><h3><span class="gem" style="background:${C[k]}"></span>${L[k]}</h3>${
  work[k].map(w=>`<article class="card" data-a="${w.a}"><h4>${esc(w.h)}</h4><p>${esc(w.p)}</p>${
   w.l?`<ul>${w.l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<div class="tags"><span class="tag st" style="background:${C[k]}">${L[k]}</span>${
   w.d.map(d=>`<span class="tag">${d}</span>`).join('')}</div></article>`).join('')}</div>`).join('');
@@ -264,12 +327,13 @@ lanesEl.innerHTML=['now','next','later'].map(k=>`<div class="lane"><h3><span cla
 const btns=[...document.querySelectorAll('.filters button')];
 const setF=f=>{btns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===f));
  document.querySelectorAll('#lanes .card').forEach(c=>c.classList.toggle('hidden',f!=='all'&&c.dataset.a!==f));
+ lanesEl.querySelectorAll(".lane").forEach(lane=>lane.hidden=!lane.querySelector(".card:not(.hidden)"));
  try{localStorage.setItem('roadmap-filter',f)}catch(e){}};
 btns.forEach(b=>b.addEventListener('click',()=>setF(b.dataset.f)));
 let saved='all';try{saved=localStorage.getItem('roadmap-filter')||'all'}catch(e){}
 if(btns.some(b=>b.dataset.f===saved))setF(saved);
 
-document.getElementById('donegrid').innerHTML=done.map(([h,p])=>`<div class="card"><h4><span class="coin">G</span>${esc(h)}</h4><p>${esc(p)}</p></div>`).join('');
+document.getElementById('donegrid').innerHTML=done.map(([h,p])=>`<div class="card"><h4><span class="coin">✦</span>${esc(h)}</h4><p>${esc(p)}</p></div>`).join('');
 document.querySelector('#ruletable tbody').innerHTML=rules.map(([d,t,s])=>`<tr><td><b>${d}</b></td><td>${esc(t)}</td><td><span class="chip" style="background:${C[s]}">${rstat[s]}</span></td></tr>`).join('');
 document.getElementById('openlist').innerHTML=open.map(x=>`<li>${esc(x)}</li>`).join('');
 }

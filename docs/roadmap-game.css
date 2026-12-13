@@ -1,0 +1,156 @@
+/* Local Little Noah menu skin. Sprite borders follow the Unity nine-slice settings. */
+@font-face{font-family:Humming;src:url(roadmap-local/FOT-HummingStd-E.otf)}
+@font-face{font-family:Seurat;src:url(roadmap-local/FOT-SeuratCapiePro-B.otf)}
+:root{--ink:#493632;--soft:#674f46;--done:#43732f;--now:#a94429;--next:#365582;--later:#694484;
+ --edge:url(roadmap-local/UI_bg_dialog_a00_2.png);
+ --brown:url(roadmap-local/UI_tab_normal.png);
+ --active:url(roadmap-local/UI_tab_selected.png)}
+body{background:#4c6a75 url(roadmap-local/still008.png) center/cover fixed;font:15px/1.65 Seurat,"Segoe UI",sans-serif}
+body:before{content:"";position:fixed;inset:0;background:#16132845;z-index:-1}
+.wrap,.route{width:min(94%,1240px);margin:auto}
+h1,h2,h3,h4,.stop b,.nav,.stat b,.filters button{font-family:Humming,"Segoe UI",sans-serif;font-weight:400}
+.nav{background:linear-gradient(#14233fe6,#14233f75);backdrop-filter:blur(10px);border:0;box-shadow:none}
+.nav .wrap{gap:25px;padding:9px 0}
+.brand{flex:none;width:166px;height:60px}
+.brand img{height:60px;object-fit:contain}
+.scroll{flex:1;gap:4px;padding:5px}
+.scroll a,.filters button,.filters button[aria-pressed=true]{background:none;box-shadow:none;border:solid transparent;border-width:0 30px;border-image:var(--brown) 0 68 fill stretch;flex:1;text-align:center;padding:0;line-height:46px;font-size:16px;font-weight:400;color:#fff;text-shadow:0 2px 2px #401e0e,1px 0 1px #401e0e;white-space:nowrap}
+.scroll a:hover,.scroll a[aria-current],.filters button:is(:hover,[aria-pressed=true]){border-image-source:var(--active);color:white;text-shadow:0 2px 2px #9b4710,1px 0 2px #9b4710,-1px 0 2px #9b4710}
+.hero,.route,.disc,.parchband{background:none;border:none}
+.hero .wrap{padding:12px 0 18px;display:grid;grid-template-columns:auto 1fr;column-gap:24px;align-items:center;color:white;text-shadow:0 2px 3px #1c1320,0 0 6px #221a26}
+.kicker{grid-column:1;color:#ffdf98;letter-spacing:1.5px}
+.kicker:before,.kicker:after{display:none}
+h1{font-size:clamp(32px,3.5vw,55px);margin:5px 0 12px;letter-spacing:-.03em;-webkit-text-stroke:5px #392935;paint-order:stroke fill}
+.lede{grid-column:1/-1;max-width:none;font:15px/1.6 Seurat,sans-serif}
+.stats{grid-area:1/2/3/3;justify-content:end;gap:8px;margin:0}
+.stat,.stat:first-child{display:flex;flex-direction:column;justify-content:center;padding:6px 14px 6px 48px;position:relative;border:1px solid #ffffff65;background:#18141ce6;border-radius:28px;box-shadow:inset 0 3px 3px #0007}
+.stat:before,.coin:before,.gem:before{content:"";display:block;background:center/contain no-repeat}
+.stat:before{position:absolute;width:42px;height:44px;left:4px;top:50%;transform:translateY(-50%);background-image:url(roadmap-local/UI_ic_rarity00_1.png)}
+.stat:nth-child(2):before{background-image:url(roadmap-local/UI_ic_itemkey.png)}
+.stat:nth-child(3):before{background-image:url(roadmap-local/UI_map_ic_tr01.png)}
+.stat:nth-child(4):before{background-image:url(roadmap-local/UI_ic_itemmana.png)}
+.stat b{font-size:22px;line-height:1.2}
+.stat span{font-size:10px;letter-spacing:0;text-transform:none}
+.route{padding:0;filter:drop-shadow(0 4px 5px #160b0c77)}
+.route .wrap{width:100%}
+#map{background:url(roadmap-local/UI_wmap_bg_0.png) center/100% 100% no-repeat;padding:clamp(48px,5vw,72px) 4% clamp(40px,4vw,60px)}
+.stop{padding:0;gap:0;align-content:center;color:white;font-size:clamp(11px,1.08vw,16px);text-shadow:0 2px 2px #301608,0 0 4px #301608;-webkit-text-stroke:3px #492719;paint-order:stroke fill;line-height:1.45}
+.stop:nth-child(even){transform:translateY(-18px)}
+.stop:nth-child(odd){top:18px}
+.stop:before{top:calc(50% - 48px);border:0;height:6px;background:radial-gradient(circle,#fff7b4 2px,#964f20 3px,transparent 3px) 0 0/12px 6px;transform:rotate(14deg)}
+.stop:nth-child(even):before{transform:rotate(-14deg);top:calc(50% - 10px)}
+.stop i,.stop.done i,.stop.now i,.stop[aria-pressed=true] i{background:var(--icon) center/contain no-repeat;border:0;outline:0;box-shadow:none;width:clamp(72px,8vw,118px);height:clamp(68px,7.5vw,110px);font-size:0;filter:drop-shadow(0 4px 2px #4f25077a);margin:0}
+.stop:nth-child(1){--icon:url(roadmap-local/UI_smap_a00.png)}
+.stop:nth-child(2){--icon:url(roadmap-local/UI_smap_a02.png)}
+.stop:nth-child(3){--icon:url(roadmap-local/UI_smap_a03.png)}
+.stop:nth-child(4){--icon:url(roadmap-local/UI_smap_b00.png)}
+.stop:nth-child(5){--icon:url(roadmap-local/UI_smap_b02.png)}
+.stop:nth-child(6){--icon:url(roadmap-local/UI_smap_c01.png)}
+.stop:nth-child(7){--icon:url(roadmap-local/UI_smap_cbs0.png)}
+.stop.done i:after,.stop[aria-pressed=true] i:before{content:"";position:absolute;right:0;bottom:0;width:36%;height:40%;background:url(roadmap-local/UI_ic_check_a0.png) center/contain no-repeat}
+.stop[aria-pressed=true] i:before{background-image:url(roadmap-local/UI_wmap_ic_noa.png);width:60%;height:80%;left:21%;top:-54%}
+.stop:is(:hover,[aria-pressed=true]) i{filter:drop-shadow(0 0 5px #fff6a6) drop-shadow(0 0 9px #ff9100)}
+.stop b{font-size:clamp(17px,1.65vw,25px);letter-spacing:0;margin-top:2px}
+.stop:hover b,.stop[aria-pressed=true] b{color:#ffdf53}
+.detail{padding:12px 22px;background:#20191beb;border:1px solid #e7cf9b;border-radius:10px;margin:6px 0 0;color:white}
+.detail b{color:#ffb13c;white-space:nowrap}
+.band{padding:22px 0 0}
+.band .wrap{position:relative;isolation:isolate;padding:36px clamp(25px,4vw,65px) 46px;filter:drop-shadow(0 4px 4px #2f180954);background:var(--edge) center top/105px 146px no-repeat,var(--edge) center bottom/105px 146px no-repeat,linear-gradient(#c4a776 5px,white 5px,white calc(100% - 6px),#c4a776 0) center/ calc(100% - 150px) 100% no-repeat}
+.band .wrap:before,.band .wrap:after{content:"";position:absolute;top:0;bottom:0;width:81px;z-index:-1;border:solid transparent;border-width:54px 0;pointer-events:none}
+.band .wrap:before{left:0;border-image:url(roadmap-local/UI_bg_dialog_a00_0.png) 100 0 fill stretch}
+.band .wrap:after{right:0;border-image:url(roadmap-local/UI_bg_dialog_a00_4.png) 100 0 fill stretch}
+h2,.sub{text-align:center}
+h2{font-size:clamp(25px,2.4vw,36px)}
+.sub{margin:8px auto 18px;font-size:14px}
+.filters{gap:4px}
+.filters button,.filters button[aria-pressed=true]{flex:auto;font-size:15px}
+.lanes{margin-top:19px;gap:15px}
+.lane h3,.rules th{background:#6d5147}
+.lane h3{justify-content:center;border:0;border-image:url(roadmap-local/UI_bg_index_d00.png) 0 44 fill stretch;border-width:0 44px;border-style:solid;background:none;font-size:19px;padding:6px}
+.gem,.coin{background:none!important;transform:none;border:0;box-shadow:none;display:inline-block;width:28px;height:28px;vertical-align:middle}
+.gem:before,.coin:before{height:100%;background-image:url(roadmap-local/UI_ic_itemgold.png)}
+.lane:nth-child(2) .gem:before{background-image:url(roadmap-local/UI_map_ic_cry.png)}
+.lane:nth-child(3) .gem:before{background-image:url(roadmap-local/UI_map_ic_tr03.png)}
+.coin{font-size:0}.coin:before{background-image:url(roadmap-local/UI_cmsn_clear00.png)}
+.card,.lane .card,.open li,.rules{background:#eee9e6;border:0;border-radius:9px;box-shadow:inset 0 2px 3px #61422613}
+.lane .card{margin-top:8px}
+.card h4{font-size:19px;line-height:1.4}
+.card p,.card ul,.rules td,.open li{font-size:14px;color:#503e39}
+.rules td{border-color:#d6c8c0}
+.disc{color:var(--ink);padding-bottom:28px}
+.disc h3{color:var(--ink)}
+@media(max-width:1150px){
+.nav .wrap{gap:8px}.brand{width:130px}
+.scroll a{border-width:0 20px;line-height:40px;font-size:14px;min-width:max-content}
+.stats{gap:3px}.stat,.stat:first-child{padding:6px 9px 6px 32px}.stat:before{width:28px}
+.stat span{font-size:9px}.stat b{font-size:18px}
+}
+@media(max-width:950px){
+.hero .wrap{display:flex;flex-direction:column;text-align:center}
+.stats{margin-top:12px;gap:5px}
+.filters button,.filters button[aria-pressed=true]{border-width:0 22px;font-size:14px;line-height:40px}
+}
+@media(max-width:760px){
+html{scroll-padding-top:100px}
+.nav{top:-69px}
+.nav .wrap{display:block;padding-bottom:4px}.brand{width:150px}
+.scroll{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:2px 0}
+.scroll a{min-width:0;padding:0;border-width:0 15px;line-height:38px;font-size:clamp(11px,3.25vw,14px)}
+.lede{font-size:14px}
+.stats{width:100%;justify-content:center}
+.stat,.stat:first-child{padding:6px 4px;border-radius:14px;min-height:80px}
+.stat:before{position:static;transform:none;height:24px;margin:auto}
+.stat span{margin-top:0;line-height:1.4}
+#map{padding:50px 3% 28px;row-gap:50px;background-size:cover;border-radius:12px;grid-template-columns:repeat(8,1fr)}
+.stop{grid-column:span 2}
+.stop:nth-child(5){grid-column:2/span 2}
+.stop:nth-child(n){top:0;transform:none}
+.stop:nth-child(n):before{display:none}
+.stop i,.stop.done i,.stop.now i,.stop[aria-pressed=true] i{width:60px;height:58px}
+.stop b{font-size:15px}
+.detail{padding:10px;font-size:13px}
+.band .wrap{padding:30px 17px 40px}
+.filters button,.filters button[aria-pressed=true]{flex:1 0 auto}
+}
+
+/* Noah's dialogue portraits sit on the same baseline as the menu artwork. */
+.hero .wrap{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;justify-content:center;min-height:clamp(285px,24vw,345px);padding:20px 36% 24px 2%}
+.hero .wrap:after{content:"";position:absolute;right:-1%;bottom:-1px;width:42%;height:109%;pointer-events:none;background:url(roadmap-local/UI_portrait_noa_smile.png) center 14%/100% auto no-repeat;filter:drop-shadow(0 0 14px #fff2bb66)}
+.hero h1{font-size:clamp(42px,4.8vw,68px)}
+.hero .lede{max-width:640px;font-size:16px}
+.hero .stats{justify-content:flex-start;margin-top:20px}
+#plan{--noah:url(roadmap-local/UI_portrait_noa_trick.png)}
+#done{--noah:url(roadmap-local/UI_portrait_UI_result_ic_noa.png)}
+#rules{--noah:url(roadmap-local/UI_portrait_noa_serious.png)}
+#open{--noah:url(roadmap-local/UI_portrait_noa_surprise.png)}
+.disc{--noah:url(roadmap-local/UI_portrait_noa_normal.png)}
+.chapter{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:130px;padding:16px 4% 16px 235px;margin:6px 0 18px;border-radius:15px;background:linear-gradient(100deg,#edd6ae,#faf3e6 57%,#eee1d0);box-shadow:inset 0 0 0 2px #d7bb8f,inset 0 0 0 5px #fffaf2}
+.chapter:before{content:"";position:absolute;bottom:2px;left:0;width:248px;height:158px;background:var(--noah) center -27px/100% auto no-repeat;pointer-events:none}
+.chapter h2,.chapter h3,.chapter .sub{text-align:left;margin:0}
+.chapter .sub{margin-top:8px;line-height:1.5}
+#done .chapter,#open .chapter{padding:16px 235px 16px 6%;background:linear-gradient(-100deg,#edd6ae,#faf3e6 57%,#eee1d0)}
+#done .chapter:before,#open .chapter:before{left:auto;right:0}
+#done .chapter:before{background-size:115%;background-position:center 32%}
+.nav:has(.scroll a:not(:first-child)[aria-current]) .brand:before{content:"";background:url(roadmap-local/UI_portrait_noa00_01.png) center/contain no-repeat;width:58px;height:58px;flex:none}
+.nav:has(.scroll a:not(:first-child)[aria-current]) .brand{display:flex}
+.nav:has(.scroll a:not(:first-child)[aria-current]) .brand img{flex:1}
+@media(max-width:950px){
+.hero .wrap{padding-right:39%;min-height:250px}
+.hero .wrap:after{width:43%;background-size:cover;background-position:center 12%}
+.hero .lede{font-size:14px}
+.hero .stats{width:100%;display:grid;grid-template-columns:1fr 1fr;margin-top:12px}
+.chapter,#done .chapter,#open .chapter{font-size:14px}
+}
+@media(max-width:760px){
+.hero .wrap{min-height:0;padding:16px 0 0;display:grid;grid-template-columns:56% 44%;gap:0}
+.hero .wrap:after{grid-area:1/2/4/3;position:relative;align-self:end;width:100%;height:100%;background-size:auto 135%;background-position:46% 20%}
+.hero .kicker{font-size:10px;letter-spacing:.6px;align-self:end}
+.hero h1{font-size:clamp(32px,7vw,46px);grid-column:1;margin:8px 0}
+.hero .lede{grid-column:1;font-size:13px;padding-bottom:10px}
+.hero .stats{grid-column:1/-1;grid-row:4;display:flex;margin:0 0 10px}
+.chapter,#done .chapter,#open .chapter{display:block;padding:10px 10px 12px;margin-top:0;min-height:0}
+.chapter:before,#open .chapter:before,#done .chapter:before{position:relative;display:block;width:172px;height:110px;margin:-26px auto 6px;background-position:center -20px;border-bottom:2px solid #dbbb8b}
+#done .chapter:before{background-position:center 32%}
+.chapter h2,.chapter h3,.chapter .sub{text-align:center}
+.chapter .sub{font-size:13px}
+}
