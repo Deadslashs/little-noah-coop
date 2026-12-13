@@ -217,16 +217,17 @@ const miles=[
 
 const work={
  now:[
+  {a:'test',h:'Full-stage check for v0.5.2',d:[],p:'The other Noah is hidden and shown on room changes; one bot run through a whole stage confirms it and closes v0.5.2. It also checks the room changes v0.5.3 builds on.'},
   {a:'play',h:'Who enemies chase',d:['D9'],p:'Enemies go after the closest living player; whoever hits one holds its attention for a few seconds.',l:['Test first: do enemies ever attack the guest today? (Q6)','Build rule B in the host\'s game','Tune how long the pull lasts']},
-  {a:'play',h:'v0.5.3: the host starts and ends runs',d:['D5'],p:'Fixes the three ways the guest gets left behind. Planned in its own document, RUN-LIFECYCLE.md.',l:['The host dies and their game ends the run alone','The host leaves the tutorial','"Host room is unavailable" on the world map']},
-  {a:'test',h:'Full-stage check for v0.5.2',d:[],p:'The other Noah is hidden and shown on room changes; still to confirm a whole stage passes without a glitch.'}],
+  {a:'play',h:'v0.5.3: the host starts and ends runs',d:['D5'],p:'Fixes the three ways the guest gets left behind. Planned in its own document, RUN-LIFECYCLE.md.',l:['The host dies and their game ends the run alone','The host leaves the tutorial','"Host room is unavailable" on the world map']},],
  next:[
-  {a:'sync',h:'Smooth enemy movement',d:[],p:'Enemies glide between the host\'s updates instead of jumping. Probably also fixes fliers sitting inside ledges.',l:['Guest enemies never act on their own, even when updates pause','Fix the HP flicker when the guest hits']},
+  {a:'sync',h:'Host-only enemies: short test',d:[],p:'Decides how enemies work before more is built on them: the guest\'s game would spawn no enemies of its own and only show the host\'s, like loot and gold already do.',l:['Can the guest\'s game create an enemy on command, with its own spawning off?','Check it moves, takes hits, dies and drops loot normally','If it works, the switch is planned with v0.5.5']},
+  {a:'sync',h:'Smooth enemy movement',d:[],p:'Enemies glide between the host\'s updates instead of jumping. Built on whichever setup the test picks. Probably also fixes fliers sitting inside ledges.',l:['Guest enemies never act on their own, even when updates pause','Fix the HP flicker when the guest hits']},
   {a:'test',h:'Test commands',d:[],p:'Cut the time spent getting to the right spot in a test.',l:['Jump to any room','Spawn chosen enemies','Give passives, items or gold; list passives','Freeze or clear a room','Fix the enemies report to show sync ids again']},
   {a:'econ',h:'Gold and loot passives',d:['D10'],p:'Each player\'s own passives apply to what they get.',l:['Split coins 50/50, then apply each player\'s gold bonus to their half','+100 no-hit chest gold to each wearer, kept by them','Test whether mana drops are shared']},
   {a:'play',h:'v0.5.4: downed players',d:['D1','D2'],p:'A downed player revives after the next boss; the run ends only when everyone is down.'}],
  later:[
-  {a:'sync',h:'Host-only enemies',d:[],p:'The guest\'s game would spawn no enemies of its own and only show the host\'s, like loot and gold already do.',l:['Short test: can the guest\'s game create an enemy on command?','Test a boss that summons enemies','Switch together with v0.5.5 if it works']},
+  {a:'sync',h:'Switch to host-only enemies',d:[],p:'Only if the short test works. Done together with v0.5.5, since rejoining needs the same \'create this enemy\' message.',l:['Turn off the guest\'s own enemy spawning','Check with a boss that summons enemies']},
   {a:'sync',h:'v0.5.5: rejoin and join mid-run',d:['D8'],p:'Reconnect after a crash or a dropped connection. Needs a full catch-up message: every enemy and its HP, opened chests, downed players. Planned in REJOIN.md.'},
   {a:'play',h:'The guest keeps run rewards',d:['D3'],p:'Run rewards go to the guest\'s own save. Comes with the run end.'},
   {a:'play',h:'Difficulty slider',d:['D6'],p:'Enemy HP and damage scale with the player count.'},
