@@ -29,7 +29,16 @@ public class DriverLoop : MonoBehaviour
     internal static readonly string Dir=Path.Combine(BepInEx.Paths.GameRootPath,"SpacewarTest","GameDriver");
     internal static readonly string Trace=Path.Combine(Dir,"trace.log");
     internal static void Log(string s)=>File.AppendAllText(Trace,DateTime.UtcNow.ToString("O")+" "+s+Environment.NewLine);
-    static Type Mod(string name)=>Type.GetType("NoahCoop."+name+", NoahCoop",true);
+    // QA only: the game's own text for a text key, found by reflection (the static GetText(StringKey) in Game.Core).
+    static MethodInfo gameText;
+    static string GameText(object key){
+        try{
+            if(gameText==null) foreach(var asm in AppDomain.CurrentDomain.GetAssemblies()){ if(gameText!=null)break; Type[] tys; try{tys=asm.GetTypes();}catch{continue;} foreach(var ty in tys){
+                var m=ty.GetMethod("GetText",BindingFlags.Static|BindingFlags.Public,null,new[]{key.GetType()},null);
+                if(m!=null && m.ReturnType==typeof(string)){gameText=m;break;} } }
+            return ((gameText?.Invoke(null,new[]{key}) as string)??"?").Replace("\n"," ");
+        }catch(Exception e){return "?("+e.GetBaseException().Message+")";}
+    }    static Type Mod(string name)=>Type.GetType("NoahCoop."+name+", NoahCoop",true);
     const BindingFlags S=BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic;
     static readonly FieldInfo Manager=Mod("ProbeBehaviour").GetField("Manager",S);
     static readonly FieldInfo P2=Mod("SecondPlayer").GetField("P2Chara",S);
@@ -510,6 +519,26 @@ public class DriverLoop : MonoBehaviour
                     Log("  lot "+l+" ->"+e); } }
             var ranks=db.TownInitItemRankData?.Rows; if(ranks!=null) foreach(var r in ranks) if(r!=null) Log("supplyrank: "+r.ID+" rank="+r.Rank+" val="+r.Val+" reward="+r.RewardId);
             return;
+        }
+        if(cmd=="passivedata"){
+            // QA only: the game's own values for loot and economy passives, and the perks that grant them.
+            var db=GameDataManager.GetCurrent(); if(db?.BtlPassiveEffectData?.Rows==null){Log("passivedata: no tables");return;}
+            var econ=new System.Collections.Generic.HashSet<BattlePassiveType>{BattlePassiveType.GoldUp,BattlePassiveType.KeepGold,BattlePassiveType.DiscountShop,
+                BattlePassiveType.DiscountShopEvery,BattlePassiveType.AddRommTreasure,BattlePassiveType.AddRommAlcSmn,BattlePassiveType.AddRommAlcAcc,
+                BattlePassiveType.AddRommCrystal,BattlePassiveType.ManaUp,BattlePassiveType.ManaDrop,BattlePassiveType.ManaDropRate,BattlePassiveType.ConvertManaUp,
+                BattlePassiveType.AddItemTresureNoDamge,BattlePassiveType.AddItemTresureHalfDamge,BattlePassiveType.GetInitItem,BattlePassiveType.AddPotionMax,
+                BattlePassiveType.AddRecoverPotion,BattlePassiveType.OpenMap};
+            var effects=new System.Collections.Generic.Dictionary<string,string>();
+            foreach(var e in db.BtlPassiveEffectData.Rows){ if(e==null||!econ.Contains(e.Type))continue;
+                string extra=""; if(e.bExtraData && db.BattlePassiveExtraData?.Rows!=null) foreach(var x in db.BattlePassiveExtraData.Rows) if(x!=null && x.EffectId.ToString()==e.ID.ToString()) extra+=" extra["+x.Num+"="+x.Val+"]";
+                var line=e.Type+" value="+e.Value+" calc="+e.ClacType+" reflect="+e.ReflectType+" cond="+e.PassiveCodition+"/"+e.ConditionParameter+extra;
+                effects[e.ID.ToString()]=line; Log("passivedata: effect "+e.ID+" "+line); }
+            var passives=new System.Collections.Generic.Dictionary<string,string>();
+            foreach(var p in db.BtlPassiveData.Rows){ if(p==null||!effects.TryGetValue(p.EffectId.ToString(),out var ef))continue;
+                passives[p.ID.ToString()]=ef; passives[p.PassiveId.ToString()]=ef; Log("passivedata: passive "+p.ID+" (passiveId "+p.PassiveId+") -> "+ef+" | name: "+GameText(p.TextNameId)+" | text: "+GameText(p.GetDetailText())); }
+            if(db.PerkData?.Rows!=null) foreach(var k in db.PerkData.Rows){ if(k==null)continue; var pid=k.PassiveId.ToString();
+                if(passives.TryGetValue(pid,out var ef)) Log("passivedata: perk "+k.ID+" passive "+pid+" mana="+k.Mana+" power="+k.Power+" progress="+k.Progress+" -> "+ef); }
+            Log("passivedata: done "+effects.Count+" effects, "+passives.Count+" passives"); return;
         }
         if(cmd=="nextroom"){
             // QA only: ask the game for a normal room change to the next map of the current stage

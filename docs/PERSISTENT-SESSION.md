@@ -87,6 +87,7 @@ These are the project's custom rules. Each one becomes a flag in `SessionState.r
 | D7 | **Player count** | **2 players for now.** Keep code paths ready for more later where it costs little. | No. |
 | D8 | **Mid-run join** | **Any time.** A joining guest is moved to the host's current room. | Partly. `Follow` can do it, but it's untested as a feature. |
 | D9 | **Aggro** (decided 2026-12-13) | **Nearest living player, plus threat.** Each enemy targets the closer living Noah; hitting an enemy pulls it to the attacker for a few seconds, so it doesn't flip between equally close players. Downed players are never targets. Targets are chosen only in the host's game; damage to each player is still resolved in that player's own game. | Yes. No aggro code exists; enemies probably target only the host (Q6). |
+| D10 | **Passives in shared loot** (decided 2026-12-13) | **Each player's own passives apply to what they get,** even though the host's game counts the gold and fills the chests. See the notes below. | Yes. Today only the host's passives count; the guest's gold and chest bonuses do nothing. |
 
 Still to clarify: the D6 slider (location, range, default), the D4 list of items that stay per player, and the D9 threat duration (a few seconds; tune in testing).
 
@@ -106,6 +107,16 @@ Still to clarify: the D6 slider (location, range, default), the D4 list of items
 | D. Leave it as is | Enemies focus the host. | None, but it breaks D1/D2 and makes the guest's job too easy. |
 
 **Decided 2026-12-13: B.** It feels natural: the enemy you hit turns on you, and nobody gets ignored. Downed players are never targets. In the host's game the guest's Noah only attracts enemies; damage to the guest stays resolved in the guest's own game, so nothing counts twice. `AiActionPlayer.SetTarget(BattleCharaData)` takes an object, so it's safe to hook or call. First step: measure Q6.
+
+**D10, Passives in shared loot.** Values below are the game's own, read with the driver's `passivedata` report. Values from several sources add up.
+
+- **Gold bonus (GoldUp):** statues +5 / +10 / +15%, accessories +5% and +10%, an ability +10%, a skin +5%. The host's game counts the coins **without** the host's bonus, splits them 50/50, then **each player's own GoldUp is applied to their own half.** Example: the host picks up 200 coins; the host has no GoldUp and the guest has +10%. The host gets 100, the guest gets 110.
+- **No-hit chest bonus (AddItemTresureNoDamge, one accessory):** the game's text: "Grants an extra 100 gold from treasure boxes when clearing a room without getting hit." It's **gold, not an item** (an earlier reading of the name was wrong). **Decided 2026-12-13: each wearer who cleared the room without being hit gets +100 gold, to themselves only, not split.** Judged on that player's own hits, also for the host's chests. If both qualify, each gets their own +100.
+- **Low-HP herb (AddItemTresureHalfDamge, one accessory):** "Gain an extra herb after clearing a room with less than 50% of maximum HP remaining." Per player: a player below half HP when the room is cleared gets the herb in their own game.
+- **Already per player, no change needed:** shop discounts (DiscountShop statues 5 / 10 / 15%; DiscountShopEvery: "Decreases shop prices by 3% each time a purchase is made"), the full map (OpenMap: "Reveals unexplored sections on the mini map"), potions (AddPotionMax, AddRecoverPotion).
+- **Run start and run end (with v0.5.3 and D3):** GetInitItem statues: "Start your adventure with 1 / 2 extra Ruins Keys" (each player gets theirs; open: what a key opens in the shared world, D4). KeepGold: "Retains gold when returning to the airship from exploring" (each player's own gold after the split). ConvertManaUp: "Increases mana gained from converted items" by 5 / 10 / 15%.
+- **Still to test:** ManaUp ("Increases amount of mana dropped") and whether mana drops are shared at all.
+- **Not obtainable:** the extra-room passives (AddRommTreasure for chests, AddRommAlcSmn, AddRommAlcAcc, AddRommCrystal) exist in the code, but no statue, perk, accessory or skin gives them.
 
 ## 7. Open technical questions
 

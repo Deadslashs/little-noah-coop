@@ -93,6 +93,7 @@ Each game reads commands from `Dual/<Role>/SpacewarTest/GameDriver/command.txt`,
 | `pose` | My Noah's and the other Noah's model tree and facing. |
 | `skin`, `skin <id>` | The skin worn; or put on a skin (unlocking it in this test copy). |
 | `starters` | The game's table of starting Lilliputs. |
+| `passivedata` | The game's values for loot, gold, mana and potion passives, and the perks that grant them. |
 | `ui`, `fonts` | Every visible text, and the fonts it uses. |
 | `frame` | Save a screenshot from inside the game as `current.png`. |
 
