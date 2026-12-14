@@ -171,6 +171,8 @@ $r = [pscustomobject]@{
     savedAfterRoomChange   = $savedAfterMove
     tourRooms              = @($tourLog | % { "$($_.room) settled=$($_.settled)" })
     promptsHandled         = $prompts
+    tutorialsMarkedSeen    = ($s1 | ? { $_ -match '^Tutorials marked seen' }) -join ' / '
+    tutorialsShown         = @($prompts | ? { $_ -match 'TutorialMenu' }).Count
     seedMarkerWritten      = $marker
     dungeonChosen          = $chosen
     dungeonCandidates      = ($s1 | ? { $_ -match '^Dungeons (in the stage table|the server may start)' }) -join ' / '
@@ -190,6 +192,7 @@ $r | ConvertTo-Json | Set-Content "$evidence\summary.json"
 $r | Format-List | Out-String -Width 220 | Out-Host
 $pass = $r.unityAudioDisabled -and $r.steamAnonymousServer -and $r.audioSessions.Count -eq 0 -and $r.reachedTown -and $r.enteredDungeon -and $r.roomChanged -and
         $r.savedAfterRoomChange -and $r.sameRoomAfterRestart -and !$r.seededAgainOnRestart -and $r.realSaveUnchanged -and $r.exceptions -eq 0 -and
+        ($NoSeed -or $r.tutorialsMarkedSeen -match 'turned on') -and $r.tutorialsShown -eq 0 -and
         ($NoSeed -or $r.seeded -match 'Seeded') -and $r.dungeonChosen -and $r.sameNextRoutes -and $r.serverNoahKeptOut -and $r.steamRun2 -match 'account type 4 \(4 = anonymous' -and
         (!$Tour -or ($tourLog.Count -gt 0 -and @($tourLog | ? { !$_.settled }).Count -eq 0)) -and @($prompts | ? { $_ -match 'does not know' }).Count -eq 0
 "RESULT: " + $(if ($pass) { 'PASS' } else { 'FAIL' }) | Tee-Object -FilePath "$evidence\summary.txt"

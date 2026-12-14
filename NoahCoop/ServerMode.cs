@@ -263,6 +263,7 @@ namespace NoahCoop
             if (!seeded && now - townSince >= 2) { var status = GameMain.GetCurrent()?.GetGameStatus(); if (status != null) SeedInTown(status); return; }
             if (!seeded || (entered && now - townSince < 30)) return;
             if (now - townSince < 4) return;
+            try { MarkTutorialsSeen(); } catch (Exception e) { Say("Marking tutorials seen failed: " + e.Message); }
             if (!dungeon.IsValid() && !ChooseRoute()) { entered = true; townSince = now; return; }
             entered = true; townSince = now;
             int seed = UnityEngine.Random.Range(1, 0x3fffffff);
@@ -305,6 +306,44 @@ namespace NoahCoop
             else dungeon = open[0];
             Say($"Dungeon chosen: {dungeon}" + (askedDungeon != null ? " (asked for)" : " (first open on the world map)"));
             return true;
+        }
+
+        // Tutorials: every tutorial window the game shows is gated by a world flag named after it
+        // (m_tutorial0240 for the stage-goal tutorial, and so on): it appears while the flag is off, and
+        // showing it turns the flag on. The server copies those flags from P1 like all world flags, so
+        // it showed every tutorial P1 had not seen yet. Nobody reads them on the server, so before each
+        // dungeon start it turns on every flag a tutorial window checks, in its own world only; players'
+        // games keep their own flags in their own saves. It also lists any other trigger that reads one
+        // of these flags, so a side effect would show in the log.
+        static bool markedTutorials;
+        static void MarkTutorialsSeen()
+        {
+            if (markedTutorials) return;
+            var db = GameDataManager.GetCurrent();
+            var status = GameMain.GetCurrent()?.GetGameStatus();
+            if (db == null || status == null) return;
+            markedTutorials = true;
+            static bool Window(TriggerRunType t) => t is TriggerRunType.TutorialWindow or TriggerRunType.TutorialWindowDirect;
+            var seen = new System.Collections.Generic.List<IntKey128>();
+            void Gate(ValidConditionType c, IntKey128 flag) { if (c == ValidConditionType.Equal_GlobalFlag_Off && flag.IsValid() && !seen.Contains(flag)) seen.Add(flag); }
+            var map = (System.Collections.Generic.IEnumerable<Game.Database.MapTriggerData>)db.MapTriggerData?.Rows ?? Array.Empty<Game.Database.MapTriggerData>();
+            var common = (System.Collections.Generic.IEnumerable<Game.Database.CommonTriggerData>)db.CommonTriggerData?.Rows ?? Array.Empty<Game.Database.CommonTriggerData>();
+            var phase = (System.Collections.Generic.IEnumerable<Game.Database.PhaseTriggerData>)db.PhaseTriggerData?.Rows ?? Array.Empty<Game.Database.PhaseTriggerData>();
+            foreach (var r in map) if (r != null && Window(r.RunType)) { Gate(r.Condition, r.ConditionTarget); Gate(r.Condition2, r.ConditionTarget2); }
+            foreach (var r in common) if (r != null && Window(r.RunType)) { Gate(r.Condition, r.ConditionTarget); Gate(r.Condition2, r.ConditionTarget2); Gate(r.Condition3, r.ConditionTarget3); }
+            foreach (var r in phase) if (r != null && Window(r.RunType)) { Gate(r.Condition, r.ConditionTarget); Gate(r.Condition2, r.ConditionTarget2); }
+            // Any trigger that is not a tutorial window but reads one of these flags.
+            var others = new System.Collections.Generic.List<string>();
+            bool Reads(IntKey128 a, IntKey128 b, IntKey128 c) => seen.Contains(a) || seen.Contains(b) || seen.Contains(c);
+            foreach (var r in map) if (r != null && !Window(r.RunType) && Reads(r.ConditionTarget, r.ConditionTarget2, default)) others.Add($"{r.ID} ({r.RunType})");
+            foreach (var r in common) if (r != null && !Window(r.RunType) && Reads(r.ConditionTarget, r.ConditionTarget2, r.ConditionTarget3)) others.Add($"{r.ID} ({r.RunType})");
+            foreach (var r in phase) if (r != null && !Window(r.RunType) && Reads(r.ConditionTarget, r.ConditionTarget2, default)) others.Add($"{r.ID} ({r.RunType})");
+            var flags = status.FlagStatus;   // a struct: change a copy, then write it back
+            var turned = new System.Collections.Generic.List<string>();
+            foreach (var flag in seen) if (!flags.IsGlobalBitFlag(flag)) { flags.SetGlobalBitFlag(flag, true); turned.Add(flag.ToString()); }
+            status.FlagStatus = flags;
+            Say($"Tutorials marked seen in the server's world: {turned.Count} turned on ({(turned.Count > 0 ? string.Join(", ", turned) : "none")}), " +
+                $"{seen.Count - turned.Count} already on; other triggers reading these flags: {(others.Count > 0 ? string.Join(", ", others) : "none")}");
         }
 
         // The stage options the dungeon offers after the current stage (the next routes), from the
