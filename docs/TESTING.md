@@ -257,6 +257,7 @@ Record the build, the startup order and all three processes for each check. A pa
 - Both players connect with stable identities, and the server never counts as a third player.
 - P2 keeps playing after P1's game closes, then the reverse. A player who returns rejoins the live world without rolling it back.
 - A repeated or failed launch never starts a second server for the same session.
+- Tutorials stay with each player (decided 2026-12-14): a player whose own save has not seen a tutorial still gets it in their own game, the server never sends one, and no `m_tutorial*` flag from the server reaches a player's save. Players join after the opening tutorial; the server's profile starts past it.
 
 **Recovery** (from v0.5.3-b, once checkpoints exist)
 - Close each client, cut P1's internet, crash the server, and restart P1's PC. After each, both players agree on the room and state, with no duplicate loot, rewards or players.
