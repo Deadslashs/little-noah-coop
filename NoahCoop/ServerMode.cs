@@ -18,6 +18,8 @@ namespace NoahCoop
     // Then it plays on with nobody at the controls: through the title, load and notice menus to
     // town, and into a dungeon that the world progress has opened (ChooseRoute). Its own Noah takes no
     // part in play (ServerNoah). Steam: an anonymous game server login in this process (ServerSteam).
+    // Story scenes are pressed through as a player would (StoryScenes), and a world report of what this
+    // world opens is logged once per fresh start (ServerWorld).
     internal static class ServerMode
     {
         internal static bool Active { get; private set; }
@@ -31,7 +33,9 @@ namespace NoahCoop
         static float next, townSince, titleNext, loadSince, reportNext;
         static readonly DateTime boot = DateTime.UtcNow;
         static int slotIndex = -1;
-        static IntKey128 savedRoom; static bool haveSavedRoom;   // a room key can be 0, so "none yet" is kept apart
+        static IntKey128 savedRoom, savedStage; static bool haveSavedRoom;   // a room key can be 0, so "none yet" is kept apart
+        // Room keys are numbered within a stage: the first room of the next stage can have the same key as the
+        // last room saved in this one (found 2026-12-14 crossing stage ends), so a room is its stage and its key.
         static float roomSince;
         static readonly string trace = Path.Combine(BepInEx.Paths.BepInExRootPath, "NoahCoop-server.log");
 
@@ -154,6 +158,7 @@ namespace NoahCoop
             if (!Active) return;
             if (!checkedAudio) CheckAudio();
             ServerSteam.Tick(steamPort);
+            PressStory();
             float now = Time.realtimeSinceStartup;
             if (now < next) return;
             next = now + .5f;
@@ -178,6 +183,7 @@ namespace NoahCoop
                 EnterDungeon(gm, now);
                 ClosePrompts(gm, now);
                 Checkpoint(gm, now);
+                StoryScenes(gm, now);
                 ReportStuck(gm, now);
             }
             catch (Exception e) { Plugin.L.LogWarning("[server] " + e.Message); next = now + 3; }
@@ -268,6 +274,9 @@ namespace NoahCoop
             if (!seeded || (entered && now - townSince < 30)) return;
             if (now - townSince < 4) return;
             try { MarkTutorialsSeen(); } catch (Exception e) { Say("Marking tutorials seen failed: " + e.Message); }
+            // After the tutorials are marked: P1's seen tutorials are not in the save slot the seed reads,
+            // so before marking, a seeded world and the whole save differ only in tutorial triggers.
+            if (!worldReported) { worldReported = true; try { ServerWorld.Report(Say); } catch (Exception e) { Say("World report failed: " + e.Message); } }
             if (!dungeon.IsValid() && !ChooseRoute()) { entered = true; townSince = now; return; }
             entered = true; townSince = now;
             int seed = UnityEngine.Random.Range(1, 0x3fffffff);
@@ -319,7 +328,7 @@ namespace NoahCoop
         // dungeon start it turns on every flag a tutorial window checks, in its own world only; players'
         // games keep their own flags in their own saves. It also lists any other trigger that reads one
         // of these flags, so a side effect would show in the log.
-        static bool markedTutorials;
+        static bool markedTutorials, worldReported;
         static void MarkTutorialsSeen()
         {
             if (markedTutorials) return;
@@ -385,6 +394,109 @@ namespace NoahCoop
             Say($"Play not free for {now - notFreeSince:F0}s in {stage.GetCurrentMapId()}: state {gm.mState.state} " +
                 $"(pre {gm.mState.preState}, next {gm.mState.nextState}), started {gm.IsGameStarted()}, event {gm.IsEventState()}, " +
                 $"reserve {gm.GetStateTarget().IsReserve()}; menus not closed: {(open.Count > 0 ? string.Join(", ", open) : "none")}");
+        }
+
+        // Story scenes: the game plays a scene with a dialogue box (EventDialog) and waits for "next page"
+        // on every page. Nobody is at the server's controls, so when a page is shown and waiting it presses
+        // "next page", as a player tapping through; the scene's own steps (flags,
+        // spawns, the story) run as they would for a player. Found 2026-12-14: entering stage 2 of the
+        // first dungeon (ma_0102_A_sta) opened one, and the server sat in it. Without graphics a page's
+        // text never finishes appearing (the box stayed "Showing" through 41,236 presses), so the server
+        // finishes the running text animations itself, whose completion tells the box the text is done
+        // (speech pages alone could also take the box's character-message-end signal; narration lines
+        // could not: that scene stopped at page 9 of 17). If a scene is still
+        // open after 60 s, it uses the scene's own skip, as a player holding Skip. Players' own games show
+        // story scenes themselves (v0.5.2-b room events), never from the server.
+        static Game.Gameplay.EventDialog story;
+        static float storySince;
+        static int storyPresses, storyEnds, storyPage, storyRestarts;
+        static string StoryId => $"{story?.mDialogData?.ID}, {story?.mDialogData?.Page?.Length ?? 0} pages";
+        static string storyStep;
+        static readonly System.Collections.Generic.List<string> storySteps = new System.Collections.Generic.List<string>();
+        static bool storySkipped;
+        static string storyWhere;
+        static void PressStory()
+        {
+            if (story == null) return;
+            try
+            {
+                if (story.WasCollected || story.state != BaseMenu.State.Opened) return;
+                int page = story.mCurrentPageIndex;
+                if (page < storyPage) storyRestarts++;
+                storyPage = page;
+                string step = $"p{page}:{story.mState}/{story.mMessageState}";
+                if (step != storyStep && storySteps.Count < 60) storySteps.Add(step);
+                storyStep = step;
+                if (story.mMessageState == Game.Gameplay.EventDialog.MessageState.Showing)
+                {
+                    // Finish whatever text animation is still running (speech balloons, narration lines);
+                    // its own completion tells the box the text is done.
+                    bool finished = false;
+                    foreach (var a in story.GetComponentsInChildren<Game.TMP_Animator>(true))
+                        if (a != null && a.mIsPlaying) { a.OnComplete(); finished = true; }
+                    if (!finished) story.OnCharacterMessageEnd();
+                    storyEnds++;
+                }
+                // Like a player: next page only once the page is shown and waiting, never while the scene runs its own steps.
+                else if (story.mState == Game.Gameplay.EventDialog.EventState.ShowMessage && story.mMessageState == Game.Gameplay.EventDialog.MessageState.Idle)
+                { story.OnNextPageClick(); storyPresses++; }
+            }
+            catch (Exception e) { Say("Story scene: pressing next page failed: " + e.Message); story = null; }
+        }
+        // A snapshot of the world a scene could change: every world flag and value, and the story phase.
+        // Logged as a difference after each scene, to show whether a scene is only words or also story progress.
+        static System.Collections.Generic.Dictionary<string, string> storyBefore;
+        static System.Collections.Generic.Dictionary<string, string> WorldFlags()
+        {
+            var d = new System.Collections.Generic.Dictionary<string, string>();
+            try
+            {
+                var status = GameMain.GetCurrent()?.GetGameStatus();
+                if (status == null) return d;
+                var save = new SaveData(); var flags = status.FlagStatus; flags.Serialize(ref save);
+                if (save.GlobalBitFlag != null) foreach (var f in save.GlobalBitFlag) d[$"{f.Id}"] = f.Enable ? "on" : "off";
+                if (save.GlobalByteFlag != null) foreach (var f in save.GlobalByteFlag) d[$"{f.Id}"] = $"{f.Val}";
+                d["story phase"] = $"{status.PhaseStatus.GetPhase()}";
+            }
+            catch (Exception e) { d["snapshot failed"] = e.Message; }
+            return d;
+        }
+        static string Changes(System.Collections.Generic.Dictionary<string, string> a, System.Collections.Generic.Dictionary<string, string> b)
+        {
+            if (a == null) return "unknown (no snapshot)";
+            var c = new System.Collections.Generic.List<string>();
+            foreach (var kv in b) { a.TryGetValue(kv.Key, out var was); if (was != kv.Value && !(was == null && (kv.Value == "off" || kv.Value == "0"))) c.Add($"{kv.Key} {was ?? "unset"} -> {kv.Value}"); }
+            foreach (var kv in a) if (!b.ContainsKey(kv.Key) && kv.Value != "off" && kv.Value != "0") c.Add($"{kv.Key} {kv.Value} -> unset");
+            return c.Count == 0 ? "none" : string.Join(", ", c);
+        }
+        static void StoryScenes(GameManager gm, float now)
+        {
+            if (story != null && (story.WasCollected || gm.mState.state != GameStateType.Event))
+            {
+                Say($"Story scene in {storyWhere} passed in {now - storySince:F1}s, {storyPresses} presses of next page, {storyEnds} text-finished signals{(storySkipped ? ", then the scene's own skip" : "")}; steps {string.Join(" > ", storySteps)}");
+                Say($"Story scene in {storyWhere}: world changes while it played: {Changes(storyBefore, WorldFlags())}");
+                story = null;
+            }
+            if (gm.mState.state != GameStateType.Event) return;
+            if (story == null)
+            {
+                foreach (var d in UnityEngine.Object.FindObjectsOfType<Game.Gameplay.EventDialog>())
+                {
+                    if (d == null || d.state != BaseMenu.State.Opened) continue;
+                    story = d; storySince = now; storyPresses = 0; storyEnds = 0; storySkipped = false; storyStep = null; storySteps.Clear(); storyPage = -1; storyRestarts = 0;
+                    storyBefore = WorldFlags();
+                    storyWhere = $"{gm.GetStageMng()?.GetStageId()}/{gm.GetStageMng()?.GetCurrentMapId()}";
+                    Say($"Story scene in {storyWhere} ({StoryId}): its dialogue box waits for next page; pressing through it for nobody");
+                    break;
+                }
+                return;
+            }
+            if (!storySkipped && now - storySince > 60)
+            {
+                storySkipped = true;
+                Say($"Story scene in {storyWhere} still open after 60s ({StoryId}; at page {storyPage}, went back to an earlier page {storyRestarts} times; {storyPresses} presses, {storyEnds} text-finished signals, state {story.mState}, message {story.mMessageState}, skip allowed {story.mEnableSkip && !story.bDisableSkip}; steps {string.Join(" > ", storySteps)}); using its own skip");
+                story.mSkip = true;
+            }
         }
 
         // Prompts that wait for a player (tutorial pages on first entering some rooms, notices, dialogs):
@@ -453,7 +565,7 @@ namespace NoahCoop
                            gm.mState.state == GameStateType.Main && gm.IsFreePlay() && !gm.GetStateTarget().IsReserve();
             if (!settled || slotIndex < 0) { roomSince = 0; return; }
             var key = stage.GetCurrentMapKey();
-            if (haveSavedRoom && key == savedRoom) return;
+            if (haveSavedRoom && key == savedRoom && stage.GetStageId() == savedStage) return;
             if (roomSince == 0) { roomSince = now; return; }
             if (now - roomSince < 2) return;
             var me = gm.GetPlayerCtrl()?.Character;
@@ -485,7 +597,7 @@ namespace NoahCoop
                     {
                         var pos = new Vector3(float.Parse(p[7], inv), float.Parse(p[8], inv), float.Parse(p[9], inv));
                         Say($"Resuming in the checkpoint room {stage.GetStageId()}/{stage.GetMapData(to).mapId} (restart began at the stage entrance)");
-                        savedRoom = to; haveSavedRoom = true; roomSince = 0;
+                        savedRoom = to; savedStage = stage.GetStageId(); haveSavedRoom = true; roomSince = 0;
                         GameUtility.ReserveStageMapJump(to, pos, (ActionWay)int.Parse(p[10]), default);
                         return;
                     }
@@ -493,7 +605,7 @@ namespace NoahCoop
             }
             var saves = SaveDataManager.GetCurrent();
             if (saves == null || saves.IsSaving()) return;
-            savedRoom = key; haveSavedRoom = true;
+            savedRoom = key; savedStage = stage.GetStageId(); haveSavedRoom = true;
             bool ok = saves.SaveGame(slotIndex);
             var at = me.transform.position;
             string line = $"{Key(stage.GetDungeonId())} {stage.GetDungeonSeed()} {Key(stage.GetStageId())} {Key(key)} " +

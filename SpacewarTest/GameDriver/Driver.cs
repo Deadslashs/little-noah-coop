@@ -562,6 +562,19 @@ public class DriverLoop : MonoBehaviour
             GameUtility.ReserveStageMapJump(next.mapKey,pc.transform.position,ActionWay.Right,default);
             return;
         }
+        if(cmd=="nextstage" || cmd.StartsWith("nextstage ")){
+            // QA only: stands in for the players choosing a route at a stage's end. Makes the game's own
+            // next-stage reservation with the option index a route gate gives (default 0, the first option).
+            var stage=Gm?.GetStageMng();
+            if(stage==null || !stage.GetDungeonId().IsValid()){Log("nextstage: not in a dungeon");return;}
+            int pick=cmd.Length>10?int.Parse(cmd.Substring(10)):0;
+            var list=stage.mDungeonList; int at=stage.mStageIdx, count=list?.Count??0;
+            string names="none";
+            if(list!=null && at+1<count && list[at+1]?.List!=null){var o=list[at+1].List; var n=new System.Collections.Generic.List<string>(); for(int i=0;i<o.Count;i++) n.Add(o[i]?.Data?.StageId.ToString()??"?"); names=string.Join(" | ",n);}
+            Log("nextstage: stage "+(at+1)+" of "+count+" ("+stage.GetStageId()+"), option "+pick+" of "+names+(at+1>=count?" (last stage)":""));
+            GameUtility.ReserveNextStage(pick,true);
+            return;
+        }
         if(cmd=="frame"){ScreenCapture.CaptureScreenshot(Path.Combine(Dir,"current.png"));return;}
         if(cmd=="stop" || cmd=="replay"){
             if(DualSession.Active)return;
