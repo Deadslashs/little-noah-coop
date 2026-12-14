@@ -21,6 +21,9 @@ namespace NoahCoop
     internal static class ServerMode
     {
         internal static bool Active { get; private set; }
+        internal static string Profile => profile;
+        // The current map, for the server's answer to a player's hello (ServerSteam).
+        internal static string Where { get; private set; } = "title";
         static string profile, seedFile, marker;
         static IntKey128 dungeon;
         static string askedDungeon;
@@ -168,6 +171,7 @@ namespace NoahCoop
                 Menus();
                 var gm = ProbeBehaviour.Manager;
                 if (gm == null || gm.WasCollected) return;
+                try { var map = gm.GetStageMng()?.GetCurrentMapId().ToString(); if (!string.IsNullOrEmpty(map)) Where = map; } catch { }
                 KeepNoahOut(gm);
                 ServerNoah.Tick(now);
                 MarkSeeded();

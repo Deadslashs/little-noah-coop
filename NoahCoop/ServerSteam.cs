@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Runtime.InteropServices;
 
 namespace NoahCoop
@@ -12,8 +13,14 @@ namespace NoahCoop
     // On top of it, the server logs into Steam as an anonymous game server under Little Noah's App ID.
     // That gives it its own Steam ID (account type 4), which a lobby can name without the server taking a
     // player slot. The calls are the ones that passed in SpacewarTest/SteamServerTest (Test-SteamServer.ps1).
-    // The game's Steamworks.NET uses manual callback dispatch, so the game server's pipe is pumped through
-    // its CallbackDispatcher, not SteamGameServer_RunCallbacks.
+    // Once logged on it writes that ID to NoahServer-steam.txt in its profile, where P1's game (later the
+    // launcher) reads it to point the lobby at the server. The ID is new at every logon, so the lobby must
+    // be pointed again after a server restart.
+    // Players reach it through that ID: it accepts their Steam connection requests and answers a hello on
+    // channel 90 with the current map (the lobby check, Test-LobbyServer.ps1). For now it accepts any
+    // player; v0.5.1-b limits it to the lobby's members.
+    // The game's Steamworks.NET uses manual callback dispatch, so the game server's pipe is pumped here
+    // (manual dispatch, to see connection requests), not by SteamGameServer_RunCallbacks.
     internal static class ServerSteam
     {
         // Resolves to the steam_api64.dll the game has already loaded (as SteamNative does).
@@ -31,6 +38,22 @@ namespace NoahCoop
         [DllImport(Dll)] static extern ulong SteamAPI_ISteamGameServer_GetSteamID(IntPtr s);
         [DllImport(Dll)] static extern IntPtr SteamAPI_SteamUser_v020();
         [DllImport(Dll)] static extern ulong SteamAPI_ISteamUser_GetSteamID(IntPtr u);
+        [DllImport(Dll)] static extern int SteamGameServer_GetHSteamPipe();
+        [DllImport(Dll)] static extern void SteamAPI_ManualDispatch_RunFrame(int pipe);
+        [DllImport(Dll)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SteamAPI_ManualDispatch_GetNextCallback(int pipe, out CallbackMsg msg);
+        [DllImport(Dll)] static extern void SteamAPI_ManualDispatch_FreeLastCallback(int pipe);
+        [DllImport(Dll)] static extern IntPtr SteamAPI_SteamGameServerNetworking_v006();
+        [DllImport(Dll)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SteamAPI_ISteamNetworking_SendP2PPacket(IntPtr n, ulong to, byte[] data, uint len, int type, int channel);
+        [DllImport(Dll)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SteamAPI_ISteamNetworking_ReadP2PPacket(IntPtr n, [Out] byte[] dest, uint cap, out uint len, out ulong from, int channel);
+        [DllImport(Dll)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SteamAPI_ISteamNetworking_AcceptP2PSessionWithUser(IntPtr n, ulong user);
+        [StructLayout(LayoutKind.Sequential)] struct CallbackMsg { public int User; public int Callback; public IntPtr Param; public int Size; }
+        const int SessionRequest = 1202, SessionFailed = 1203, Channel = 90;
+        static IntPtr net;
+        static bool manualFailed;
+        static readonly byte[] packet = new byte[96];
+        static readonly System.Collections.Generic.HashSet<ulong> players = new System.Collections.Generic.HashSet<ulong>();
+        static int answered;
+        static string Mask(ulong id) => $"type {(id >> 52) & 0xF}, ...{id % 10000:D4}";
 
         internal static bool Up { get; private set; }
         internal static bool LoggedOn { get; private set; }
@@ -56,7 +79,7 @@ namespace NoahCoop
                 return;
             }
             if (!Up) return;
-            try { Steamworks.CallbackDispatcher.RunFrame(true); }
+            try { Pump(); }
             catch (Exception e) { if (!pumpFailed) { pumpFailed = true; ServerMode.Log("Steam: game server callbacks failed: " + e.Message); } }
             bool on = SteamAPI_ISteamGameServer_BLoggedOn(server);
             if (on && !LoggedOn)
@@ -68,11 +91,76 @@ namespace NoahCoop
                 ServerMode.Log($"Steam: logged on anonymously after {now - started:F1}s; account type {(Id >> 52) & 0xF} " +
                                $"(4 = anonymous game server), id ...{Id % 10000:D4}; differs from the game's player login: {Id != player}. " +
                                $"The game's own player login is up: {player != 0}, account type {(player >> 52) & 0xF} (the desktop Steam user; never used by server mode)");
+                WriteId();
             }
+            if (on) Answer();
             if (!on && LoggedOn) ServerMode.Log("Steam: game server lost its login");
             LoggedOn = on;
             if (!on && !reportedTimeout && now - started > 90) { reportedTimeout = true; ServerMode.Log("Steam: no anonymous login after 90 s"); }
-            if (on && now >= nextReport) { nextReport = now + 60; ServerMode.Log("Steam: still logged on as the anonymous game server"); }
+            if (on && now >= nextReport) { nextReport = now + 60; ServerMode.Log($"Steam: still logged on as the anonymous game server; answered {answered} hello(s) from {players.Count} player(s)"); }
+        }
+
+        // Pumps the game server's own callback pipe; accepts players' connection requests.
+        static void Pump()
+        {
+            if (manualFailed) { Steamworks.CallbackDispatcher.RunFrame(true); return; }
+            int pipe;
+            try { pipe = SteamGameServer_GetHSteamPipe(); SteamAPI_ManualDispatch_RunFrame(pipe); }
+            catch (Exception e)
+            {
+                manualFailed = true;
+                ServerMode.Log("Steam: manual dispatch unavailable, using the game's dispatcher (connection requests are accepted on the first hello): " + e.Message);
+                return;
+            }
+            for (int i = 0; i < 64 && SteamAPI_ManualDispatch_GetNextCallback(pipe, out var msg); i++)
+            {
+                try
+                {
+                    if ((msg.Callback == SessionRequest || msg.Callback == SessionFailed) && msg.Param != IntPtr.Zero && msg.Size >= 8)
+                    {
+                        ulong from = (ulong)Marshal.ReadInt64(msg.Param);
+                        if (msg.Callback == SessionRequest)
+                            ServerMode.Log($"Steam: connection request from a player ({Mask(from)}) to the server's own Steam ID; accepted: {SteamAPI_ISteamNetworking_AcceptP2PSessionWithUser(Net, from)}");
+                        else
+                            ServerMode.Log($"Steam: connection to a player ({Mask(from)}) failed, Steam error {(msg.Size > 8 ? Marshal.ReadByte(msg.Param, 8) : 0)}");
+                    }
+                }
+                finally { SteamAPI_ManualDispatch_FreeLastCallback(pipe); }
+            }
+        }
+
+        static IntPtr Net => net != IntPtr.Zero ? net : (net = SteamAPI_SteamGameServerNetworking_v006());
+
+        // Hello = N S 1 1 + a 16-byte challenge; answer = N S 1 2 + the same challenge + the current map.
+        static void Answer()
+        {
+            for (int i = 0; i < 16 && SteamAPI_ISteamNetworking_ReadP2PPacket(Net, packet, (uint)packet.Length, out uint len, out ulong from, Channel); i++)
+            {
+                if (len != 20 || packet[0] != 78 || packet[1] != 83 || packet[2] != 1 || packet[3] != 1) continue;
+                SteamAPI_ISteamNetworking_AcceptP2PSessionWithUser(Net, from);
+                var map = System.Text.Encoding.UTF8.GetBytes(ServerMode.Where ?? "?");
+                int n = 20 + Math.Min(map.Length, packet.Length - 20);
+                var reply = new byte[n];
+                Array.Copy(packet, reply, 20); reply[3] = 2;
+                Array.Copy(map, 0, reply, 20, n - 20);
+                bool sent = SteamAPI_ISteamNetworking_SendP2PPacket(Net, from, reply, (uint)n, 2, Channel);
+                answered++;
+                if (players.Add(from))
+                    ServerMode.Log($"Steam: hello from a player ({Mask(from)}) through the server's own Steam ID; answered with the current map {ServerMode.Where}: {sent}");
+            }
+        }
+
+        // For P1's game (later the launcher) on the same PC: the ID the lobby must point to.
+        static void WriteId()
+        {
+            try
+            {
+                string file = Path.Combine(ServerMode.Profile, "NoahServer-steam.txt"), tmp = file + ".tmp";
+                File.WriteAllText(tmp, Id + "\n");
+                File.Move(tmp, file, true);
+                ServerMode.Log("Steam: the server's Steam ID is written to NoahServer-steam.txt in its profile, for the lobby");
+            }
+            catch (Exception e) { ServerMode.Log("Steam: could not write the server's Steam ID: " + e.Message); }
         }
 
         static void Start(ushort gamePort, ushort queryPort, float now)
@@ -98,6 +186,7 @@ namespace NoahCoop
         {
             if (!Up) return;
             Up = false;
+            try { File.Delete(Path.Combine(ServerMode.Profile, "NoahServer-steam.txt")); } catch { }
             try { SteamGameServer_Shutdown(); } catch { }
         }
     }
