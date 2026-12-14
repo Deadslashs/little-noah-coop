@@ -5,10 +5,11 @@
 #          leading the room change); stopped as in a crash.
 #   run 2: same command line (seed given again, must be ignored); must load its own save in the
 #          room it reached.
+# -Tour: after the first room change, visit every other room of the stage; each must settle.
 # Checks: no audio session and no Windows audio libraries in the server process, P1's real save
 # unchanged, P1's personal data not copied, 0 exceptions. Evidence in
 # SpacewarTest\Evidence\v0.5.0-b-server\<time>\ (no save files). Testing only; see docs/TESTING.md.
-param([int]$SettleSeconds = 12, [switch]$NoSeed)
+param([int]$SettleSeconds = 12, [switch]$NoSeed, [switch]$Tour)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $dir = Join-Path $root 'SpacewarTest\Dual\Server'
@@ -17,6 +18,8 @@ $real = Join-Path $env:USERPROFILE 'AppData\LocalLow\Cygames, Inc_\Little Noah_ 
 $stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss')
 $evidence = New-Item -ItemType Directory -Force (Join-Path $root "SpacewarTest\Evidence\v0.5.0-b-server\$stamp")
 Add-Type -Path (Join-Path $PSScriptRoot 'AudioSessions.cs')
+# If the script stops early, stop the server it started (and only that one).
+trap { if ($script:p -and !$script:p.HasExited) { Stop-Process -Id $script:p.Id -Force -EA 0; "stopped server pid $($script:p.Id) after an error" | Out-Host }; break }
 function Log($m) { $l = "$((Get-Date).ToUniversalTime().ToString('O')) $m"; $l | Out-Host; Add-Content "$evidence\steps.log" $l }
 function Hashes($folder) { Get-ChildItem $folder -Filter *.sav | Sort Name | % { "$($_.Name) $((Get-FileHash $_.FullName).Hash)" } }
 function Phase { Get-Content $phaseLog -EA 0 }
@@ -83,7 +86,12 @@ function SaveTimes { Get-ChildItem $serverProfile -Filter SaveData*.sav | % { $_
 # Run 1
 $p = Start-Server 1
 $audioOff = WaitFor $p ${function:Srv} 'Unity audio disabled: True' 60
-$town = WaitFor $p ${function:Srv} 'In town' 150; Log "run 1 in town: $town $((Srv | ? { $_ -match 'In town' } | Select -First 1))"
+# Steam: the server logs on as an anonymous game server inside its own process, never as a player.
+$steamOn = WaitFor $p ${function:Srv} 'Steam: logged on anonymously|Steam: game server (init failed|could not start)|no anonymous login' 100
+$steamLine = (Srv | ? { $_ -match 'Steam:' } | % { $_ -replace '^\S+ ', '' }) -join ' / '
+$steamOk = $steamLine -match 'logged on anonymously' -and $steamLine -match 'account type 4 \(4 = anonymous' -and $steamLine -match 'differs from the game.s player login: True'
+Log "steam: $steamLine"
+$town =WaitFor $p ${function:Srv} 'In town' 150; Log "run 1 in town: $town $((Srv | ? { $_ -match 'In town' } | Select -First 1))"
 # Seeding runs once in town, before the first dungeon.
 $seededLine = ''
 if (!$NoSeed) {
@@ -106,6 +114,30 @@ $room2 = LastRoom; $stage2 = LastStage
 $t = (Get-Date).AddSeconds(30); while ((Get-Date) -lt $t -and (SaveTimes) -le $saveBefore) { Watch $p; Start-Sleep 1.5 }
 $savedAfterMove = (SaveTimes) -gt $saveBefore
 Log "room change: $moved -> $stage2/$room2; save written after it: $savedAfterMove"
+# -Tour: visit every other room of the stage in list order. Each room must settle (free play, any
+# prompt closed) so that the server writes its room checkpoint there. The restart then checks the last room.
+$tourLog = @()
+if ($Tour -and $moved) {
+    $trace = "$dir\SpacewarTest\GameDriver\trace.log"
+    function LastJump { Get-Content $trace -EA 0 | ? { $_ -match 'nextroom: \S+ -> (\S+) \((\d+)/(\d+)\)' } | Select -Last 1 }
+    $count = [int][regex]::Match((LastJump), '/(\d+)\)').Groups[1].Value
+    Log "tour: $count rooms in this stage"
+    for ($i = 2; $i -le $count - 1 -and !$p.HasExited; $i++) {
+        $jumps = @(Get-Content $trace -EA 0 | ? { $_ -match 'nextroom: ' }).Count
+        $checkpoints = @(Srv | ? { $_ -match 'Room checkpoint:' }).Count
+        Cmd 'nextroom'
+        $target = $null; $settled = $false; $t = (Get-Date).AddSeconds(60)
+        while ((Get-Date) -lt $t -and !$settled -and !$p.HasExited) {
+            Watch $p; Start-Sleep 1.5
+            if (!$target -and @(Get-Content $trace -EA 0 | ? { $_ -match 'nextroom: ' }).Count -gt $jumps) { $target = [regex]::Match((LastJump), '-> (\S+) ').Groups[1].Value }
+            if ($target) { $settled = @(Srv | ? { $_ -match 'Room checkpoint:' } | Select -Skip $checkpoints | ? { $_ -match "/$target saved" }).Count -gt 0 }
+        }
+        $tourLog += [pscustomobject]@{ room = $target; settled = $settled }
+        Log "tour ${i}/$($count - 1): $target settled=$settled"
+    }
+    Start-Sleep 3; $room2 = LastRoom; $stage2 = LastStage
+}
+$prompts = @(Srv | ? { $_ -match 'Closing a prompt|menu the server does not know' } | % { $_ -replace '^\S+ ', '' })
 $marker = Test-Path "$serverProfile\NoahServer.txt"
 Stop-Server $p 1; Log 'run 1 stopped (process ended, as in a crash)'
 
@@ -117,10 +149,18 @@ $reseeded = [bool](Srv | ? { $_ -match 'Seeded from|Seed: reading' })
 Log "run 2 back in play: $back stage=$stage3 room=$room3; seeded again: $reseeded"
 Stop-Server $p 2
 $after = Hashes $real
+# Dungeon, routes and the server's own Noah, from both runs' server logs.
+$s1 = @(Get-Content "$evidence\server-run1.log" -EA 0 | % { $_ -replace '^\S+ ', '' }); $s2 = @(Get-Content "$evidence\server-run2.log" -EA 0 | % { $_ -replace '^\S+ ', '' })
+$chosen = ($s1 | ? { $_ -match '^Dungeon chosen: ' } | Select -Last 1)
+$routes1 = ($s1 | ? { $_ -match '^Next routes: ' } | Select -Last 1) -replace '^Next routes: '
+$routes2 = ($s2 | ? { $_ -match '^Next routes at this start: ' } | Select -First 1) -replace '^Next routes at this start: '
+$noah = @($s1 | ? { $_ -match '^Server Noah' } | Select -First 1) + @($s1 | ? { $_ -match '^Server Noah: ' } | Select -Last 1) + @($s2 | ? { $_ -match '^Server Noah: ' } | Select -Last 1)
 
 $r = [pscustomobject]@{
     build                  = $build
     unityAudioDisabled     = $audioOff
+    steamAnonymousServer   = $steamOk
+    steam                  = $steamLine
     audioSessions          = @($script:audio)
     audioLibrariesLoaded   = @($script:modules)
     seeded                 = $seededLine
@@ -129,7 +169,17 @@ $r = [pscustomobject]@{
     firstStage             = $stage1; firstRoom = $room1
     roomChanged            = $moved; roomAfterChange = "$stage2/$room2"
     savedAfterRoomChange   = $savedAfterMove
+    tourRooms              = @($tourLog | % { "$($_.room) settled=$($_.settled)" })
+    promptsHandled         = $prompts
     seedMarkerWritten      = $marker
+    dungeonChosen          = $chosen
+    dungeonCandidates      = ($s1 | ? { $_ -match '^Dungeons (in the stage table|the server may start)' }) -join ' / '
+    nextRoutesBeforeStop   = $routes1
+    nextRoutesAfterRestart = $routes2
+    sameNextRoutes         = $routes1 -and $routes1 -eq $routes2 -and $routes1 -notmatch '^unknown'
+    serverNoah             = $noah
+    serverNoahKeptOut      = [bool]($s1 | ? { $_ -match '^Server Noah kept out of play' })
+    steamRun2              = ($s2 | ? { $_ -match 'Steam: logged on' }) -join ' / '
     restartRoom            = "$stage3/$room3"
     sameRoomAfterRestart   = $stage3 -and $stage3 -eq $stage2 -and $room3 -eq $room2
     seededAgainOnRestart   = $reseeded
@@ -138,9 +188,10 @@ $r = [pscustomobject]@{
 }
 $r | ConvertTo-Json | Set-Content "$evidence\summary.json"
 $r | Format-List | Out-String -Width 220 | Out-Host
-$pass = $r.unityAudioDisabled -and $r.audioSessions.Count -eq 0 -and $r.reachedTown -and $r.enteredDungeon -and $r.roomChanged -and
+$pass = $r.unityAudioDisabled -and $r.steamAnonymousServer -and $r.audioSessions.Count -eq 0 -and $r.reachedTown -and $r.enteredDungeon -and $r.roomChanged -and
         $r.savedAfterRoomChange -and $r.sameRoomAfterRestart -and !$r.seededAgainOnRestart -and $r.realSaveUnchanged -and $r.exceptions -eq 0 -and
-        ($NoSeed -or $r.seeded -match 'Seeded')
+        ($NoSeed -or $r.seeded -match 'Seeded') -and $r.dungeonChosen -and $r.sameNextRoutes -and $r.serverNoahKeptOut -and $r.steamRun2 -match 'account type 4 \(4 = anonymous' -and
+        (!$Tour -or ($tourLog.Count -gt 0 -and @($tourLog | ? { !$_.settled }).Count -eq 0)) -and @($prompts | ? { $_ -match 'does not know' }).Count -eq 0
 "RESULT: " + $(if ($pass) { 'PASS' } else { 'FAIL' }) | Tee-Object -FilePath "$evidence\summary.txt"
 Remove-Item -Recurse -Force $serverProfile -EA 0
 if (!$NoSeed) { Set-ItemProperty "$dir\Seed\P1-SaveData00.sav" IsReadOnly $false; Remove-Item -Recurse -Force "$dir\Seed" -EA 0 }

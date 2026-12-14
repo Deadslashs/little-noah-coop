@@ -8,20 +8,22 @@ using UnityEngine;
 
 namespace NoahCoop
 {
-    // v0.5.0-b: the headless server (the third copy on P1's PC). Started with
-    //   LittleNoah.exe -batchmode -nographics -noah-server <profile folder> [-noah-seed <P1 save file>] [-noah-dungeon <id>]
+    //   LittleNoah.exe -batchmode -nographics -noah-server <profile folder> [-noah-seed <P1 save file>]
+    //                  [-noah-dungeon <id>] [-noah-port <game port, default 27035>]
     // from its own game copy (SpacewarTest\New-ServerCopy.ps1), which has Unity audio disabled.
     // It keeps its saves only in <profile folder>, never in either player's save folder, and quits
     // if it cannot. With -noah-seed, the first load copies only P1's world progress (story phase,
     // town spawn, world flags, difficulty) into the fresh profile; P1's personal stats, inventory,
     // unlocks, currency and achievements are not copied. Later starts load the server's own save.
     // Then it plays on with nobody at the controls: through the title, load and notice menus to
-    // town, and into an eligible dungeon. Its own Noah cannot be hurt or defeated and stays put.
+    // town, and into a dungeon that the world progress has opened (ChooseRoute). Its own Noah takes no
+    // part in play (ServerNoah). Steam: an anonymous game server login in this process (ServerSteam).
     internal static class ServerMode
     {
         internal static bool Active { get; private set; }
         static string profile, seedFile, marker;
         static IntKey128 dungeon;
+        static string askedDungeon;
         static bool seeded, profileVerified, startedTitle, choseSlot, choseDifficulty, entered, markedSeeded, newFile;
         static float next, townSince, titleNext, loadSince, reportNext;
         static readonly DateTime boot = DateTime.UtcNow;
@@ -36,6 +38,8 @@ namespace NoahCoop
             Plugin.L.LogInfo("[server] " + line);
             try { File.AppendAllText(trace, $"{DateTime.UtcNow:O} {line}{Environment.NewLine}"); } catch { }
         }
+        internal static void Log(string line) => Say(line);
+        static ushort steamPort;
 
         static string Arg(string[] args, string name)
         {
@@ -53,13 +57,16 @@ namespace NoahCoop
             Directory.CreateDirectory(profile);
             marker = Path.Combine(profile, "NoahServer.txt");
             seedFile = Arg(args, "-noah-seed");
-            dungeon = new IntKey128(Arg(args, "-noah-dungeon") ?? "d0001");
+            askedDungeon = Arg(args, "-noah-dungeon");
             seeded = File.Exists(marker) || seedFile == null;
             Say($"Server mode. Profile {profile}; batch={Application.isBatchMode}; " +
                              (File.Exists(marker) ? "loading its own save" : seedFile != null ? "seeding from P1's world data" : "fresh profile, no seed") +
-                             $"; dungeon {dungeon}");
+                             $"; dungeon {askedDungeon ?? "chosen from the unlocked routes"}");
+            steamPort = ushort.TryParse(Arg(args, "-noah-port"), out var port) ? port : (ushort)27035;
             h.PatchAll(typeof(ServerMode));
+            h.PatchAll(typeof(ServerNoah));
             Redirect();
+            Application.quitting += (Action)ServerSteam.Stop;
         }
 
         // Called from the first Update, once Unity's audio settings are readable.
@@ -133,14 +140,17 @@ namespace NoahCoop
 
         static T OpenMenu<T>() where T : BaseMenu
         {
-            var menu = UnityEngine.Object.FindObjectOfType<T>();
-            return menu != null && menu.state == BaseMenu.State.Opened ? menu : null;
+            // There can be more than one instance of a menu; take the open one.
+            foreach (var menu in UnityEngine.Object.FindObjectsOfType<T>())
+                if (menu != null && menu.state == BaseMenu.State.Opened) return menu;
+            return null;
         }
 
         internal static void Tick()
         {
             if (!Active) return;
             if (!checkedAudio) CheckAudio();
+            ServerSteam.Tick(steamPort);
             float now = Time.realtimeSinceStartup;
             if (now < next) return;
             next = now + .5f;
@@ -159,10 +169,12 @@ namespace NoahCoop
                 var gm = ProbeBehaviour.Manager;
                 if (gm == null || gm.WasCollected) return;
                 KeepNoahOut(gm);
+                ServerNoah.Tick(now);
                 MarkSeeded();
                 EnterDungeon(gm, now);
                 ClosePrompts(gm, now);
                 Checkpoint(gm, now);
+                ReportStuck(gm, now);
             }
             catch (Exception e) { Plugin.L.LogWarning("[server] " + e.Message); next = now + 3; }
         }
@@ -251,10 +263,85 @@ namespace NoahCoop
             if (!seeded && now - townSince >= 2) { var status = GameMain.GetCurrent()?.GetGameStatus(); if (status != null) SeedInTown(status); return; }
             if (!seeded || (entered && now - townSince < 30)) return;
             if (now - townSince < 4) return;
+            if (!dungeon.IsValid() && !ChooseRoute()) { entered = true; townSince = now; return; }
             entered = true; townSince = now;
             int seed = UnityEngine.Random.Range(1, 0x3fffffff);
             Say($"Starting dungeon {dungeon} (seed {seed})");
             GameUtility.ReserveDungeon(dungeon, seed);
+        }
+
+        // Dungeons and routes. The story is one dungeon (d0001): a run is a list of stages, and at each
+        // step the dungeon offers stage options (StageManager.mDungeonList), which are the routes. The
+        // stage table also holds other dungeons (a developer test dungeon, boss mode, the tutorial), so
+        // the server only starts a dungeon whose first stage is shown on the world map and is open in this
+        // world (the game's own open conditions, over the flags copied from P1). -noah-dungeon picks one
+        // of those; by default it is the first in the game's table order. Every candidate is logged.
+        static bool ChooseRoute()
+        {
+            var rows = GameDataManager.GetCurrent()?.StageListData?.Rows;
+            if (rows == null) { Say("Routes: the stage table is not loaded"); return false; }
+            var open = new System.Collections.Generic.List<IntKey128>();
+            var seen = new System.Collections.Generic.List<IntKey128>();
+            var notes = new System.Collections.Generic.List<string>();
+            foreach (var row in rows)
+            {
+                if (row == null || row.StageIdx != 0 || !row.DungeonId.IsValid() || seen.Contains(row.DungeonId)) continue;
+                seen.Add(row.DungeonId);
+                bool ok = row.OpenCondition == ValidConditionType.None ||
+                          ValidCondition.CheckCondition(row.OpenCondition, row.OpenConditionTarget, row.OpenConditionParameter);
+                bool eligible = ok && row.bWorldMenu && !row.bTutorial && !row.bBossMode;
+                notes.Add($"{row.DungeonId} [{row.StageId}] open={ok} world map={row.bWorldMenu} area menu={row.bAreaMenu} tutorial={row.bTutorial} boss mode={row.bBossMode}");
+                if (eligible) open.Add(row.DungeonId);
+            }
+            Say("Dungeons in the stage table: " + string.Join("; ", notes));
+            Say($"Dungeons the server may start: {(open.Count > 0 ? string.Join(", ", open) : "none")}");
+            if (open.Count == 0) { Say("Routes: no dungeon is open; staying in town"); return false; }
+            if (askedDungeon != null)
+            {
+                var asked = new IntKey128(askedDungeon);
+                if (!open.Contains(asked)) { Say($"Routes: {askedDungeon} is not open in this world; staying in town"); return false; }
+                dungeon = asked;
+            }
+            else dungeon = open[0];
+            Say($"Dungeon chosen: {dungeon}" + (askedDungeon != null ? " (asked for)" : " (first open on the world map)"));
+            return true;
+        }
+
+        // The stage options the dungeon offers after the current stage (the next routes), from the
+        // dungeon's own list. Logged at each room checkpoint and after a restart, so they can be compared.
+        static string NextRoutes(StageManager stage)
+        {
+            try
+            {
+                var list = stage.mDungeonList;
+                int at = stage.mStageIdx, next = at + 1;
+                if (list == null) return "unknown (no stage list)";
+                if (next >= list.Count) return $"none (stage {at + 1} of {list.Count} is the last)";
+                var options = list[next]?.List;
+                if (options == null || options.Count == 0) return $"none listed for stage {next + 1} of {list.Count}";
+                var names = new System.Collections.Generic.List<string>();
+                foreach (var o in options) names.Add(o?.Data?.StageId.ToString() ?? o?.StageListId.ToString() ?? "?");
+                return $"stage {next + 1} of {list.Count}: {string.Join(" | ", names)}";
+            }
+            catch (Exception e) { return "unknown (" + e.Message + ")"; }
+        }
+
+        // When play in a dungeon has not been free for a while, say what the game is doing and which menus
+        // are open, so a new kind of wait can be found from the log alone.
+        static float notFreeSince, stuckNext;
+        static void ReportStuck(GameManager gm, float now)
+        {
+            var stage = gm.GetStageMng();
+            if (stage == null || !stage.GetDungeonId().IsValid() || gm.IsFreePlay() || gm.IsLoading()) { notFreeSince = 0; return; }
+            if (notFreeSince == 0) { notFreeSince = now; stuckNext = now + 8; return; }
+            if (now < stuckNext) return;
+            stuckNext = now + 15;
+            var open = new System.Collections.Generic.List<string>();
+            foreach (var m in UnityEngine.Object.FindObjectsOfType<BaseMenu>())
+                if (m != null && m.state != BaseMenu.State.Closed) open.Add($"{m.GetIl2CppType().Name}({m.state})");
+            Say($"Play not free for {now - notFreeSince:F0}s in {stage.GetCurrentMapId()}: state {gm.mState.state} " +
+                $"(pre {gm.mState.preState}, next {gm.mState.nextState}), started {gm.IsGameStarted()}, event {gm.IsEventState()}, " +
+                $"reserve {gm.GetStateTarget().IsReserve()}; menus not closed: {(open.Count > 0 ? string.Join(", ", open) : "none")}");
         }
 
         // Prompts that wait for a player (tutorial pages on first entering some rooms, notices, dialogs):
@@ -262,9 +349,11 @@ namespace NoahCoop
         // Menus are looked up only then: looking up some menu types during the title scene crashed the game.
         static float menuSince;
         static string unknownMenuLogged;
+        static IntPtr promptMenu;
+        static int promptTries;
         static void ClosePrompts(GameManager gm, float now)
         {
-            if (!gm.IsGameStarted() || gm.mState.state != GameStateType.Menu) { menuSince = 0; return; }
+            if (!gm.IsGameStarted() || gm.mState.state != GameStateType.Menu) { menuSince = 0; promptMenu = IntPtr.Zero; return; }
             if (menuSince == 0) { menuSince = now; return; }
             if (now - menuSince < 1) return;
             BaseMenu open = OpenMenu<TutorialMenu>() ?? OpenMenu<TutorialAllMenu>() ?? OpenMenu<AutoSaveDialogMenu>() ??
@@ -277,9 +366,29 @@ namespace NoahCoop
                 return;
             }
             string name = open.GetIl2CppType().Name;
-            Say($"Closing a prompt nobody is there to answer: {name} ({gm.GetStageMng()?.GetCurrentMapId()})");
-            if (open.TryCast<TutorialMenu>() is { } tutorial) tutorial.Game_IDialogHandler_OnExitDialog();
-            else if (open.TryCast<AutoSaveDialogMenu>() is { } notice) notice.OnClick();
+            if (open.Pointer != promptMenu) { promptMenu = open.Pointer; promptTries = 0; }
+            promptTries++;
+            if (open.TryCast<TutorialMenu>() is { } tutorial)
+            {
+                // Without graphics a tutorial page never finishes loading (2026-12-14: it stayed "loading"
+                // for minutes, its loading flag cleared or not), and its exit handler alone left it open.
+                // So give it 3 s, then alternate between turning a page (while pages remain) and setting
+                // its exit flag. Closing it outright (Close) shut the menu but left the game waiting in its
+                // menu state with nothing open (2026-12-14), so that is never done. The game reuses one
+                // tutorial menu, so the try count restarts whenever play leaves the menu state.
+                bool loading = tutorial.IsLoading();
+                if (loading && promptTries <= 6) { menuSince = now - .5f; return; }
+                string state = $"page {tutorial.CurrentPage + 1}/{tutorial.PageNum}, loading {loading}, exit flag {tutorial.bExit}, menu {tutorial.state}";
+                string step = tutorial.CurrentPage < tutorial.PageNum - 1 && promptTries % 2 == 0 ? "next page" : "exit flag";
+                if (promptTries <= 14 || promptTries % 20 == 0)
+                    Say($"Closing a prompt nobody is there to answer: {name} ({gm.GetStageMng()?.GetCurrentMapId()}), try {promptTries}, {state}: {step}");
+                if (step == "next page") tutorial.NextPage();
+                else { tutorial.bExit = true; tutorial.Game_IDialogHandler_OnExitDialog(); }
+                menuSince = now + .5f;
+                return;
+            }
+            Say($"Closing a prompt nobody is there to answer: {name} ({gm.GetStageMng()?.GetCurrentMapId()}), try {promptTries}");
+            if (open.TryCast<AutoSaveDialogMenu>() is { } notice) notice.OnClick();
             else if (open.TryCast<DialogMenu>() is { } dialog) dialog.OnClick();
             else open.Close();
             menuSince = now + 1;   // give it a moment to close before looking again
@@ -310,6 +419,7 @@ namespace NoahCoop
             if (!resumeChecked)
             {
                 resumeChecked = true;
+                Say($"Next routes at this start: {NextRoutes(stage)}");
                 if (File.Exists(RoomFile))
                 {
                     var p = File.ReadAllText(RoomFile).Split(' ');
@@ -347,7 +457,8 @@ namespace NoahCoop
                           string.Format(inv, "{0} {1} {2} {3}", at.x, at.y, at.z, (int)me.Character.GetCharaWay()) + $" {Key(stage.GetCurrentMapId())}";
             File.WriteAllText(RoomFile + ".tmp", line);
             File.Move(RoomFile + ".tmp", RoomFile, true);   // replaced whole, so a crash never leaves half a checkpoint
-            Say($"Room checkpoint: {stage.GetStageId()}/{stage.GetCurrentMapId()} saved to slot {slotIndex + 1}: {ok}");
+            Say($"Room checkpoint: {stage.GetStageId()}/{stage.GetCurrentMapId()} saved to slot {slotIndex + 1}: {ok}; {ServerNoah.Summary}");
+            Say($"Next routes: {NextRoutes(stage)}");
         }
     }
 }
