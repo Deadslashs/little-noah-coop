@@ -259,8 +259,10 @@ Record the build, the startup order and all three processes for each check. A pa
 - It plays no audio. No-graphics mode does not turn sound off: on 2026-12-14 the server still loaded Windows audio (`MMDevApi.dll`, `AUDIOSES.DLL`). Check that the server process opens no audio session and never appears in Windows' volume mixer. Since 2026-12-14 the server runs from its own copy with Unity's "Disable Unity Audio" setting on in `globalgamemanagers` (`SpacewarTest/New-ServerCopy.ps1`); server mode quits if audio is on. `Test-HeadlessServer.ps1` checks both.
 
 **Connections**
+- **S41 / D8, planned for v0.5.0-b.** Use simulated clients to request a first join with an eligible invitation and an unused guest slot. Repeat for P1 and P2 returning separately to reserved slots. Test town, a cleared room, active combat and a boss fight. Verify immediate eligibility in safe locations, waiting through combat, no early leadership transfer and a single admission when the room is safe. Reject a replacement guest for a reserved slot. Record the case where both clients drop mid-fight separately until the recovery policy is decided.
+- **Playable integration.** In v0.5.3-b verify safe re-entry for returning participants. In v0.5.5-b also verify first-time guest entry and the current room snapshot. Neither check blocks v0.5.0-b.
 - Both players connect with stable identities, and the server never counts as a third player.
-- P2 keeps playing after P1's game closes, then the reverse. A player who returns rejoins the live world without rolling it back.
+- P2 keeps playing after P1's game closes, then the reverse. A returning player waits for safe entry under S41 without rolling back the live world.
 - A repeated or failed launch never starts a second server for the same session.
 - After a server restart the lobby points to the server's new Steam ID (it changes at every logon) before anyone reconnects, and a stale ID from a crash is never used.
 - Tutorials stay with each player (decided 2026-12-14): a player whose own save has not seen a tutorial still gets it in their own game, the server never sends one, and no `m_tutorial*` flag from the server reaches a player's save. Players join after the opening tutorial; the server's profile starts past it.
