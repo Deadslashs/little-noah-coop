@@ -13,7 +13,7 @@ The [published Little Noah co-op roadmap](https://deadslashs.github.io/little-no
 - Before proposing a change, check the affected S and D rules, their exceptions and milestone dependencies. Name any earlier rule that would change. Apply explicit refinements only to the cases they cover. Keep settled decisions closed unless evidence reveals an unresolved gameplay tradeoff. Investigate technical uncertainties in the appropriate milestone.
 - Distinguish connected clients, active participants and reserved identities. S51 protects participation immediately. S41 controls safe entry. S47 and S53 govern encounter recovery after the last active player disconnects. Only an empty session starts the S11 timer.
 - P2 can continue independently under S12. Apply S46 and S48–50 to mandatory campaign events. Keep world state, eligible personal credit and playback separate. Never infer approval to skip an event, grant missing credit or reset a boss when a native test fails.
-- Preserve the existing scope of S01–S53. S26 is provisional, S27 is open and S42 is deferred. The other 50 are design decisions, not evidence of implementation. Recovery of HP and consumables after a room reset remains a native test question, not an approved S54.
+- Preserve the outcomes of S01–S53. Follow the milestone labels in the published decision register and the [implementation boundaries](docs/PERSISTENT-SESSION.md#implementation-boundaries). S26 is provisional, S27 is open and S42 is deferred. The other 50 are design decisions, not evidence of implementation. Recovery of HP and consumables after a room reset remains a native test question, not an approved S54.
 
 ## Project-wide development rules
 
@@ -24,9 +24,9 @@ The [published Little Noah co-op roadmap](https://deadslashs.github.io/little-no
 
 ## Current milestone boundary
 
-- v0.5.0-b covers the independent headless server on P1's PC, launcher controls and testing infrastructure. Follow the published 20-step order. First inspect native behavior, especially the menu's save-parameter update before saving. Direct server save and reload tests do not establish native suspension behavior. S26 remains provisional and S27 remains open pending isolated tests.
-- Verify server rules using developer-only controls, external automation and simulated P1/P2 connections. Require the planned failure and recovery checks plus a full stage, its boss and the following transition with original saves unchanged. Controlled commands may drive the test. Skipping stages alone does not prove a boss clear.
-- Three game processes apply to playable integration from v0.5.1-b onward. Do not block v0.5.0-b on playable clients, full multiplayer combat, personal payout delivery, late-join character restoration, the invitation UI or a full dungeon clear. Retain full-run verification and the two-PC full-stage and recovery checks before release. Simulated clients cannot certify real multiplayer.
+- v0.5.0-b covers one independent headless game on P1's PC, launcher controls and server test tools. Follow the 17 published steps. Inspect native menu save-parameter updates before relying on direct saves. Investigate S26–27 and native S48 timing only. A controlled command starts each run.
+- Use developer controls, automation and server probes. Test startup, isolation, inactivity, Steam service recovery, failure handling and a complete stage including confirmed boss defeat and the next transition with original saves unchanged. Skipping stages cannot establish victory. Never require simulated multiplayer scenarios just because test tools can simulate them.
+- Plan and ask for decisions only within the active milestone. Start playable admission, link loss, leadership and votes in v0.5.1-b. Combat and loot follow in v0.5.2-b, stopped-session restoration, story and payouts in v0.5.3-b, downed players in v0.5.4-b and live entry and encounter resets in v0.5.5-b. Keep invitation UI, full-run verification and two-PC stage and recovery checks for release in v0.5.6-b. Later integration checks cannot block earlier versions.
 
 ## Game design and testing reference
 
