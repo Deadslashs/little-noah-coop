@@ -219,6 +219,7 @@ public class DriverLoop : MonoBehaviour
     void Update(){
         var now=Time.realtimeSinceStartup;
         if (StoryAudit.Enabled) StoryAudit.Sample(Gm);
+        if (StoryAudit.BossEnabled && Gm!=null && !Gm.WasCollected) StoryAudit.SampleBoss(Gm);
         FollowTick(now);
         if(skinLoad!=null){
             try{
@@ -397,6 +398,30 @@ public class DriverLoop : MonoBehaviour
             }
             Log("pull: "+n+" enemies moved next to me");
             return;
+        }
+        if(cmd.StartsWith("bosshit ")){
+            // QA only (S48): "bosshit <value>" sends one hit through the game's public hit entry (it left boss HP
+            // unchanged on the server); "bosshit <value> dead" runs the game's own death handler with this Noah
+            // as the killer, so defeat, room clear, rewards and story run natively from there. A hit added by
+            // hand to the boss's hit queue crashed the game (missing native fields), so that mode was removed.
+            var ba=cmd.Split(' '); float value=float.Parse(ba[1],System.Globalization.CultureInfo.InvariantCulture); bool dead=ba.Length>2 && ba[2]=="dead"; int n=0;
+            var me=Gm?.GetPlayerCtrl()?.Character;
+            foreach(var ch in UnityEngine.Object.FindObjectsOfType<BattleCharaData>()){
+                if(ch==null || ch.BuildCharaType!=BattleCharaData.CharaType.Boss || ch.IsDeath() || !ch.gameObject.activeInHierarchy) continue;
+                var hp=ch.Parameter; var before=hp?.GetHp();
+                string state=" noHit="+ch.IsNoHit()+"/"+ch.bNoHit+" anim="+ch.Character?.AnimState?.mCurrentAnimData?.AnimData?.AnimName;
+                if(dead){
+                    // The game's own death handler with this Noah as the killer (the path WorldSync used for remote kills).
+                    hp.SetHp(0); ch.OnDead(me);
+                    Log("bosshit: "+ch.name+" OnDead(player) at hp 0 -> dead="+ch.IsDeath()+" (was hp "+before+state+")");
+                } else {
+                    var hit=new BattleCharaData.HitData(); hit.Value=value; hit.AttackCharaType=BattleCharaData.CharaType.Player;
+                    ch.OnHit(hit);
+                    Log("bosshit: "+ch.name+" hp "+before+" -> "+hp?.GetHp()+"/"+hp?.GetMaxHp()+" dead="+ch.IsDeath()+state);
+                }
+                n++;
+            }
+            Log("bosshit: "+n+" bosses"); return;
         }
         if(cmd=="cleared"){
             // QA only: is this room's content cleared (doors unlocked, clear chest out).
