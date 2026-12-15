@@ -6,7 +6,14 @@ The [published Little Noah co-op roadmap](https://deadslashs.github.io/little-no
 - Make approved changes in the roadmap repo's `index.html` and push. Treat `docs/Little-Noah-Coop-Roadmap.html` as a local copy. A newer local commit does not supersede the published roadmap. Preserve unpublished changes for review.
 - Use `docs/PERSISTENT-SESSION.md` for design details and `docs/TESTING.md` for test requirements. Check code and test evidence when describing actual behavior. Flag discrepancies for review before changing the plan or claiming verification.
 - For approved roadmap updates, compare the live page, roadmap repo HEAD and local copy before editing. Reconcile differences and preserve unpublished work. Edit the separate repo's self-contained `index.html`, keeping its fonts, art and scripts embedded. Commit and push there. Verify the published bytes at the same URL against the committed file, then refresh the ignored `docs/Little-Noah-Coop-Roadmap.html` from those bytes and compare hashes. Never commit the standalone page or game assets in this game repository.
-- The roadmap's [server decisions](https://deadslashs.github.io/little-noah-coop-roadmap/#decisions) use S numbers. D1–D11 are separate gameplay rules. Follow the published order and distinguish decisions, open questions and demonstrated behavior. The plan takes precedence over earlier conflicting milestones in design and testing notes. Flag discrepancies and retain older evidence with its original scope.
+- The roadmap's [server decisions](https://deadslashs.github.io/little-noah-coop-roadmap/#decisions) use S numbers. D1–D11 are separate gameplay rules. Follow the published order and distinguish decisions, open questions and demonstrated behavior. Use the [third-instance design](docs/PERSISTENT-SESSION.md#third-instance-v05x-b) and [milestone checks](docs/TESTING.md#before-each-milestone-is-done) for the current track. Preserve older evidence as history.
+
+## Reconciling decisions
+
+- Before proposing a change, check the affected S and D rules, their exceptions and milestone dependencies. Name any earlier rule that would change. Apply explicit refinements only to the cases they cover. Keep settled decisions closed unless evidence reveals an unresolved gameplay tradeoff. Investigate technical uncertainties in the appropriate milestone.
+- Distinguish connected clients, active participants and reserved identities. S51 protects participation immediately. S41 controls safe entry. S47 and S53 govern encounter recovery after the last active player disconnects. Only an empty session starts the S11 timer.
+- P2 can continue independently under S12. Apply S46 and S48–50 to mandatory campaign events. Keep world state, eligible personal credit and playback separate. Never infer approval to skip an event, grant missing credit or reset a boss when a native test fails.
+- Preserve the existing scope of S01–S53. S26 is provisional, S27 is open and S42 is deferred. The other 50 are design decisions, not evidence of implementation. Recovery of HP and consumables after a room reset remains a native test question, not an approved S54.
 
 ## Project-wide development rules
 
@@ -19,7 +26,7 @@ The [published Little Noah co-op roadmap](https://deadslashs.github.io/little-no
 
 - v0.5.0-b covers the independent headless server on P1's PC, launcher controls and testing infrastructure. Follow the published 20-step order. First inspect native behavior, especially the menu's save-parameter update before saving. Direct server save and reload tests do not establish native suspension behavior. S26 remains provisional and S27 remains open pending isolated tests.
 - Verify server rules using developer-only controls, external automation and simulated P1/P2 connections. Require the planned failure and recovery checks plus a full stage, its boss and the following transition with original saves unchanged. Controlled commands may drive the test. Skipping stages alone does not prove a boss clear.
-- The earlier blanket three-process requirement in `docs/TESTING.md` applies to playable integration from v0.5.1-b onward. Do not block v0.5.0-b on playable clients, full multiplayer combat, personal payout delivery, late-join character restoration, the invitation UI or a full dungeon clear. Retain the two-PC full-stage and recovery checks before release. Simulated clients cannot certify real multiplayer.
+- Three game processes apply to playable integration from v0.5.1-b onward. Do not block v0.5.0-b on playable clients, full multiplayer combat, personal payout delivery, late-join character restoration, the invitation UI or a full dungeon clear. Retain full-run verification and the two-PC full-stage and recovery checks before release. Simulated clients cannot certify real multiplayer.
 
 ## Game design and testing reference
 

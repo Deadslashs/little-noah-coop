@@ -2,7 +2,7 @@
 
 How the mod is tested: copies of the game on one PC, played by bots, filmed and logged. Everything here is **for testing only**.
 
-**Third copy (v0.5.x-b).** Since 2026-12-14 the only track is the [third instance](PERSISTENT-SESSION.md#third-instance-v05x-b): a copy without graphics on P1's PC runs the world, and both players' games are clients. A milestone now needs three processes: P1's game, P2's game and the server. The rig below still launches two copies. Only `Test-SteamServer.ps1` and `Test-ServerSave.ps1` exercise the server so far, and the three-process launcher is a planned task (see [Three-process setup](#three-process-setup-planned)). Checks written before 2026-12-14 that say "host" meant P1's game running the world. On the third copy, read "the server" for the world and "P1" and "P2" for the players. None of it ships in the installed mod: the test driver, the fresh test save, the bots and the test commands live in `SpacewarTest/` and in the test copies of the game.
+**Current track.** Follow the [published roadmap](https://deadslashs.github.io/little-noah-coop-roadmap/#plan) and [third-instance design](PERSISTENT-SESSION.md#third-instance-v05x-b). The [v0.5.0-b checks](#server-acceptance-v050-b) use an isolated headless server and simulated participants. Playable integration uses the [three-process setup](#three-process-setup-planned) starting in v0.5.1-b. Older two-game tests used P1 as the world authority. Their evidence remains historical. Test drivers, bots, profiles and developer commands stay out of the release.
 
 ## Launcher package checks
 
@@ -26,7 +26,7 @@ For a separate Steam smoke test, follow the [local launcher setup](../README.md)
 | Test driver | `SpacewarTest/GameDriver/` (`NoahTestDriver.dll`, a separate BepInEx plugin) | Gets both games into play, runs the bots and the test commands, writes `trace.log`. Only in the test copies. |
 | Connection | `SpacewarTest/GameDriver/DualTransport.cs` | The two games talk over UDP on the PC itself (`127.0.0.1`, a random port), carrying the same messages as Steam would. `-SteamBridge` sends them through a Steam relay instead. |
 | Fresh save | `SpacewarTest/FreshSave` (not in git) | The save both games start from. See [The fresh save](#the-fresh-save). |
-| Server copy | Not built yet | `Test-ServerSave.ps1` runs the Host copy with `-batchmode -nographics` as a stand-in. A separate server copy with its own profile comes with the [three-process setup](#three-process-setup-planned). |
+| Server copy | `SpacewarTest/Dual/Server` | Created by `SpacewarTest/New-ServerCopy.ps1` for isolated headless tests. The earlier `Test-ServerSave.ps1` used the Host copy. The combined three-game launcher is separate work. |
 
 ### Three-process setup (planned)
 
@@ -224,56 +224,99 @@ Most of a test's time goes into getting to the right spot: walking to a run, fin
 - Both games are on one PC, so the connection is near-instant. Lag and lost messages need a real two-PC session, or the planned lag option above.
 - The bots are slower and clumsier than people: they take longer to close a gap, and some ledges need `pull`.
 - Each game has its own camera, so the same moment can look different in the two windows even when both games agree.
-- A v0.5.x-b sandbox runs three copies of the game on one PC (two players and the server). That is heavier than the real setup, where P2's copy runs on another PC, so judge CPU, memory and frame times on the real setup too.
+- A playable integration sandbox from v0.5.1-b runs three copies of the game on one PC (two players and the server). That is heavier than the real setup, where P2's copy runs on another PC, so judge CPU, memory and frame times on the real setup too.
 
 ## Before each milestone is done
 
-**Sandbox verification completes a development milestone.** Use three isolated processes on one PC: P1's game, P2's game and the server, each with its own profile. A second physical PC is optional during development.
+**Sandbox verification completes each development milestone.** Use only its own prerequisites and earlier work. The server milestone uses one isolated game with simulated clients. Playable integration from v0.5.1-b uses P1, P2 and the server on separate profiles. A second physical PC is optional during development and required before release.
 
 | Status | Evidence |
 | --- | --- |
 | Planned | Work is queued. |
 | In development | Implementation is underway. |
 | Implemented | The code is in place. Verification is pending. |
-| Sandbox verified | The milestone passed its [acceptance criteria](PERSISTENT-SESSION.md#8-milestones) on all three processes. Development can proceed. |
+| Sandbox verified | The milestone passed its [acceptance criteria](PERSISTENT-SESSION.md#8-milestones) in its assigned setup. Development can proceed. |
 | Real-world verified | Two people on separate PCs also confirmed the behavior on the recorded build. |
 
-For each sandbox pass, record the build, date, startup order, scenario, expected result, actual result and evidence for both players. Run bots where applicable, compare all three logs and inspect both windows. Check both player saves and the server's world save when progress, rewards or recovery are involved. Include simulated latency once supported and record the settings. Identify any coverage gaps. A clean exception count alone cannot establish a pass.
+Record build, date, startup order, scenario, expected and actual results, evidence and coverage gaps. Compare relevant logs and save hashes. For playable integration, inspect both windows and all three logs. Include simulated latency settings when applicable. A clean exception count alone cannot establish a pass.
 
-For example, a room change needs the same remote Noah to stay through a full stage, with no despawn or respawn, on both players' screens. Check the actor logs as well as the visuals. A single successful transition is insufficient.
+For playable integration, a room change needs the same remote Noah to stay through a full stage, with no despawn or respawn, on both players' screens. Check the actor logs as well as the visuals. A single successful transition is insufficient.
 
-A feature that passed before 2026-12-14 on two games ("Already working" on the road map) counts only after it passes again through the server. Apply the [third-copy checks](#third-copy-checks-v05x-b) as each feature becomes available.
+A feature that passed before 2026-12-14 on two games ("Earlier prototype" on the road map) counts only after it passes again through the server. Apply the [third-copy checks](#third-copy-checks-v05x-b) as each feature becomes available.
 
 ## Third-copy checks (v0.5.x-b)
 
-Record the build, the startup order and all three processes for each check. A pass needs both player saves and the server's world save to match what was expected.
+Record the build, startup order, participating processes and save integrity. Use the isolated server and simulated clients for v0.5.0-b. Record all three processes and compare all three saves for playable integration.
+
+### Server acceptance (v0.5.0-b)
+
+Follow the [20 steps in Now](https://deadslashs.github.io/little-noah-coop-roadmap/#plan). These are planned checks. Record prototype passes separately and keep any failed or unverified behavior visible.
+
+| Area | Required evidence |
+| --- | --- |
+| Native behavior (S01–03, S10, S26–27) | Compare isolated native Save & Quit, Give Up and direct server saves. Check the native save-parameter update, allowed locations, room and seed, position, gear, HP, potions, unopened and opened chests, uncollected drops, enemies and bosses. Record restrictions and outstanding interactions before settling suspension timing. |
+| Startup (S02, S04–05, S09, S17–19, S23, S37) | Test fresh and existing profiles, unreadable or corrupt seeds, tutorial waiting, a missing Steam dependency and unknown dialogs. Reject premature joins. Test duplicate launches, stale locks and restart after verified termination. Wait for a manual start, including a solo start through Host Co-op. |
+| Checkpoints (S06–08, S15, S20, S29–31, S36, S44) | Validate room, boss and stage checkpoints, two rotating generations and a stage backup. Force SaveGame failure, verification failure and termination between writes. A new room record must never point at an older world save. Check three retries, guest retry limits, P1 approval for stage rollback, recovery prompts and damaged-data retention. Test slot switches, replaced identities, version mismatch and preservation before migration. |
+| Process lifecycle (S11, S21–25, S43) | Distinguish intentional waits from hangs. Test automatic recovery, three failed restarts, manual launch, tray behavior and confirmed Stop Hosting. Verify no watchdog relaunch after suspension, abandonment, timeout or normal shutdown. |
+| Admission and control (S12–16, S32–35, S38–41) | Use simulated identities and test controls for Steam service loss, changing server IDs, invitations, friendship, incompatible versions, occupied slots and re-entry. Test both pause votes, cancellation of the three-second countdown, participation changes and safety pauses. A waiting connection does not block the active player. Keep one session per slot. S42 is deferred. |
+| Independent completion (S03, S10, S28) | Demonstrate one full stage, confirmed boss defeat, next transition, restart and recovery with unchanged original player saves. Controlled inputs are permitted. Route skipping alone fails the boss check. Record CPU, memory and responsiveness at native timing. |
+
+**Recovery comparison (S45, S47, S52–53).** Compare live re-entry with an encounter reset. Record the native treatment of health and consumables before and after each. Verify no duplicated pickup or award, revived downed character or lost prior credit. Preserve a consistent room and run ledger. Defer exact resource rollback policy until the evidence is available. Keep actual payout and revival integration in their assigned milestones.
+
+**Prototype risks to reproduce.** In `NoahCoop/ServerMode.cs`, check whether initialization marks a seed complete before it succeeds and whether room metadata advances after a failed save. Verify that the prototype's automatic dungeon entry and tutorial flag changes cannot substitute for S02 and S18. Record observed results separately from these code observations.
+
+### Story phase investigation (v0.5.0-b)
+
+**Open investigation, not a confirmed defect.** For both the early and advanced profiles, compare a native load of an isolated full save with server initialization from the same source. Follow the same route through `stg_0102_n` and the relevant area 2 miniboss room. Extend the full-save comparison beyond the initial world report.
+
+1. At initialization, room entry and each scene boundary, compare current and pending phases, the resolved phase row and its flag, registered trigger IDs, actual event IDs and boss-clear counters. Check whether the resolved row or triggers still belong to the starting profile.
+2. Compare the observed 10030 → 10040 and 10100 → 10110 changes against each profile's own native baseline. Trace any discrepancy before proposing a fix. Record whether another native trigger explains the change. Verify the original saves remain unchanged.
+3. **S46 with simulated players.** Disconnect P1 before an ordinary encounter, completed content and a new mandatory event. Only the new required event should wait. Check that the event and associated flags do not advance while P1 is absent or waiting to re-enter. Verify safe return before the event, one activation and normal completion.
+4. **S48, native boss defeat and story timing.** On an isolated profile, trace a real boss defeat through the first mandatory scene. Record the order of room clearance, reward eligibility, boss counters, story flags and scene activation. Repeat with simulated P1 disconnected mid-fight and P2 continuing. Verify the encounter never freezes or resets, the victory counts once, and only P2 qualifies for the defeat rewards. Confirm the new scene waits for safe P1 entry and then runs once. Repeat with the scene already completed and verify no wait. If native events cannot be separated safely, report the conflict before selecting a fallback. Verify playable synchronization and actual personal payouts in v0.5.3-b.
+
+5. **S49, interrupted mandatory cutscene.** On an isolated server, simulate P1 dropping during dialogue and again near the final story update. Record the native scene ID, phase, flags, boss counters and reward records before interruption and after replay. Verify gameplay stays paused, safe re-entry restarts the scene at the beginning and the defeated boss stays defeated. Repeat the interruption during replay. Compare against one uninterrupted completion for missing or duplicate changes. A disconnect after completion must not restart the scene. Report any native replay limitation before choosing a fallback. Use simulated reward records in v0.5.0-b and verify actual payouts and both screens in v0.5.3-b.
+
+6. **S50, guest disconnect during a mandatory cutscene.** With simulated clients, disconnect P2 during dialogue. Test P2 reconnecting before and after scene completion. Verify P1 can finish without waiting or replaying, combat remains paused through the scene and the resulting story phase and flags match one uninterrupted completion. Check that P2 re-enters only when safe and previously earned rewards remain recorded exactly once. Verify actual delivery in v0.5.3-b.
+
+### Server and connection checks
 
 **Server startup**
 - The server logs into Steam anonymously and never takes a player slot. Found 2026-12-14: the game itself also needs its own Steam player login, so the desktop Steam client stays required on P1's PC; the anonymous game server runs next to it in the same process. Checked 2026-12-14 (`Test-LobbyServer.ps1`, 2 of 2): a lobby with 2 slots points to the server's Steam ID and stays at 1 member; a player who knows only the lobby ID reaches the server through it.
-- It starts from a fresh profile seeded only with the world data it needs from P1, reaches town and an eligible dungeon without test commands, and runs with nobody at the controls through tutorials, story prompts, loading screens and pauses.
-- Seeded or loaded whole, the same save gives the same world: the same stages offered and locked at every step and the same story, room and boss triggers allowed (`Test-ServerSaves.ps1`). Check an early save, P1's current save and, when one exists, a later save.
-- Story scenes run to their end with nobody at the controls, every step of the scene included, and change the world as they would for a player: a scene that moves the story phase must move it on the server too.
-- It crosses every stage end of a dungeon to the final stage, settling in each, and comes back after a restart in the stage and room it reached.
+- Validate the isolated world and reach town without forced scene skips. Verify eligibility before starting the selected dungeon. Simulate P1 requesting the run. Unknown blocking menus pause with diagnostics.
+- Compare the same early and current saves under isolated native loading and server initialization. Compare offered and locked routes and individual trigger results. Repeat with a later profile when available. This additional profile is not a v0.5.0-b prerequisite.
+- With simulated P1 present, confirm mandatory story events run exactly once. Test departures under S46 and S48–50 separately.
+- Check one full stage and the following transition under S03. Preserve the historical route-crossing results separately from full-run verification before release.
 - It reloads its own save after a restart. P1's save files stay unchanged, and the server never writes to either player's save.
 - Its own Noah never affects targeting, collisions, loot, exits, camera checks or defeat.
 - It plays no audio. No-graphics mode does not turn sound off: on 2026-12-14 the server still loaded Windows audio (`MMDevApi.dll`, `AUDIOSES.DLL`). Check that the server process opens no audio session and never appears in Windows' volume mixer. Since 2026-12-14 the server runs from its own copy with Unity's "Disable Unity Audio" setting on in `globalgamemanagers` (`SpacewarTest/New-ServerCopy.ps1`); server mode quits if audio is on. `Test-HeadlessServer.ps1` checks both.
 
 **Connections**
-- **S41 / D8, planned for v0.5.0-b.** Use simulated clients to request a first join with an eligible invitation and an unused guest slot. Repeat for P1 and P2 returning separately to reserved slots. Test town, a cleared room, active combat and a boss fight. Verify immediate eligibility in safe locations, waiting through combat, no early leadership transfer and a single admission when the room is safe. Reject a replacement guest for a reserved slot. Record the case where both clients drop mid-fight separately until the recovery policy is decided.
+- **S51, v0.5.0-b simulated clients.** Test either connection recovering before 10 seconds, expiry at 10 seconds, a later reconnect, a confirmed crash and an intentional exit. Verify warnings, automatic recovery attempts and immediate bypass for confirmed departures. Preserve the reserved identity across expiry. A Steam outage with functioning gameplay links must leave participation intact.
+  - At detected loss, verify eligibility, leadership, pending actions and mandatory scenes follow S43 and S45–S50 immediately and exactly once. Restore the connection during combat within the window and verify no participation or credit until S41 safe entry.
+  - Drop both connections during combat, including staggered losses. Verify immediate freeze and a single S11 timer starting at the second loss. Check S47 entrance recovery for both early and late reconnects. Use simulated events for these checks, with playable integration in later milestones.
+- **S53, v0.5.0-b simulated clients.** Reconnect P1 during a fight and leave them waiting under S41. Disconnect P2, the last active player. Verify immediate freeze, exactly one S47 reset at the current room entrance, safe P1 entry and the S39 countdown. No S11 timer runs while P1 is connected. In a separate run disconnect the waiting player too and verify the timer starts then, without a second reset. Swap roles and test returns before and after combat resumes. Verify that a downed or spectator state change alone never triggers recovery.
+- **S52, v0.5.0-b simulated clients.** Drop each player in turn with known HP, equipment and a simulated alive or downed state. Verify immediate inactivity, rejection of actions while inactive and preservation of the reserved state through early reconnect, expiry and the wait for safe entry. Confirm safe return alone cannot heal or revive the player. Check actual visibility in v0.5.1-b, targeting, collisions, damage, attacks and interactions in v0.5.2-b, and downed-player restoration in v0.5.4-b.
+- **S37 / S41, hosting prerequisite.** Verify that Single Player starts no server and cannot accept a guest or switch to hosting during a run, even after a room clear. For the first-join test below, select Host Co-op before P1 starts the dungeon alone.
+- **S43, v0.5.0-b simulated clients.** Disconnect P1 with a pause request pending, with Save & Quit queued for room clear, and immediately before and after the server commits a room transition. Verify pending requests cancel, the committed transition finishes once and reconnecting never replays a cancelled action. Confirm P2 gains temporary leadership without administrative rights. Repeat during a safety pause and a mandatory event to verify neither ends early.
+- **S44, v0.5.0-b simulated clients.** Disconnect P1 and simulate a crash with two invalid room checkpoints and a valid stage backup in an isolated profile. Verify P2 receives an explanation and can wait or leave. Reject P2 approval even as temporary leader. Check that timeout and restart preserve every recovery file without applying the backup. Confirm that P1 can approve through the launcher before joining and that only this approval permits the rollback.
+- **S41 / D8, planned for v0.5.0-b.** Use simulated clients to request a first join with an eligible invitation and an unused guest slot. Repeat for P1 and P2 returning separately to reserved slots. Test town, a cleared room, active combat and a boss fight. Verify immediate eligibility in safe locations, waiting through combat, no early leadership transfer and a single admission when the room is safe. Reject a replacement guest for a reserved slot.
+- **S47, v0.5.0-b simulated clients.** Clear Room 4, enter Room 5 and disconnect both clients during combat. Verify the first drop leaves combat running and the last freezes it. Check that recovery starts at Room 5's entrance with its encounter reset, Room 4 still cleared and no attacks before readiness and countdown completion. Repeat for a boss, one or both returning, a later return during combat, timeout and an invalid checkpoint. Verify S44 for stage rollback. Check simulated reward and story events for duplicates. Verify actual payouts separately in v0.5.3-b.
 - **Playable integration.** In v0.5.3-b verify safe re-entry for returning participants. In v0.5.5-b also verify first-time guest entry and the current room snapshot. Neither check blocks v0.5.0-b.
+
+**Playable integration from v0.5.1-b**
 - Both players connect with stable identities, and the server never counts as a third player.
-- P2 keeps playing after P1's game closes, then the reverse. A returning player waits for safe entry under S41 without rolling back the live world.
+- Verify either client can continue after the other exits, subject to S46. Re-enter safely under S41. Only the last active disconnect during combat triggers S47/S53 recovery.
 - A repeated or failed launch never starts a second server for the same session.
 - After a server restart the lobby points to the server's new Steam ID (it changes at every logon) before anyone reconnects, and a stale ID from a crash is never used.
-- Tutorials stay with each player (decided 2026-12-14): a player whose own save has not seen a tutorial still gets it in their own game, the server never sends one, and no `m_tutorial*` flag from the server reaches a player's save. Players join after the opening tutorial; the server's profile starts past it.
+- P1 may host while completing the introduction. Both players finish it independently before guest admission. Keep tutorial flags personal. Check mandatory tutorial pauses separately from optional personal interactions.
 
-**Recovery** (from v0.5.3-b, once checkpoints exist)
+**Integrated recovery (v0.5.3-b)** · Extend the v0.5.0-b server checkpoint checks to both playable clients.
 - Close each client, cut P1's internet, crash the server, and restart P1's PC. After each, both players agree on the room and state, with no duplicate loot, rewards or players.
 - Interrupt a checkpoint write: the server restores the previous valid copy and shows how much progress was lost.
 - Interrupt combat, a room change and a payout, and reconnect twice. End session saves and stops the server cleanly.
 
 **Before release**
-- Play a full stage, a boss, loot and the return to town. Compare both windows, all logs and all saves.
+- Verify a full run through the final boss and ending. Include a stage, boss, loot, recovery and return to town. Compare both windows, all logs and all saves.
 - Measure CPU, memory and responsiveness on P1's PC during a boss fight.
 - Repeat on two PCs over Steam. A crash, failed restore, missing evidence, duplicate reward or stranded player blocks the release.
 
@@ -303,7 +346,7 @@ Do not hook `CharacterBehaviour.OnReaction` to observe reactions: a logging hook
 
 Pretty much every animation one player sees must play the same way on the other player's screen, sent through the server. Film both windows and compare them frame by frame.
 
-1. **Each Noah:** idle, running, jumping, attacks and combos, skills, hurt, falling, downed and revived, facing each way. A left-facing partner must never look turned away (fixed before the third copy; [Facing](PERSISTENT-SESSION.md#one-shared-world-what-each-game-shows-2026-12-13)).
+1. **Each Noah:** idle, running, jumping, attacks and combos, skills, hurt, falling, facing each way. A left-facing partner must never look turned away (fixed before the third copy; [Facing](PERSISTENT-SESSION.md#one-shared-world-what-each-game-shows-2026-12-13)). Verify downed and revived poses in v0.5.4-b.
 2. **Lilliputs:** summons, attacks and skills on both screens.
 3. **Enemies and bosses:** every action the server plays, including attacks, skills, hit reactions and deaths. Before the third copy only normal attacks and skills were copied.
 4. **Visibility:** the other Noah hides and reappears cleanly on room changes and loads, as the same instance within a stage. The server's own Noah never appears on either screen.
@@ -353,12 +396,15 @@ This milestone synchronizes the outcome. Spectating, leadership changes and the 
 
 ## Gold and passives (D10)
 
-The existing gold code counts coins in the host's copy and keeps the host's half there (`GoldShare.cs`). On the third copy the server counts every coin and referees the town chicken, then splits 50/50 between the two players.
+**S45, v0.5.0-b simulated clients.** Disconnect each player in turn. Check that only the remaining player is eligible for new rewards while the other is offline or waiting for safe entry. Verify both become eligible again at S41 entry. Use simulated events without requiring payout code.
+
+For v0.5.2-b, run checks 1–4 with both players participating. The server counts every coin and referees the town chicken.
 
 1. Kill enemies near each player in turn, including far from the server's own Noah. Every coin either player collects counts once, and each player gets half. The server's own Noah never collects or keeps gold.
 2. Reach the town chicken with P1 first, then with P2 first, and with both at once. It pays out once, split 50/50.
 3. Give the players different GoldUp values. Each player's bonus applies only to their own half. Check the no-hit chest bonus (+100 to each qualifying wearer, judged on their own hits) and the low-HP herb per player.
 4. Wallets stay separate after the split. Starting keys, shop discounts and conversions use each player's own passives, never the server profile's.
+5. Repeat with either player absent. For each 100 gold collected before bonuses, expect 50/50 before disconnect, 100/0 for the remaining player and the absent player during absence and while waiting, then 50/50 after safe re-entry. Check the active player's own loot and boss rewards. In v0.5.3-b verify previously earned rewards arrive once and missed rewards are never backfilled.
 
 ## Player rewards (D3)
 
