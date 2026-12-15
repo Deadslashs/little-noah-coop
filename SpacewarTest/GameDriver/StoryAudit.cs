@@ -61,7 +61,7 @@ internal static class StoryAudit
             var counts = new List<string>();
             if (save.GlobalByteFlag != null)
                 foreach (var f in save.GlobalByteFlag)
-                    if (f.Id.ToString().StartsWith("Clear_Bos", StringComparison.OrdinalIgnoreCase))
+                    if (f.Id.ToString().StartsWith("Clear_", StringComparison.OrdinalIgnoreCase))
                         counts.Add($"{f.Id}:{f.Val}");
             counts.Sort(StringComparer.Ordinal);
             DriverLoop.Log($"AUDIT {key} clears=[{string.Join(",",counts)}]");
