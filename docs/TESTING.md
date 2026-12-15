@@ -272,12 +272,42 @@ Follow the [17 steps in Now](https://deadslashs.github.io/little-noah-coop-roadm
 
 ### Story phase investigation (v0.5.0-b)
 
-**Open investigation, not a confirmed defect.** For both the early and advanced profiles, compare a native load of an isolated full save with server initialization from the same source. Follow the same route through `stg_0102_n` and the relevant area 2 miniboss room. Extend the full-save comparison beyond the initial world report.
+**Step 01 status · 15 December 2026.** Three of four checks complete (75%). The menu and trigger inspection, route comparison and live story comparison are complete. Keep the native post-defeat trace open until step 14. The published roadmap tracks the overall estimate. This inspection does not establish that generic dialogs are safe to dismiss automatically.
+
+**Step 01 regression.** For both the early and advanced profiles, compare a native load of an isolated full save with server initialization from the same source. Follow the same route through `stg_0102_n` and the relevant area 2 miniboss room. Extend the full-save comparison beyond the initial world report.
+
+Use the prepared server copy with desktop Steam running and all game instances closed. From the repository root, build without deploying to the player's installation. Run each command only after its predecessor succeeds.
+
+```powershell
+dotnet build NoahCoop -c Release -p:SkipDeploy=true
+dotnet build SpacewarTest/GameDriver -c Release -p:SkipDeploy=true
+pwsh -NoProfile -File SpacewarTest/Scenarios/Test-StoryPhase.ps1
+```
+
+The [story test](../SpacewarTest/Scenarios/Test-StoryPhase.ps1) uses an isolated game per run. It copies slot 00 and the system save for the full-load control. It seeds a separate early profile from a read-only copy of the same slot. The [test driver](../SpacewarTest/GameDriver/StoryAudit.cs) overrides the proposed dungeon seed only when the story test explicitly requests it in server mode. Read the effective seed in the driver trace. Both paths use route option 0. The script checks source hashes and restores the prior test plugins. Retain only filtered logs in the evidence folder. Never commit copied profiles.
 
 1. At initialization, room entry and each scene boundary, compare current and pending phases, the resolved phase row and its flag, registered trigger IDs, actual event IDs and boss-clear counters. Check whether the resolved row or triggers still belong to the starting profile.
 2. Compare the observed 10030 → 10040 and 10100 → 10110 changes against each profile's own native baseline. Trace any discrepancy before proposing a fix. Record whether another native trigger explains the change. Verify the original saves remain unchanged.
 3. **S48, native boss defeat and story timing.** On an isolated profile, trace a real boss defeat through the first mandatory scene. Record the order of room clearance, reward generation, boss counters, story flags and scene activation. Determine whether native victory and the scene can be separated safely. Record limitations and preserve the later integration checks.
 
+
+**2026-12-15 · [Paired sandbox check passed](../SpacewarTest/Evidence/v0.5.0-b-story/20261215-173917/steps.log).** Build 68258659B668 with driver E4230F50CDD4, one headless game at a time. The earlier [baseline](../SpacewarTest/Evidence/v0.5.0-b-story/20261215-173114/steps.log) exposed stale phase triggers on the advanced profile. After native phase initialization, the seeded and full-load sequences matched across all 28 advanced and 30 early samples. Both source profiles retained identical save hashes. No normal game deployment.
+
+| Profile | Expected from full load | Observed after seeding |
+| --- | --- | --- |
+| Advanced | [No early scene. Play sev0120 in the area 2 miniboss room](../SpacewarTest/Evidence/v0.5.0-b-story/20261215-173917/p1-whole.log#L80) | [25 pages, 10100 → 10110 in the correct room](../SpacewarTest/Evidence/v0.5.0-b-story/20261215-173917/p1-seeded.log#L81) |
+| Early | [Play sev0040 in stg_0102_n and sev0050 at the area 1 miniboss](../SpacewarTest/Evidence/v0.5.0-b-story/20261215-173917/early-whole.log#L24) | [17 then 18 pages, 10030 → 10040 → 10050](../SpacewarTest/Evidence/v0.5.0-b-story/20261215-173917/early-seeded.log#L22) |
+
+These runs exercise scene selection on freshly seeded worlds. Existing checkpoints with previously advanced story flags were not migrated. Trace actual post-defeat timing during the controlled stage in step 14. The test does not certify S17 menu safety.
+
+### Menu inspection (S17, step 01)
+
+| Path | What the evidence supports | What still needs verification |
+| --- | --- | --- |
+| Title and load | The server advances the title and selects a usable isolated slot. | A fresh-file dialog is clicked by type before difficulty selection. Inspect its identity and choices before approving automatic responses. |
+| Tutorial windows | [Room tours](../SpacewarTest/Evidence/v0.5.0-b-server/20261214-034442/server-run1.log) exercised the native tutorial exit handler. Closing a window alone can leave the game in the menu state. | Keep server display suppression separate from actual player completion. Never dismiss a required player interaction on the server's behalf. |
+| Notices and generic dialogs | The installed game exposes menu IDs, dialog text and handlers. The prototype calls OnClick for auto-save notices and generic dialogs, and Close on several other recognized classes. | A class name alone cannot authorize an action. Verify the exact prompt and handler. Require a safe wait and host resolution for an unfamiliar prompt. Unknown menu logging currently identifies the room only. |
+| Story dialogue | The server advances displayed pages using the native next-page action. | Its 60-second fallback sets the skip flag regardless of whether skipping is allowed. Exclude any run using that fallback from story evidence. |
 
 ### Server and connection checks
 

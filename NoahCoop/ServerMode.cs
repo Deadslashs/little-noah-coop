@@ -129,9 +129,12 @@ namespace NoahCoop
                 p1.Serialize(new Il2CppSystem.IO.BinaryReader(new Il2CppSystem.IO.MemoryStream(bytes)));
                 Say($"Seed: read; P1 story phase {p1.Phase}, town spawn {p1.Pos.StageId}/{p1.Pos.MapId}");
                 // PhaseStatus, PlayDataStatus and FlagStatus are structs: change a copy, then write it back.
+                // Changing just the numbers leaves the template's phase row and registered
+                // events alive. Use the native phase loader without importing personal data.
                 var phase = status.PhaseStatus;
-                phase.mPhase = p1.Phase; phase.mNextPhase = p1.Phase;
+                phase.Deserialize(ref p1);
                 status.PhaseStatus = phase;
+                ProbeBehaviour.Manager.GetTrigger().UpdatePhaseTrigger(phase.GetPhase());
                 play.Difficulty = (Difficulty)p1.Difficulty;
                 status.PlaydataStatus = play;
                 int bits = 0, values = 0;

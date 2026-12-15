@@ -15,6 +15,7 @@ public class DriverPlugin : BasePlugin
 {
     public override void Load(){
         var h=new Harmony("local.noah.testdriver");
+        if (StoryAudit.Enabled) h.PatchAll(typeof(StoryAudit));
         if(DualSession.Active) DualSession.Initialize(h);
 
         h.PatchAll(typeof(EffectTrace));
@@ -217,6 +218,7 @@ public class DriverLoop : MonoBehaviour
     }
     void Update(){
         var now=Time.realtimeSinceStartup;
+        if (StoryAudit.Enabled) StoryAudit.Sample(Gm);
         FollowTick(now);
         if(skinLoad!=null){
             try{
