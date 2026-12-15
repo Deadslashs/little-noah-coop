@@ -4,7 +4,7 @@
 # Route crossings use the driver's nextstage (observation only); the boss is defeated through the
 # game's own hit entry or, when that leaves HP unchanged, its own death handler with P1's Noah as the killer
 # (driver bosshit), so defeat, clearance, rewards and story run natively from there.
-param([string]$Boss='stg_0205_nb_', [int]$WatchSeconds=90, [float]$Damage=99999999)
+param([ValidateSet('p1','early')][string]$Save='p1', [string]$Boss='stg_0205_nb_', [int]$WatchSeconds=90, [float]$Damage=99999999)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot\..\..").Path
 $dir=(Resolve-Path "$root\SpacewarTest\Dual\Server").Path
@@ -14,6 +14,8 @@ $stamp=[DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')
 $work=New-Item -ItemType Directory "$dir\Profiles\boss-$stamp"
 $out=New-Item -ItemType Directory "$root\SpacewarTest\Evidence\v0.5.0-b-boss\$stamp" -Force
 $real="$env:USERPROFILE\AppData\LocalLow\Cygames, Inc_\Little Noah_ Scion of Paradise"
+$early="$root\SpacewarTest\FreshSave"
+$src=if ($Save -eq 'early') { $early } else { $real }   # early: past the opening tutorial, story phase 10030, no miniboss cleared
 $driver="$dir\SpacewarTest\GameDriver"
 $trace="$driver\trace.log"
 $server="$dir\BepInEx\NoahCoop-server.log"
@@ -21,7 +23,7 @@ $mod="$dir\BepInEx\LogOutput.log"
 $command="$driver\command.txt"
 $files=@{"$dir\BepInEx\plugins\NoahCoop\NoahCoop.dll"="$root\NoahCoop\bin\Release\net6.0\NoahCoop.dll"
          "$dir\BepInEx\plugins\NoahTestDriver\NoahTestDriver.dll"="$root\SpacewarTest\GameDriver\bin\Release\net6.0\NoahTestDriver.dll"}
-function Get-Hashes { Get-ChildItem -LiteralPath $real -Filter '*.sav' | Sort-Object Name | ForEach-Object { "$($_.Name) $((Get-FileHash $_.FullName).Hash)" } }
+function Get-Hashes { Get-ChildItem -LiteralPath $real,$early -Filter '*.sav' | Sort-Object Name | ForEach-Object { "$($_.Name) $((Get-FileHash $_.FullName).Hash)" } }
 function Write-Step($text) { "$([DateTime]::UtcNow.ToString('O')) $text" | Tee-Object -FilePath "$out\steps.log" -Append }
 function Send($text) { Set-Content -LiteralPath $command -Value $text -NoNewline; Write-Step "command: $text" }
 function Lines($path) { @(Get-Content -LiteralPath $path -ErrorAction SilentlyContinue) }
@@ -40,7 +42,7 @@ $before=Get-Hashes
 $env:SteamAppId='1883260'; $env:SteamGameId='1883260'; $env:NOAH_STORY_AUDIT='1'; $env:NOAH_BOSS_AUDIT='1'; $env:NOAH_TEST_ENEMIES_ACT='1'
 foreach ($key in 'NOAH_DUAL','NOAH_QA_INPUT','NOAH_GOD','NOAH_LOAD','NOAH_SESSION','NOAH_BRIDGE') { Remove-Item "env:$key" -ErrorAction SilentlyContinue }
 Write-Step "Enemies act as if a player were present (NOAH_TEST_ENEMIES_ACT, test only)."
-Write-Step "Evidence $stamp. S48: isolated whole copy of P1's save in server mode; cross to $Boss*, defeat the boss with one native hit, trace to the next stage."
+Write-Step "Evidence $stamp. S48: isolated whole copy of the $Save save in server mode; cross to $Boss*, defeat the boss with one native hit, trace to the next stage."
 $result='FAIL'; $p=$null
 try {
     foreach ($path in $files.Keys) {
@@ -49,11 +51,11 @@ try {
         Write-Step "$(Split-Path $path -Leaf) $((Get-FileHash $path).Hash.Substring(0,12))"
     }
     $profile=New-Item -ItemType Directory "$work\p1"
-    Copy-Item "$real\SaveData00.sav","$real\SystemSave.sav" $profile
+    Copy-Item "$src\SaveData00.sav","$src\SystemSave.sav" $profile
     foreach ($path in $trace,$server,$mod,$command) { if (Test-Path -LiteralPath $path) { Move-Item -LiteralPath $path -Destination "$work\prior-$(Split-Path $path -Leaf)" } }
     $script:p=Start-Process "$dir\LittleNoah.exe" -WorkingDirectory $dir -WindowStyle Hidden -PassThru -ArgumentList "-batchmode -nographics -logFile `"$work\game.log`" -noah-server `"$profile`""
     $p=$script:p
-    Write-Step "server started pid $($p.Id), whole copy of P1's save"
+    Write-Step "server started pid $($p.Id), whole copy of the $Save save"
 
     # Cross stage ends until the boss stage.
     $previous=''
