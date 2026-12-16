@@ -17,6 +17,7 @@ public class DriverPlugin : BasePlugin
         var h=new Harmony("local.noah.testdriver");
         if (StoryAudit.Enabled) h.PatchAll(typeof(StoryAudit));
         StoryAudit.EnableBossAudit();
+        if (SaveAudit.Enable()) h.PatchAll(typeof(SaveAudit));
         if(DualSession.Active) DualSession.Initialize(h);
 
         h.PatchAll(typeof(EffectTrace));
@@ -276,6 +277,7 @@ public class DriverLoop : MonoBehaviour
     }
     float nextMenu; bool choseSlot, started;
     void Act(string cmd){
+        if(SaveAudit.Handle(cmd))return;
         if(cmd.StartsWith("pad ")){QaInput.Press(cmd);return;}
         if(cmd.StartsWith("seq ")){followUntil=0;QaInput.Sequence(cmd.Substring(4));return;}
         if(cmd.StartsWith("clear ")){var ca=cmd.Split(' ');clearing=true;clearStay=ca.Length>2&&ca[2]=="stay";clearAssist=ca.Length>2&&ca[2]=="assist";target=null;followUntil=Time.realtimeSinceStartup+float.Parse(ca[1],System.Globalization.CultureInfo.InvariantCulture);stuckSince=0;Log("clear: for "+cmd.Substring(6)+"s");return;}

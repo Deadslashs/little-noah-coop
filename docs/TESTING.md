@@ -329,6 +329,22 @@ The driver requires the explicit `-noah-boss-audit` launch option, both story an
 | Notices and generic dialogs | The installed game exposes menu IDs, dialog text and handlers. The prototype calls OnClick for auto-save notices and generic dialogs, and Close on several other recognized classes. | A class name alone cannot authorize an action. Verify the exact prompt and handler. Require a safe wait and host resolution for an unfamiliar prompt. Unknown menu logging currently identifies the room only. |
 | Story dialogue | The server advances displayed pages using the native next-page action. | Its 60-second fallback sets the skip flag regardless of whether skipping is allowed. Exclude any run using that fallback from story evidence. |
 
+### Native Save & Quit (S25–27, step 02)
+
+**2026-12-16 · Sandbox probe.** Build 6E707DE76994 with driver 9716C76D7E68. [Test-SaveQuit.ps1](../SpacewarTest/Scenarios/Test-SaveQuit.ps1) runs one headless game on an isolated copy of a whole save (`Profiles\save-*\p1`, `-noah-save-audit`). It opens the game's own system menu and presses Save & Quit and its confirmation through the menu's handlers. It then starts the game fresh on that save and on the server's direct save, each without the server's room checkpoint file. [SaveAudit.cs](../SpacewarTest/GameDriver/SaveAudit.cs) logs each native save call and reads both saves field by field. Original saves were unchanged in every run.
+
+| Run | Save and room | Observed |
+| --- | --- | --- |
+| [141141](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261216-141141/steps.log) | P1, cleared crystal room `ma_0101_A_cry_3` | Save & Quit restored the same room. The direct save restored the stage's start room. |
+| [141715](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261216-141715/steps.log), [141841](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261216-141841/steps.log) | Early and P1, start room | Both saves restored the start room. Same 10 differing fields. |
+| [141432](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261216-141432/steps.log), [141534](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261216-141534/steps.log), [141619](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261216-141619/steps.log) | P1, early and P1, uncleared fight rooms | The game disabled Save & Quit when the menu opened. Give Up stayed available. |
+
+- **Native order.** The confirmation calls `UpdateSaveParam(Any, false)`, then `SaveGame` in the same frame, then `ReturnTitle` about 1 s later. Entering a stage calls `UpdateSaveParam(InitDungeon, <stage>, <map key>, door_start)` and saves. The server's room checkpoint calls `SaveGame` alone.
+- **What differs.** Out of about 3,100 fields, the two saves differ only in `SaveType` (2 InitDungeon for the direct save, 1 Any for Save & Quit), `Pos` (room, X, Y, facing and door), the `Header` room, the save counter, the time and the play time. HP, potions, keys, gold, items, perks, flags, the story phase, seeds and every room's clear, mission and door state were identical.
+- **Consequence for the server.** A direct save keeps the position from stage entry. Without its own room file, the server restarts in the stage's start room. Native Save & Quit records the room and position and restores there. The server currently reaches the right room only through `NoahServer-room.txt`.
+- **Combat restriction (S26).** Opening the menu in a room whose fight is not cleared sets `bDisableSuspend` and shows the disabled view on the Save & Quit button. `OnClickSuspend` does not check the flag itself. In [140732](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261216-140732/steps.log), before the driver refused disabled presses, a direct call saved and quit in `ma_0101_A_04_01`, where the game had set `bDisableSuspend`. That run is diagnostic only: a player cannot press it, and server code must not call the handler past the restriction.
+- **Not covered by this probe.** HP and potion restoration after damage: the server's own Noah is kept at full HP. Opened chests and uncollected drops: the server refuses pickups. Enemies and bosses in an uncleared room: native Save & Quit is not available there. Give Up. The road map's earlier entry, "traced the native menu's UpdateSaveParam call", has no matching evidence in this repository; this probe is the first recorded trace.
+
 ### Server and connection checks
 
 **Server startup**
