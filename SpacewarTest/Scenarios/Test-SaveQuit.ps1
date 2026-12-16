@@ -3,12 +3,13 @@
 # after building both projects with SkipDeploy=true. Only the isolated server installation is used;
 # original saves must stay unchanged. Save & Quit is pressed through the game's own system menu
 # (driver savemenu / savesuspend / saveconfirm, isolated save audit only).
-# -Case Room (default, -Rooms rooms in), Combat (an uncleared fight room), Enemies (clear a fight room first), Chest
+# -Case Room (default, change gear and pose in the start room, or -Rooms N rooms in), Combat (an uncleared fight room), Enemies (clear a fight room first), Chest
 # (open a chest first), Boss (defeat the -Boss stage's boss first), Hurt (lower HP to -Hp and use one potion count at
 # the confirmation), GiveUp (the native Give Up instead of Save & Quit).
 param([ValidateSet('p1','early')][string]$Save='p1', [ValidateSet('Room','Combat','Enemies','Chest','Boss','Hurt','GiveUp')][string]$Case='Room',
-      [int]$Rooms=1, [string]$Boss='stg_0203_nb_', [int]$Hp=37, [switch]$Force)
+      [ValidateRange(0,50)][int]$Rooms=0, [string]$Boss='stg_0203_nb_', [int]$Hp=37)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/Assert-SaveQuit.ps1"
 $root=(Resolve-Path "$PSScriptRoot\..\..").Path
 $dir=(Resolve-Path "$root\SpacewarTest\Dual\Server").Path
 if (Get-Process LittleNoah -ErrorAction SilentlyContinue) { throw 'A game is running.' }
@@ -34,9 +35,9 @@ function Wait-For($what, $seconds, [scriptblock]$test) {
     $deadline=(Get-Date).AddSeconds($seconds)
     while ((Get-Date) -lt $deadline) {
         Start-Sleep -Milliseconds 500
+        if ($script:p.HasExited) { throw "server exited while waiting for $what" }
         $r = & $test
         if ($r) { return $r }
-        if ($script:p.HasExited) { throw "server exited while waiting for $what" }
     }
     throw "timed out waiting for $what"
 }
@@ -45,25 +46,45 @@ function Start-Server($tag) {
     foreach ($path in $trace,$server,$mod,$command) { if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force } }
     $script:p=Start-Process "$dir\LittleNoah.exe" -WorkingDirectory $dir -WindowStyle Hidden -PassThru -ArgumentList "-batchmode -nographics -noah-save-audit -logFile `"$work\$tag-game.log`" -noah-server `"$profile`""
     Write-Step "$tag server started pid $($script:p.Id)"
-    Wait-For "the save audit" 60 { Lines $trace | Where-Object { $_ -match 'SAVE audit enabled' } } | Out-Null
+    Wait-For "the isolated save audit" 60 {
+        if ((Lines $server) -match 'Save path verified=False') { throw 'Profile isolation failed' }
+        ((Lines $server) -match ('Save path verified=True: ' + [regex]::Escape($profile.FullName + '\'))) -and
+            ((Lines $trace) -match 'SAVE audit enabled')
+    } | Out-Null
 }
 function Stop-Server($tag) {
     if ($script:p -and !$script:p.HasExited) { $script:p.Kill(); $script:p.WaitForExit() }
     if (Test-Path $trace) { Lines $trace | Where-Object { $_ -match 'SAVE|save[a-z]*: |saveobjects |nextroom: |nextstage: ' -and $_ -notmatch 'SAVEDUMP' } | ForEach-Object { Mask $_ } | Set-Content "$out\$tag-trace.log" }
-    if (Test-Path $server) { Lines $server | Where-Object { $_ -match 'Room checkpoint: |Resuming|checkpoint not used|Load menu|Title|Starting dungeon|Next routes|Play not free|Closing a prompt|Story scene|In town|Save path verified=' } | ForEach-Object { Mask $_ } | Set-Content "$out\$tag-server.log" }
+    if (Test-Path $server) { Lines $server | Where-Object { $_ -match 'Room checkpoint: |Resuming|checkpoint not used|Load menu|Title|Starting dungeon|Next routes|Play not free|Closing a prompt|Story scene|In town|Save path verified=' } | ForEach-Object { Mask ($_.TrimEnd()) } | Set-Content "$out\$tag-server.log" }
     if (Test-Path $mod) { $e=@(Select-String -LiteralPath $mod -Pattern 'Exception:|\[Error\s*:'); Write-Step "$tag mod log errors: $($e.Count)"; if ($e.Count) { $e | Select-Object -First 20 | ForEach-Object { Mask $_.Line } | Set-Content "$out\$tag-errors.log"; $script:errors += $e.Count } }
+    else { $script:errors++; Write-Step "$tag missing mod log" }
 }
-function Checkpoints { @(Lines $server | Where-Object { $_ -match 'Room checkpoint: stg_' }) }
+function Checkpoints {
+    foreach ($line in (Lines $server)) {
+        if ($line -notmatch 'Room checkpoint: stg_') { continue }
+        if ($line -notmatch 'Room checkpoint: stg_\w+/\w* saved to slot \d+: True;') { throw "Invalid checkpoint: $line" }
+        if ($line -match '/ saved' -and !($Case -eq 'Boss' -and $run.tag -eq 'run3')) { throw 'Empty room id' }
+        $line
+    }
+}
 
 $before=Get-Hashes
 $script:errors=0
 $env:SteamAppId='1883260'; $env:SteamGameId='1883260'; $env:NOAH_SAVE_AUDIT='1'
 foreach ($key in 'NOAH_DUAL','NOAH_QA_INPUT','NOAH_GOD','NOAH_LOAD','NOAH_SESSION','NOAH_BRIDGE','NOAH_STORY_AUDIT','NOAH_BOSS_AUDIT') { Remove-Item "env:$key" -ErrorAction SilentlyContinue }
 Write-Step "Evidence $stamp. Step 02 probe: $Save save, case $Case, direct server save versus the game's own Save & Quit or Give Up, then a fresh start on each save."
-$result='FAIL'; $p=$null
+$result='FAIL'; $p=$null; $prior=@{}; $backups=@{}; $run=$null
 try {
+    foreach ($path in $trace,$server,$mod,$command) {
+        if (Test-Path -LiteralPath $path) {
+            $backup="$work\prior-$(Split-Path $path -Leaf)"
+            Move-Item -LiteralPath $path -Destination $backup
+            $prior[$path]=$backup
+        }
+    }
     foreach ($path in $files.Keys) {
         Copy-Item -LiteralPath $path -Destination "$work\$(Split-Path $path -Leaf)"
+        $backups[$path]="$work\$(Split-Path $path -Leaf)"
         Copy-Item -LiteralPath $files[$path] -Destination $path -Force
         Write-Step "$(Split-Path $path -Leaf) $((Get-FileHash $path).Hash.Substring(0,12))"
     }
@@ -103,9 +124,10 @@ try {
     }
     switch ($Case) {
         'Room' { for ($i=0; $i -lt $Rooms; $i++) { Next-Room } }
-        'Combat' { for ($i=0; $i -lt 10; $i++) { if ((Ask 'savestate' 'savestate: id') -match ' clear=False ') { Write-Step 'this room is not cleared: trying Save & Quit here'; break }; Next-Room } }
+        'Combat' { for ($i=0; $i -lt 10; $i++) { if ((Ask 'savestate' 'savestate: id') -match ' clear=False ') { Write-Step 'this room is not cleared: trying Save & Quit here'; break }; Next-Room }; if ($i -ge 10) { throw 'No uncleared fight room' } }
         'Enemies' {
             for ($i=0; $i -lt 10; $i++) { if ((Ask 'savestate' 'savestate: id') -match ' clear=False ') { break }; Next-Room }
+            if ($i -ge 10) { throw 'No uncleared fight room' }
             Ask 'saveobjects fight' 'saveobjects fight: \d+ placements' | Out-Null
             Clear-Room
         }
@@ -152,8 +174,16 @@ try {
     Copy-Item "$profile\SaveData00.sav" "$work\direct.sav"
     Copy-Item "$profile\NoahServer-room.txt" "$work\direct-room.txt"
     Write-Step "kept the server's direct save of this room"
+    if ($Case -eq 'Room') {
+        Ask 'savewhere' 'savewhere: state=' | Out-Null
+        Ask 'savefixture' 'savefixture: added ' | Out-Null
+        Start-Sleep -Seconds 2
+        if ((Ask 'savestate' 'savestate: id') -notmatch 'state=Main .*clear=True free=True') {
+            throw 'Fixture requires a cleared room in free play'
+        }
+    }
     Ask 'saveobjects before' 'saveobjects before: \d+ placements' | Out-Null
-    Send 'savewhere'; Start-Sleep -Seconds 1
+    Ask 'savewhere' 'savewhere: state=' | Out-Null
     Ask 'savemenu' 'savemenu: ' | Out-Null
     Start-Sleep -Seconds 2
     Send 'savestate'; Start-Sleep -Seconds 1
@@ -161,8 +191,12 @@ try {
         $press = Ask 'savegiveup' 'savegiveup: '
         if ($press -notmatch 'savegiveup: pressed') { throw "Give Up not pressed: $press" }
     } else {
-        $press = Ask $(if ($Force) { 'savesuspend force' } else { 'savesuspend' }) 'savesuspend: '
-        if ($press -match 'savesuspend: refused') { Write-Step 'the game has disabled Save & Quit in this room; stopping here (rerun with -Force to go past it)'; Send 'savestate'; Start-Sleep -Seconds 1; Stop-Server 'run1'; $result = if ($script:errors -eq 0) { 'PASS: native Save & Quit is disabled in this room' } else { 'FAIL' }; return }
+        $press = Ask 'savesuspend' 'savesuspend: '
+        if ($Case -eq 'Combat' -and $press -match 'savesuspend: refused') {
+            Write-Step 'the game has disabled Save & Quit in this room'
+            Send 'savestate'; Start-Sleep -Seconds 1; Stop-Server 'run1'; $result='COLLECTED'; return
+        }
+        if ($Case -eq 'Combat' -or $press -notmatch 'savesuspend: pressed') { throw "Unexpected suspension response: $press" }
     }
     Start-Sleep -Seconds 2
     Send 'savestate'; Start-Sleep -Seconds 1
@@ -185,7 +219,8 @@ try {
     $dump=@()
     foreach ($run in @(@{tag='run2';file='native.sav'}, @{tag='run3';file='direct.sav'})) {
         Copy-Item "$work\$($run.file)" "$profile\SaveData00.sav" -Force
-        Remove-Item "$profile\NoahServer-room.txt" -ErrorAction SilentlyContinue
+        $roomFile=Join-Path $profile.FullName 'NoahServer-room.txt'
+        if (Test-Path -LiteralPath $roomFile) { Remove-Item -LiteralPath $roomFile -Force }
         Start-Server $run.tag
         if ($Case -eq 'GiveUp' -and $run.tag -eq 'run2') {
             # A Give Up save may not lead back into a room: record where the game waits instead.
@@ -221,15 +256,38 @@ try {
     $diff = foreach ($k in $keys) { if ($d[$k] -cne $n[$k]) { "$k : direct=$($d[$k]) | native=$($n[$k])" } }
     $diff | ForEach-Object { Mask $_ } | Set-Content "$out\save-differences.txt"
     Write-Step "save fields: $($keys.Count); different between the direct save and Save & Quit: $(@($diff).Count)"
-    $result = if ($script:errors -eq 0) { 'PASS' } else { 'FAIL' }
+    $result='COLLECTED'
 } finally {
-    if ($script:p -and !$script:p.HasExited -and $result -eq 'FAIL') { Stop-Server 'failed' }
-    if ($p -and !$p.HasExited) { $p.Kill(); $p.WaitForExit() }
-    if ($script:p -and !$script:p.HasExited) { $script:p.Kill(); $script:p.WaitForExit() }
-    foreach ($path in $files.Keys) { $b="$work\$(Split-Path $path -Leaf)"; if (Test-Path $b) { Copy-Item -LiteralPath $b -Destination $path -Force } }
+    if ($script:p -and !$script:p.HasExited) {
+        try { Stop-Server 'failed' } catch { $script:errors++; Write-Warning $_ }
+    }
+    foreach ($path in $backups.Keys) {
+        try {
+            Copy-Item -LiteralPath $backups[$path] -Destination $path -Force
+            if ((Get-FileHash -LiteralPath $path).Hash -ne (Get-FileHash -LiteralPath $backups[$path]).Hash) {
+                throw "Plugin restore failed for $path"
+            }
+        } catch { $script:errors++; Write-Warning $_ }
+    }
+    foreach ($path in $prior.Keys) {
+        try { Move-Item -LiteralPath $prior[$path] -Destination $path -Force }
+        catch { $script:errors++; Write-Warning $_ }
+    }
     $same = -not (Compare-Object $before (Get-Hashes))
-    Write-Step "original saves unchanged: $same; test plugin backups restored"
-    if (!$same) { $result='FAIL' }
-    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
-    Write-Step "RESULT: $result (probe; read save-differences.txt and the run traces)"
+    Write-Step "original saves unchanged: $same; mod or cleanup errors: $script:errors"
+    foreach ($file in 'p1\SaveData00.sav','p1\SystemSave.sav','native.sav','direct.sav') {
+        $temporary=Join-Path $work.FullName $file
+        if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary -Force }
+    }
+    if (!$same -or $script:errors) { Write-Step 'RESULT: FAIL'; throw 'Source saves changed, mod logs missing/dirty, or sandbox cleanup failed' }
+    if ($result -eq 'COLLECTED') {
+        try {
+            $result=Assert-SaveQuit -Evidence $out.FullName -Case $Case -RequireSnapshot
+        } catch {
+            Write-Step "RESULT: FAIL ($($_.Exception.Message))"
+            throw
+        }
+    }
+    Write-Step "RESULT: $result"
+    if ($result -eq 'RECOVERY_DEFECT') { throw "Native evidence verified but server recovery failed for $Case. See $out" }
 }

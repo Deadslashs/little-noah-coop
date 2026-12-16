@@ -161,12 +161,12 @@ internal static class SaveAudit
                 DriverLoop.Log(m == null ? "savestate: no system menu" : "savestate: " + Describe(m));
                 foreach (var b in UnityEngine.Object.FindObjectsOfType<BaseMenu>()) if (b.state == BaseMenu.State.Opened) DriverLoop.Log("savestate: open menu " + b.GetIl2CppType().FullName);
             }
-            else if (cmd == "savesuspend" || cmd == "savesuspend force")
+            else if (cmd == "savesuspend")
             {
                 var m = Menu();
                 if (m == null || m.state != BaseMenu.State.Opened) { DriverLoop.Log("savesuspend: system menu not open"); return true; }
-                // A player cannot press a Save & Quit the game has disabled; only a forced press goes past it.
-                if ((m.bDisableSuspend || m.Suspend?.bDisableSubmit == true) && cmd != "savesuspend force") { DriverLoop.Log("savesuspend: refused, the game has disabled Save & Quit here; " + Describe(m)); return true; }
+                if (m.bDisableSuspend || m.Suspend == null || m.Suspend.bDisableSubmit || m.Suspend.DisableObject?.activeInHierarchy == true)
+                { DriverLoop.Log("savesuspend: refused, the game has disabled Save & Quit here; " + Describe(m)); return true; }
                 m.OnClickSuspend();
                 DriverLoop.Log("savesuspend: pressed; " + Describe(m));
             }
@@ -261,13 +261,37 @@ internal static class SaveAudit
                 m.Game_IDialogHandler_OnDecideDialog();
                 DriverLoop.Log("saveconfirm: confirmed; " + Describe(m));
             }
+            else if (cmd == "savefixture")
+            {
+                // Change the isolated battle inventory only, without awarding a pickup or personal credit.
+                var gear = GameMain.GetCurrent().GetGameStatus().BtlDataStatus.AccessoryList;
+                var body = DriverLoop.Gm.GetPlayerCtrl().Character.Character;
+                foreach (var row in GameDataManager.GetCurrent().ItemData.Rows)
+                {
+                    if (row == null || row.Type != Game.Database.EnchantmentType.Accessory ||
+                        !row.ID.IsValid() || gear.Contains(row.ID)) continue;
+                    gear.Add(row.ID);
+                    // Stay on the entrance side of the starting room's automatic summon trigger.
+                    body.SetPosition(new Vector2(-1.25f, 0.05f));
+                    body.SetWay(ActionWay.Left);
+                    DriverLoop.Log($"savefixture: added {row.ID} count={gear.Count}");
+                    return true;
+                }
+                DriverLoop.Log("savefixture: no unused accessory");
+            }
             else if (cmd == "savewhere")
             {
                 // Where the restored game put Noah, and what it carries.
                 var gm = DriverLoop.Gm;
                 var c = gm?.GetPlayerCtrl()?.Character;
                 var hp = c?.Parameter;
-                var ps = GameMain.GetCurrent()?.GetGameStatus()?.PlaydataStatus;
+                var gear = GameMain.GetCurrent()?.GetGameStatus()?.BtlDataStatus?.AccessoryList;
+                if (gear != null && gm?.GetStageMng() != null)
+                {
+                    var ids = new List<string>();
+                    foreach (var id in gear) ids.Add(id.ToString());
+                    DriverLoop.Log(FormattableString.Invariant($"SAVE snapshot x={c?.transform.position.x:R} y={c?.transform.position.y:R} facing={c?.Character?.GetCharaWay()} seed={gm.GetStageMng().GetDungeonSeed()} gear=[{string.Join(",", ids)}]"));
+                }
                 DriverLoop.Log($"savewhere: {Where()} pos={c?.transform?.position} hp={hp?.GetHp()}/{hp?.GetMaxHp()} " +
                     $"way={c?.Character?.GetCharaWay()}");
             }
@@ -297,7 +321,8 @@ internal static class SaveAudit
         if (lines.Count > 20000) return;
         if (o == null) { lines.Add($"{path}=null"); return; }
         var t = o.GetType();
-        if (t.IsPrimitive || t.IsEnum || o is string || o is GR.IntKey128 || depth >= 6)
+        // StageList elements reach the depth limit before their generator components.
+        if (t.IsPrimitive || t.IsEnum || o is string || o is GR.IntKey128 || (depth >= 6 && o is not GR.Xor96))
         { lines.Add($"{path}={o}"); return; }
         if (o is IEnumerable seq && !(o is string))
         {
