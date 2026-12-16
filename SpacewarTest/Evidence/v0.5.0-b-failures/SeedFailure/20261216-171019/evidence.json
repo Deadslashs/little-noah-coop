@@ -1,0 +1,149 @@
+{
+    "schemaVersion":  1,
+    "step":  "03",
+    "scenario":  "ServerFailure-SeedFailure",
+    "decisions":  [
+                      "S04",
+                      "S05",
+                      "S10"
+                  ],
+    "timestampUtc":  "2026-12-16T17:11:44.5191681Z",
+    "verificationLevel":  "sandbox",
+    "outcome":  "KNOWN_DEFECT",
+    "build":  {
+                  "noahCoopSha256":  "2EC6B96D1FA880EDAB4EBAFB86DBC420104D84ACEB819EFD7606241134EE24C9",
+                  "noahCoopShort":  "2EC6B96D1FA8",
+                  "testDriverSha256":  "80BEE74A3335AA372FE1E881668F716467206085B9E5AFCB7623B77CB1BD4E95",
+                  "testDriverShort":  "80BEE74A3335",
+                  "steamProbeSha256":  "not-used",
+                  "steamProbeShort":  "not-used"
+              },
+    "setup":  {
+                  "serverCopy":  "\u003crepo\u003e\\SpacewarTest\\Dual\\Server",
+                  "profileMode":  "seeded-invalid",
+                  "sourceSave":  "p1+early",
+                  "testDriverLoaded":  true,
+                  "auditModes":  [
+
+                                 ],
+                  "startupOrder":  [
+                                       "missing:server",
+                                       "corrupt:server",
+                                       "locked:server"
+                                   ],
+                  "processes":  [
+                                    {
+                                        "tag":  "missing",
+                                        "role":  "server",
+                                        "pid":  43288,
+                                        "arguments":  "-batchmode -nographics -logFile \"\u003cwork\u003e\\missing-unity.log\" -noah-server \"\u003cwork\u003e\\prof-missing\" -noah-seed \"\u003cwork\u003e\\seed-missing.sav\"",
+                                        "startedUtc":  "2026-12-16T17:10:19.9699295Z",
+                                        "stoppedUtc":  "2026-12-16T17:10:47.4929746Z",
+                                        "exitCode":  -1,
+                                        "peakWorkingSetMB":  776.6,
+                                        "cpuSeconds":  46,
+                                        "respondingSamples":  30,
+                                        "unresponsiveSamples":  0
+                                    },
+                                    {
+                                        "tag":  "corrupt",
+                                        "role":  "server",
+                                        "pid":  40460,
+                                        "arguments":  "-batchmode -nographics -logFile \"\u003cwork\u003e\\corrupt-unity.log\" -noah-server \"\u003cwork\u003e\\prof-corrupt\" -noah-seed \"\u003cwork\u003e\\seed-corrupt.sav\"",
+                                        "startedUtc":  "2026-12-16T17:10:47.5632865Z",
+                                        "stoppedUtc":  "2026-12-16T17:11:15.5051624Z",
+                                        "exitCode":  -1,
+                                        "peakWorkingSetMB":  778.6,
+                                        "cpuSeconds":  46.09,
+                                        "respondingSamples":  31,
+                                        "unresponsiveSamples":  0
+                                    },
+                                    {
+                                        "tag":  "locked",
+                                        "role":  "server",
+                                        "pid":  51192,
+                                        "arguments":  "-batchmode -nographics -logFile \"\u003cwork\u003e\\locked-unity.log\" -noah-server \"\u003cwork\u003e\\prof-locked\" -noah-seed \"\u003cwork\u003e\\seed-locked.sav\"",
+                                        "startedUtc":  "2026-12-16T17:11:15.5511936Z",
+                                        "stoppedUtc":  "2026-12-16T17:11:43.5352769Z",
+                                        "exitCode":  -1,
+                                        "peakWorkingSetMB":  773.2,
+                                        "cpuSeconds":  47.58,
+                                        "respondingSamples":  31,
+                                        "unresponsiveSamples":  0
+                                    }
+                                ]
+              },
+    "actions":  [
+                    "Evidence 20261216-171019 (ServerFailure-SeedFailure, step 03). NoahCoop=2EC6B96D1FA8 TestDriver=80BEE74A3335",
+                    "missing server started without graphics, pid 43288",
+                    "corrupt server started without graphics, pid 40460",
+                    "locked server started without graphics, pid 51192"
+                ],
+    "expectations":  [
+                         "Reject missing, corrupt and unreadable (exclusively locked) -noah-seed files before entering any dungeon.",
+                         "Never write NoahServer.txt to certify a failed seed import and never modify original saves."
+                     ],
+    "observed":  {
+                     "expectedModErrors":  true,
+                     "subcases":  [
+                                      {
+                                          "kind":  "missing",
+                                          "failureLogged":  true,
+                                          "enteredDungeon":  true,
+                                          "markerWritten":  true
+                                      },
+                                      {
+                                          "kind":  "corrupt",
+                                          "failureLogged":  true,
+                                          "enteredDungeon":  true,
+                                          "markerWritten":  true
+                                      },
+                                      {
+                                          "kind":  "locked",
+                                          "failureLogged":  true,
+                                          "enteredDungeon":  true,
+                                          "markerWritten":  true
+                                      }
+                                  ]
+                 },
+    "failures":  [
+                     "Seed subcase \u0027missing\u0027: seed read failed, yet enteredDungeon=True and NoahServer.txt markerWritten=True (S04-05 risk reproduced).",
+                     "Seed subcase \u0027corrupt\u0027: seed read failed, yet enteredDungeon=True and NoahServer.txt markerWritten=True (S04-05 risk reproduced).",
+                     "Seed subcase \u0027locked\u0027: seed read failed, yet enteredDungeon=True and NoahServer.txt markerWritten=True (S04-05 risk reproduced)."
+                 ],
+    "coverageGaps":  [
+
+                     ],
+    "saveComparison":  {
+                           "unchanged":  true,
+                           "realSaveCount":  2,
+                           "earlySaveCount":  2,
+                           "differences":  [
+
+                                           ]
+                       },
+    "logs":  {
+                 "modErrors":  4,
+                 "hangs":  0,
+                 "files":  [
+                               "corrupt-errors.log",
+                               "corrupt-mod.log",
+                               "corrupt-phase.log",
+                               "corrupt-server.log",
+                               "corrupt-trace.log",
+                               "evidence.json",
+                               "locked-errors.log",
+                               "locked-mod.log",
+                               "locked-phase.log",
+                               "locked-server.log",
+                               "locked-trace.log",
+                               "missing-errors.log",
+                               "missing-mod.log",
+                               "missing-phase.log",
+                               "missing-server.log",
+                               "missing-trace.log",
+                               "steps.log",
+                               "summary.txt"
+                           ]
+             }
+}

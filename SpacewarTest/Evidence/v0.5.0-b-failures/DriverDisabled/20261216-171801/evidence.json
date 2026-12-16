@@ -1,0 +1,86 @@
+{
+    "schemaVersion":  1,
+    "step":  "03",
+    "scenario":  "ServerFailure-DriverDisabled",
+    "decisions":  [
+                      "S02",
+                      "S10"
+                  ],
+    "timestampUtc":  "2026-12-16T17:18:26.0868206Z",
+    "verificationLevel":  "sandbox",
+    "outcome":  "KNOWN_DEFECT",
+    "build":  {
+                  "noahCoopSha256":  "2EC6B96D1FA880EDAB4EBAFB86DBC420104D84ACEB819EFD7606241134EE24C9",
+                  "noahCoopShort":  "2EC6B96D1FA8",
+                  "testDriverSha256":  "not-loaded",
+                  "testDriverShort":  "not-loaded",
+                  "steamProbeSha256":  "not-used",
+                  "steamProbeShort":  "not-used"
+              },
+    "setup":  {
+                  "serverCopy":  "\u003crepo\u003e\\SpacewarTest\\Dual\\Server",
+                  "profileMode":  "whole-isolated-nodriver",
+                  "sourceSave":  "early",
+                  "testDriverLoaded":  false,
+                  "auditModes":  [
+
+                                 ],
+                  "startupOrder":  [
+                                       "run1:server"
+                                   ],
+                  "processes":  [
+                                    {
+                                        "tag":  "run1",
+                                        "role":  "server",
+                                        "pid":  46612,
+                                        "arguments":  "-batchmode -nographics -logFile \"\u003cwork\u003e\\run1-unity.log\" -noah-server \"\u003cwork\u003e\\p1\"",
+                                        "startedUtc":  "2026-12-16T17:18:01.7539161Z",
+                                        "stoppedUtc":  "2026-12-16T17:18:25.2159458Z",
+                                        "exitCode":  -1,
+                                        "peakWorkingSetMB":  771.4,
+                                        "cpuSeconds":  33.58,
+                                        "respondingSamples":  26,
+                                        "unresponsiveSamples":  0
+                                    }
+                                ]
+              },
+    "actions":  [
+                    "Evidence 20261216-171801 (ServerFailure-DriverDisabled, step 03). NoahCoop=2EC6B96D1FA8 TestDriver=not-loaded",
+                    "run1 server started without graphics, pid 46612",
+                    "command: nextroom"
+                ],
+    "expectations":  [
+                         "Ignore developer command.txt files when NoahTestDriver is absent from normal server hosting (S10).",
+                         "Keep normal hosting waiting in town until an explicit start command is issued (S02)."
+                     ],
+    "observed":  {
+                     "commandIgnored":  true,
+                     "enteredDungeonWithoutCommand":  true
+                 },
+    "failures":  [
+                     "Developer command.txt was ignored (S10 verified), but ServerMode still auto-entered d0001 in town without an explicit host command or developer test flag (S02 separation pending Step 08)."
+                 ],
+    "coverageGaps":  [
+
+                     ],
+    "saveComparison":  {
+                           "unchanged":  true,
+                           "realSaveCount":  2,
+                           "earlySaveCount":  2,
+                           "differences":  [
+
+                                           ]
+                       },
+    "logs":  {
+                 "modErrors":  0,
+                 "hangs":  0,
+                 "files":  [
+                               "evidence.json",
+                               "run1-mod.log",
+                               "run1-phase.log",
+                               "run1-server.log",
+                               "steps.log",
+                               "summary.txt"
+                           ]
+             }
+}

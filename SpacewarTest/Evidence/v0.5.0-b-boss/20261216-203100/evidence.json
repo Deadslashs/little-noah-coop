@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "BossDefeat-early-stg_0103_nb_",
+  "decisions": [
+    "S10",
+    "S48"
+  ],
+  "timestampUtc": "2026-12-16T20:32:58.4751438Z",
+  "verificationLevel": "sandbox",
+  "outcome": "PASS",
+  "build": {
+    "noahCoopSha256": "2EC6B96D1FA880EDAB4EBAFB86DBC420104D84ACEB819EFD7606241134EE24C9",
+    "noahCoopShort": "2EC6B96D1FA8",
+    "testDriverSha256": "C23D79327C111722DE4E9E08DA8BDBFD0AE323AACCD93725B1B658A4074A2150",
+    "testDriverShort": "C23D79327C11",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_STORY_AUDIT",
+      "NOAH_BOSS_AUDIT",
+      "-noah-boss-audit"
+    ],
+    "startupOrder": [
+      "run1:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 8824,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-boss-audit",
+        "startedUtc": "2026-12-16T20:31:00.8479406Z",
+        "stoppedUtc": "2026-12-16T20:32:57.4626405Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 847.8,
+        "cpuSeconds": 130.3,
+        "respondingSamples": 146,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261216-203100 (BossDefeat-early-stg_0103_nb_, step 01). NoahCoop=2EC6B96D1FA8 TestDriver=C23D79327C11",
+    "run1 server started without graphics, pid 8824",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: enemies",
+    "command: bosshit 100000000",
+    "command: bosshit 100000000 dead",
+    "command: cleared",
+    "command: nextstage 0"
+  ],
+  "expectations": [
+    "Verify native sequence from boss death through mandatory scene, phase update, room clearance, Clear_* increment and next-stage checkpoint."
+  ],
+  "observed": {
+    "targetRoom": "stg_0103_nb_01/ma_01_bos_m_01",
+    "nextStageRoom": "stg_0104_n/ma_0104_A_sta",
+    "usedDeathFallback": true
+  },
+  "failures": [],
+  "coverageGaps": [
+    "Uses nextstage route crossings. A continuous stage and victory through gameplay damage belong to Step 14.",
+    "Player reward pickup and multiplayer credit delivery belong to v0.5.3-b.",
+    "Uses the native OnDead fallback when the controlled OnHit leaves HP unchanged."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "server.log",
+      "steps.log",
+      "summary.txt",
+      "trace.log"
+    ]
+  }
+}

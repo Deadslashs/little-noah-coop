@@ -407,6 +407,8 @@ The following dated observations include automatic entry, tutorial marking and p
 
 **Current [third-instance milestones](#third-instance-v05x-b).** Use the [published plan](https://deadslashs.github.io/little-noah-coop-roadmap/#plan) for order. S01–03 and S10 use isolated controls and server probes in v0.5.0-b. From v0.5.1-b, use two playable clients and one server for integration.
 
+**Step 03 evidence, 16 December 2026.** The [shared test infrastructure](TESTING.md#step-03-shared-testing-infrastructure) now records eight distinct failure scenarios. Only the stall watchdog met its full expectation. The disabled driver ignored commands, while the server still entered a dungeon on its own. Keep the requirement for explicit hosting controls. The refused-save test reproduced a newer room record paired with an older save. The interrupted-write probe separately tested a deliberately damaged copy. These findings leave the recovery design and acceptance criteria in force.
+
 | Version | Scope | Done when |
 | --- | --- | --- |
 | v0.5.0-b | Independent server | Pass the [server checks](TESTING.md#server-acceptance-v050-b), including isolation, controlled startup, one complete stage, a boss and the following transition, restart and recovery. |

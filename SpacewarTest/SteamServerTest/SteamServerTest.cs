@@ -8,6 +8,8 @@
 //   SteamServerTest join <exchange folder>
 //     stands in for P2: knows only the lobby ID, finds the server through the lobby and must get an
 //     answer from it. On one PC this runs under P1's own account; a second account is the two-PC test.
+//   SteamServerTest probe <server Steam ID or file> [<timeout ms>] [expect-no-answer|expect-no-id]
+//     probes the server directly on channel 90 without creating a lobby, for S09 readiness and S32 recovery checks.
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -70,6 +72,12 @@ internal static class SteamServerTest
     {
         if (args.Length >= 4 && args[0] == "lobby") return Lobby(Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), int.Parse(args[3]));
         if (args.Length >= 2 && args[0] == "join") return Join(Path.GetFullPath(args[1]));
+        if (args.Length >= 2 && args[0] == "probe")
+        {
+            int timeoutMs = args.Length >= 3 ? int.Parse(args[2]) : 8000;
+            string expectation = args.Length >= 4 ? args[3] : "";
+            return Probe(args[1], timeoutMs, expectation);
+        }
         if (args.Length < 2 || (args[0] != "server" && args[0] != "client")) return 2;
         bool server = args[0] == "server", up = false;
         int stay = args.Length > 2 ? int.Parse(args[2]) : 0;
@@ -281,6 +289,74 @@ internal static class SteamServerTest
                 }
                 Thread.Sleep(10);
             }
+        }
+        catch (Exception e) { Report("ERROR: " + e.Message); return 1; }
+        finally { if (up) SteamAPI_Shutdown(); }
+    }
+
+    // Direct transport probe on channel 90 (no lobby stand-in needed).
+    static int Probe(string targetArg, int timeoutMs, string expectation)
+    {
+        bool up = false;
+        bool expectNoAnswer = string.Equals(expectation, "expect-no-answer", StringComparison.OrdinalIgnoreCase);
+        bool expectNoId = string.Equals(expectation, "expect-no-id", StringComparison.OrdinalIgnoreCase);
+        try
+        {
+            SignIn(); up = true;
+            var net = SteamAPI_SteamNetworking_v006();
+            var w = Stopwatch.StartNew();
+            ulong server = 0;
+            if (!ulong.TryParse(targetArg.Trim(), out server))
+            {
+                string idFile = Path.GetFullPath(targetArg);
+                while ((server = ReadId(idFile)) == 0 && w.ElapsedMilliseconds < timeoutMs)
+                {
+                    SteamAPI_RunCallbacks();
+                    Thread.Sleep(50);
+                }
+            }
+            if (server == 0)
+            {
+                Report($"PROBE status=NO_SERVER_ID elapsedMs={w.ElapsedMilliseconds}");
+                Report("Done.");
+                return expectNoId ? 0 : 4;
+            }
+            Check(((server >> 52) & 15) == 4, "Target Steam ID is not an anonymous game server.");
+            Report($"Probing server {Mask(server)} (timeout {timeoutMs}ms, mode {(string.IsNullOrEmpty(expectation) ? "expect-answer" : expectation)}).");
+
+            byte[] challenge = Guid.NewGuid().ToByteArray(), hello = new byte[20], buf = new byte[96];
+            hello[0] = 78; hello[1] = 83; hello[2] = 1; hello[3] = 1;
+            Array.Copy(challenge, 0, hello, 4, 16);
+            long next = 0;
+            int sent = 0;
+            var sendTimer = Stopwatch.StartNew();
+            while (w.ElapsedMilliseconds < timeoutMs)
+            {
+                SteamAPI_RunCallbacks();
+                long now = sendTimer.ElapsedMilliseconds;
+                if (now >= next)
+                {
+                    SteamAPI_ISteamNetworking_AcceptP2PSessionWithUser(net, server);
+                    SteamAPI_ISteamNetworking_SendP2PPacket(net, server, hello, 20, 2, ServerChannel);
+                    sent++;
+                    next = now + 350;
+                }
+                while (SteamAPI_ISteamNetworking_ReadP2PPacket(net, buf, (uint)buf.Length, out uint len, out ulong from, ServerChannel))
+                {
+                    if (from != server || len < 20 || buf[0] != 78 || buf[1] != 83 || buf[2] != 1 || buf[3] != 2) continue;
+                    bool same = true;
+                    for (int i = 0; i < 16; i++) same &= buf[i + 4] == challenge[i];
+                    if (!same) continue;
+                    string map = System.Text.Encoding.UTF8.GetString(buf, 20, (int)len - 20);
+                    Report($"PROBE status=ANSWERED server={Mask(server)} elapsedMs={w.ElapsedMilliseconds} hellos={sent} where={map}");
+                    Report("Done.");
+                    return expectNoAnswer ? 3 : 0;
+                }
+                Thread.Sleep(15);
+            }
+            Report($"PROBE status=NO_ANSWER server={Mask(server)} elapsedMs={w.ElapsedMilliseconds} hellos={sent}");
+            Report("Done.");
+            return expectNoAnswer ? 0 : 2;
         }
         catch (Exception e) { Report("ERROR: " + e.Message); return 1; }
         finally { if (up) SteamAPI_Shutdown(); }

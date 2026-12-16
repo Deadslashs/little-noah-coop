@@ -1,153 +1,176 @@
-# Step 01 / S48. Trace the native death handler on an isolated whole save, through the first mandatory
-# scene and the next stage. Run from a fresh PowerShell process after building both projects with
-# SkipDeploy=true. Only the isolated server installation is used; original saves must stay unchanged.
-# Route crossings use the driver's nextstage (observation only); the boss is defeated through the
-# game's own hit entry or, when that leaves HP unchanged, its own death handler with the server Noah as the killer
-# (driver bosshit), so defeat, clearance, rewards and story run natively from there.
-param([ValidateSet('p1','early')][string]$Save='p1', [string]$Boss='stg_0205_nb_', [ValidateRange(1,600)][int]$WatchSeconds=90, [float]$Damage=99999999, [string]$BuildDirectory)
+# Step 01 / S48 boss death-to-scene trace connected to Step 03 shared server testing infrastructure.
+# Runs on an isolated whole save in server mode; crosses to the target boss stage, attempts a native
+# hit (falling back to the native death handler unless -RequireDirectDamage is passed),
+# asserts the native event/phase/counter/clearance sequence, and verifies the following stage checkpoint.
+param(
+    [ValidateSet('p1', 'early')][string]$Save = 'p1',
+    [string]$Boss = 'stg_0205_nb_',
+    [ValidateRange(1, 600)][int]$WatchSeconds = 90,
+    [float]$Damage = 99999999,
+    [string]$BuildDirectory,
+    [switch]$RequireDirectDamage
+)
+. "$PSScriptRoot\ServerCommon.ps1"
 . "$PSScriptRoot\Assert-BossTrace.ps1"
-$ErrorActionPreference='Stop'
-$root=(Resolve-Path "$PSScriptRoot\..\..").Path
-$dir=(Resolve-Path "$root\SpacewarTest\Dual\Server").Path
-if (Get-Process LittleNoah -ErrorAction SilentlyContinue) { throw 'A game is running.' }
-if (!(Get-Process steam -ErrorAction SilentlyContinue)) { throw 'Desktop Steam is required.' }
-$stamp=[DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')
-$work=New-Item -ItemType Directory "$dir\Profiles\boss-$stamp"
-$out=New-Item -ItemType Directory "$root\SpacewarTest\Evidence\v0.5.0-b-boss\$stamp" -Force
-$real="$env:USERPROFILE\AppData\LocalLow\Cygames, Inc_\Little Noah_ Scion of Paradise"
-$early="$root\SpacewarTest\FreshSave"
-$src=if ($Save -eq 'early') { $early } else { $real }   # early: past the opening tutorial, story phase 10030, no miniboss cleared
-$driver="$dir\SpacewarTest\GameDriver"
-$trace="$driver\trace.log"
-$server="$dir\BepInEx\NoahCoop-server.log"
-$mod="$dir\BepInEx\LogOutput.log"
-$command="$driver\command.txt"
-$files=@{"$dir\BepInEx\plugins\NoahCoop\NoahCoop.dll"="$root\NoahCoop\bin\Release\net6.0\NoahCoop.dll"
-         "$dir\BepInEx\plugins\NoahTestDriver\NoahTestDriver.dll"="$root\SpacewarTest\GameDriver\bin\Release\net6.0\NoahTestDriver.dll"}
-if ($BuildDirectory) {
-    foreach ($path in @($files.Keys)) {
-        $files[$path]=(Resolve-Path -LiteralPath (Join-Path $BuildDirectory (Split-Path $path -Leaf))).Path
-    }
-}
-function Get-Hashes { Get-ChildItem -LiteralPath $real,$early -Filter '*.sav' | Sort-Object Name | ForEach-Object { "$($_.Name) $((Get-FileHash $_.FullName).Hash)" } }
-function Write-Step($text) { "$([DateTime]::UtcNow.ToString('O')) $text" | Tee-Object -FilePath "$out\steps.log" -Append }
-function Send($text) { Set-Content -LiteralPath $command -Value $text -NoNewline; Write-Step "command: $text" }
-function Lines($path) { @(Get-Content -LiteralPath $path -ErrorAction SilentlyContinue) }
-function Wait-For($what, $seconds, [scriptblock]$test) {
-    $deadline=(Get-Date).AddSeconds($seconds)
-    while ((Get-Date) -lt $deadline) {
-        Start-Sleep -Milliseconds 500
-        if ($script:p.HasExited) { throw "server exited while waiting for $what" }
-        $r = & $test
-        if ($r) { return $r }
-    }
-    throw "timed out waiting for $what"
-}
+$ErrorActionPreference = 'Stop'
 
-$before=Get-Hashes
-$env:SteamAppId='1883260'; $env:SteamGameId='1883260'; $env:NOAH_STORY_AUDIT='1'; $env:NOAH_BOSS_AUDIT='1'; $env:NOAH_TEST_ENEMIES_ACT=$null
-foreach ($key in 'NOAH_DUAL','NOAH_QA_INPUT','NOAH_GOD','NOAH_LOAD','NOAH_SESSION','NOAH_BRIDGE') { Remove-Item "env:$key" -ErrorAction SilentlyContinue }
-Write-Step "Dedicated boss audit requested. Verify activation in the driver trace."
-Write-Step "Evidence $stamp. S48: isolated whole copy of the $Save save in server mode; cross to $Boss*, try a native hit and use the death handler if needed, trace to the next stage."
-$result='FAIL'; $p=$null; $errors=@()
+$ctx = New-ServerTestContext -Step '01' -Scenario "BossDefeat-$Save-$Boss" `
+    -EvidenceCategory 'v0.5.0-b-boss' `
+    -Decisions @('S10', 'S48') `
+    -WorkPrefix 'boss' `
+    -BuildDirectory $BuildDirectory `
+    -Environment @{ NOAH_STORY_AUDIT = '1'; NOAH_BOSS_AUDIT = '1' }
+
+$outcome = 'FAIL'
+$observed = [ordered]@{}
+$failures = New-Object System.Collections.ArrayList
+$run1 = $null
+
 try {
-    foreach ($path in $files.Keys) {
-        Copy-Item -LiteralPath $path -Destination "$work\$(Split-Path $path -Leaf)"
-        Copy-Item -LiteralPath $files[$path] -Destination $path -Force
-        Write-Step "$(Split-Path $path -Leaf) $((Get-FileHash $path).Hash.Substring(0,12))"
-    }
-    $profile=New-Item -ItemType Directory "$work\p1"
-    Copy-Item "$src\SaveData00.sav","$src\SystemSave.sav" $profile
-    foreach ($path in $trace,$server,$mod,$command) { if (Test-Path -LiteralPath $path) { Move-Item -LiteralPath $path -Destination "$work\prior-$(Split-Path $path -Leaf)" } }
-    $script:p=Start-Process "$dir\LittleNoah.exe" -WorkingDirectory $dir -WindowStyle Hidden -PassThru -ArgumentList "-batchmode -nographics -noah-boss-audit -logFile `"$work\game.log`" -noah-server `"$profile`""
-    $p=$script:p
-    Write-Step "server started pid $($p.Id), whole copy of the $Save save"
+    Write-ServerStep -Context $ctx -Message "Dedicated boss audit requested ($Save save -> $Boss*)."
+    $src = if ($Save -eq 'early') { $ctx.EarlySaves } else { $ctx.RealSaves }
+    $profile = (New-Item -ItemType Directory -Path (Join-Path $ctx.WorkDir 'p1') -Force).FullName
+    Copy-Item -LiteralPath (Join-Path $src 'SaveData00.sav'), (Join-Path $src 'SystemSave.sav') -Destination $profile -Force
 
-    Wait-For 'isolated audit and save redirection' 60 {
-        if ((Lines $server) -match 'Save path verified=False') { throw 'Profile isolation failed' }
-        ((Lines $server) -match 'Save path verified=True') -and ((Lines $trace) -match 'AUDIT isolated boss controls enabled')
-    } | Out-Null
-    # Cross stage ends until the boss stage.
-    $previous=''
-    for ($i=0; $i -lt 16; $i++) {
-        $last = Wait-For "a room checkpoint" 130 { $c = Lines $server | Where-Object { $_ -match 'Room checkpoint: stg_' } | Select-Object -Last 1; if ($c -and $c -ne $previous) { $c } }
+    $run1 = Start-IsolatedServerProcess -Context $ctx -Tag 'run1' -ProfileDir $profile -ExtraArguments '-noah-boss-audit'
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'isolated boss audit and save redirection' -Seconds 60 -Condition {
+        $srv = Read-ServerLogLines -Path $ctx.Paths.Server
+        $tr = Read-ServerLogLines -Path $ctx.Paths.Trace
+        if ($srv -match 'Save path verified=False') { throw 'Profile isolation failed' }
+        if (($srv -match 'Save path verified=True') -and ($tr -match 'AUDIT isolated boss controls enabled')) { return $true }
+        return $null
+    })
+
+    $previous = ''
+    $room = ''
+    for ($i = 0; $i -lt 16; $i++) {
+        $last = Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'a room checkpoint' -Seconds 130 -Condition {
+            $c = Read-ServerLogLines -Path $ctx.Paths.Server | Where-Object { $_ -match 'Room checkpoint: stg_' } | Select-Object -Last 1
+            if ($c -and $c -ne $previous) { return $c }
+            return $null
+        }
         if ($last -notmatch 'saved to slot [0-9]+: True;') { throw 'Invalid checkpoint' }
-        $previous=$last
-        $room = [regex]::Match($last,'checkpoint: (\S+) saved').Groups[1].Value
-        Write-Step "arrived $room"
+        $previous = $last
+        $room = [regex]::Match($last, 'checkpoint: (\S+) saved').Groups[1].Value
+        Write-ServerStep -Context $ctx -Message "arrived $room"
         if ($room -like "$Boss*") { break }
         Start-Sleep -Seconds 3
-        Send 'nextstage 0'
+        Send-ServerDriverCommand -Context $ctx -Command 'nextstage 0'
     }
-    if ($room -notlike "$Boss*") { throw "boss stage not reached" }
+    if ($room -notlike "$Boss*") { throw 'boss stage not reached' }
 
-    # Use the most recent target-room snapshot. A boss from a prior stage cannot satisfy this check.
-    $roomPattern='AUDIT boss room='+[regex]::Escape($room)+' '
-    $bossLine = Wait-For 'a living boss in the target room' 60 {
-        $current = Lines $trace | Where-Object { $_ -match 'AUDIT boss room=' } | Select-Object -Last 1
-        if ($current -match $roomPattern -and $current -match 'bosses=\[[^\]]*:dead=False:active=True') { $current }
-    }
-    Write-Step "Living boss in $room"
+    $roomPattern = 'AUDIT boss room=' + [regex]::Escape($room) + ' '
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'a living boss in the target room' -Seconds 60 -Condition {
+        $current = Read-ServerLogLines -Path $ctx.Paths.Trace | Where-Object { $_ -match 'AUDIT boss room=' } | Select-Object -Last 1
+        if ($current -match $roomPattern -and $current -match 'bosses=\[[^\]]*:dead=False:active=True') { return $current }
+        return $null
+    })
+    Write-ServerStep -Context $ctx -Message "Living boss in $room"
     Start-Sleep -Seconds 10
-    Send 'enemies'
+    Send-ServerDriverCommand -Context $ctx -Command 'enemies'
     Start-Sleep -Seconds 1
-    $offset = @(Lines $trace).Count
+
+    $offset = @(Read-ServerLogLines -Path $ctx.Paths.Trace).Count
     $amount = $Damage.ToString([Globalization.CultureInfo]::InvariantCulture)
-    Send "bosshit $amount"
-    $hit = Wait-For 'the target hit report' 10 {
-        Lines $trace | Select-Object -Skip $offset | Where-Object { $_ -match 'bosshit: \d+ bosses' } | Select-Object -Last 1
+    Send-ServerDriverCommand -Context $ctx -Command "bosshit $amount"
+    $hit = Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'the target hit report' -Seconds 10 -Condition {
+        Read-ServerLogLines -Path $ctx.Paths.Trace | Select-Object -Skip $offset | Where-Object { $_ -match 'bosshit: \d+ bosses' } | Select-Object -Last 1
     }
     if ($hit -notmatch 'bosshit: 1 bosses$') { throw 'Expected exactly one boss' }
     Start-Sleep -Seconds 2
+
     $deathPattern = $roomPattern + '.*bosses=\[(?:\]|[^\]]*:dead=True)'
-    if (!((Lines $trace | Select-Object -Skip $offset) -match $deathPattern)) {
-        Send "bosshit $amount dead"
+    $usedDeathFallback = $false
+    if (!((Read-ServerLogLines -Path $ctx.Paths.Trace | Select-Object -Skip $offset) -match $deathPattern)) {
+        if ($RequireDirectDamage) {
+            throw 'Direct hit left boss alive while -RequireDirectDamage was requested'
+        }
+        $usedDeathFallback = $true
+        Send-ServerDriverCommand -Context $ctx -Command "bosshit $amount dead"
     }
-    Wait-For 'target boss death after the hit' 20 {
-        Lines $trace | Select-Object -Skip $offset | Where-Object { $_ -match $deathPattern } | Select-Object -First 1
-    } | Out-Null
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'target boss death after the hit' -Seconds 20 -Condition {
+        Read-ServerLogLines -Path $ctx.Paths.Trace | Select-Object -Skip $offset | Where-Object { $_ -match $deathPattern } | Select-Object -First 1
+    })
     Start-Sleep -Seconds $WatchSeconds
-    Send 'cleared'
-    Wait-For 'room clearance report' 10 {
-        Lines $trace | Select-Object -Skip $offset | Where-Object { $_ -match 'cleared: map=' } | Select-Object -Last 1
-    } | Out-Null
-    Assert-BossTrace -Trace (Lines $trace) -Room $room -Save $Save
-    if ((Lines $server) -match 'using its own skip') { throw 'Forced story skip' }
-    Write-Step "Verified ordered boss trace for $room before leaving"
-    $checkpointOffset = @(Lines $server).Count
-    Send 'nextstage 0'
-    $next = Wait-For 'a successful checkpoint in the following stage' 130 {
-        Lines $server | Select-Object -Skip $checkpointOffset | Where-Object {
+
+    Send-ServerDriverCommand -Context $ctx -Command 'cleared'
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'room clearance report' -Seconds 10 -Condition {
+        Read-ServerLogLines -Path $ctx.Paths.Trace | Select-Object -Skip $offset | Where-Object { $_ -match 'cleared: map=' } | Select-Object -Last 1
+    })
+
+    Assert-BossTrace -Trace (Read-ServerLogLines -Path $ctx.Paths.Trace) -Room $room -Save $Save
+    if ((Read-ServerLogLines -Path $ctx.Paths.Server) -match 'using its own skip') { throw 'Forced story skip' }
+    Write-ServerStep -Context $ctx -Message "Verified ordered boss trace for $room before leaving"
+
+    $checkpointOffset = @(Read-ServerLogLines -Path $ctx.Paths.Server).Count
+    Send-ServerDriverCommand -Context $ctx -Command 'nextstage 0'
+    $next = Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'a successful checkpoint in the following stage' -Seconds 130 -Condition {
+        Read-ServerLogLines -Path $ctx.Paths.Server | Select-Object -Skip $checkpointOffset | Where-Object {
             $_ -match 'Room checkpoint: (stg_\w+)/\S+ saved to slot \d+: True;' -and $Matches[1] -ne $room.Split('/')[0]
         } | Select-Object -First 1
     }
-    Write-Step "next stage: $([regex]::Match($next,'checkpoint: (\S+) saved').Groups[1].Value)"
+    $nextRoom = [regex]::Match($next, 'checkpoint: (\S+) saved').Groups[1].Value
+    Write-ServerStep -Context $ctx -Message "next stage: $nextRoom"
     Start-Sleep -Seconds 10
-    if ($p.HasExited -or !(Test-Path $mod) -or ((Lines $trace) -match 'AUDIT ERROR')) { throw 'Missing evidence or observer error' }
-    $result='PASS'
+
+    if ($run1.Process.HasExited -or !(Test-Path -LiteralPath $ctx.Paths.Mod -PathType Leaf) -or ((Read-ServerLogLines -Path $ctx.Paths.Trace) -match 'AUDIT ERROR')) {
+        throw 'Missing evidence or observer error'
+    }
+
+    Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run1 `
+        -TraceFilter 'AUDIT |bosshit|nextstage: |enemies: |cleared: |Loot ' -TraceLogName 'trace.log' `
+        -ServerFilter 'Story scene|Room checkpoint: |Play not free|Closing a prompt|Next routes|Starting dungeon|World report: story phase|Save path verified=|Server Noah:' `
+        -ServerLogName 'server.log' `
+        -KeepUnityLogTailOnUnexpectedExit
+
+    $observed = [ordered]@{
+        targetRoom        = $room
+        nextStageRoom     = $nextRoom
+        usedDeathFallback = $usedDeathFallback
+    }
+    if ($ctx.ModErrorCount -eq 0) {
+        $outcome = 'PASS'
+    } else {
+        $outcome = 'FAIL'
+        [void]$failures.Add("Mod log contained $($ctx.ModErrorCount) error(s).")
+    }
 } catch {
-    Write-Step "Failure: $($_.Exception.Message)"
+    Write-ServerStep -Context $ctx -Message "Failure: $($_.Exception.Message)"
+    [void]$failures.Add($_.Exception.Message)
+    $outcome = 'FAIL'
     throw
 } finally {
-    if ($p -and $p.HasExited -and (Test-Path "$work\game.log")) { Get-Content "$work\game.log" -Tail 80 | ForEach-Object { $_ -replace [regex]::Escape($env:USERPROFILE),'%USERPROFILE%' } | Set-Content "$out\game-exit.log"; Write-Step "server exited by itself; tail of its game log kept" }
-    if ($p -and !$p.HasExited) { $p.Kill(); $p.WaitForExit() }
-    if (Test-Path $trace) { Get-Content $trace | Where-Object { $_ -match 'AUDIT |bosshit|nextstage: |enemies: |cleared: |Loot ' } | Set-Content "$out\trace.log" }
-    if (Test-Path $server) { Get-Content $server | Where-Object { $_ -match 'Story scene|Room checkpoint: |Play not free|Closing a prompt|Next routes|Starting dungeon|World report: story phase|Save path verified=|Server Noah:' } | ForEach-Object { $_ -replace [regex]::Escape($env:USERPROFILE),'%USERPROFILE%' } | Set-Content "$out\server.log" }
-    if (Test-Path $mod) { $errors=@(Select-String -LiteralPath $mod -Pattern 'Exception:|\[Error\s*:'); Write-Step "mod log errors: $($errors.Count)"; if ($errors.Count) { $errors | Select-Object -First 20 | ForEach-Object Line | Set-Content "$out\errors.log"; $result='FAIL' } }
-    foreach ($path in $files.Keys) { $b="$work\$(Split-Path $path -Leaf)"; if (Test-Path $b) { Copy-Item -LiteralPath $b -Destination $path -Force } }
-    $same = -not (Compare-Object $before (Get-Hashes))
-    Write-Step "original saves unchanged: $same; test plugin backups restored"
-    if (!$same) { $result='FAIL' }
-    # Preserve pre-existing sandbox logs and commands. Remove only this run's disposable saves.
-    foreach ($path in $trace,$server,$mod,$command) {
-        $prior="$work\prior-$(Split-Path $path -Leaf)"
-        if (Test-Path -LiteralPath $prior) { Move-Item -LiteralPath $prior -Destination $path -Force }
+    if ($run1 -and !$run1.Stopped) {
+        try {
+            Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run1 `
+                -TraceFilter 'AUDIT |bosshit|nextstage: |enemies: |cleared: |Loot ' -TraceLogName 'trace.log' `
+                -ServerFilter 'Story scene|Room checkpoint: |Play not free|Closing a prompt|Next routes|Starting dungeon|World report: story phase|Save path verified=|Server Noah:' `
+                -ServerLogName 'server.log' `
+                -KeepUnityLogTailOnUnexpectedExit
+        } catch {
+            $ctx.CleanupErrors++
+            $outcome = 'FAIL'
+            [void]$failures.Add("Collecting final run evidence failed: $($_.Exception.Message)")
+        }
     }
-    foreach ($saveFile in 'SaveData00.sav','SystemSave.sav') {
-        $temporary=Join-Path $work.FullName "p1\$saveFile"
-        if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary -Force }
+    $gaps = @(
+        'Uses nextstage route crossings. A continuous stage and victory through gameplay damage belong to Step 14.',
+        'Player reward pickup and multiplayer credit delivery belong to v0.5.3-b.'
+    )
+    if (!$RequireDirectDamage) {
+        $gaps += 'Uses the native OnDead fallback when the controlled OnHit leaves HP unchanged.'
     }
-    Write-Step "RESULT: $result (native outcome sequence, save integrity and next stage)"
-    if ($result -eq 'FAIL' -and $same -and $errors.Count) { throw "Mod errors in $out" }
-    if (!$same) { throw "Source save hashes changed" }
+    $rec = Complete-ServerTestContext -Context $ctx `
+        -Outcome $outcome `
+        -ProfileMode 'whole-isolated' `
+        -SourceSave $Save `
+        -AuditModes @('NOAH_STORY_AUDIT', 'NOAH_BOSS_AUDIT', '-noah-boss-audit') `
+        -Expectations @(
+            'Verify native sequence from boss death through mandatory scene, phase update, room clearance, Clear_* increment and next-stage checkpoint.'
+        ) `
+        -Observed $observed `
+        -Failures ($failures.ToArray()) `
+        -CoverageGaps $gaps
+
+    if ($rec.outcome -cne 'PASS') { exit 1 }
 }

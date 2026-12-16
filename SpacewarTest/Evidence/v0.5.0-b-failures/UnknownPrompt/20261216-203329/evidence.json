@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "ServerFailure-UnknownPrompt",
+  "decisions": [
+    "S10",
+    "S17"
+  ],
+  "timestampUtc": "2026-12-16T20:34:08.0022425Z",
+  "verificationLevel": "sandbox",
+  "outcome": "KNOWN_DEFECT",
+  "build": {
+    "noahCoopSha256": "2EC6B96D1FA880EDAB4EBAFB86DBC420104D84ACEB819EFD7606241134EE24C9",
+    "noahCoopShort": "2EC6B96D1FA8",
+    "testDriverSha256": "5093CC880650B12F446592CA85FF3724ACF6315555B5C866A56534D00B522C36",
+    "testDriverShort": "5093CC880650",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_FAILURE_AUDIT",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 8872,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-failure-audit",
+        "startedUtc": "2026-12-16T20:33:31.0367899Z",
+        "stoppedUtc": "2026-12-16T20:34:06.9950115Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 803.6,
+        "cpuSeconds": 55.11,
+        "respondingSamples": 57,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261216-203329 (ServerFailure-UnknownPrompt, step 03). NoahCoop=2EC6B96D1FA8 TestDriver=5093CC880650",
+    "run1 server started without graphics, pid 8872",
+    "command: failmenu unknown",
+    "command: failmenu status",
+    "command: faildialog open UNVERIFIED_TEST_PROMPT"
+  ],
+  "expectations": [
+    "Pause safely on an unknown blocking menu and log the menu class/ID rather than only the room (S17).",
+    "Verify prompt identity and handler before clicking DialogMenu; never auto-click an unverified prompt (S17)."
+  ],
+  "observed": {
+    "unknownMenuLogLine": "2026-12-16T20:33:57.7192207Z Play is waiting in a menu the server does not know (ma_0101_A_sta)",
+    "unknownMenuIdentifiesClass": false,
+    "dialogAutoClickLogLine": "2026-12-16T20:34:02.2069782Z Closing a prompt nobody is there to answer: DialogMenu (ma_0101_A_sta), try 1",
+    "unverifiedDialogAutoClicked": true
+  },
+  "failures": [
+    "Unknown menu log omitted menu class/ID: '2026-12-16T20:33:57.7192207Z Play is waiting in a menu the server does not know (ma_0101_A_sta)' (S17).",
+    "Server blindly auto-clicked an unverified DialogMenu prompt without checking prompt identity or handler: '2026-12-16T20:34:02.2069782Z Closing a prompt nobody is there to answer: DialogMenu (ma_0101_A_sta), try 1' (S17)."
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

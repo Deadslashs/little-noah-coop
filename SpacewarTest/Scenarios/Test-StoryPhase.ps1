@@ -1,41 +1,27 @@
-# Step 01. Run from a fresh PowerShell process after building both projects with SkipDeploy=true.
-# Only use the isolated test installation. Route skips are for observation, never boss-clear evidence.
-param([ValidateSet('both','early','p1')][string]$Save='both')
-$ErrorActionPreference='Stop'
-$root=(Resolve-Path "$PSScriptRoot\..\..").Path
-$dir=(Resolve-Path "$root\SpacewarTest\Dual\Server").Path
-if (Get-Process LittleNoah -ErrorAction SilentlyContinue) { throw 'A game is running.' }
-if (!(Get-Process steam -ErrorAction SilentlyContinue)) { throw 'Desktop Steam is required.' }
-$stamp=[DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')
-$work=New-Item -ItemType Directory "$dir\Profiles\story-$stamp"
-$out=New-Item -ItemType Directory "$root\SpacewarTest\Evidence\v0.5.0-b-story\$stamp" -Force
-$real="$env:USERPROFILE\AppData\LocalLow\Cygames, Inc_\Little Noah_ Scion of Paradise"
-$early="$root\SpacewarTest\FreshSave"
-$driver="$dir\SpacewarTest\GameDriver"
-$trace="$driver\trace.log"
-$server="$dir\BepInEx\NoahCoop-server.log"
-$mod="$dir\BepInEx\LogOutput.log"
-$command="$driver\command.txt"
-$files=@{"$dir\BepInEx\plugins\NoahCoop\NoahCoop.dll"="$root\NoahCoop\bin\Release\net6.0\NoahCoop.dll"
-         "$dir\BepInEx\plugins\NoahTestDriver\NoahTestDriver.dll"="$root\SpacewarTest\GameDriver\bin\Release\net6.0\NoahTestDriver.dll"}
-function Get-StoryHashes {
-    foreach ($folder in $real,$early) {
-        Get-ChildItem -LiteralPath $folder -Filter '*.sav' | Sort-Object Name | ForEach-Object { "$($_.Name) $((Get-FileHash $_.FullName).Hash)" }
-    }
-}
-function Write-StoryLog($text) {
-    "$([DateTime]::UtcNow.ToString('O')) $text" | Tee-Object -FilePath "$out\steps.log" -Append
-}
-function Get-StorySequence($tag) {
+# Step 01 story-phase comparison connected to Step 03 shared server testing infrastructure.
+# Run from a fresh PowerShell process after building both projects with SkipDeploy=true.
+# Only uses the isolated test installation. Route skips are for observation, never boss-clear evidence.
+param([ValidateSet('both', 'early', 'p1')][string]$Save = 'both', [string]$BuildDirectory)
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\ServerCommon.ps1"
+
+$ctx = New-ServerTestContext -Step '01' -Scenario "StoryPhase-$Save" `
+    -EvidenceCategory 'v0.5.0-b-story' `
+    -Decisions @('S04', 'S10', 'S17', 'S48') `
+    -WorkPrefix 'story' `
+    -BuildDirectory $BuildDirectory `
+    -Environment @{ NOAH_STORY_AUDIT = '1' }
+
+function Get-StorySequence([string]$tag) {
     # Ignore render timing and intermediate loading frames. Compare the settled town
     # after seeding, room entry/exit, active event IDs and each open dialogue in order.
-    $lines = Get-Content "$out\$tag.log"
+    $lines = Read-ServerLogLines -Path (Join-Path $ctx.EvidenceDir "$tag.log")
     if (!($lines -match 'AUDIT dungeonSeed=874996794$')) { throw "$tag missing controlled seed" }
-    $snapshots = @($lines -match 'AUDIT room=' | ForEach-Object { $_ -replace '^.*AUDIT ','' })
+    $snapshots = @($lines -match 'AUDIT room=' | ForEach-Object { $_ -replace '^.*AUDIT ', '' })
     $town = $snapshots -match '^room=/Town0001 .* state=Main ' | Select-Object -Last 1
     if (!$town) { throw "$tag missing town snapshot" }
     $town
-    $arrivals = @(Get-Content "$out\$tag-server.log" | ForEach-Object {
+    $arrivals = @(Read-ServerLogLines -Path (Join-Path $ctx.EvidenceDir "$tag-server.log") | ForEach-Object {
         if ($_ -match 'Room checkpoint: (\S+) saved') { $Matches[1] }
     })
     if ($arrivals.Count -ne 8 -or $arrivals[1] -notlike 'stg_0102_n/*' -or $arrivals[-1] -notlike 'stg_0203_nb_*') {
@@ -47,105 +33,114 @@ function Get-StorySequence($tag) {
         if (!$main.Count) { throw "$tag missing settled state at $room" }
         $main[0]
         $lastEvent = ''
-        foreach ($snapshot in $visits -match ' state=Event ') {
+        foreach ($snapshot in ($visits -match ' state=Event ')) {
             if ($snapshot -notmatch ' event=(\S+) dialog=(\S+) ') { throw "$tag missing event ID" }
             $pair = "$($Matches[1]) $($Matches[2])"
-            if ($Matches[2] -ne '-' -and $Matches[1] -in '?','-') { throw "$tag missing dialogue event ID" }
+            if ($Matches[2] -ne '-' -and $Matches[1] -in @('?', '-')) { throw "$tag missing dialogue event ID" }
             if ($pair -ne $lastEvent) { $snapshot }
             $lastEvent = $pair
         }
         $main[-1]
     }
 }
-function Compare-StoryArms($name) {
+
+function Compare-StoryArms([string]$name) {
     $whole = @(Get-StorySequence "$name-whole")
     $seed = @(Get-StorySequence "$name-seeded")
-    if (!($whole -match 'dialog=\d+pages')) {throw "$name no dialogue observed"}
-    for ($i=0; $i -lt [Math]::Max($whole.Count,$seed.Count); $i++) {
+    if (!($whole -match 'dialog=\d+pages')) { throw "$name no dialogue observed" }
+    for ($i = 0; $i -lt [Math]::Max($whole.Count, $seed.Count); $i++) {
         if ($whole[$i] -cne $seed[$i]) {
-            Write-StoryLog "$name divergence at sample $i. Whole $($whole[$i]) / Seeded $($seed[$i])"
+            Write-ServerStep -Context $ctx -Message "$name divergence at sample $i. Whole $($whole[$i]) / Seeded $($seed[$i])"
             throw "$name mismatched story sequences"
         }
     }
-    Write-StoryLog "$name matched $($whole.Count) samples across town, eight stages and events"
+    Write-ServerStep -Context $ctx -Message "$name matched $($whole.Count) samples across town, eight stages and events"
+    return $whole.Count
 }
-function Invoke-StoryArm($tag,$src,$seeded) {
-    $profile=New-Item -ItemType Directory "$work\$tag"
-    $arg="-batchmode -nographics -logFile `"$work\$tag.log`" -noah-server `"$profile`""
+
+function Invoke-StoryArm([string]$tag, [string]$src, [bool]$seeded) {
+    $profile = (New-Item -ItemType Directory -Path (Join-Path $ctx.WorkDir $tag) -Force).FullName
+    $seedCopy = $null
     if ($seeded) {
-        Copy-Item "$early\SaveData00.sav","$early\SystemSave.sav" $profile
-        $copy="$work\$tag-seed.sav"
-        Copy-Item "$src\SaveData00.sav" $copy
-        Set-ItemProperty $copy IsReadOnly $true
-        $arg+=" -noah-seed `"$copy`""
+        Copy-Item -LiteralPath (Join-Path $ctx.EarlySaves 'SaveData00.sav'), (Join-Path $ctx.EarlySaves 'SystemSave.sav') -Destination $profile -Force
+        $seedCopy = Join-Path $ctx.WorkDir "$tag-seed.sav"
+        Copy-Item -LiteralPath (Join-Path $src 'SaveData00.sav') -Destination $seedCopy -Force
+        Set-ItemProperty -LiteralPath $seedCopy -Name IsReadOnly -Value $true
     } else {
-        Copy-Item "$src\SaveData00.sav","$src\SystemSave.sav" $profile
+        Copy-Item -LiteralPath (Join-Path $src 'SaveData00.sav'), (Join-Path $src 'SystemSave.sav') -Destination $profile -Force
     }
-    foreach ($path in $trace,$server,$mod,$command) {
-        if (Test-Path -LiteralPath $path) { Move-Item -LiteralPath $path -Destination "$work\$tag-prior-$(Split-Path $path -Leaf)" }
-    }
-    $p=Start-Process "$dir\LittleNoah.exe" -WorkingDirectory $dir -WindowStyle Hidden -PassThru -ArgumentList $arg
+
+    $rec = Start-IsolatedServerProcess -Context $ctx -Tag $tag -ProfileDir $profile -SeedFile $seedCopy
+    $rawServerIssues = $false
     try {
-        Write-StoryLog "$tag started pid $($p.Id)"
-        $previous=''
-        for ($i=1;$i -le 8;$i++) {
-            $deadline=(Get-Date).AddSeconds(130)
-            do {
-                Start-Sleep -Milliseconds 600
-                if ($p.HasExited) {throw "$tag unexpected exit"}
-                if ((Get-Date) -gt $deadline) {throw "$tag stalled at $previous"}
-                $lines=@(Get-Content $server -ErrorAction SilentlyContinue)
-                if ($lines -match 'verified=False|Seeding .* failed|World report failed') {throw "$tag invalid profile"}
-                $last=($lines -match 'Room checkpoint: stg_' | Select-Object -Last 1)
-            } until ($last -and $last -ne $previous)
-            if (!($lines -match 'Save path verified=True') -or $last -notmatch 'checkpoint: (stg_\w+/\w+) saved .*: True;') {throw "$tag checkpoint or isolation failed"}
-            Write-StoryLog "$tag $i $($Matches[1])"
-            $previous=$last
+        $previous = ''
+        for ($i = 1; $i -le 8; $i++) {
+            $last = Wait-ServerCondition -Context $ctx -ProcessRecord $rec -Description "$tag stage $i checkpoint" -Seconds 130 -PollMilliseconds 600 -Condition {
+                $lines = Read-ServerLogLines -Path $ctx.Paths.Server
+                if ($lines -match 'verified=False|Seeding .* failed|World report failed') {
+                    throw "$tag invalid profile"
+                }
+                $cp = $lines | Where-Object { $_ -match 'Room checkpoint: stg_' } | Select-Object -Last 1
+                if ($cp -and $cp -ne $previous) { return $cp }
+                return $null
+            }
+            $allLines = Read-ServerLogLines -Path $ctx.Paths.Server
+            if (!($allLines -match 'Save path verified=True') -or $last -notmatch 'checkpoint: (stg_\w+/\w+) saved .*: True;') {
+                throw "$tag checkpoint or isolation failed"
+            }
+            Write-ServerStep -Context $ctx -Message "$tag $i $($Matches[1])"
+            $previous = $last
             Start-Sleep -Milliseconds 500
-            if (!(Select-String -LiteralPath $trace -Pattern 'AUDIT room=' -Quiet) -or (Select-String -LiteralPath $trace -Pattern 'AUDIT ERROR' -Quiet)) {throw 'Observer unavailable'}
-            if (!(Select-String -LiteralPath $trace -Pattern 'AUDIT dungeonSeed=874996794' -Quiet)) {throw 'Missing fixed seed'}
-            if ($i -lt 8) {Set-Content -LiteralPath $command -Value 'nextstage 0' -NoNewline}
+            $traceNow = Read-ServerLogLines -Path $ctx.Paths.Trace
+            if (!($traceNow -match 'AUDIT room=') -or ($traceNow -match 'AUDIT ERROR')) { throw 'Observer unavailable' }
+            if (!($traceNow -match 'AUDIT dungeonSeed=874996794')) { throw 'Missing fixed seed' }
+            if ($i -lt 8) { Send-ServerDriverCommand -Context $ctx -Command 'nextstage 0' }
+        }
+        $srvCheck = Read-ServerLogLines -Path $ctx.Paths.Server
+        if ($srvCheck -match 'using its own skip|World report failed|[Ss]eeding .*failed') {
+            $rawServerIssues = $true
         }
     } finally {
-        if (!$p.HasExited) {$p.Kill(); $p.WaitForExit()}
-        if (Test-Path $trace) {Get-Content $trace | Where-Object {$_ -match 'AUDIT |nextstage: '} | Set-Content "$out\$tag.log"}
-        if (Test-Path $server) {Get-Content $server | Where-Object {$_ -match 'Story scene in |Room checkpoint: |World report: story phase|Seeded from|Starting dungeon|Save path verified='} | ForEach-Object {$_ -replace 'verified=True: .*','verified=True'} | Set-Content "$out\$tag-server.log"}
+        Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $rec `
+            -TraceFilter 'AUDIT |nextstage: ' -TraceLogName "$tag.log" `
+            -ServerFilter 'Story scene in |Room checkpoint: |World report: story phase|Seeded from|Starting dungeon|Save path verified=' `
+            -ServerLogName "$tag-server.log"
     }
-    if (Select-String -LiteralPath $mod -Pattern 'Exception:|\[Error\s*:' -Quiet) {throw "$tag check mod log"}
-    if (Select-String -LiteralPath $server -Pattern 'using its own skip|World report failed|[Ss]eeding .*failed' -Quiet) {throw "$tag invalid story trace"}
+    if ($rawServerIssues) { throw "$tag invalid story trace" }
+    if ($ctx.ModErrorCount -gt 0) { throw "$tag check mod log" }
 }
-$before=Get-StoryHashes
-$env:SteamAppId='1883260'; $env:SteamGameId='1883260'; $env:NOAH_STORY_AUDIT='1'
-foreach ($key in 'NOAH_DUAL','NOAH_QA_INPUT','NOAH_GOD','NOAH_LOAD','NOAH_SESSION','NOAH_BRIDGE') {Remove-Item "env:$key" -ErrorAction SilentlyContinue}
-Write-StoryLog "Evidence $stamp. Compare whole and seeded native rows, triggers, event IDs and counters on the same route. The driver overrides the proposed dungeon seed with 874996794."
+
+$outcome = 'FAIL'
+$matchedCounts = [ordered]@{}
+$failures = New-Object System.Collections.ArrayList
+
 try {
-    foreach ($path in $files.Keys) {
-        $name=Split-Path $path -Leaf
-        Copy-Item -LiteralPath $path -Destination "$work\$name"
-        Copy-Item -LiteralPath $files[$path] -Destination $path -Force
-        Write-StoryLog "$name $((Get-FileHash $path).Hash)"
-    }
-    foreach ($name in 'p1','early') {
-        if ($Save -ne 'both' -and $Save -ne $name) {continue}
-        $src=if($name -eq 'early'){$early}else{$real}
+    Write-ServerStep -Context $ctx -Message 'Compare whole and seeded native rows, triggers, event IDs and counters on the same route (fixed seed 874996794).'
+    foreach ($name in @('p1', 'early')) {
+        if ($Save -ne 'both' -and $Save -ne $name) { continue }
+        $src = if ($name -eq 'early') { $ctx.EarlySaves } else { $ctx.RealSaves }
         Invoke-StoryArm "$name-seeded" $src $true
         Invoke-StoryArm "$name-whole" $src $false
-        Compare-StoryArms $name
+        $matchedCounts[$name] = Compare-StoryArms $name
     }
+    Write-ServerStep -Context $ctx -Message 'PASS: story comparison only. No boss victory tested.'
+    $outcome = 'PASS'
+} catch {
+    $outcome = 'FAIL'
+    [void]$failures.Add("Story comparison failed: $($_.Exception.Message)")
+    throw
 } finally {
-    foreach ($path in $files.Keys) {
-        $backup="$work\$(Split-Path $path -Leaf)"
-        if (Test-Path $backup) {Copy-Item -LiteralPath $backup -Destination $path -Force}
-    }
-    if (Compare-Object $before (Get-StoryHashes)) {throw 'Original saves changed'}
-    Write-StoryLog 'Original save hashes unchanged. Test plugin backups restored.'
-    # Only discard the disposable copies created for this run. Keep prior sandbox logs.
-    foreach ($name in 'early','p1') {
-        foreach ($relative in "$name-seeded-seed.sav","$name-seeded\SaveData00.sav","$name-seeded\SystemSave.sav",
-                              "$name-whole\SaveData00.sav","$name-whole\SystemSave.sav") {
-            $file=Join-Path $work.FullName $relative
-            if (Test-Path -LiteralPath $file -PathType Leaf) {Remove-Item -LiteralPath $file -Force}
-        }
-    }
+    $rec = Complete-ServerTestContext -Context $ctx `
+        -Outcome $outcome `
+        -ProfileMode 'whole-vs-seeded' `
+        -SourceSave $Save `
+        -AuditModes @('NOAH_STORY_AUDIT') `
+        -Expectations @(
+            'Match resolved phase row, registered phase triggers, active event IDs, dialogue page counts and boss counters between whole-save and seeded runs across town and 8 stages.'
+        ) `
+        -Observed ([ordered]@{ fixedDungeonSeed = 874996794; matchedSampleCounts = $matchedCounts }) `
+        -Failures ($failures.ToArray()) `
+        -CoverageGaps @('Uses nextstage 0 route crossings for paired story comparison; boss combat victory through damage belongs to Step 14.')
+
+    if ($rec.outcome -cne 'PASS') { exit 1 }
 }
-Write-StoryLog 'PASS: story comparison only. No boss victory tested.'

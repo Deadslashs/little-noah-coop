@@ -1,0 +1,120 @@
+{
+    "schemaVersion":  1,
+    "step":  "03",
+    "scenario":  "ServerFailure-SteamDrop",
+    "decisions":  [
+                      "S10",
+                      "S32"
+                  ],
+    "timestampUtc":  "2026-12-16T17:17:36.9813935Z",
+    "verificationLevel":  "sandbox",
+    "outcome":  "KNOWN_DEFECT",
+    "build":  {
+                  "noahCoopSha256":  "2EC6B96D1FA880EDAB4EBAFB86DBC420104D84ACEB819EFD7606241134EE24C9",
+                  "noahCoopShort":  "2EC6B96D1FA8",
+                  "testDriverSha256":  "80BEE74A3335AA372FE1E881668F716467206085B9E5AFCB7623B77CB1BD4E95",
+                  "testDriverShort":  "80BEE74A3335",
+                  "steamProbeSha256":  "7BEADE380F86370AC1033C72D6795CFC46AD14B3B809976C402B1E7649B262EE",
+                  "steamProbeShort":  "7BEADE380F86"
+              },
+    "setup":  {
+                  "serverCopy":  "\u003crepo\u003e\\SpacewarTest\\Dual\\Server",
+                  "profileMode":  "whole-isolated",
+                  "sourceSave":  "early",
+                  "testDriverLoaded":  true,
+                  "auditModes":  [
+                                     "NOAH_FAILURE_AUDIT",
+                                     "-noah-failure-audit"
+                                 ],
+                  "startupOrder":  [
+                                       "run1:server",
+                                       "probe-before:steam-probe",
+                                       "probe-after:steam-probe"
+                                   ],
+                  "processes":  [
+                                    {
+                                        "tag":  "run1",
+                                        "role":  "server",
+                                        "pid":  32128,
+                                        "arguments":  "-batchmode -nographics -logFile \"\u003cwork\u003e\\run1-unity.log\" -noah-server \"\u003cwork\u003e\\p1\" -noah-failure-audit",
+                                        "startedUtc":  "2026-12-16T17:16:54.7370044Z",
+                                        "stoppedUtc":  "2026-12-16T17:17:36.0390720Z",
+                                        "exitCode":  -1,
+                                        "peakWorkingSetMB":  772.4,
+                                        "cpuSeconds":  62.73,
+                                        "respondingSamples":  31,
+                                        "unresponsiveSamples":  0
+                                    },
+                                    {
+                                        "tag":  "probe-before",
+                                        "role":  "steam-probe",
+                                        "pid":  50860,
+                                        "arguments":  "probe \"\u003cwork\u003e\\p1\\NoahServer-steam.txt\" 12000",
+                                        "startedUtc":  "2026-12-16T17:17:07.2123052Z",
+                                        "stoppedUtc":  "2026-12-16T17:17:11.6194728Z",
+                                        "exitCode":  0
+                                    },
+                                    {
+                                        "tag":  "probe-after",
+                                        "role":  "steam-probe",
+                                        "pid":  49604,
+                                        "arguments":  "probe \"\u003cwork\u003e\\p1\\NoahServer-steam.txt\" 7000",
+                                        "startedUtc":  "2026-12-16T17:17:27.8870256Z",
+                                        "stoppedUtc":  "2026-12-16T17:17:35.0416601Z",
+                                        "exitCode":  2
+                                    }
+                                ]
+              },
+    "actions":  [
+                    "Evidence 20261216-171653 (ServerFailure-SteamDrop, step 03). NoahCoop=2EC6B96D1FA8 TestDriver=80BEE74A3335",
+                    "SteamServerTest.exe 7BEADE380F86",
+                    "run1 server started without graphics, pid 32128",
+                    "probe probe-before: exit 0; 2026-12-16T17:17:11.6011161Z PROBE status=ANSWERED server=type 4, ...2919 elapsedMs=4166 hellos=12 where=Town0001 / 2026-12-16T17:17:11.6014668Z Done.",
+                    "command: failsteam logoff",
+                    "command: failsteam status",
+                    "probe probe-after: exit 2; 2026-12-16T17:17:35.0242750Z PROBE status=NO_ANSWER server=type 4, ...2919 elapsedMs=7010 hellos=20 / 2026-12-16T17:17:35.0245917Z Done."
+                ],
+    "expectations":  [
+                         "Detect loss of anonymous Steam game-server login while the process stays running (S32).",
+                         "Automatically reconnect to Steam and publish the new server Steam ID without a manual process restart (S32)."
+                     ],
+    "observed":  {
+                     "steamIdBefore":  "...2919",
+                     "steamIdAfter":  "...2919",
+                     "probeBeforeStatus":  "2026-12-16T17:17:11.6011161Z PROBE status=ANSWERED server=type 4, ...2919 elapsedMs=4166 hellos=12 where=Town0001",
+                     "reconnectedAutomatically":  false,
+                     "newSteamIdReported":  false,
+                     "probeAfterStatus":  "2026-12-16T17:17:35.0242750Z PROBE status=NO_ANSWER server=type 4, ...2919 elapsedMs=7010 hellos=20"
+                 },
+    "failures":  [
+                     "After in-process Steam game-server LogOff, server logged \u0027lost its login\u0027 but reconnectedAutomatically=False, newSteamIdReported=False, postDropProbeExit=2 (S32 automatic reconnection pending Step 12)."
+                 ],
+    "coverageGaps":  [
+
+                     ],
+    "saveComparison":  {
+                           "unchanged":  true,
+                           "realSaveCount":  2,
+                           "earlySaveCount":  2,
+                           "differences":  [
+
+                                           ]
+                       },
+    "logs":  {
+                 "modErrors":  0,
+                 "hangs":  0,
+                 "files":  [
+                               "evidence.json",
+                               "probe-after.err",
+                               "probe-after.log",
+                               "probe-before.err",
+                               "probe-before.log",
+                               "run1-mod.log",
+                               "run1-phase.log",
+                               "run1-server.log",
+                               "run1-trace.log",
+                               "steps.log",
+                               "summary.txt"
+                           ]
+             }
+}

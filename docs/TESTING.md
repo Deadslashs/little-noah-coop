@@ -371,6 +371,35 @@ Run `pwsh -NoProfile -File SpacewarTest/Scenarios/Test-SaveQuitTrace.ps1` for of
 
 **Step 02 final replay.** The [Queen rerun](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261216-163224/steps.log) again restored the cleared room from the native save and an empty room ID from the direct checkpoint. The live probe reported RECOVERY_DEFECT and exited 1 with zero mod or cleanup errors and unchanged original saves. Steps 09 and 14 own the recovery problem. The offline suite checked 15 records across all seven scenarios (10 VERIFIED, two SEED_RESET, two empty boss rooms and one Give Up wait) and rejected 22 altered records. Hurt, Chest, Enemies and Give Up were replayed from existing evidence only in this follow-up. Step 02 closes the investigation. S26 remains provisional and S27 remains open.
 
+### Step 03 shared testing infrastructure
+
+**16 December 2026 · Infrastructure complete.** All eight failure scenarios have an isolated baseline. One safeguard passed and seven scenarios exposed server defects. A reproduced defect closes only the work of building its test. The responsible server feature still needs a passing retest. No multiplayer or two-PC verification is implied.
+
+[ServerCommon.ps1](../SpacewarTest/Scenarios/ServerCommon.ps1) handles isolated profiles, launch order, process and resource records, log collection, plugin restoration and source-save comparisons. [Assert-ServerEvidence.ps1](../SpacewarTest/Scenarios/Assert-ServerEvidence.ps1) checks the shared evidence contract. [Assert-ServerFailures.ps1](../SpacewarTest/Scenarios/Assert-ServerFailures.ps1) checks scenario outcomes. Each specialized test keeps its own assertions.
+
+Run these commands from the game root with PowerShell 7. The first command only reads recorded evidence and runs disposable offline fixtures. It requires a valid live record for every distinct failure case. The live commands require Steam, the isolated server copy, both Release builds with `SkipDeploy=true`, and no running game. Run live cases one at a time.
+
+```powershell
+pwsh -NoProfile -File SpacewarTest/Scenarios/Test-ServerInfrastructure.ps1 -RequireBaseline
+pwsh -NoProfile -File SpacewarTest/Scenarios/Test-ServerFailures.ps1 -Case RefusedSave
+pwsh -NoProfile -File SpacewarTest/Scenarios/Test-ServerFailures.ps1 -Case All -RecordBaseline
+```
+
+By default a known defect exits nonzero. `-RecordBaseline` accepts a documented reproduction as well as a verified safeguard. Missing evidence, failed assertions, isolation violations or cleanup errors remain failures. Inspect each `evidence.json` for the exact build, setup, actions, expectations, observations, failures and save comparison. No raw saves belong in evidence.
+
+| Case and latest record | Observed on the isolated server |
+| --- | --- |
+| [StallWatchdog](../SpacewarTest/Evidence/v0.5.0-b-failures/StallWatchdog/20261216-203258/evidence.json) | VERIFIED. No earlier hang, one watchdog entry during the 6.5-second stall and a recorded return to execution. |
+| [SeedFailure](../SpacewarTest/Evidence/v0.5.0-b-failures/SeedFailure/20261216-171019/evidence.json) | Earlier baseline. Missing, corrupt and locked inputs each produced a seed error, but the server still entered a dungeon and wrote the marker. |
+| [RefusedSave](../SpacewarTest/Evidence/v0.5.0-b-failures/RefusedSave/20261216-202421/evidence.json) | The save hash stayed unchanged. Room metadata advanced, no retry appeared in six seconds and the restart followed the newer room record. |
+| [InterruptedWrite](../SpacewarTest/Evidence/v0.5.0-b-failures/InterruptedWrite/20261216-202548/evidence.json) | On termination after the save call, the previous hash and room record remained. The probe then deliberately replaced the isolated save with a 64-byte fixture. The server selected a new file in slot 2. This does not show that termination itself truncated the save. |
+| [UnreadyProbe](../SpacewarTest/Evidence/v0.5.0-b-failures/UnreadyProbe/20261216-171557/evidence.json) | The server answered at the title screen before readiness. |
+| [UnknownPrompt](../SpacewarTest/Evidence/v0.5.0-b-failures/UnknownPrompt/20261216-203329/evidence.json) | Native menu entry confirmed. The server logged only the room for SystemMenu and attempted to dismiss a test dialog without verifying identity. The earlier 171613 diagnostic opened views in Main and is preserved as a rejected test. |
+| [SteamDrop](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261216-171653/evidence.json) | The running server noticed the lost login. Automatic reconnection and a new ID were absent during the observation window. |
+| [DriverDisabled](../SpacewarTest/Evidence/v0.5.0-b-failures/DriverDisabled/20261216-171801/evidence.json) | Without the driver the command file stayed unread, but the server still entered a dungeon automatically. |
+
+**Integration regressions.** The [Step 01 early boss run](../SpacewarTest/Evidence/v0.5.0-b-boss/20261216-203100/evidence.json) passed through the native death handler and next checkpoint. Stage jumps and the death handler cannot certify a continuous damage victory. The [Step 02 early Room run](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261216-202917/evidence.json) again reported SEED_RESET. Both restored the test plugins, recorded no mod or cleanup errors and left source saves unchanged. The baseline spans multiple driver builds recorded per run.
+
 ### Server and connection checks
 
 **Server startup**

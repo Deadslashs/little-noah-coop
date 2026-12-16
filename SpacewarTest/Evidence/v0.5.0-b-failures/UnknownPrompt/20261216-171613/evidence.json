@@ -1,0 +1,92 @@
+{
+    "schemaVersion":  1,
+    "step":  "03",
+    "scenario":  "ServerFailure-UnknownPrompt",
+    "decisions":  [
+                      "S10",
+                      "S17"
+                  ],
+    "timestampUtc":  "2026-12-16T17:16:53.1792816Z",
+    "verificationLevel":  "sandbox",
+    "outcome":  "KNOWN_DEFECT",
+    "build":  {
+                  "noahCoopSha256":  "2EC6B96D1FA880EDAB4EBAFB86DBC420104D84ACEB819EFD7606241134EE24C9",
+                  "noahCoopShort":  "2EC6B96D1FA8",
+                  "testDriverSha256":  "80BEE74A3335AA372FE1E881668F716467206085B9E5AFCB7623B77CB1BD4E95",
+                  "testDriverShort":  "80BEE74A3335",
+                  "steamProbeSha256":  "not-used",
+                  "steamProbeShort":  "not-used"
+              },
+    "setup":  {
+                  "serverCopy":  "\u003crepo\u003e\\SpacewarTest\\Dual\\Server",
+                  "profileMode":  "whole-isolated",
+                  "sourceSave":  "early",
+                  "testDriverLoaded":  true,
+                  "auditModes":  [
+                                     "NOAH_FAILURE_AUDIT",
+                                     "-noah-failure-audit"
+                                 ],
+                  "startupOrder":  [
+                                       "run1:server"
+                                   ],
+                  "processes":  [
+                                    {
+                                        "tag":  "run1",
+                                        "role":  "server",
+                                        "pid":  51036,
+                                        "arguments":  "-batchmode -nographics -logFile \"\u003cwork\u003e\\run1-unity.log\" -noah-server \"\u003cwork\u003e\\p1\" -noah-failure-audit",
+                                        "startedUtc":  "2026-12-16T17:16:14.1990144Z",
+                                        "stoppedUtc":  "2026-12-16T17:16:52.2103642Z",
+                                        "exitCode":  -1,
+                                        "peakWorkingSetMB":  790.2,
+                                        "cpuSeconds":  57.86,
+                                        "respondingSamples":  57,
+                                        "unresponsiveSamples":  0
+                                    }
+                                ]
+              },
+    "actions":  [
+                    "Evidence 20261216-171613 (ServerFailure-UnknownPrompt, step 03). NoahCoop=2EC6B96D1FA8 TestDriver=80BEE74A3335",
+                    "run1 server started without graphics, pid 51036",
+                    "command: failmenu unknown",
+                    "command: failmenu close",
+                    "command: faildialog open UNVERIFIED_DESTRUCTIVE_PROMPT"
+                ],
+    "expectations":  [
+                         "Pause safely on an unknown blocking menu and log the menu class/ID rather than only the room (S17).",
+                         "Verify prompt identity and handler before clicking DialogMenu; never auto-click an unverified prompt (S17)."
+                     ],
+    "observed":  {
+                     "unknownMenuLogLine":  null,
+                     "unknownMenuIdentifiesClass":  false,
+                     "dialogAutoClickLogLine":  null,
+                     "unverifiedDialogAutoClicked":  false
+                 },
+    "failures":  [
+                     "Unknown menu log omitted menu class/ID: \u0027\u0027 (S17)."
+                 ],
+    "coverageGaps":  [
+
+                     ],
+    "saveComparison":  {
+                           "unchanged":  true,
+                           "realSaveCount":  2,
+                           "earlySaveCount":  2,
+                           "differences":  [
+
+                                           ]
+                       },
+    "logs":  {
+                 "modErrors":  0,
+                 "hangs":  0,
+                 "files":  [
+                               "evidence.json",
+                               "run1-mod.log",
+                               "run1-phase.log",
+                               "run1-server.log",
+                               "run1-trace.log",
+                               "steps.log",
+                               "summary.txt"
+                           ]
+             }
+}

@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "step": "02",
+  "scenario": "SaveQuit-early-Room",
+  "decisions": [
+    "S10",
+    "S25",
+    "S26",
+    "S27"
+  ],
+  "timestampUtc": "2026-12-16T20:30:59.9067717Z",
+  "verificationLevel": "sandbox",
+  "outcome": "SEED_RESET",
+  "build": {
+    "noahCoopSha256": "2EC6B96D1FA880EDAB4EBAFB86DBC420104D84ACEB819EFD7606241134EE24C9",
+    "noahCoopShort": "2EC6B96D1FA8",
+    "testDriverSha256": "C23D79327C111722DE4E9E08DA8BDBFD0AE323AACCD93725B1B658A4074A2150",
+    "testDriverShort": "C23D79327C11",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_SAVE_AUDIT",
+      "-noah-save-audit"
+    ],
+    "startupOrder": [
+      "run1:server",
+      "run2:server",
+      "run3:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 49236,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-save-audit",
+        "startedUtc": "2026-12-16T20:29:18.4868682Z",
+        "stoppedUtc": "2026-12-16T20:30:09.2591659Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 810.3,
+        "cpuSeconds": 74.94,
+        "respondingSamples": 72,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run2",
+        "role": "server",
+        "pid": 48872,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run2-unity.log\" -noah-server \"<work>\\p1\" -noah-save-audit",
+        "startedUtc": "2026-12-16T20:30:09.3549605Z",
+        "stoppedUtc": "2026-12-16T20:30:31.1159284Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 705.6,
+        "cpuSeconds": 32.81,
+        "respondingSamples": 39,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run3",
+        "role": "server",
+        "pid": 22036,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run3-unity.log\" -noah-server \"<work>\\p1\" -noah-save-audit",
+        "startedUtc": "2026-12-16T20:30:31.2072707Z",
+        "stoppedUtc": "2026-12-16T20:30:57.9199114Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 685.7,
+        "cpuSeconds": 41.53,
+        "respondingSamples": 47,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261216-202917 (SaveQuit-early-Room, step 02). NoahCoop=2EC6B96D1FA8 TestDriver=C23D79327C11",
+    "run1 server started without graphics, pid 49236",
+    "command: savewhere",
+    "command: savefixture",
+    "command: savestate",
+    "command: saveobjects before",
+    "command: savewhere",
+    "command: savemenu",
+    "command: savestate",
+    "command: savesuspend",
+    "command: savestate",
+    "command: saveconfirm",
+    "command: savestate",
+    "run2 server started without graphics, pid 48872",
+    "command: savewhere",
+    "command: saveobjects run2",
+    "command: savedump direct <work>\\direct.sav",
+    "command: savedump native <work>\\native.sav",
+    "run3 server started without graphics, pid 22036",
+    "command: savewhere",
+    "command: saveobjects run3"
+  ],
+  "expectations": [
+    "Compare native Save & Quit / Give Up (UpdateSaveParam + SaveGame) against direct server SaveGame for case Room and verify reload state."
+  ],
+  "observed": {
+    "save": "early",
+    "case": "Room",
+    "saveFieldCount": 3129,
+    "differingFieldCount": 12
+  },
+  "failures": [],
+  "coverageGaps": [
+    "Both reloads reported a live dungeon seed of 0 without NoahServer-room.txt. Step 09 owns paired world and room metadata verification."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "run2-mod.log",
+      "run2-phase.log",
+      "run2-server.log",
+      "run2-trace.log",
+      "run3-mod.log",
+      "run3-phase.log",
+      "run3-server.log",
+      "run3-trace.log",
+      "save-differences.txt",
+      "save-dumps.txt",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

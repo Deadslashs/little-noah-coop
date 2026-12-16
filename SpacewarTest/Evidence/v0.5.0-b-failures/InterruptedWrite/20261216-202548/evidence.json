@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "ServerFailure-InterruptedWrite",
+  "decisions": [
+    "S06",
+    "S10",
+    "S20",
+    "S36"
+  ],
+  "timestampUtc": "2026-12-16T20:26:56.6610635Z",
+  "verificationLevel": "sandbox",
+  "outcome": "KNOWN_DEFECT",
+  "build": {
+    "noahCoopSha256": "2EC6B96D1FA880EDAB4EBAFB86DBC420104D84ACEB819EFD7606241134EE24C9",
+    "noahCoopShort": "2EC6B96D1FA8",
+    "testDriverSha256": "80BEE74A3335AA372FE1E881668F716467206085B9E5AFCB7623B77CB1BD4E95",
+    "testDriverShort": "80BEE74A3335",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_FAILURE_AUDIT",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server",
+      "run2:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 49340,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-failure-audit",
+        "startedUtc": "2026-12-16T20:25:49.2318135Z",
+        "stoppedUtc": "2026-12-16T20:26:21.1325066Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 791.1,
+        "cpuSeconds": 47.2,
+        "respondingSamples": 58,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run2",
+        "role": "server",
+        "pid": 50348,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run2-unity.log\" -noah-server \"<work>\\p1\" -noah-failure-audit",
+        "startedUtc": "2026-12-16T20:26:21.2194006Z",
+        "stoppedUtc": "2026-12-16T20:26:55.6768148Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 658.9,
+        "cpuSeconds": 75.62,
+        "respondingSamples": 61,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261216-202548 (ServerFailure-InterruptedWrite, step 03). NoahCoop=2EC6B96D1FA8 TestDriver=80BEE74A3335",
+    "run1 server started without graphics, pid 49340",
+    "command: failsave crash-between",
+    "command: nextroom",
+    "wrote 64-byte truncated SaveData00.sav to simulate interrupted async disk flush",
+    "run2 server started without graphics, pid 50348"
+  ],
+  "expectations": [
+    "Maintain two rotating checkpoints and verify save + metadata atomically before retiring the prior valid pair.",
+    "Detect a crash between SaveGame and room metadata update and restore a verified consistent pair."
+  ],
+  "observed": {
+    "room1": "stg_0101_n/ma_0101_A_sta",
+    "saveFlushedSynchronouslyOnReturn": false,
+    "roomMetadataStayedPrevious": true,
+    "rotatingCheckpointsPresent": false,
+    "silentlyStartedNewSlot": true,
+    "restartLoadDecision": "Load menu: new file in slot 2"
+  },
+  "failures": [
+    "SaveDataManager.SaveGame returned true asynchronously before SaveData00.sav flushed to disk; ServerMode replaces NoahServer-room.txt before disk completion is verified (S06/S36).",
+    "No rotating checkpoints or stage backup exist yet in the server profile (S06/S20/S36).",
+    "When interrupted SaveData00.sav was truncated (IsErrorData on slot 1), ServerMode fell back to empty slot 2 ('Load menu: new file in slot 2') instead of recovering a prior checkpoint or stopping safely (S05/S36)."
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "run2-mod.log",
+      "run2-phase.log",
+      "run2-server.log",
+      "run2-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

@@ -80,4 +80,8 @@ $premature = $premature[0..$livingIndex] + @($premature[$livingIndex] -creplace 
     $premature[($livingIndex + 1)..($premature.Count - 1)]
 Assert-TraceRejected 'premature room clearance' $premature
 
-Write-Output 'S48 trace checks passed for five recorded traces, a synthetic lethal hit, and 17 rejection cases.'
+# A missing hit record cannot establish a damage-based victory.
+$combatDamageTrace = @($directHit | Where-Object { $_ -cnotmatch 'Command bosshit |bosshit: ' })
+Assert-TraceRejected 'missing hit records' $combatDamageTrace $controlRoom 'p1'
+
+Write-Output 'S48 trace checks passed for five recorded traces, a synthetic lethal hit and 18 rejection cases.'
