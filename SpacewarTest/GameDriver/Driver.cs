@@ -16,6 +16,7 @@ public class DriverPlugin : BasePlugin
     public override void Load(){
         var h=new Harmony("local.noah.testdriver");
         if (StoryAudit.Enabled) h.PatchAll(typeof(StoryAudit));
+        StoryAudit.EnableBossAudit();
         if(DualSession.Active) DualSession.Initialize(h);
 
         h.PatchAll(typeof(EffectTrace));
@@ -400,6 +401,7 @@ public class DriverLoop : MonoBehaviour
             return;
         }
         if(cmd.StartsWith("bosshit ")){
+            if (!StoryAudit.BossEnabled) { Log("bosshit refused outside the isolated boss audit"); return; }
             // QA only (S48): "bosshit <value>" sends one hit through the game's public hit entry (it left boss HP
             // unchanged on the server); "bosshit <value> dead" runs the game's own death handler with this Noah
             // as the killer, so defeat, room clear, rewards and story run natively from there. A hit added by

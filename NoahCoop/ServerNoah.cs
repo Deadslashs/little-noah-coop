@@ -24,10 +24,9 @@ namespace NoahCoop
         static bool IsNative(BattleCharaData c) => c != null && Native is { } me && c.Pointer == me.Pointer;
 
         // A real player in the server's world. None exist yet in v0.5.0-b; the stand-ins come with v0.5.1-b.
-        // Test only (S48 boss trace): NOAH_TEST_ENEMIES_ACT=1 lets enemies act as if a player were there,
-        // so a boss fight can begin and end natively on the server. Never set by the launcher.
-        static readonly bool testEnemiesAct = Environment.GetEnvironmentVariable("NOAH_TEST_ENEMIES_ACT") == "1";
-        internal static bool AnyPlayerPresent => testEnemiesAct;
+        internal static bool AnyPlayerPresent => false;
+        // Only the isolated test driver enables this override. It grants no player presence.
+        internal static bool BossAuditActive { get; set; }
 
         internal static void Tick(float now)
         {
@@ -71,7 +70,7 @@ namespace NoahCoop
         [HarmonyPrefix, HarmonyPatch(typeof(EnemyController), nameof(EnemyController.UpdateEnemyThink))]
         static bool NoTargetWithoutPlayers()
         {
-            if (!ServerMode.Active || AnyPlayerPresent) return true;
+            if (!ServerMode.Active || AnyPlayerPresent || BossAuditActive) return true;
             thinksSkipped++;
             return false;
         }

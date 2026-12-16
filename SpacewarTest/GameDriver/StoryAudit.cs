@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Game;
 using Game.Gameplay;
 using HarmonyLib;
@@ -77,10 +78,31 @@ internal static class StoryAudit
     // S48: boss HP and death, room clearance, loot in the room and boss-clear counters, logged in
     // time order whenever any of them changes, so the native order from the killing hit to the
     // first mandatory scene can be read from the trace.
-    static string lastBoss; static float nextBoss;
-    internal static readonly bool BossEnabled = Enabled && Environment.GetEnvironmentVariable("NOAH_BOSS_AUDIT") == "1";
+    static string lastBoss;
+    internal static bool BossEnabled { get; private set; }
+
+    internal static void EnableBossAudit()
+    {
+        if (!Enabled || Environment.GetEnvironmentVariable("NOAH_BOSS_AUDIT") != "1") return;
+        var args = Environment.GetCommandLineArgs();
+        int index = Array.IndexOf(args, "-noah-server");
+        if (index < 0 || index + 1 >= args.Length || Array.IndexOf(args, "-noah-boss-audit") < 0) return;
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(BepInEx.Paths.GameRootPath));
+        var profile = new DirectoryInfo(args[index + 1]);
+        if (!root.EndsWith(Path.DirectorySeparatorChar + Path.Combine("SpacewarTest", "Dual", "Server"), StringComparison.OrdinalIgnoreCase)
+            || profile.Name != "p1" || profile.Parent == null
+            || !profile.Parent.Name.StartsWith("boss-", StringComparison.Ordinal)
+            || !string.Equals(profile.Parent.Parent?.FullName, Path.Combine(root, "Profiles"), StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var server = Type.GetType("NoahCoop.ServerNoah, NoahCoop", true);
+        AccessTools.Property(server, "BossAuditActive").SetValue(null, true);
+        BossEnabled = true;
+        DriverLoop.Log("AUDIT isolated boss controls enabled");
+    }
     internal static void SampleBoss(GameManager gm)
     {
+        if (failed) return;
         try
         {
             var status = GameMain.GetCurrent()?.GetGameStatus();
