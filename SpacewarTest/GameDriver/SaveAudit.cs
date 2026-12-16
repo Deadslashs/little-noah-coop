@@ -33,6 +33,66 @@ internal static class SaveAudit
         return true;
     }
 
+    // The server refills its own Noah whenever HP is below the maximum. Log the HP it is about to refill, so a
+    // restored HP below the maximum is seen before the server changes it.
+    internal static void PatchServer(Harmony h)
+    {
+        Type server = null;
+        foreach (var a in AppDomain.CurrentDomain.GetAssemblies()) if (a.GetName().Name == "NoahCoop") server = a.GetType("NoahCoop.ServerMode");
+        var m = server == null ? null : AccessTools.Method(server, "KeepNoahOut");
+        if (m == null) { DriverLoop.Log("SAVE audit: server refill not found"); return; }
+        h.Patch(m, prefix: new HarmonyMethod(typeof(SaveAudit), nameof(BeforeRefill)));
+    }
+
+    static string lastHp;
+    static int hpLogs;
+    static void BeforeRefill(GameManager gm)
+    {
+        var hp = gm?.GetPlayerCtrl()?.Character?.Parameter;
+        if (hp == null || hpLogs >= 40) return;
+        var b = GameMain.GetCurrent()?.GetGameStatus()?.BtlDataStatus;
+        var now = $"hp {hp.GetHp()}/{hp.GetMaxHp()} potions {b?.PotionNum}/{b?.PotionNumMax}";
+        if (now == lastHp) return;
+        lastHp = now; hpLogs++;
+        DriverLoop.Log($"SAVE noah {now}{(hp.GetHp() > 0 && hp.GetHp() < hp.GetMaxHp() ? " (server refills it now)" : "")} {Where()}");
+    }
+
+    static string Potions()
+    {
+        var b = GameMain.GetCurrent()?.GetGameStatus()?.BtlDataStatus;
+        var hp = DriverLoop.Gm?.GetPlayerCtrl()?.Character?.Parameter;
+        return $"hp {hp?.GetHp()}/{hp?.GetMaxHp()} potions {b?.PotionNum}/{b?.PotionNumMax}";
+    }
+
+    static bool Treasure(Game.Database.PlecementCategory c) => c is >= Game.Database.PlecementCategory.Tresure_Nornal and <= Game.Database.PlecementCategory.Tresure_Supply
+        or Game.Database.PlecementCategory.Tresure_SBig_Key;
+
+    static void Objects(string label)
+    {
+        var pm = DriverLoop.Gm?.GetPlacementObjMng();
+        var list = pm?.mCurrentMapData?.ObjList;
+        int n = 0;
+        if (list != null)
+            foreach (var e in list)
+            {
+                var d = e.Value;
+                var b = pm.GetObjectBehavior(e.Key);
+                DriverLoop.Log($"saveobjects {label}: {d.Category} id={e.Key} get={d.bGet} activated={d.bActivated}/{d.bActivatedEnd} actions={d.ActionNum} items={d.Item?.Count} " +
+                    $"live={(b == null ? "none" : $"{b.gameObject.activeInHierarchy}/enable={b.IsEnable()}/delete={b.bDelete}")}");
+                n++;
+            }
+        int pops = 0;
+        if (pm?.mPopList != null) foreach (var p in pm.mPopList) pops++;
+        int floor = 0;
+        foreach (var b in UnityEngine.Object.FindObjectsOfType<PlacementObjectBehavior>())
+            if (b != null && b.gameObject.activeInHierarchy && !Treasure(b.Category) && b.Category is Game.Database.PlecementCategory.Item or Game.Database.PlecementCategory.Ally or Game.Database.PlecementCategory.Accessory)
+            { floor++; DriverLoop.Log($"saveobjects {label}: on the floor {b.Category} {b.name} item={b.GetItem()} enable={b.IsEnable()} id={b.PlacementId}"); }
+        int enemies = 0;
+        foreach (var ch in UnityEngine.Object.FindObjectsOfType<BattleCharaData>())
+            if (ch != null && ch.gameObject.activeInHierarchy && ch.BuildCharaType is BattleCharaData.CharaType.Enemy or BattleCharaData.CharaType.Boss && !ch.IsDeath()) enemies++;
+        DriverLoop.Log($"saveobjects {label}: {n} placements, {pops} pops, {floor} on the floor, {enemies} living enemies; {Potions()} {Where()}");
+    }
+
     static string Where()
     {
         try
@@ -110,10 +170,94 @@ internal static class SaveAudit
                 m.OnClickSuspend();
                 DriverLoop.Log("savesuspend: pressed; " + Describe(m));
             }
-            else if (cmd == "saveconfirm")
+            else if (cmd == "savegiveup")
+            {
+                var m = Menu();
+                if (m == null || m.state != BaseMenu.State.Opened) { DriverLoop.Log("savegiveup: system menu not open"); return true; }
+                if (m.DisableGiveup || m.Giveup?.bDisableSubmit == true || m.Giveup?.DisableObject?.activeInHierarchy == true) { DriverLoop.Log("savegiveup: refused, the game has disabled Give Up here; " + Describe(m)); return true; }
+                m.OnClickGiveup();
+                DriverLoop.Log("savegiveup: pressed; " + Describe(m));
+            }
+            else if (cmd.StartsWith("saveobjects"))
+            {
+                Objects(cmd.Length > 12 ? cmd.Substring(12) : "now");
+            }
+            else if (cmd == "savechest" || cmd == "savechest activate" || cmd == "savechest near" || cmd == "savechest event")
+            {
+                // Opens one closed chest in this room through the native interaction handler, with this Noah.
+                var me = DriverLoop.Gm?.GetPlayerCtrl()?.Character;
+                foreach (var b in UnityEngine.Object.FindObjectsOfType<PlacementObjectBehavior>())
+                {
+                    if (b == null || !b.gameObject.activeInHierarchy || !Treasure(b.Category) || !b.IsEnable() || b.bDisableIntractAction) continue;
+                    if (cmd == "savechest event")
+                    {
+                        // The opening animation normally fires these events; with no viewer the server may not play it.
+                        bool play = b.OnAnimEvPlayAnimAction(), evTarget = b.OnAnimEvTargetAction();
+                        var r = DriverLoop.Gm.GetPlacementObjMng().mCurrentMapData.ObjList[b.PlacementId];
+                        DriverLoop.Log($"savechest: {b.Category} {b.name} id={b.PlacementId} anim events play={play} target={evTarget}; record get={r.bGet} activated={r.bActivated}/{r.bActivatedEnd}");
+                        return true;
+                    }
+                    if (cmd == "savechest near")
+                    {
+                        // Test only: stand the server Noah at the chest, as a player walks up to it.
+                        var at = b.GetTransform().position;
+                        me.transform.position = new Vector3(at.x, at.y, me.transform.position.z);
+                        DriverLoop.Log($"savechest: moved to {b.Category} {b.name} id={b.PlacementId} at {at}");
+                        return true;
+                    }
+                    var param = new TargetActionParam();
+                    string flags = $"enableAction={b.IsEnableAction()} enableTarget={b.IsEnableTarget()}";
+                    bool target = b.OnTarget(me);
+                    // The server refuses every interaction by its own Noah; let this one call through (save audit only).
+                    var opening = AccessTools.Property(Type.GetType("NoahCoop.ServerNoah, NoahCoop", true), "SaveAuditOpening");
+                    bool ok;
+                    try { opening?.SetValue(null, true); ok = b.OnAction(me, ref param); }
+                    finally { opening?.SetValue(null, false); }
+                    string how = "OnAction";
+                    if (!ok && cmd == "savechest activate")
+                    {
+                        // The player opens a chest through an animation event that ends in Activate; call it directly.
+                        b.Activate(); how = "Activate"; ok = true;
+                    }
+                    var rec = DriverLoop.Gm.GetPlacementObjMng().mCurrentMapData.ObjList[b.PlacementId];
+                    DriverLoop.Log($"savechest: {b.Category} {b.name} id={b.PlacementId} {flags} OnTarget -> {target}, {how} -> {ok}; record get={rec.bGet} activated={rec.bActivated}/{rec.bActivatedEnd}");
+                    return true;
+                }
+                DriverLoop.Log("savechest: no closed chest here");
+            }
+            else if (cmd.StartsWith("savekill"))
+            {
+                // "savekill boss" or "savekill all": the native death handler with this Noah as the killer (as bosshit dead).
+                bool all = cmd.EndsWith("all");
+                var me = DriverLoop.Gm?.GetPlayerCtrl()?.Character;
+                int n = 0;
+                foreach (var ch in UnityEngine.Object.FindObjectsOfType<BattleCharaData>())
+                {
+                    if (ch == null || ch.IsDeath() || !ch.gameObject.activeInHierarchy) continue;
+                    if (!(ch.BuildCharaType == BattleCharaData.CharaType.Boss || all && ch.BuildCharaType == BattleCharaData.CharaType.Enemy)) continue;
+                    ch.Parameter.SetHp(0); ch.OnDead(me); n++;
+                    DriverLoop.Log($"savekill: {ch.BuildCharaType} {ch.name} OnDead(player) -> dead={ch.IsDeath()}");
+                }
+                DriverLoop.Log($"savekill: {n} defeated; {Where()}");
+            }
+            else if (cmd == "saveconfirm" || cmd.StartsWith("saveconfirm hurt "))
             {
                 var m = Menu();
                 if (m == null) { DriverLoop.Log("saveconfirm: no system menu"); return true; }
+                if (cmd.StartsWith("saveconfirm hurt "))
+                {
+                    // Test only: the server refills its Noah within half a second, so lower HP and use one potion
+                    // count in the same frame as the confirmation, before the native save reads them.
+                    var hp = DriverLoop.Gm.GetPlayerCtrl().Character.Parameter;
+                    var before = Potions();
+                    hp.SetHp(int.Parse(cmd.Substring(17)));
+                    // The status-level UsePotion, AddPotion(-1) and a direct count change all left the count unchanged,
+                    // so drink one the way the player character does (request, then use), after the HP drop.
+                    var pcd = DriverLoop.Gm.GetPlayerCharaData();
+                    bool can = pcd.IsUsePotion(), asked = pcd.RequestPotion(), used = pcd.UsePotion();
+                    DriverLoop.Log($"saveconfirm: potion can={can} request={asked} use={used} -> {Potions()}");
+                    DriverLoop.Log($"saveconfirm: {before} -> {Potions()} just before the confirmation");
+                }
                 m.Game_IDialogHandler_OnDecideDialog();
                 DriverLoop.Log("saveconfirm: confirmed; " + Describe(m));
             }

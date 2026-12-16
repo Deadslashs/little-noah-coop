@@ -27,6 +27,8 @@ namespace NoahCoop
         internal static bool AnyPlayerPresent => false;
         // Only the isolated test driver enables this override. It grants no player presence.
         internal static bool BossAuditActive { get; set; }
+        // Step 02 isolated save audit only: true for the duration of one driver call that opens a chest natively.
+        internal static bool SaveAuditOpening { get; set; }
 
         internal static void Tick(float now)
         {
@@ -86,7 +88,7 @@ namespace NoahCoop
         [HarmonyPrefix, HarmonyPatch(typeof(PlacementObjectBehavior), nameof(PlacementObjectBehavior.OnAction))]
         static bool NoPickups()
         {
-            if (!ServerMode.Active) return true;
+            if (!ServerMode.Active || SaveAuditOpening) return true;
             pickupsRefused++;
             return false;
         }

@@ -17,7 +17,7 @@ public class DriverPlugin : BasePlugin
         var h=new Harmony("local.noah.testdriver");
         if (StoryAudit.Enabled) h.PatchAll(typeof(StoryAudit));
         StoryAudit.EnableBossAudit();
-        if (SaveAudit.Enable()) h.PatchAll(typeof(SaveAudit));
+        if (SaveAudit.Enable()) { h.PatchAll(typeof(SaveAudit)); SaveAudit.PatchServer(h); }
         if(DualSession.Active) DualSession.Initialize(h);
 
         h.PatchAll(typeof(EffectTrace));
