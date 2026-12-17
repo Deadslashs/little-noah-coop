@@ -105,6 +105,16 @@ internal static class FailureAudit
         {
             var me = DriverLoop.Gm?.GetPlayerCtrl()?.Character;
             DriverLoop.Log($"failreserve: {__0?.GetIl2CppType().Name} noah at {me?.transform.position.ToString("F1")} {Where()}");
+            var g = __0?.TryCast<GetTarget>();
+            if (g != null)
+            {
+                var smn = new System.Collections.Generic.List<string>();
+                if (g.SmnIds != null) foreach (var id in g.SmnIds) smn.Add(id.ToString());
+                DriverLoop.Log($"failreserve:   get placement {g.PlacementId} auto={g.bAutoSetting} interact={g.bInteract} summons [{string.Join(",", smn)}] id {g.Id} priority {g.Priority}");
+                foreach (var p in UnityEngine.Object.FindObjectsOfType<PlacementObjectBehavior>())
+                    if (p != null) DriverLoop.Log($"failreserve:   placement {p.name} {p.GetTargetId()} {p.GetObjectType()}/{p.GetTargetType()} active={p.gameObject.activeInHierarchy} at {p.transform.position.ToString("F1")}");
+                DriverLoop.Log("failreserve:   get stack " + Environment.StackTrace.Replace(Environment.NewLine, " | "));
+            }
         }
         catch { }
     }
@@ -126,6 +136,22 @@ internal static class FailureAudit
     {
         try { DriverLoop.Log($"failreserve: SmnGet {__0} from {__1} noah at {DriverLoop.Gm?.GetPlayerCtrl()?.Character?.transform.position.ToString("F1")} {Where()}"); } catch { }
     }
+    [HarmonyPrefix, HarmonyPatch(typeof(GameTrigger), nameof(GameTrigger.RunTigger))]
+    static void LogRunTrigger(TriggerTargetType __0, GR.IntKey128 __1, GR.IntKey128 __2)
+    {
+        try
+        {
+            var me = DriverLoop.Gm?.GetPlayerCtrl()?.Character;
+            DriverLoop.Log($"failreserve: trigger {__0} {__1}/{__2} noah at {me?.transform.position.ToString("F2")} {Where()}");
+            if (__0 == TriggerTargetType.FuncitonPointIn)
+            {
+                foreach (var go in UnityEngine.Object.FindObjectsOfType<Transform>())
+                    if (go != null && go.name.Contains(__1.ToString())) DriverLoop.Log($"failreserve:   named {go.name} at {go.position.ToString("F2")} parent {go.parent?.name} comps {string.Join(",", System.Linq.Enumerable.Select(go.GetComponents<Component>(), c => c.GetIl2CppType().Name))}");
+            }
+        }
+        catch (Exception e) { DriverLoop.Log("failreserve: trigger log failed " + e.Message); }
+    }
+
     [HarmonyPrefix, HarmonyPatch(typeof(GetState), nameof(GetState.Enter))]
     static void LogGetEnter()
     {
@@ -190,9 +216,13 @@ internal static class FailureAudit
                     if (e != null && e.Pointer != me.Pointer && !e.IsDeath() && e.gameObject.activeInHierarchy) enemies++;
                 float nearestDoor = float.MaxValue; int doorways = 0;
                 foreach (var p in UnityEngine.Object.FindObjectsOfType<PlacementObjectBehavior>())
-                    if (p != null && p.gameObject.activeInHierarchy && p.GetTargetId().ToString().StartsWith("door")) { doorways++; nearestDoor = Math.Min(nearestDoor, Vector2.Distance(me.transform.position, p.transform.position)); }
+                    if (p != null && p.gameObject.activeInHierarchy && p.GetTargetId().ToString().StartsWith("door")) { doorways++; nearestDoor = Math.Min(nearestDoor, Math.Max(0, Math.Abs(me.transform.position.x - p.transform.position.x) - Math.Max(0.5f, p.GetWidth() / 2))); }
                 foreach (var d in UnityEngine.Object.FindObjectsOfType<DoorObjectBehavior>())
-                    if (d != null && d.gameObject.activeInHierarchy) { doorways++; nearestDoor = Math.Min(nearestDoor, Vector2.Distance(me.transform.position, d.transform.position)); }
+                    if (d != null && d.gameObject.activeInHierarchy) { doorways++; nearestDoor = Math.Min(nearestDoor, Math.Max(0, Math.Abs(me.transform.position.x - d.transform.position.x) - Math.Max(0.5f, d.GetWidth() / 2))); }
+                foreach (var p in UnityEngine.Object.FindObjectsOfType<FunctionPointBehavior>())
+                    if (p != null && p.gameObject.activeInHierarchy && p.GetTargetId().ToString().StartsWith("door")) { doorways++; nearestDoor = Math.Min(nearestDoor, Math.Max(0, Math.Abs(me.transform.position.x - p.transform.position.x) - Math.Max(0.5f, p.GetWidth() / 2))); }
+                foreach (var p in UnityEngine.Object.FindObjectsOfType<MapFunctionPointBehavior>())
+                    if (p != null && p.gameObject.activeInHierarchy && p.GetTargetId().ToString().StartsWith("door")) { doorways++; nearestDoor = Math.Min(nearestDoor, Math.Max(0, Math.Abs(me.transform.position.x - p.transform.position.x) - Math.Max(0.5f, p.GetWidth() / 2))); }
                 var hp = me.Parameter; var st = GameMain.GetCurrent()?.GetGameStatus();
                 var sn = Type.GetType("NoahCoop.ServerNoah, NoahCoop"); var sm = Type.GetType("NoahCoop.ServerMode, NoahCoop");
                 const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
@@ -233,6 +263,10 @@ internal static class FailureAudit
                 if (trig != null && mapId != null) foreach (var r in trig)
                     if (r != null && r.MapId == mapId.Value)
                         DriverLoop.Log($"failnoah: map trigger {r.ID} target {r.TargetType} {r.TargetId}/{r.TargetIdSub} once={r.bOnce} cond {r.Condition} {r.ConditionTarget} run {r.RunType} {r.RunId}/{r.RunIdSub} {r.RunParameter}");
+                foreach (var fp in UnityEngine.Object.FindObjectsOfType<FunctionPointBehavior>())
+                    if (fp != null) DriverLoop.Log($"failnoah: function point {fp.name} id {fp.GetTargetId()} type {fp.GetTargetType()} way {fp.GetWay()} enabled={fp.IsEnable()}/{fp.gameObject.activeInHierarchy} at {fp.transform.position.ToString("F2")} size {fp.GetWidth():F2}x{fp.GetHeight():F2} offset side {fp.GetOffsetSide():F2} height {fp.GetOffsetHeight():F2}");
+                foreach (var fp in UnityEngine.Object.FindObjectsOfType<MapFunctionPointBehavior>())
+                    if (fp != null) DriverLoop.Log($"failnoah: map function point {fp.name} id {fp.GetTargetId()} type {fp.GetTargetType()} enabled={fp.IsEnable()}/{fp.gameObject.activeInHierarchy} at {fp.transform.position.ToString("F2")} size {fp.GetWidth():F2}x{fp.GetHeight():F2} offset side {fp.GetOffsetSide():F2} height {fp.GetOffsetHeight():F2}");
                 foreach (var o in UnityEngine.Object.FindObjectsOfType<MapObjectBehavior>())
                     if (o != null && o.gameObject.activeInHierarchy)
                         DriverLoop.Log($"failnoah: map object {o.name} id {o.GetTargetId()} type {o.GetTargetType()}/{o.GetObjectType()} at {o.transform.position.ToString("F1")} size {o.GetWidth():F1}x{o.GetHeight():F1}");
@@ -240,6 +274,23 @@ internal static class FailureAudit
                     if (o != null && o.gameObject.activeInHierarchy && o.TryCast<PlacementObjectBehavior>() == null && o.TryCast<DoorObjectBehavior>() == null)
                         DriverLoop.Log($"failnoah: other object {o.GetIl2CppType().Name} {o.name} at {o.transform.position.ToString("F1")}");
                 DriverLoop.Log($"failnoah: targets {noahTargets.Count}: {string.Join("; ", noahTargets.ConvertAll(x => x.what + " " + x.at.ToString("F1")))} {Where()}");
+                break;
+            }
+            case "near":
+            {
+                float cx = float.Parse(parts.Length > 1 ? parts[1] : "0.5", System.Globalization.CultureInfo.InvariantCulture);
+                int shown = 0;
+                foreach (var b in UnityEngine.Object.FindObjectsOfType<MonoBehaviour>())
+                {
+                    if (b == null || !b.isActiveAndEnabled) continue;
+                    var p = b.transform.position;
+                    if (Math.Abs(p.x - cx) > 3 || Math.Abs(p.y) > 4) continue;
+                    var n = b.GetIl2CppType().FullName;
+                    if (n.StartsWith("UnityEngine.") || n.StartsWith("TMPro.")) continue;
+                    DriverLoop.Log($"failnoah: near {n} on {b.name} at {p.ToString("F2")} parent {b.transform.parent?.name}");
+                    if (++shown >= 80) break;
+                }
+                DriverLoop.Log($"failnoah: near done {shown} {Where()}");
                 break;
             }
             case "goto":
@@ -330,6 +381,56 @@ internal static class FailureAudit
                 if (m == null) { DriverLoop.Log(cmd + ": no menu loaded"); return true; }
                 GameMain.GetCurrent().GetMenuMng().Close(m.MenuId, false);
                 DriverLoop.Log($"{cmd}: closed {m.GetIl2CppType().Name} id={m.MenuId} -> state={m.state} {Where()}");
+            }
+            else if (cmd.StartsWith("failtutorial ", StringComparison.Ordinal))
+            {
+                // Step 06 (S17): the game's own tutorial window, opened through its menu manager as the game
+                // does, with either one of the game's tutorial entries or an ID the game does not have.
+                TutorialMenu t = null;
+                foreach (var m in Resources.FindObjectsOfTypeAll<TutorialMenu>()) if (m != null) { t = m; break; }
+                if (t == null) { DriverLoop.Log("failtutorial: no TutorialMenu loaded"); return true; }
+                var arg = cmd.Substring(13).Trim(); if (arg.StartsWith("open ")) arg = arg.Substring(5).Trim();
+                if (arg == "close")
+                {
+                    GameMain.GetCurrent().GetMenuMng().Close(t.MenuId, false);
+                    DriverLoop.Log($"failtutorial: closed id={t.MenuId} -> state={t.state} {Where()}");
+                    return true;
+                }
+                var db = GameDataManager.GetCurrent();
+                // The game's own tutorial triggers: which run types open tutorials, and with which IDs.
+                string firstWindow = null;
+                foreach (var tbl in new[] { "map", "common", "phase" })
+                {
+                    System.Collections.IEnumerable src = tbl == "map" ? (System.Collections.IEnumerable)db?.MapTriggerData?.Rows : tbl == "common" ? db?.CommonTriggerData?.Rows : db?.PhaseTriggerData?.Rows;
+                    if (src == null) continue;
+                    int shown = 0;
+                    foreach (var o in src)
+                    {
+                        string run = null, rid = null, rsub = null, rpar = null, id = null;
+                        if (o is Game.Database.MapTriggerData m) { run = m.RunType.ToString(); rid = m.RunId.ToString(); rsub = m.RunIdSub.ToString(); rpar = m.RunParameter.ToString(); id = m.ID.ToString(); }
+                        else if (o is Game.Database.CommonTriggerData c) { run = c.RunType.ToString(); rid = c.RunId.ToString(); rsub = c.RunIdSub.ToString(); rpar = c.RunParameter.ToString(); id = c.ID.ToString(); }
+                        else if (o is Game.Database.PhaseTriggerData p) { run = p.RunType.ToString(); rid = p.RunId.ToString(); rsub = p.RunIdSub.ToString(); rpar = p.RunParameter.ToString(); id = p.ID.ToString(); }
+                        if (run == null || !run.StartsWith("Tutorial")) continue;
+                        if (run == "TutorialWindow" && firstWindow == null) firstWindow = rid;
+                        if (arg == "rows" && shown++ < 12) DriverLoop.Log($"failtutorial: {tbl} trigger {id} run {run} {rid}/{rsub} {rpar}");
+                    }
+                }
+                int wins = 0; string firstWin = null;
+                if (db?.TutorialWindowData?.Rows != null) foreach (var w in db.TutorialWindowData.Rows) { if (w == null) continue; wins++; firstWin ??= w.ID.ToString(); }
+                int tuts = 0; string firstTut = null;
+                if (db?.TutorialData?.Rows != null) foreach (var r in db.TutorialData.Rows) { if (r == null) continue; tuts++; firstTut ??= r.ID.ToString(); }
+                DriverLoop.Log($"failtutorial: tables: tutorial {tuts} (first {firstTut}), window {wins} (first {firstWin}); first TutorialWindow trigger opens {firstWindow}");
+                if (arg == "rows") return true;
+                string content = arg == "known" ? (firstWindow ?? firstWin) : "tut_not_in_game";
+                var target = new MenuTarget(t.MenuId);
+                target.ContentId = new GR.IntKey128(content);
+                DriverLoop.Gm?.GetStateTarget()?.Reserve(target);
+                DriverLoop.Log($"failtutorial: reserved the tutorial menu with content {content} ({arg}) {Where()}");
+            }            else if (cmd == "failquit")
+            {
+                // Step 06 (S23): the game's own quit, the path any later stop command ends with.
+                DriverLoop.Log($"failquit: asking the game to quit {Where()}");
+                UnityEngine.Application.Quit();
             }
             else if (cmd.StartsWith("failnoah ", StringComparison.Ordinal))
             {

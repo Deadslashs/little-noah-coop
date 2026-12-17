@@ -68,7 +68,7 @@ try {
 
     # 3. The server Noah cannot affect play. Doorways move the player character by position alone, so the server
     # pins its Noah mid-room, clear of every doorway. In each of up to five rooms: it must sit at its pin, at
-    # least 3 from any doorway; a nudge must be undone; moving it onto every item, chest and character must
+    # least 1 outside every doorway zone; a nudge must be undone; moving it onto every item, chest and character must
     # change nothing. A hit and dropped gold are aimed at it in the first room.
     Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'a dungeon checkpoint' -Seconds 120 -Condition {
         Server | Where-Object { $_ -match 'Room checkpoint: stg_' } | Select-Object -First 1 } | Out-Null
@@ -85,9 +85,13 @@ try {
         $room1 = Field $before 'room=(\S+)'
         $pinAt = Field $before 'pin=\(([^)]*)\)'; $posAt = Field $before 'pos=\(([^)]*)\)'
         $near = Field $before 'nearest door (\S+)'
-        Check ($pinAt -and $pinAt -eq $posAt -and ($near -eq 'none' -or [double]$near -ge 3)) "$room1 : Noah sits at its pin ($pinAt), nearest doorway $near"
+        Check ($pinAt -and $pinAt -eq $posAt -and ($near -eq 'none' -or [double]$near -ge 1)) "$room1 : Noah sits at its pin ($pinAt), $near from the nearest doorway zone"
         $returnsBefore = [int](Field $before 'put back at pin (\d+)')
-        Noah 'nudge -1' | Out-Null; Start-Sleep -Seconds 1   # toward the native entry side, known clear
+        # In the start room 1.5 crosses the starting-supply spot (its exit, x 4.5 to 5.5, stays 3 away). Elsewhere
+        # 0.5 keeps it outside every doorway zone: inside one, the game moves it to the next room in the same frame, before the
+        # pin can act (2026-12-17).
+        $nudge = if ($room1 -match '_A_sta$') { '1.5' } else { '0.5' }
+        Noah "nudge $nudge" | Out-Null; Start-Sleep -Seconds 1
         $nudged = Noah 'status'
         Check ((Field $nudged 'pos=\(([^)]*)\)') -eq $pinAt -and [int](Field $nudged 'put back at pin (\d+)') -gt $returnsBefore) "$room1 : a warp away from the pin is undone"
         $count = [int](Field $targets 'targets (\d+)')
@@ -118,8 +122,36 @@ try {
     Check ([int](Field $last 'hits ignored (\d+)') -gt [int](Field $first 'hits ignored (\d+)')) 'the hit reached the hit entry and was ignored'
     Check ((Field $last 'gold=(\d+)') -eq (Field $first 'gold=(\d+)') -and [int](Field $last 'gathering refused (\d+)') -gt 0) 'gold dropped on it is not gathered or collected'
     Check (@($rooms | Where-Object { (Field $_.after 'state=(\w+)') -ne 'Main' }).Count -eq 0) 'play stays free in every room (no item-get or other state left behind)'
+    $supply = Server | Where-Object { $_ -match 'Server Noah refused a get in ma_0101_A_sta: summons \[[^\]]+\]' } | Select-Object -First 1
+    $observed.startingSupply = $supply
+    Check ($supply -and [int](Field $last 'gets refused (\d+)') -gt 0) "the start room's starting supply is refused, not taken: $supply"
     Check ($touched -ge 5 -and $rooms.Count -ge 4) "it was moved onto $touched items and characters across $($rooms.Count) rooms"
     Check ((Field $last 'ready=(\w+)') -eq 'True') 'the server is still ready afterwards'
+
+    # 3b. Prompts (S17) with the game's own tutorial window: one of the game's tutorials is closed as a
+    # verified prompt without pausing; a tutorial ID the game does not have pauses the server by identity.
+    function Tutorial($what) { Invoke-ServerDriverQuery -Context $ctx -ProcessRecord $run -Command "failtutorial $what" -Pattern 'failtutorial: ' }
+    $opened = Tutorial 'open known'
+    Step "known tutorial: $opened"
+    $closed = Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the known tutorial closed as a verified prompt' -Seconds 30 -Condition {
+        Server | Where-Object { $_ -match 'Closing a verified prompt nobody is there to answer: TutorialMenu' } | Select-Object -First 1 }
+    Start-Sleep -Seconds 2
+    $afterKnown = Get-Content -LiteralPath $status -Raw
+    $pausedOnKnown = @(Server | Where-Object { $_ -match 'Status paused' }).Count
+    Check ($opened -match 'reserved the tutorial menu with content m_tutorial' -and $closed -and $pausedOnKnown -eq 0 -and $afterKnown -match 'state=ready') "a real tutorial window is closed as a verified prompt without pausing: $closed"
+    $opened = Tutorial 'open unknown'
+    Step "unknown tutorial: $opened"
+    $paused = Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'a pause on the unknown tutorial' -Seconds 30 -Condition {
+        Server | Where-Object { $_ -match 'Status paused: .*TutorialMenu.*tutorial tut_not_in_game' } | Select-Object -First 1 }
+    $pausedFile = Get-Content -LiteralPath $status -Raw
+    $clicked = @(Server | Where-Object { $_ -match 'verified prompt.*tut_not_in_game' }).Count
+    Check ($paused -and $pausedFile -match 'state=paused' -and $clicked -eq 0) "a tutorial the game does not have pauses the server by identity and is not closed: $paused"
+    Tutorial 'close' | Out-Null
+    $resumed = Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'resuming after the unknown tutorial' -Seconds 30 -Condition {
+        Server | Where-Object { $_ -match 'unknown menu closed; resuming' } | Select-Object -Last 1 }
+    Start-Sleep -Seconds 2
+    Check ($resumed -and (Get-Content -LiteralPath $status -Raw) -match 'state=ready') 'the server resumes and is ready once the tutorial is closed'
+    $observed.tutorials = [ordered]@{ knownClosed = $closed; unknownPaused = $paused; pausedStatusFile = $pausedFile; resumed = $resumed }
     $runPid = $run.Pid
     Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run -ServerFilter $serverFilter
 
@@ -132,6 +164,23 @@ try {
     $observed.staleLock = $stale
     Check ($stale -match "pid=$runPid\b") 'the next start reports and clears the stale lock of the killed server'
     Check ((Get-Content -LiteralPath $lockFile -Raw) -match "pid=$($run.Pid)\b") 'the new server holds the lock'
+
+    # 5. A server that quits through the game's own quit releases its lock: no record is left, its status
+    # says stopped, and the next start finds no stale lock.
+    Send-ServerDriverCommand -Context $ctx -Command 'failquit'
+    $quit = $run.Process.WaitForExit(60000)
+    Start-Sleep -Seconds 1
+    $statusAfterQuit = Get-Content -LiteralPath $status -Raw -ErrorAction SilentlyContinue
+    $observed.cleanQuit = [ordered]@{ exited = $quit; exitCode = $(if ($quit) { $run.Process.ExitCode }); lockRecordLeft = (Test-Path -LiteralPath $lockFile); status = $statusAfterQuit }
+    Check ($quit) 'the server quits through the game''s own quit'
+    Check (!(Test-Path -LiteralPath $lockFile) -and $statusAfterQuit -match 'state=stopped') 'a normal quit removes the lock record and reports stopped'
+    Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run -ServerFilter $serverFilter
+    $run = Start-IsolatedServerProcess -Context $ctx -Tag 'run3' -ProfileDir $prof -ExtraArguments $extra
+    Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'readiness after a normal quit' -Seconds 180 -Condition {
+        Server | Where-Object { $_ -match 'Server ready' } | Select-Object -First 1 } | Out-Null
+    $staleAgain = @(Server | Where-Object { $_ -match 'Cleared a stale' })
+    $observed.afterCleanQuit = $staleAgain
+    Check ($staleAgain.Count -eq 0) 'the start after a normal quit finds no stale lock'
     Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run -ServerFilter $serverFilter
     $outcome = if ($failures.Count -eq 0 -and $ctx.ModErrorCount -eq 0) { 'VERIFIED' } else { 'FAIL' }
 } catch {
@@ -143,7 +192,7 @@ try {
     if ($second -and !$second.HasExited) { Stop-Process -Id $second.Id -Force -ErrorAction SilentlyContinue }
     $rec = Complete-ServerTestContext -Context $ctx -Outcome $outcome -ProfileMode 'whole-isolated' -SourceSave 'early' `
         -AuditModes @('-noah-failure-audit') `
-        -Expectations @('Log startup progress and report ready only when isolation, world, town, Noah and Steam checks pass; refuse a second server without changes; clear a killed server''s stale lock; the server Noah takes no hits, gold, items, doors or rooms.') `
+        -Expectations @('Log startup progress and report ready only when isolation, world, town, Noah and Steam checks pass; refuse a second server without changes; clear a killed server''s stale lock and leave none after a normal quit; close only verified prompts and pause by identity on others; the server Noah takes no hits, gold, items, supplies, doors or rooms.') `
         -Observed $observed -Failures ($failures.ToArray())
     if ($rec.outcome -ne 'VERIFIED') { exit 1 }
 }

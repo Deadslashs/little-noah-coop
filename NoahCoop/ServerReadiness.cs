@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using Game;
+using GR;
 using UnityEngine;
 
 namespace NoahCoop
@@ -130,8 +131,12 @@ namespace NoahCoop
 
         // ---- Prompts (S17) ----
         // Only prompts verified as harmless notices are answered automatically:
-        //  - TutorialMenu, when its TutorialId is one of the game's own tutorial entries (18 closed on servers,
-        //    2026-12-14 to 2026-12-16, all tutorial pages);
+        //  - TutorialMenu, when the content the game opened it with is one of its own tutorials. The game opens
+        //    tutorial windows through its menu state with a content ID from its tutorial-window table
+        //    (m_tutorialNNNN, triggers TutorialWindow and TutorialWindowDirect) or tutorial table
+        //    (tutorialNNNN, TutorialOpen); the window's own TutorialId stays empty (2026-12-17, GetProbe:
+        //    m_tutorial0140 opened as its town trigger does paused a server that checked TutorialId only).
+        //    18 were closed on servers from 2026-12-14 to 2026-12-16;
         //  - AutoSaveDialogMenu, the game's own auto-save notice (one button, no choice).
         // Every other menu that holds play, including DialogMenu (the game also uses it to confirm Give Up)
         // and menus that were once closed blindly but never seen on a server (TutorialAllMenu, UnlockAttrMenu,
@@ -157,18 +162,34 @@ namespace NoahCoop
                     try { if (d.mHandler != null) handler = new Il2CppSystem.Object(d.mHandler.Pointer).GetIl2CppType().Name; } catch { }
                     id += $", title \"{Text(d.TitleText)}\", message \"{Text(d.MessageText)}\", handler {handler}";
                 }
-                else if (m.TryCast<TutorialMenu>() is { } t) id += $", tutorial {t.TutorialId}";
+                else if (m.TryCast<TutorialMenu>() is { } t) id += $", tutorial {TutorialContent(t)}";
                 else if (m.TryCast<CommonWindow>() is { } c) id += $", content {c.CurrentMenuId}";
             }
             catch { }
             return id;
         }
 
+        // The menu and content of the game's current menu state, as the game entered it.
+        static IntKey128 stateMenu, stateContent;
+        [HarmonyLib.HarmonyPostfix, HarmonyLib.HarmonyPatch(typeof(MenuState), nameof(MenuState.Enter))]
+        static void RecordMenuState(MenuState __instance)
+        {
+            try { stateMenu = __instance.menuId; stateContent = __instance.contentId; } catch { }
+        }
+
+        static IntKey128 TutorialContent(TutorialMenu t)
+        {
+            if (t.TutorialId.IsValid()) return t.TutorialId;
+            return stateMenu == t.MenuId ? stateContent : default;
+        }
+
         static bool KnownTutorial(TutorialMenu t)
         {
-            var id = t.TutorialId;
+            var id = TutorialContent(t);
             if (!id.IsValid()) return false;
             var db = GameDataManager.GetCurrent();
+            var windows = db?.TutorialWindowData?.Rows;
+            if (windows != null) foreach (var r in windows) if (r != null && r.ID == id) return true;
             var rows = db?.TutorialData?.Rows;
             if (rows != null) foreach (var r in rows) if (r != null && r.ID == id) return true;
             return false;

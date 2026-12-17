@@ -36,8 +36,12 @@ namespace NoahCoop
         // the next room by position alone, with every collider off (found 2026-12-17, Test-ServerStartup: the
         // server Noah moved onto door_0 reserved a room jump in the same frame). The room's entry point is next to
         // a doorway. So once play is free in a room, the Noah is pinned in the middle of the room, between its
-        // walls and at least DoorGap from every doorway, and put back there whenever anything moves it.
-        const float DoorGap = 3f;
+        // walls and clear of every doorway, and put back there whenever anything moves it.
+        // The game moves the player character through a doorway when it enters the doorway's function point
+        // (trigger FuncitonPointIn door_N), a zone of the point's width: door_1 of ma_0101_A_gol, at x 5.0 and
+        // 1.0 wide, fired at x 4.5 and 5.5 (2026-12-17). Door placements and stage-exit doors are kept clear too,
+        // as zones of half their width, at least DoorReach. The pin keeps DoorGap outside every zone.
+        internal const float DoorReach = .5f, DoorGap = 1f;
         static IntPtr pinnedFor; static IntKey128 pinnedRoom; static Vector3 pin; static bool havePin;
         internal static Vector3? Pin => havePin ? pin : (Vector3?)null;
         static int pinReturns, pinSettle;
@@ -49,14 +53,31 @@ namespace NoahCoop
             if (pc != null) pc.Warp(to, false); else me.transform.position = to;
         }
 
-        static System.Collections.Generic.List<Vector3> Doorways()
+        struct Doorway { public string Name; public Vector3 At; public float Half, Side, Width; }
+        static System.Collections.Generic.List<Doorway> Doorways()
         {
-            var list = new System.Collections.Generic.List<Vector3>();
+            var list = new System.Collections.Generic.List<Doorway>();
             foreach (var p in UnityEngine.Object.FindObjectsOfType<PlacementObjectBehavior>())
-                if (p != null && p.gameObject.activeInHierarchy && p.GetTargetId().ToString().StartsWith("door")) list.Add(p.transform.position);
+                if (p != null && p.gameObject.activeInHierarchy && p.GetTargetId().ToString().StartsWith("door"))
+                    list.Add(new Doorway { Name = p.GetTargetId().ToString(), At = p.transform.position, Half = Math.Max(DoorReach, p.GetWidth() / 2), Side = p.GetOffsetSide(), Width = p.GetWidth() });
             foreach (var d in UnityEngine.Object.FindObjectsOfType<DoorObjectBehavior>())
-                if (d != null && d.gameObject.activeInHierarchy) list.Add(d.transform.position);
+                if (d != null && d.gameObject.activeInHierarchy)
+                    list.Add(new Doorway { Name = d.GetTargetId().ToString(), At = d.transform.position, Half = Math.Max(DoorReach, d.GetWidth() / 2), Side = d.GetOffsetSide(), Width = d.GetWidth() });
+            // Some doorways are function points with a door ID (door_1 of ma_0101_A_gol fired as FuncitonPointIn).
+            foreach (var p in UnityEngine.Object.FindObjectsOfType<FunctionPointBehavior>())
+                if (p != null && p.gameObject.activeInHierarchy && p.GetTargetId().ToString().StartsWith("door"))
+                    list.Add(new Doorway { Name = "point " + p.GetTargetId(), At = p.transform.position, Half = Math.Max(DoorReach, p.GetWidth() / 2), Side = p.GetOffsetSide(), Width = p.GetWidth() });
+            foreach (var p in UnityEngine.Object.FindObjectsOfType<MapFunctionPointBehavior>())
+                if (p != null && p.gameObject.activeInHierarchy && p.GetTargetId().ToString().StartsWith("door"))
+                    list.Add(new Doorway { Name = "map point " + p.GetTargetId(), At = p.transform.position, Half = Math.Max(DoorReach, p.GetWidth() / 2), Side = p.GetOffsetSide(), Width = p.GetWidth() });
             return list;
+        }
+        // Distance from x to the nearest doorway zone (0 inside one); float.MaxValue with no doorway.
+        static float DoorClearance(System.Collections.Generic.List<Doorway> doors, float x)
+        {
+            float m = float.MaxValue;
+            foreach (var d in doors) m = Math.Min(m, Math.Max(0, Math.Abs(x - d.At.x) - d.Half));
+            return m;
         }
 
         static bool ChoosePin(BattleCharaData me, out Vector3 at, out string how)
@@ -88,15 +109,24 @@ namespace NoahCoop
             float mid = (left + right) / 2;
             var doors = Doorways();
             float y = at.y;
-            float Clear(float x) { float m = float.MaxValue; foreach (var d in doors) m = Math.Min(m, Vector2.Distance(new Vector2(x, y), d)); return m; }
-            float best = mid;
-            for (float off = 0; off <= Math.Abs(right - left) / 2; off += 1f)
+            float Clear(float x) => DoorClearance(doors, x);
+            float best = mid, most = Clear(mid);
+            for (float off = 0; off <= Math.Abs(right - left) / 2; off += .5f)
             {
-                if (Clear(mid + off) >= DoorGap) { best = mid + off; break; }
-                if (Clear(mid - off) >= DoorGap) { best = mid - off; break; }
+                foreach (var x in new[] { mid + off, mid - off })
+                {
+                    if (x < Math.Min(left, right) || x > Math.Max(left, right)) continue;
+                    float c = Clear(x);
+                    if (c >= DoorGap) { best = x; most = c; goto found; }
+                    if (c > most) { best = x; most = c; }
+                }
             }
+            found:
             at = new Vector3(best, at.y, at.z);
-            how = $"{source} {left:F1}..{right:F1}, middle {mid:F1}, {doors.Count} doorways, nearest {(doors.Count > 0 ? Clear(best).ToString("F1") : "none")}";
+            var list = new System.Collections.Generic.List<string>();
+            foreach (var d in doors) list.Add($"{d.Name} {d.At.x:F1}±{d.Half:F1} (width {d.Width:F1}, side offset {d.Side:F1})");
+            how = $"{source} {left:F1}..{right:F1}, middle {mid:F1}, {doors.Count} doorways [{string.Join(", ", list)}], clearance {(doors.Count > 0 ? Clear(best).ToString("F1") : "none")}";
+            if (doors.Count > 0 && Clear(best) < DoorGap) how += " (no spot clears every doorway by the full gap; the clearest kept)";
             return true;
         }
 
@@ -164,14 +194,14 @@ namespace NoahCoop
                 parked = me.Pointer;
                 ServerMode.Log($"Server Noah kept out of play: {turnedOff} of {total} colliders switched off ({me.gameObject.name})");
             }
-            if (now >= nextReport && (hitsIgnored + thinksSkipped + goldRefused + pickupsRefused) > 0)
+            if (now >= nextReport && (hitsIgnored + thinksSkipped + goldRefused + pickupsRefused + getsRefused) > 0)
             {
                 nextReport = now + 20;
-                ServerMode.Log($"Server Noah: hits ignored {hitsIgnored}, enemy turns skipped {thinksSkipped}, gold refused {goldRefused}, pickups refused {pickupsRefused}, colliders switched off {bodiesOff}");
+                ServerMode.Log($"Server Noah: hits ignored {hitsIgnored}, enemy turns skipped {thinksSkipped}, gold refused {goldRefused}, pickups refused {pickupsRefused}, gets refused {getsRefused}, colliders switched off {bodiesOff}");
             }
         }
 
-        internal static string Summary => $"hits ignored {hitsIgnored}, enemy turns skipped {thinksSkipped}, gold refused {goldRefused}, pickups refused {pickupsRefused}, put back at pin {pinReturns}, coin and mana gathering refused {gathersRefused}";
+        internal static string Summary => $"hits ignored {hitsIgnored}, enemy turns skipped {thinksSkipped}, gold refused {goldRefused}, pickups refused {pickupsRefused}, put back at pin {pinReturns}, coin and mana gathering refused {gathersRefused}, gets refused {getsRefused}";
 
         [HarmonyPrefix, HarmonyPatch(typeof(BattleCharaData), nameof(BattleCharaData.UpdateHit))]
         static bool NoHits(BattleCharaData __instance)
@@ -191,9 +221,9 @@ namespace NoahCoop
         }
 
         // Coins and mana are particles that fly to a gatherer, the player character (PlayerCharaData), and call
-        // its pickup. Refusing only the gold afterwards still removed the coins and left the game in its item-get
-        // state for good (found 2026-12-17, Test-ServerStartup: state Get, play never free again). So the server
-        // Noah reports no gathering position: coins and mana stay where they are, for players to collect.
+        // its pickup. Refusing only the gold afterwards still removed the coins from the room (2026-12-17,
+        // Test-ServerStartup). So the server Noah reports no gathering position: coins and mana stay where they
+        // are, for players to collect.
         static int gathersRefused;
         [HarmonyPrefix, HarmonyPatch(typeof(PlayerCharaData), nameof(PlayerCharaData.Game_Gameplay_ItemParticleManager_Game_Gameplay_CoinParticleManager__IGatherer_GetPosition))]
         static bool NoCoinGathering(ref bool __result)
@@ -206,6 +236,40 @@ namespace NoahCoop
         {
             if (!ServerMode.Active) return true;
             gathersRefused++; __result = false; return false;
+        }
+
+        // Item and summon gets (state Get or GetItem) are reserved by the player character's position as well as
+        // by its actions: in the dungeon start room the run's starting supply, three summons, is granted to the
+        // player character 0.5 units right of the room's middle, with no map trigger, menu or placement involved
+        // (2026-12-17, GetProbe: GetTarget, summons sm_ChrRat0, sm_ChrLut0, sm_ChrJan0, auto-setting on). On the
+        // server the get never finished and play stayed in state Get. Nobody plays the server Noah, so it takes
+        // nothing: every get is refused before the game reserves it, and the supply stays for the players.
+        static int getsRefused;
+        static IntKey128 getRefusedRoom;
+        [HarmonyPrefix, HarmonyPatch(typeof(GameStateTarget), nameof(GameStateTarget.Reserve))]
+        static bool NoGets(BaseStateTarget _target)
+        {
+            if (!ServerMode.Active || SaveAuditOpening || BossAuditActive || _target == null) return true;
+            var get = _target.TryCast<GetTarget>();
+            var item = get == null ? _target.TryCast<GetItemTarget>() : null;
+            if (get == null && item == null) return true;
+            getsRefused++;
+            var room = ProbeBehaviour.Manager?.GetStageMng()?.GetCurrentMapId() ?? default;
+            if (getsRefused == 1 || room != getRefusedRoom)
+            {
+                getRefusedRoom = room;
+                string what;
+                if (get != null)
+                {
+                    var smn = new System.Collections.Generic.List<string>();
+                    if (get.SmnIds != null) foreach (var id in get.SmnIds) smn.Add(id.ToString());
+                    what = $"summons [{string.Join(", ", smn)}] placement {get.PlacementId}";
+                }
+                else what = $"item at placement {item.PlacementId}";
+                var me = Native;
+                ServerMode.Log($"Server Noah refused a get in {room}: {what}, at {(me != null ? me.transform.position.x.ToString("F1") : "?")}. It stays for the players");
+            }
+            return false;
         }
 
         [HarmonyPrefix, HarmonyPatch(typeof(BattleUtil), nameof(BattleUtil.AddGold))]

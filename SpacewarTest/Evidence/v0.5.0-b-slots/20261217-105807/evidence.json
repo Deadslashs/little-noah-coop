@@ -1,0 +1,280 @@
+{
+  "schemaVersion": 1,
+  "step": "05",
+  "scenario": "SlotSessions",
+  "decisions": [
+    "S29",
+    "S30",
+    "S31"
+  ],
+  "timestampUtc": "2026-12-17T11:02:18.0041965Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "907FA4AFC8D3F8D3B22D93471675ED839A51D4CA506279D0A321EB675825E1B7",
+    "noahCoopShort": "907FA4AFC8D3",
+    "testDriverSha256": "B04C5957AF0BEBB9A7A618BEBEC736823B4939A163A829D395D7551734AFB34C",
+    "testDriverShort": "B04C5957AF0B",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "slot-sessions",
+    "sourceSave": "p1+early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-sessions",
+      "-noah-playthrough-audit",
+      "-noah-save-audit"
+    ],
+    "startupOrder": [
+      "r1:server",
+      "r2:server",
+      "r3:server",
+      "r4:server",
+      "r5:server",
+      "r6:server",
+      "r6b:server",
+      "r6c:server",
+      "r6d:server",
+      "r7:server",
+      "r8:server",
+      "r9:server"
+    ],
+    "processes": [
+      {
+        "tag": "r1",
+        "role": "server",
+        "pid": 53328,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\r1-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough aaaa1111 -noah-seed \"<work>\\seed-p1\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD ",
+        "startedUtc": "2026-12-17T10:58:08.0509353Z",
+        "stoppedUtc": "2026-12-17T10:58:38.6786712Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 770.2,
+        "cpuSeconds": 29.77,
+        "respondingSamples": 53,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "r2",
+        "role": "server",
+        "pid": 53704,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\r2-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 2 -noah-playthrough bbbb2222 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD ",
+        "startedUtc": "2026-12-17T10:58:38.8451825Z",
+        "stoppedUtc": "2026-12-17T10:59:09.3630715Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 774.9,
+        "cpuSeconds": 29.91,
+        "respondingSamples": 53,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "r3",
+        "role": "server",
+        "pid": 43796,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\r3-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough aaaa1111 -noah-seed \"<work>\\seed-p1\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD ",
+        "startedUtc": "2026-12-17T10:59:09.4625853Z",
+        "stoppedUtc": "2026-12-17T10:59:34.2636156Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 661.4,
+        "cpuSeconds": 24.25,
+        "respondingSamples": 42,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "r4",
+        "role": "server",
+        "pid": 54180,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\r4-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough cccc3333 -noah-seed \"<work>\\seed-p1\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD ",
+        "startedUtc": "2026-12-17T10:59:34.3432422Z",
+        "stoppedUtc": "2026-12-17T11:00:04.8165236Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 770.3,
+        "cpuSeconds": 29.36,
+        "respondingSamples": 53,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "r5",
+        "role": "server",
+        "pid": 37580,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\r5-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough cccc3333 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD ",
+        "startedUtc": "2026-12-17T11:00:04.9042921Z",
+        "stoppedUtc": "2026-12-17T11:00:35.4450816Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 778.6,
+        "cpuSeconds": 28.94,
+        "respondingSamples": 53,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "r6",
+        "role": "server",
+        "pid": 53932,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\r6-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough cccc3333 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD ",
+        "startedUtc": "2026-12-17T11:00:35.5294159Z",
+        "stoppedUtc": "2026-12-17T11:00:37.4808689Z",
+        "exitCode": 3,
+        "peakWorkingSetMB": 13.6,
+        "cpuSeconds": 0.02,
+        "respondingSamples": 1,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "r6b",
+        "role": "server",
+        "pid": 48008,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\r6b-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough cccc3333 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD ",
+        "startedUtc": "2026-12-17T11:00:37.5173488Z",
+        "stoppedUtc": "2026-12-17T11:00:39.4600485Z",
+        "exitCode": 3,
+        "peakWorkingSetMB": 13.0,
+        "cpuSeconds": 0.03,
+        "respondingSamples": 1,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "r6c",
+        "role": "server",
+        "pid": 52580,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\r6c-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough cccc3333 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD ",
+        "startedUtc": "2026-12-17T11:00:39.4901169Z",
+        "stoppedUtc": "2026-12-17T11:00:41.4154315Z",
+        "exitCode": 3,
+        "peakWorkingSetMB": 12.1,
+        "cpuSeconds": 0.0,
+        "respondingSamples": 1,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "r6d",
+        "role": "server",
+        "pid": 7364,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\r6d-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough cccc3333 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD ",
+        "startedUtc": "2026-12-17T11:00:41.4505531Z",
+        "stoppedUtc": "2026-12-17T11:00:43.3909943Z",
+        "exitCode": 3,
+        "peakWorkingSetMB": 13.0,
+        "cpuSeconds": 0.02,
+        "respondingSamples": 1,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "r7",
+        "role": "server",
+        "pid": 37204,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\r7-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough cccc3333 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-fresh-session",
+        "startedUtc": "2026-12-17T11:00:43.4193475Z",
+        "stoppedUtc": "2026-12-17T11:01:13.8686114Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 772.3,
+        "cpuSeconds": 30.17,
+        "respondingSamples": 53,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "r8",
+        "role": "server",
+        "pid": 48696,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\r8-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough cccc3333 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD ",
+        "startedUtc": "2026-12-17T11:01:13.9663819Z",
+        "stoppedUtc": "2026-12-17T11:01:38.7602935Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 663.6,
+        "cpuSeconds": 22.91,
+        "respondingSamples": 42,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "r9",
+        "role": "server",
+        "pid": 52252,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\r9-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-save-audit -noah-playthrough-audit",
+        "startedUtc": "2026-12-17T11:01:38.8683464Z",
+        "stoppedUtc": "2026-12-17T11:02:16.6703457Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 793.6,
+        "cpuSeconds": 36.06,
+        "respondingSamples": 65,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261217-105807 (SlotSessions, step 05). NoahCoop=907FA4AFC8D3 TestDriver=B04C5957AF0B",
+    "command: saveslotdelete",
+    "command: nextroom"
+  ],
+  "expectations": [
+    "Separate slot sessions, resume untouched, archive replaced playthroughs, block incompatible versions until a confirmed fresh session, and create and retire playthrough IDs through the game's own save and deletion."
+  ],
+  "observed": {
+    "archives": [
+      "replaced playthrough: P1's slot 1 has another playthrough ID (aaaa1111 -> cccc3333)",
+      "replaced playthrough: P1's play time went down (13810.0 -> 155.8)",
+      "incompatible suspended session: game version 0.0.0-test -> 1.0 (fresh session confirmed)"
+    ],
+    "playthroughIds": [
+      "5510801da04a42e1ac0d138abbcb56b1",
+      "cf3e9d407bb84caeb4d56e5952e8caee"
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "r1-mod.log",
+      "r1-phase.log",
+      "r1-server.log",
+      "r1-trace.log",
+      "r2-mod.log",
+      "r2-phase.log",
+      "r2-server.log",
+      "r2-trace.log",
+      "r3-mod.log",
+      "r3-phase.log",
+      "r3-server.log",
+      "r3-trace.log",
+      "r4-mod.log",
+      "r4-phase.log",
+      "r4-server.log",
+      "r4-trace.log",
+      "r5-mod.log",
+      "r5-phase.log",
+      "r5-server.log",
+      "r5-trace.log",
+      "r6-mod.log",
+      "r6-server.log",
+      "r6b-mod.log",
+      "r6b-server.log",
+      "r6c-mod.log",
+      "r6c-server.log",
+      "r6d-mod.log",
+      "r6d-server.log",
+      "r7-mod.log",
+      "r7-phase.log",
+      "r7-server.log",
+      "r7-trace.log",
+      "r8-mod.log",
+      "r8-phase.log",
+      "r8-server.log",
+      "r8-trace.log",
+      "r9-mod.log",
+      "r9-phase.log",
+      "r9-server.log",
+      "r9-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}
