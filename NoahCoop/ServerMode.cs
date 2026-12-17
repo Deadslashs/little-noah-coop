@@ -58,6 +58,10 @@ namespace NoahCoop
         internal static void Init(Harmony h)
         {
             var args = Environment.GetCommandLineArgs();
+            foreach (var flag in new[] { "-noah-server", "-noah-sessions" })
+                if (Array.IndexOf(args, flag) >= 0 &&
+                    (string.IsNullOrWhiteSpace(Arg(args, flag)) || Arg(args, flag).StartsWith("-")))
+                    throw new InvalidOperationException($"Missing directory for {flag}.");
             profile = Arg(args, "-noah-server");
             // Step 06 (S23): one server per PC, checked before anything reads or writes a profile.
             if (profile != null || Arg(args, "-noah-sessions") != null) AcquireHostLock();
@@ -85,6 +89,8 @@ namespace NoahCoop
             seedFile = Arg(args, "-noah-seed");
             askedDungeon = Arg(args, "-noah-dungeon");
             ConfigureWorld(args);
+            awaitingRoom = expectExisting && File.Exists(RoomFile);
+            if (SessionSlotDir != null) WriteLockRecord();
             Say($"Server mode. Profile {profile}; batch={Application.isBatchMode}; " +
                              (File.Exists(marker) ? "loading its own save" : seedFile != null ? "seeding from P1's world data" : "no seed supplied") +
                              $"; dungeon {askedDungeon ?? "chosen from the unlocked routes"}");
@@ -143,6 +149,7 @@ namespace NoahCoop
             if (!checkedAudio) CheckAudio();
             ServerSteam.Tick(steamPort);
             { var g0 = ProbeBehaviour.Manager; UpdateReadiness(g0 == null || g0.WasCollected ? null : g0); }
+            ServerSteam.Answer();
             if (!profileVerified || !WorldAvailable()) return;
             PressStory();
             try { ServerNoah.HoldPin(); } catch (Exception e) { Plugin.L.LogWarning("[server] pin: " + e.Message); }
@@ -258,7 +265,7 @@ namespace NoahCoop
             if (!initialized && now - townSince >= 2) { var status = GameMain.GetCurrent()?.GetGameStatus(); if (status != null) InitializeInTown(status); return; }
             if (!initialized || (entered && now - townSince < 30)) return;
             if (now - townSince < 4) return;
-            if (expectExisting && !resumeChecked && File.Exists(RoomFile))
+            if (awaitingRoom)
             {
                 BlockWorld("Slot returned to town instead of its recorded dungeon. Preserve the session and check its save");
                 return;
@@ -499,6 +506,7 @@ namespace NoahCoop
         // checkpoint: dungeon, seed, stage, room and position. After a restart into the same stage it moves
         // itself back into that room, the way the guest follows the host.
         static bool resumeChecked;
+        static bool awaitingRoom;
         static string RoomFile => Path.Combine(profile, "NoahServer-room.txt");
         static string Key(IntKey128 k) => $"{k.Value0} {k.Value1}";
         static IntKey128 Key(string[] p, int i) => new IntKey128 { Value0 = ulong.Parse(p[i]), Value1 = ulong.Parse(p[i + 1]) };
@@ -510,7 +518,12 @@ namespace NoahCoop
                            gm.mState.state == GameStateType.Main && gm.IsFreePlay() && !gm.GetStateTarget().IsReserve();
             if (!settled || slotIndex < 0) { roomSince = 0; return; }
             var key = stage.GetCurrentMapKey();
-            if (haveSavedRoom && key == savedRoom && stage.GetStageId() == savedStage) return;
+            if (haveSavedRoom && key == savedRoom && stage.GetStageId() == savedStage)
+            {
+                awaitingRoom = false;
+                return;
+            }
+            if (awaitingRoom && haveSavedRoom) return; // native jump to the saved room is still pending
             if (roomSince == 0) { roomSince = now; return; }
             if (now - roomSince < 2) return;
             var me = gm.GetPlayerCtrl()?.Character;
@@ -535,6 +548,11 @@ namespace NoahCoop
                     bool sameSeed = int.Parse(p[2]) == stage.GetDungeonSeed();
                     // The room must be the same room, not just a key that exists: compare its map as well.
                     bool known = p.Length > 12 && stage.GetMapData(to)?.mapId == Key(p, 11);
+                    if (awaitingRoom && !(sameDungeon && sameSeed && sameStage && known))
+                    {
+                        BlockWorld("The loaded dungeon does not match the slot's recorded room. Preserve the session");
+                        return;
+                    }
                     if (!(sameDungeon && sameSeed && sameStage && known) || to == key)
                         Say($"Room checkpoint not used: same dungeon {sameDungeon}, seed {sameSeed} ({p[2]} vs {stage.GetDungeonSeed()}), " +
                             $"stage {sameStage}, same room {known}, already there {to == key}");
@@ -546,8 +564,10 @@ namespace NoahCoop
                         GameUtility.ReserveStageMapJump(to, pos, (ActionWay)int.Parse(p[10]), default);
                         return;
                     }
+                    awaitingRoom = false;
                 }
             }
+            if (awaitingRoom) return;
             var saves = SaveDataManager.GetCurrent();
             if (saves == null || saves.IsSaving()) return;
             // On reload the native save parameters can still point at town. Refresh

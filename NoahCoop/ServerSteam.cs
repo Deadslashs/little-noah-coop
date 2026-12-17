@@ -58,6 +58,7 @@ namespace NoahCoop
 
         internal static bool Up { get; private set; }
         internal static bool LoggedOn { get; private set; }
+        internal static bool NetworkAvailable { get; private set; }
         internal static ulong Id { get; private set; }
         static IntPtr server;
         static float started, nextReport, waitingSince;
@@ -79,8 +80,9 @@ namespace NoahCoop
                 Start(gamePort, (ushort)(gamePort + 1), now);
                 return;
             }
+            NetworkAvailable = false;
             if (!Up) return;
-            try { Pump(); }
+            try { NetworkAvailable = PollNetwork(); }
             catch (Exception e) { if (!pumpFailed) { pumpFailed = true; ServerMode.Log("Steam: game server callbacks failed: " + e.Message); } }
             bool on = SteamAPI_ISteamGameServer_BLoggedOn(server);
             if (on && !LoggedOn)
@@ -94,11 +96,19 @@ namespace NoahCoop
                                $"The game's own player login is up: {player != 0}, account type {(player >> 52) & 0xF} (the desktop Steam user; never used by server mode)");
                 WriteId();
             }
-            if (on) Answer();
             if (!on && LoggedOn) ServerMode.Log("Steam: game server lost its login");
             LoggedOn = on;
             if (!on && !reportedTimeout && now - started > 90) { reportedTimeout = true; ServerMode.Log("Steam: no anonymous login after 90 s"); }
             if (on && now >= nextReport) { nextReport = now + 60; ServerMode.Log($"Steam: still logged on as the anonymous game server; answered {answered} hello(s) from {players.Count} player(s), declined {declined} before readiness"); }
+        }
+
+        // A Steam login can survive a missing networking interface or failed callback pump.
+        static bool PollNetwork()
+        {
+            net = SteamAPI_SteamGameServerNetworking_v006();
+            if (net == IntPtr.Zero) return false;
+            Pump();
+            return true;
         }
 
         // Pumps the game server's own callback pipe; accepts players' connection requests.
@@ -111,6 +121,7 @@ namespace NoahCoop
             {
                 manualFailed = true;
                 ServerMode.Log("Steam: manual dispatch unavailable, using the game's dispatcher (connection requests are accepted on the first hello): " + e.Message);
+                Steamworks.CallbackDispatcher.RunFrame(true);
                 return;
             }
             for (int i = 0; i < 64 && SteamAPI_ManualDispatch_GetNextCallback(pipe, out var msg); i++)
@@ -121,7 +132,7 @@ namespace NoahCoop
                     {
                         ulong from = (ulong)Marshal.ReadInt64(msg.Param);
                         if (msg.Callback == SessionRequest)
-                            ServerMode.Log($"Steam: connection request from a player ({Mask(from)}) to the server's own Steam ID; accepted: {SteamAPI_ISteamNetworking_AcceptP2PSessionWithUser(Net, from)}");
+                            ServerMode.Log($"Steam: connection request from a player ({Mask(from)}) to the server's own Steam ID; accepted: {SteamAPI_ISteamNetworking_AcceptP2PSessionWithUser(net, from)}");
                         else
                             ServerMode.Log($"Steam: connection to a player ({Mask(from)}) failed, Steam error {(msg.Size > 8 ? Marshal.ReadByte(msg.Param, 8) : 0)}");
                     }
@@ -130,12 +141,11 @@ namespace NoahCoop
             }
         }
 
-        static IntPtr Net => net != IntPtr.Zero ? net : (net = SteamAPI_SteamGameServerNetworking_v006());
-
         // Hello = N S 1 1 + a 16-byte challenge; answer = N S 1 2 + the same challenge + the current map.
-        static void Answer()
+        internal static void Answer()
         {
-            for (int i = 0; i < 16 && SteamAPI_ISteamNetworking_ReadP2PPacket(Net, packet, (uint)packet.Length, out uint len, out ulong from, Channel); i++)
+            if (!NetworkAvailable || !LoggedOn) return;
+            for (int i = 0; i < 16 && SteamAPI_ISteamNetworking_ReadP2PPacket(net, packet, (uint)packet.Length, out uint len, out ulong from, Channel); i++)
             {
                 if (len != 20 || packet[0] != 78 || packet[1] != 83 || packet[2] != 1 || packet[3] != 1) continue;
                 // S09: no answer until every readiness check holds; a Steam login alone is not enough.
@@ -146,13 +156,13 @@ namespace NoahCoop
                         ServerMode.Log($"Steam: hello from a player ({Mask(from)}) declined: the server is not ready ({ServerMode.StatusStep})");
                     continue;
                 }
-                SteamAPI_ISteamNetworking_AcceptP2PSessionWithUser(Net, from);
+                SteamAPI_ISteamNetworking_AcceptP2PSessionWithUser(net, from);
                 var map = System.Text.Encoding.UTF8.GetBytes(ServerMode.Where ?? "?");
                 int n = 20 + Math.Min(map.Length, packet.Length - 20);
                 var reply = new byte[n];
                 Array.Copy(packet, reply, 20); reply[3] = 2;
                 Array.Copy(map, 0, reply, 20, n - 20);
-                bool sent = SteamAPI_ISteamNetworking_SendP2PPacket(Net, from, reply, (uint)n, 2, Channel);
+                bool sent = SteamAPI_ISteamNetworking_SendP2PPacket(net, from, reply, (uint)n, 2, Channel);
                 answered++;
                 if (players.Add(from))
                     ServerMode.Log($"Steam: hello from a player ({Mask(from)}) through the server's own Steam ID; answered with the current map {ServerMode.Where}: {sent}");

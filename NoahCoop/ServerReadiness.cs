@@ -63,10 +63,13 @@ namespace NoahCoop
         internal static void ReleaseHostLock()
         {
             if (hostLock == null) return;
+            Ready = false;
+            // Startup can fail with profile still pointing at a rejected directory.
+            // Finish writing the verified profile before another server can own it.
+            if (profileVerified) SetStatus("stopped", "Server stopped");
             try { File.Delete(LockFile); } catch { }
             try { hostLock.ReleaseMutex(); } catch { }
             hostLock.Dispose(); hostLock = null;
-            SetStatus("stopped", "Server stopped");
         }
 
         // ---- Startup progress and readiness (S09) ----
@@ -87,33 +90,39 @@ namespace NoahCoop
             if (line == statusLine || profile == null) return;
             statusLine = line;
             Say(state == "starting" ? $"Startup: {step}" : $"Status {state}: {step}");
+            if (!profileVerified) return;
             try
             {
                 string text = $"state={state}{Environment.NewLine}step={step}{Environment.NewLine}since={DateTime.UtcNow:O}{Environment.NewLine}";
-                File.WriteAllText(StatusFile + ".tmp", text);
-                File.Move(StatusFile + ".tmp", StatusFile, true);
+                var temp = StatusFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                File.WriteAllText(temp, text);
+                File.Move(temp, StatusFile, true);
             }
-            catch { }
+            catch (Exception e) { Say("Could not publish server status: " + e.Message); }
         }
 
         // Called every frame from Tick, before anything can return early.
         static void UpdateReadiness(GameManager gm)
         {
+            Ready = false;
             bool inGame = gm != null && !gm.WasCollected;
             bool inTown = inGame && gm.GetStageMng() is { } st && !st.GetDungeonId().IsValid() && gm.IsGameStarted() &&
                           !gm.IsLoading() && gm.mState.state == GameStateType.Main && gm.IsFreePlay();
             bool settled = inGame && gm.IsGameStarted() && !gm.IsLoading() && gm.mState.state == GameStateType.Main;
             // A fresh world starts in town; a resumed one starts in its saved stage and room (S09, S05).
-            if (initialized && (inTown || (settled && haveSavedRoom))) reachedTown = true;
+            if (initialized && !awaitingRoom && (inTown || (settled && haveSavedRoom))) reachedTown = true;
             string step;
             if (blocked) { Ready = false; SetStatus("blocked", "World initialization blocked; see the server log"); return; }
             if (pausedMenu != null) { Ready = false; SetStatus("paused", $"Waiting for P1: a menu the server does not know is open ({pausedMenu})"); return; }
             if (!profileVerified) step = "Checking the isolated save folder";
             else if (!inGame || !gm.IsGameStarted()) step = choseSlot ? "Loading the server's world" : startedTitle ? "Opening the server's save slot" : "Starting the game";
             else if (!initialized) step = "Validating the world";
-            else if (!reachedTown) step = "Going to town or the saved room";
+            else if (awaitingRoom || !reachedTown) step = "Going to town or the saved room";
+            // Do not wait for ClosePrompts' grace period or its first identity check.
+            else if (gm.mState.state == GameStateType.Menu) step = "Checking a blocking menu";
             else if (!ServerNoah.KeptOut) step = "Keeping the server's Noah out of play";
             else if (!ServerSteam.LoggedOn) step = everReady ? "Steam login lost" : "Logging in to Steam";
+            else if (!ServerSteam.NetworkAvailable) step = "Waiting for Steam networking";
             else step = null;
             if (step != null)
             {

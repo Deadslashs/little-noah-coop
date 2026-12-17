@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "ServerFailure-UnreadyProbe",
+  "decisions": [
+    "S09",
+    "S10"
+  ],
+  "timestampUtc": "2026-12-17T14:24:24.8029528Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "3B9CDDAAB03DBEB2AC7BEBC7F4180271467A1802D2340DC02D91DF19586EB4A3",
+    "noahCoopShort": "3B9CDDAAB03D",
+    "testDriverSha256": "38960EF47F4F71373A7F2C20ADB0579217561F16EE938340284E8521427AFEF5",
+    "testDriverShort": "38960EF47F4F",
+    "steamProbeSha256": "63AB92F997C13C39A825600BAB5AD6AB7E925FE23C2D3C2238C2D24F241755BA",
+    "steamProbeShort": "63AB92F997C1"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "fresh-unseeded",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "run1:server",
+      "probe-early:steam-probe",
+      "probe-ready:steam-probe"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 54368,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference",
+        "startedUtc": "2026-12-17T14:24:10.5495204Z",
+        "stoppedUtc": "2026-12-17T14:24:23.6171472Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 722.6,
+        "cpuSeconds": 18.03,
+        "respondingSamples": 23,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "probe-early",
+        "role": "steam-probe",
+        "pid": 5768,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 6000 expect-no-answer",
+        "startedUtc": "2026-12-17T14:24:14.1391954Z",
+        "stoppedUtc": "2026-12-17T14:24:20.3564554Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "probe-ready",
+        "role": "steam-probe",
+        "pid": 53864,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 12000",
+        "startedUtc": "2026-12-17T14:24:22.4642610Z",
+        "stoppedUtc": "2026-12-17T14:24:22.6219463Z",
+        "exitCode": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261217-142409 (ServerFailure-UnreadyProbe, step 03). NoahCoop=3B9CDDAAB03D TestDriver=38960EF47F4F",
+    "SteamServerTest.exe 63AB92F997C1",
+    "run1 server started without graphics, pid 54368",
+    "probe probe-early: exit 0; 2026-12-17T14:24:20.3395547Z PROBE status=NO_ANSWER server=type 4, ...0967 elapsedMs=6005 hellos=17 / 2026-12-17T14:24:20.3398811Z Done.",
+    "probe probe-ready: exit 0; 2026-12-17T14:24:22.6059938Z PROBE status=ANSWERED server=type 4, ...0967 elapsedMs=25 hellos=1 where=Town0001 / 2026-12-17T14:24:22.6063185Z Done."
+  ],
+  "expectations": [
+    "Withhold or decline Steam network probes while the server is still on Title/Load menus before readiness (S09).",
+    "Answer network probes once the isolated world is verified and ready in town."
+  ],
+  "observed": {
+    "earlyStatusFile": "state=starting\r\nstep=Opening the server's save slot\r\nsince=2026-12-17T14:24:20.2802108Z\r\n",
+    "readyStatusFile": "state=ready\r\nstep=Ready for players\r\nsince=2026-12-17T14:24:22.3801683Z\r\n",
+    "declinedLogLine": "2026-12-17T14:24:18.4788490Z Steam: hello from a player (type 1, ...3238) declined: the server is not ready (starting: Starting the game)",
+    "inTownAtEarlyProbe": false,
+    "earlyProbeExitCode": 0,
+    "earlyProbeStatus": "2026-12-17T14:24:20.3395547Z PROBE status=NO_ANSWER server=type 4, ...0967 elapsedMs=6005 hellos=17",
+    "readyProbeExitCode": 0,
+    "readyProbeStatus": "2026-12-17T14:24:22.6059938Z PROBE status=ANSWERED server=type 4, ...0967 elapsedMs=25 hellos=1 where=Town0001",
+    "answeredBeforeReady": false
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "probe-early.err",
+      "probe-early.log",
+      "probe-ready.err",
+      "probe-ready.log",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

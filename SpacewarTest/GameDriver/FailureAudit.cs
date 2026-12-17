@@ -25,6 +25,13 @@ internal static class FailureAudit
     static bool crashBetween;
     static int totalSaveCalls;
     static int refusedSaveCalls;
+    static bool suppressNetwork, networkPatched;
+    static bool PollNetworkPrefix(ref bool __result)
+    {
+        if (!suppressNetwork) return true;
+        __result = false;
+        return false;
+    }
 
     static string MaskSteamId(ulong id) => id == 0 ? "0" : $"type {(id >> 52) & 0xF}, ...{id % 10000:D4}";
 
@@ -442,6 +449,19 @@ internal static class FailureAudit
                 DriverLoop.Log($"failstall: blocking main thread for {ms}ms {Where()}");
                 Thread.Sleep(ms);
                 DriverLoop.Log($"failstall: resumed after {ms}ms {Where()}");
+            }
+            else if (cmd is "failsteam network-off" or "failsteam network-on")
+            {
+                // Withhold the callback pump without logging the Steam account off.
+                if (!networkPatched)
+                {
+                    var type = Type.GetType("NoahCoop.ServerSteam, NoahCoop", true);
+                    new Harmony("noah.test.network").Patch(AccessTools.Method(type, "PollNetwork"),
+                        prefix: new HarmonyMethod(typeof(FailureAudit), nameof(PollNetworkPrefix)));
+                    networkPatched = true;
+                }
+                suppressNetwork = cmd.EndsWith("-off", StringComparison.Ordinal);
+                DriverLoop.Log($"failsteam: network suppressed={suppressNetwork}");
             }
             else if (cmd == "failsteam status")
             {

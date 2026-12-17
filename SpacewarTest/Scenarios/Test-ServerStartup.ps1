@@ -139,6 +139,12 @@ try {
     $afterKnown = Get-Content -LiteralPath $status -Raw
     $pausedOnKnown = @(Server | Where-Object { $_ -match 'Status paused' }).Count
     Check ($opened -match 'reserved the tutorial menu with content m_tutorial' -and $closed -and $pausedOnKnown -eq 0 -and $afterKnown -match 'state=ready') "a real tutorial window is closed as a verified prompt without pausing: $closed"
+    # Keep an already responding peer sending hellos through the whole menu transition.
+    $idFile = Join-Path $prof 'NoahServer-steam.txt'
+    $monitor = Invoke-ServerSteamProbe -Context $ctx -Tag 'menu-probe' -Arguments @('probe', "`"$idFile`"", '12000', 'monitor') -PassThru
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'live Steam peer before menu' -Seconds 8 -PollMilliseconds 100 -Condition {
+        (Read-ServerLogLines -Path $monitor.RawOutPath) -match 'PROBE status=ANSWERED' })
+    $beforeMenu = @(Server).Count
     $opened = Tutorial 'open unknown'
     Step "unknown tutorial: $opened"
     $paused = Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'a pause on the unknown tutorial' -Seconds 30 -Condition {
@@ -146,12 +152,38 @@ try {
     $pausedFile = Get-Content -LiteralPath $status -Raw
     $clicked = @(Server | Where-Object { $_ -match 'verified prompt.*tut_not_in_game' }).Count
     Check ($paused -and $pausedFile -match 'state=paused' -and $clicked -eq 0) "a tutorial the game does not have pauses the server by identity and is not closed: $paused"
+    Start-Sleep -Milliseconds 1200
+    $closing = [DateTime]::UtcNow
     Tutorial 'close' | Out-Null
     $resumed = Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'resuming after the unknown tutorial' -Seconds 30 -Condition {
         Server | Where-Object { $_ -match 'unknown menu closed; resuming' } | Select-Object -Last 1 }
     Start-Sleep -Seconds 2
     Check ($resumed -and (Get-Content -LiteralPath $status -Raw) -match 'state=ready') 'the server resumes and is ready once the tutorial is closed'
     $observed.tutorials = [ordered]@{ knownClosed = $closed; unknownPaused = $paused; pausedStatusFile = $pausedFile; resumed = $resumed }
+    $probe = Complete-ServerSteamProbe -Context $ctx -ProbeRecord $monitor -TimeoutSeconds 20
+    $menuLines = @(Server | Select-Object -Skip $beforeMenu)
+    $gate = $menuLines | Where-Object { $_ -match 'Status unavailable: Checking a blocking menu' } | Select-Object -First 1
+    $decline = $menuLines | Where-Object { $_ -match 'declined: .*Checking a blocking menu' } | Select-Object -First 1
+    Check ($gate -and $decline -and $decline.Substring(0,28) -lt $paused.Substring(0,28)) 'live hello declined during menu identification before pause'
+    $answers = @($probe.Lines | Where-Object { $_ -match 'PROBE status=ANSWERED' } | ForEach-Object { [DateTimeOffset]::Parse($_.Split(' ')[0]).UtcDateTime })
+    # Allow an in-flight reply sent before the state transition to reach the client.
+    $start = [DateTimeOffset]::Parse($gate.Split(' ')[0]).UtcDateTime
+    Check ($probe.ExitCode -eq 0 -and $answers[0] -lt $start -and $answers[-1] -gt $closing -and
+        @($answers | Where-Object { $_ -gt $start.AddMilliseconds(150) -and $_ -lt $closing }).Count -eq 0) 'continuous probe answered before and after the menu, never while blocked'
+    $observed.menuProbe = @{ unavailable = $gate; declined = $decline; closeRequested = $closing.ToString('O'); replies = $answers.Count }
+
+    function Network($action) { Invoke-ServerDriverQuery -Context $ctx -ProcessRecord $run -Command "failsteam $action" -Pattern 'failsteam: ' }
+    $off = Network 'network-off'
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'network unavailable with live Steam login' -Seconds 10 -Condition {
+        (Get-Content $status -Raw) -match 'state=unavailable\s+step=Waiting for Steam networking' })
+    $login = Network 'status'
+    $noNet = Invoke-ServerSteamProbe -Context $ctx -Tag 'network-off' -Arguments @('probe', "`"$idFile`"", '2500', 'expect-no-answer')
+    Check ($off -match 'suppressed=True' -and $login -match 'loggedOn=True' -and $noNet.ExitCode -eq 0 -and
+        ($noNet.Lines -match 'PROBE status=NO_ANSWER')) 'missing networking prevents replies despite a live Steam login'
+    $on = Network 'network-on'
+    $live = Invoke-ServerSteamProbe -Context $ctx -Tag 'network-on' -Arguments @('probe', "`"$idFile`"", '8000')
+    Check ($on -match 'suppressed=False' -and $live.ExitCode -eq 0 -and ($live.Lines -match 'PROBE status=ANSWERED') -and
+        (Get-Content $status -Raw) -match 'state=ready') 'readiness and replies recover when networking returns'
     $runPid = $run.Pid
     Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run -ServerFilter $serverFilter
 

@@ -327,8 +327,9 @@ internal static class SteamServerTest
             byte[] challenge = Guid.NewGuid().ToByteArray(), hello = new byte[20], buf = new byte[96];
             hello[0] = 78; hello[1] = 83; hello[2] = 1; hello[3] = 1;
             Array.Copy(challenge, 0, hello, 4, 16);
+            bool monitor = expectation == "monitor";
             long next = 0;
-            int sent = 0;
+            int sent = 0, replies = 0;
             var sendTimer = Stopwatch.StartNew();
             while (w.ElapsedMilliseconds < timeoutMs)
             {
@@ -339,7 +340,7 @@ internal static class SteamServerTest
                     SteamAPI_ISteamNetworking_AcceptP2PSessionWithUser(net, server);
                     SteamAPI_ISteamNetworking_SendP2PPacket(net, server, hello, 20, 2, ServerChannel);
                     sent++;
-                    next = now + 350;
+                    next = now + (monitor ? 100 : 350);
                 }
                 while (SteamAPI_ISteamNetworking_ReadP2PPacket(net, buf, (uint)buf.Length, out uint len, out ulong from, ServerChannel))
                 {
@@ -349,10 +350,16 @@ internal static class SteamServerTest
                     if (!same) continue;
                     string map = System.Text.Encoding.UTF8.GetString(buf, 20, (int)len - 20);
                     Report($"PROBE status=ANSWERED server={Mask(server)} elapsedMs={w.ElapsedMilliseconds} hellos={sent} where={map}");
+                    if (monitor) { replies++; continue; }
                     Report("Done.");
                     return expectNoAnswer ? 3 : 0;
                 }
                 Thread.Sleep(15);
+            }
+            if (monitor)
+            {
+                Report($"PROBE status=MONITORED hellos={sent} replies={replies}");
+                return replies > 0 ? 0 : 2;
             }
             Report($"PROBE status=NO_ANSWER server={Mask(server)} elapsedMs={w.ElapsedMilliseconds} hellos={sent}");
             Report("Done.");
