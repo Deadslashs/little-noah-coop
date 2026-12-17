@@ -146,6 +146,7 @@ namespace NoahCoop
                 loadSince = 0;
                 Say("Retry requested for world initialization");
             }
+            if (!AwaitHost()) return false;
             if (prepared) return true;
             try
             {
@@ -179,7 +180,12 @@ namespace NoahCoop
                     if (hostSnapshotHash != null && Hash(bytes) != hostSnapshotHash)
                         throw new InvalidDataException("Host save changed during session selection. Restart with a stable copy");
                     Say($"Seed: reading P1's save ({bytes.Length} bytes)");
-                    candidate = ProjectWorld(Decode(bytes), template);
+                    var host = Decode(bytes);
+                    // Step 07 (S18): only a save past the game's own introduction phase can seed a world.
+                    var unfinished = IntroductionUnfinished(host);
+                    if (unfinished != null) throw new InvalidDataException("P1's save is not past the introduction: " + unfinished);
+                    Say($"P1's save is past the introduction: story phase {host.Phase}, introduction end seen (read from P1's save only)");
+                    candidate = ProjectWorld(host, template);
                 }
                 prepared = true;
                 return true;

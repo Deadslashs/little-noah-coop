@@ -32,11 +32,12 @@ namespace NoahCoop
         static string Key(string dir, int slot) => dir.ToUpperInvariant() + "|" + slot;
 
         // Line format: key <tab> id <tab> created UTC.
-        static Dictionary<string, string[]> Read()
+        static Dictionary<string, string[]> Read(string store = null)
         {
+            store ??= Store;
             var map = new Dictionary<string, string[]>();
-            if (!File.Exists(Store)) return map;
-            foreach (var line in File.ReadAllLines(Store))
+            if (!File.Exists(store)) return map;
+            foreach (var line in File.ReadAllLines(store))
             {
                 var parts = line.Split('\t');
                 if (parts.Length != 3 || !parts[0].EndsWith("|1", StringComparison.Ordinal) &&
@@ -70,6 +71,13 @@ namespace NoahCoop
         {
             dir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir));
             lock (gate) return Read().TryGetValue(Key(dir, slot), out var p) ? p[1] : null;
+        }
+
+        // Step 07: a server waiting for P1 reads the ID P1's game recorded, from P1's own ID store (read only).
+        internal static string GetFrom(string store, string dir, int slot)
+        {
+            dir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dir));
+            return Read(Path.GetFullPath(store)).TryGetValue(Key(dir, slot), out var p) ? p[1] : null;
         }
 
         static void Log(string line)

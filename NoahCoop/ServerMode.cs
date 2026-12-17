@@ -74,17 +74,7 @@ namespace NoahCoop
             if (profile == null) return;
             Active = true;
             profile = Path.TrimEndingDirectorySeparator(Path.GetFullPath(profile));
-            var personal = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Application.persistentDataPath));
-            if (profile.Equals(personal, StringComparison.OrdinalIgnoreCase) ||
-                profile.StartsWith(personal + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("The server cannot use a personal save directory.");
-            for (var dir = new DirectoryInfo(profile); dir != null; dir = dir.Parent)
-                if (dir.Exists && (dir.Attributes & FileAttributes.ReparsePoint) != 0)
-                    throw new InvalidOperationException("The server profile must not be redirected through a link.");
-            Directory.CreateDirectory(profile);
-            foreach (var file in new DirectoryInfo(profile).EnumerateFiles("*.sav"))
-                if ((file.Attributes & FileAttributes.ReparsePoint) != 0)
-                    throw new InvalidOperationException("A server save must not link to another profile.");
+            CheckProfileFolder(profile);
             marker = Path.Combine(profile, "NoahServer.txt");
             seedFile = Arg(args, "-noah-seed");
             askedDungeon = Arg(args, "-noah-dungeon");
@@ -99,6 +89,21 @@ namespace NoahCoop
             h.PatchAll(typeof(ServerNoah));
             Redirect();
             Application.quitting += (Action)ServerSteam.Stop;
+        }
+
+        static void CheckProfileFolder(string folder)
+        {
+            var personal = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Application.persistentDataPath));
+            if (folder.Equals(personal, StringComparison.OrdinalIgnoreCase) ||
+                folder.StartsWith(personal + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("The server cannot use a personal save directory.");
+            for (var dir = new DirectoryInfo(folder); dir != null; dir = dir.Parent)
+                if (dir.Exists && (dir.Attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new InvalidOperationException("The server profile must not be redirected through a link.");
+            Directory.CreateDirectory(folder);
+            foreach (var file in new DirectoryInfo(folder).EnumerateFiles("*.sav"))
+                if ((file.Attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new InvalidOperationException("A server save must not link to another profile.");
         }
 
         // Called from the first Update, once Unity's audio settings are readable.

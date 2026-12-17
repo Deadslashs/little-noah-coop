@@ -33,6 +33,7 @@ public class DriverPlugin : BasePlugin
         StoryAudit.EnableBossAudit();
         if (SaveAudit.Enable()) { h.PatchAll(typeof(SaveAudit)); SaveAudit.PatchServer(h); }
         if (FailureAudit.Enable()) h.PatchAll(typeof(FailureAudit));
+        if (TutorialAudit.NativeIntro) h.PatchAll(typeof(TutorialAudit));
         if(DualSession.Active) DualSession.Initialize(h);
 
         h.PatchAll(typeof(EffectTrace));
@@ -294,6 +295,7 @@ public class DriverLoop : MonoBehaviour
     void Act(string cmd){
         if(SaveAudit.Handle(cmd))return;
         if(FailureAudit.Handle(cmd))return;
+        if(TutorialAudit.Handle(cmd))return;
         if(cmd.StartsWith("pad ")){QaInput.Press(cmd);return;}
         if(cmd.StartsWith("seq ")){followUntil=0;QaInput.Sequence(cmd.Substring(4));return;}
         if(cmd.StartsWith("clear ")){var ca=cmd.Split(' ');clearing=true;clearStay=ca.Length>2&&ca[2]=="stay";clearAssist=ca.Length>2&&ca[2]=="assist";target=null;followUntil=Time.realtimeSinceStartup+float.Parse(ca[1],System.Globalization.CultureInfo.InvariantCulture);stuckSince=0;Log("clear: for "+cmd.Substring(6)+"s");return;}
@@ -345,7 +347,7 @@ public class DriverLoop : MonoBehaviour
             if(menu==null || menu.state!=BaseMenu.State.Opened)return;
             foreach(var item in menu.DifficultyMenuElements){
                 if(item!=null && item.Title?.text=="HARD" && item.Btn.IsInteractable()){
-                    intro=Environment.GetEnvironmentVariable("NOAH_QA_INPUT")=="1";
+                    intro=Environment.GetEnvironmentVariable("NOAH_QA_INPUT")=="1" && !TutorialAudit.NativeIntro;
                     deadline=Time.realtimeSinceStartup+25;Log("Selected HARD");
                     menu.OnClick(item);
                     return;

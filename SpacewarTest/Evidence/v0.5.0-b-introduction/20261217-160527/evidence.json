@@ -1,0 +1,178 @@
+{
+  "schemaVersion": 1,
+  "step": "07",
+  "scenario": "HostIntroduction",
+  "decisions": [
+    "S18",
+    "S19"
+  ],
+  "timestampUtc": "2026-12-17T16:08:13.2757814Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "D90322D287D8511EFCAFA3BF2B6349BB2C3963B3BF68E089787EA49AFE909043",
+    "noahCoopShort": "D90322D287D8",
+    "testDriverSha256": "0F4160F54C30204933308C5418358FD0B96A98858A1E6B89B6933CC7D2434A3F",
+    "testDriverShort": "0F4160F54C30",
+    "steamProbeSha256": "56CB8C4999E7C2C1549B83C410A762E81D95BE97123BDC370B6B495A4513F470",
+    "steamProbeShort": "56CB8C4999E7"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "slot-sessions-waiting",
+    "sourceSave": "early+new file",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-sessions",
+      "-noah-playthrough-store"
+    ],
+    "startupOrder": [
+      "wait1:server",
+      "probe-waiting:steam-probe",
+      "probe-ready:steam-probe",
+      "wait2:server",
+      "direct3:server"
+    ],
+    "processes": [
+      {
+        "tag": "wait1",
+        "role": "server",
+        "pid": 55768,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\wait1-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\3f1047a461d446f88a54175f2f48ddeb\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\"",
+        "startedUtc": "2026-12-17T16:05:28.8784543Z",
+        "stoppedUtc": "2026-12-17T16:07:45.5648933Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 735.6,
+        "cpuSeconds": 148.2,
+        "respondingSamples": 23,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "probe-waiting",
+        "role": "steam-probe",
+        "pid": 38636,
+        "arguments": "probe \"<work>\\sessions\\slot-1\\waiting\\NoahServer-steam.txt\" 6000 expect-no-answer",
+        "startedUtc": "2026-12-17T16:05:38.6782761Z",
+        "stoppedUtc": "2026-12-17T16:05:44.9161766Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "probe-ready",
+        "role": "steam-probe",
+        "pid": 56120,
+        "arguments": "probe \"<work>\\sessions\\slot-1\\current\\NoahServer-steam.txt\" 12000",
+        "startedUtc": "2026-12-17T16:07:44.3808862Z",
+        "stoppedUtc": "2026-12-17T16:07:44.5354110Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "wait2",
+        "role": "server",
+        "pid": 55260,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\wait2-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 2 -noah-seed \"<work>\\p1-other\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\"",
+        "startedUtc": "2026-12-17T16:07:51.9187569Z",
+        "stoppedUtc": "2026-12-17T16:08:06.9667069Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 604.5,
+        "cpuSeconds": 14.36,
+        "respondingSamples": 31,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "direct3",
+        "role": "server",
+        "pid": 53156,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\direct3-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 3 -noah-seed \"<work>\\p1-direct\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-playthrough eeee5555",
+        "startedUtc": "2026-12-17T16:08:07.0240962Z",
+        "stoppedUtc": "2026-12-17T16:08:10.0850895Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 556.7,
+        "cpuSeconds": 2.28,
+        "respondingSamples": 6,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261217-160527 (HostIntroduction, step 07). NoahCoop=D90322D287D8 TestDriver=0F4160F54C30",
+    "SteamServerTest.exe 56CB8C4999E7",
+    "probe probe-waiting: exit 0; 2026-12-17T16:05:44.8884655Z PROBE status=NO_ANSWER server=type 4, ...6999 elapsedMs=6015 hellos=17 / 2026-12-17T16:05:44.8891081Z Done.",
+    "probe probe-ready: exit 0; 2026-12-17T16:07:44.5198799Z PROBE status=ANSWERED server=type 4, ...6999 elapsedMs=32 hellos=1 where=Town0001 / 2026-12-17T16:07:44.5202208Z Done."
+  ],
+  "expectations": [
+    "Wait without a session while P1's slot has no save, decline hellos, then initialize from P1's first save in the same process once the game's own introduction phase is over; a save in the introduction phase never counts."
+  ],
+  "observed": {
+    "checks": [
+      "the server explains that P1's slot has no save yet",
+      "its status says it is waiting for P1 to finish the introduction",
+      "no slot session, record or archive is created while waiting",
+      "the server does not load a world while waiting",
+      "a hello while waiting is declined",
+      "while P1 plays the introduction there is no save and the server keeps waiting",
+      "the waiting server is still running",
+      "P1's game wrote its first save in town at phase 10020, after the introduction",
+      "P1's game wrote no save during the introduction phase",
+      "P1's game recorded a playthrough ID for its new save",
+      "the server recognized the finished introduction from P1's save",
+      "the slot session takes P1's new playthrough ID",
+      "the save path moved to the session profile without a restart",
+      "the world was initialized from P1's updated save",
+      "one server process from waiting to ready",
+      "status moved from the waiting profile to the ready session",
+      "the session record names P1's playthrough",
+      "a hello is answered once ready, through the Steam ID file in the session profile",
+      "P1's new save was only read",
+      "a save in the introduction phase keeps the server waiting, with the reason",
+      "no session is created from it",
+      "a finished save without P1's recorded ID still waits",
+      "given directly, a save in the introduction phase seeds no world",
+      "nothing is seeded or committed from it"
+    ],
+    "waitingDecline": "2026-12-17T16:05:43.0738969Z Steam: hello from a player (type 1, ...3238) declined: the server is not ready (waiting: Waiting for P1 to finish the introduction: P1's slot has no save yet)",
+    "p1Saves": [
+      "2026-12-17T16:07:33.7838893Z introsave: UpdateSaveParam(Free, False) at phase 10020 state Main stage  map Town0001",
+      "2026-12-17T16:07:33.7865345Z introsave: SaveGame(slot 0, id 1) -> True at phase 10020 state Main stage  map Town0001",
+      "2026-12-17T16:07:33.7866764Z introsave: SaveGame(slot 0) -> True at phase 10020 state Main stage  map Town0001"
+    ],
+    "p1PlaythroughId": "46cb0f64c2584fa9b7c16c4e5c66b02e",
+    "unfinishedReason": "2026-12-17T16:07:59.4830643Z P1's save is not past the introduction (story phase 10010 (introduction phase 10010), introduction end sev0030 not seen). Waiting.",
+    "blocked": "2026-12-17T16:08:08.6936927Z Initialization blocked: P1's save is not past the introduction: story phase 10010 (introduction phase 10010), introduction end sev0030 not seen. Retry by creating NoahServer.retry in the server profile."
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "direct3-mod.log",
+      "direct3-phase.log",
+      "direct3-server.log",
+      "direct3-trace.log",
+      "evidence.json",
+      "p1-mod.log",
+      "p1-phase.log",
+      "p1-trace.log",
+      "probe-ready.err",
+      "probe-ready.log",
+      "probe-waiting.err",
+      "probe-waiting.log",
+      "steps.log",
+      "summary.txt",
+      "wait1-mod.log",
+      "wait1-phase.log",
+      "wait1-server.log",
+      "wait1-trace.log",
+      "wait2-mod.log",
+      "wait2-phase.log",
+      "wait2-server.log",
+      "wait2-trace.log"
+    ]
+  }
+}

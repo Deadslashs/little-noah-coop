@@ -170,7 +170,7 @@ namespace NoahCoop
         }
 
         // For P1's game (later the launcher) on the same PC: the ID the lobby must point to.
-        static void WriteId()
+        internal static void WriteId()
         {
             try
             {

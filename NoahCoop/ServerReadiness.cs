@@ -113,6 +113,8 @@ namespace NoahCoop
             if (initialized && !awaitingRoom && (inTown || (settled && haveSavedRoom))) reachedTown = true;
             string step;
             if (blocked) { Ready = false; SetStatus("blocked", "World initialization blocked; see the server log"); return; }
+            // Waiting is published only once the save folder is verified; until then the status file cannot be written.
+            if (AwaitingHost && profileVerified) { Ready = false; SetStatus("waiting", awaitReason); return; }
             if (pausedMenu != null) { Ready = false; SetStatus("paused", $"Waiting for P1: a menu the server does not know is open ({pausedMenu})"); return; }
             if (!profileVerified) step = "Checking the isolated save folder";
             else if (!inGame || !gm.IsGameStarted()) step = choseSlot ? "Loading the server's world" : startedTitle ? "Opening the server's save slot" : "Starting the game";

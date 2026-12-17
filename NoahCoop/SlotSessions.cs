@@ -80,6 +80,43 @@ namespace NoahCoop
             return (save.PlayTime, save.Header.ChallengeNum, save.Header.Format);
         }
 
+        static (byte[] slot, byte[] system) ReadTemplate(string[] args, string root, string personal)
+        {
+            var template = Path.GetFullPath(Arg(args, "-noah-session-template") ?? throw new InvalidDataException("Missing isolated template"));
+            if (Under(template, root) || Under(template, personal)) throw new InvalidDataException("Unsafe template directory");
+            CheckTree(template);
+            var slotBytes = Snapshot(Path.Combine(template, "SaveData00.sav"));
+            var systemBytes = Snapshot(Path.Combine(template, "SystemSave.sav"));
+            if (Hash(slotBytes) != Arg(args, "-noah-template") || Hash(systemBytes) != Arg(args, "-noah-system-template"))
+                throw new InvalidDataException("Isolated template hash mismatch");
+            return (slotBytes, systemBytes);
+        }
+
+        // Step 07 (S19): P1's slot has no save yet. The server starts on a disposable copy of the isolated template in
+        // slot-N\waiting and touches nothing else in the slot: no record, current profile or archive changes until
+        // P1's first save is read (ServerAwaitHost). Only a fresh session can wait; an archive restore needs a save.
+        static string WaitingProfile(string[] args, string root, string personal, int slot)
+        {
+            if (args.Contains("-noah-restore-archive")) throw new InvalidDataException("An archive restore needs P1's save");
+            var (slotBytes, systemBytes) = ReadTemplate(args, root, personal);
+            var waiting = Path.Combine(SessionSlotDir, "waiting");
+            if (Directory.Exists(waiting))
+            {
+                foreach (var entry in new DirectoryInfo(waiting).EnumerateFileSystemInfos())
+                    if (entry is DirectoryInfo || !(entry.Name is "SaveData00.sav" or "SystemSave.sav" ||
+                        entry.Name.StartsWith("NoahServer-status.txt", StringComparison.Ordinal) ||
+                        entry.Name.StartsWith("NoahServer-steam.txt", StringComparison.Ordinal)))
+                        throw new InvalidDataException("Unexpected data in the waiting profile. Preserve it");
+                Directory.Delete(waiting, true);
+            }
+            Directory.CreateDirectory(waiting);
+            File.WriteAllBytes(Path.Combine(waiting, "SaveData00.sav"), slotBytes);
+            File.WriteAllBytes(Path.Combine(waiting, "SystemSave.sav"), systemBytes);
+            awaitArgs = args;
+            Say($"P1's slot {slot} has no save yet: waiting for P1 to finish the introduction. The slot's session, record and archive are unchanged.");
+            return waiting;
+        }
+
         static Manifest pendingSession;
         static string hostSnapshotHash;
         static bool expectExisting;
@@ -204,8 +241,18 @@ namespace NoahCoop
             if (!int.TryParse(Arg(args, "-noah-slot"), out int slot) || slot < 1 || slot > 3)
                 throw new InvalidOperationException("Slot sessions need -noah-slot 1, 2 or 3.");
             var id = Arg(args, "-noah-playthrough");
-            if (!ValidId(id)) throw new InvalidOperationException("Slot sessions need a playthrough ID.");
             var seed = Path.GetFullPath(Arg(args, "-noah-seed") ?? throw new InvalidOperationException("Missing host save"));
+            // Step 07 (S19): with -noah-playthrough-store (P1's own ID store), the ID comes from P1's game, and a slot
+            // that has no save yet (a new file still in the introduction) starts the server waiting for P1.
+            var store = Arg(args, "-noah-playthrough-store");
+            if (store != null && id != null) throw new InvalidOperationException("Give either -noah-playthrough or -noah-playthrough-store, not both.");
+            if (store != null && File.Exists(seed))
+            {
+                id = Playthroughs.GetFrom(store, Path.GetDirectoryName(seed), slot);
+                if (id == null) throw new InvalidDataException($"P1's game has no playthrough ID for slot {slot}");
+            }
+            else if (store == null && !ValidId(id)) throw new InvalidOperationException("Slot sessions need a playthrough ID.");
+            if (id != null && !ValidId(id)) throw new InvalidOperationException("Invalid playthrough ID.");
             var restore = Arg(args, "-noah-restore-archive");
             bool fresh = args.Contains("-noah-fresh-session");
             if (args.Contains("-noah-restore-archive") && (fresh || restore == null ||
@@ -218,6 +265,8 @@ namespace NoahCoop
                 throw new InvalidDataException("Session storage must be separate from personal saves");
             CheckTree(SessionSlotDir);
             CheckPath(seed);
+            if (store != null) CheckPath(Path.GetFullPath(store));
+            if (id == null) return WaitingProfile(args, root, personal, slot);
             var current = Path.Combine(SessionSlotDir, "current");
             var bytes = Snapshot(seed);
             var (playTime, challenges, format) = ReadAnchors(bytes);
@@ -272,16 +321,7 @@ namespace NoahCoop
             }
 
             byte[] slotBytes = null, systemBytes = null;
-            if (restoredProfile == null)
-            {
-                var template = Path.GetFullPath(Arg(args, "-noah-session-template") ?? throw new InvalidDataException("Missing isolated template"));
-                if (Under(template, root) || Under(template, personal)) throw new InvalidDataException("Unsafe template directory");
-                CheckTree(template);
-                slotBytes = Snapshot(Path.Combine(template, "SaveData00.sav"));
-                systemBytes = Snapshot(Path.Combine(template, "SystemSave.sav"));
-                if (Hash(slotBytes) != Arg(args, "-noah-template") || Hash(systemBytes) != Arg(args, "-noah-system-template"))
-                    throw new InvalidDataException("Isolated template hash mismatch");
-            }
+            if (restoredProfile == null) (slotBytes, systemBytes) = ReadTemplate(args, root, personal);
 
             var token = Guid.NewGuid().ToString("N");
             var archive = Path.Combine(archiveRoot, token);
