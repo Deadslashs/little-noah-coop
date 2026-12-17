@@ -112,6 +112,23 @@ try {
     $l = Session 'r6' 1 'cccc3333' 'early' -ExpectBlocked
     Check ($l -match 'Session blocked: incompatible suspended session: game version 0\.0\.0-test') 'r6 explains the game version mismatch'
     Check (((Tree (Join-Path $root 'slot-1') '^NoahServer-blocked\.txt$') -eq $snap) -and (Test-Path (Join-Path $root 'slot-1\NoahServer-blocked.txt'))) 'r6 leaves the session unchanged apart from its notice'
+    # The other three formats, one at a time, each restored afterwards.
+    $good = Get-Content $m
+    foreach ($case in @(
+            @{ tag = 'r6b'; line = '^saveFormat=.*'; value = 'saveFormat=18'; expect = 'save format 18 -> 19' },
+            @{ tag = 'r6c'; line = '^record=.*'; value = 'record=NoahServer v1'; expect = 'server record format NoahServer v1 -> NoahServer v2' })) {
+        $good -replace '^game=.*', 'game=1.0' -replace $case.line, $case.value | Set-Content $m
+        $l = Session $case.tag 1 'cccc3333' 'early' -ExpectBlocked
+        Check ($l -match ('Session blocked: incompatible suspended session: ' + [regex]::Escape($case.expect))) "$($case.tag) blocks on $($case.expect)"
+    }
+    $good -replace '^game=.*', 'game=1.0' | Set-Content $m
+    $checkpoint = Join-Path $root 'slot-1\current\SaveData00.sav'
+    $bytes = [IO.File]::ReadAllBytes($checkpoint); $original = $bytes[0]; $bytes[0] = [byte](($original + 1) % 256)
+    [IO.File]::WriteAllBytes($checkpoint, $bytes)
+    $l = Session 'r6d' 1 'cccc3333' 'early' -ExpectBlocked
+    Check ($l -match 'Session blocked: incompatible suspended session: checkpoint file format') 'r6d blocks on a checkpoint file in another format'
+    $bytes[0] = $original; [IO.File]::WriteAllBytes($checkpoint, $bytes)
+    $good | Set-Content $m
     $l = Session 'r7' 1 'cccc3333' 'early' '-noah-fresh-session'
     Check ($l -match 'archived.*fresh session confirmed' -and $l -match 'New slot 1 session' -and !(Test-Path (Join-Path $root 'slot-1\NoahServer-blocked.txt'))) 'r7 archives it and starts fresh on confirmation'
     (Get-Content $m) -replace '^mod=.*', 'mod=0.0.0-test' | Set-Content $m
