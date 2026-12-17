@@ -33,6 +33,8 @@ namespace NoahCoop
             var h = new Harmony(Guid);
             try { ServerMode.Init(h); }
             catch (Exception ex) { L.LogError("[server] Server mode failed to start: " + ex); UnityEngine.Application.Quit(); }
+            try { h.PatchAll(typeof(Playthroughs)); }
+            catch (Exception ex) { L.LogWarning("[playthrough] Playthrough IDs unavailable: " + ex.Message); }
             h.PatchAll(typeof(Probes));
             h.PatchAll(typeof(ChestSync));
             h.PatchAll(typeof(WorldSync));

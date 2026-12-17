@@ -59,6 +59,12 @@ namespace NoahCoop
         {
             var args = Environment.GetCommandLineArgs();
             profile = Arg(args, "-noah-server");
+            if (Arg(args, "-noah-sessions") != null)
+            {
+                // Step 05: the profile comes from P1's slot session, never from a direct path.
+                if (profile != null) throw new InvalidOperationException("Use either -noah-server or -noah-sessions, not both.");
+                profile = ResolveSession(args);
+            }
             if (profile == null) return;
             Active = true;
             profile = Path.TrimEndingDirectorySeparator(Path.GetFullPath(profile));

@@ -112,7 +112,30 @@ internal static class SaveAudit
     static void UpdateSaveParam4(SaveType __0, GR.IntKey128 __1, GR.IntKey128 __2, GR.IntKey128 __3) => DriverLoop.Log($"SAVE call UpdateSaveParam({__0}, {__1}, {__2}, {__3}) {Where()}");
 
     [HarmonyPrefix, HarmonyPatch(typeof(SaveDataManager), nameof(SaveDataManager.SaveGame), new[] { typeof(int) })]
-    static void SaveGame1(int __0) => DriverLoop.Log($"SAVE call SaveGame(slot {__0 + 1}) {Where()}");
+    static void SaveGame1(SaveDataManager __instance, int __0) => DriverLoop.Log($"SAVE call SaveGame(slot {__0 + 1}) counter={__instance.mSaveID} {Where()}");
+
+    // Step 05: the native counter and slot headers around loads (S31 SaveID stability).
+    [HarmonyPrefix, HarmonyPatch(typeof(SaveDataManager), nameof(SaveDataManager.LoadGame))]
+    static void LoadGame(SaveDataManager __instance, int __0) => DriverLoop.Log($"SAVE call LoadGame(slot {__0 + 1}) counter={__instance.mSaveID} {Headers()} {Where()}");
+
+    static string Headers()
+    {
+        try
+        {
+            var headers = GameMain.GetCurrent()?.GetGameStatus()?.SystemDataStatus?.Header;
+            if (headers == null) return "headers=none";
+            var parts = new List<string>();
+            for (int i = 0; i < headers.Length; i++)
+            {
+                var h = headers[i];
+                if (!h.bLoaded) { parts.Add($"{i + 1}:unread"); continue; }
+                var d = h.Header;
+                parts.Add($"{i + 1}:id={d.SaveID} time={d.SaveTime} format={d.Format} challenges={d.ChallengeNum} stage={d.StageId}");
+            }
+            return "headers=[" + string.Join("; ", parts) + "]";
+        }
+        catch (Exception e) { return "headers=" + e.GetType().Name; }
+    }
 
     [HarmonyPrefix, HarmonyPatch(typeof(SaveDataManager), nameof(SaveDataManager.SaveGame), new[] { typeof(int), typeof(ulong) })]
     static void SaveGame2(int __0, ulong __1) => DriverLoop.Log($"SAVE call SaveGame(slot {__0 + 1}, {__1}) {Where()}");
@@ -278,6 +301,12 @@ internal static class SaveAudit
                     return true;
                 }
                 DriverLoop.Log("savefixture: no unused accessory");
+            }
+            else if (cmd == "saveslotdelete")
+            {
+                // Step 05: the game's own slot deletion on the isolated profile (retires the playthrough ID).
+                bool ok = SaveDataManager.GetCurrent().DeleteSaveData(0);
+                DriverLoop.Log($"saveslotdelete: DeleteSaveData(slot 1) -> {ok}");
             }
             else if (cmd == "savewhere")
             {

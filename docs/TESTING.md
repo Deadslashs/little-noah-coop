@@ -422,6 +422,23 @@ For new seeded profiles, `ServerCommon.ps1` supplies the SHA-256 hashes of the k
 3. Restart with the host source unavailable. Check the marker hash and resumed room. Remove the marker from a disposable initialized world and supply a valid source. Require a safe stop with unchanged saves and room metadata. Preserve old markers and ambiguous profiles for investigation.
 4. Compare paired early and P1 story samples and route reports. Keep the native display suppression after the isolated data check. This test cannot establish either player's tutorial completion. Do not count developer route jumps as a boss victory.
 
+### Step 05 slot sessions and versions
+
+**Native SaveID (S31).** [Trace](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261217-021856/steps.log): the game has three slots. Loading P1's slot 1 (header ID 4, format 19) left `SaveDataManager.mSaveID` at 0, and the next save wrote ID 1. Every launch restarts the count, so the native ID only counts saves since launch. The user chose a mod playthrough ID plus a growth check ([design](PERSISTENT-SESSION.md#implementation-boundaries)).
+
+**What was built.** [SlotSessions.cs](../NoahCoop/SlotSessions.cs) starts the server from `-noah-sessions <root> -noah-slot <n> -noah-playthrough <id> -noah-seed <P1 save>` instead of a direct `-noah-server` path. Each slot has `slot-<n>\current` (the server profile), `session.txt` (playthrough ID, P1's play time and run count at the last start, game, mod, save and server record formats) and `archive\<time>` folders that are never deleted automatically. A different ID, or a lower play time or run count, archives the old session and starts a fresh one. A different game version, save format, server record format or checkpoint file format writes `NoahServer-blocked.txt`, leaves everything unchanged and stops the server; `-noah-fresh-session` archives it and starts fresh. A mod version change alone is logged and the session continues. [Playthroughs.cs](../NoahCoop/Playthroughs.cs) keeps P1's IDs in `BepInEx\config\NoahCoop-playthroughs.txt`, keyed by save folder and slot: the game's own `SaveGame` creates a missing ID and its `DeleteSaveData` retires one. A server keeps no IDs, except under `-noah-playthrough-audit` in this test.
+
+**17 December 2026 · [VERIFIED](../SpacewarTest/Evidence/v0.5.0-b-slots/20261217-022748/steps.log).** NoahCoop 59F3C99A6BBA, driver 55A76951B697, one isolated server at a time, read-only copies of P1's and the early save. Run `pwsh -NoProfile -File SpacewarTest/Scenarios/Test-SlotSessions.ps1`. All 18 checks passed and original saves were unchanged.
+
+| Runs | Observed |
+| --- | --- |
+| r1–r3 | Slot 1 (P1) and slot 2 (early) got separate sessions. Each slot's files stayed byte-identical while the other ran. r3 resumed slot 1 from its own checkpoint. |
+| r4–r5 | A new ID archived slot 1 with its files unchanged. P1's play time falling from 13810.0 to 155.8 archived it again. |
+| r6–r8 | A recorded game version of `0.0.0-test` blocked the start; the server quit by itself after 2 s with only the notice added. `-noah-fresh-session` archived it and started fresh. A changed mod version alone resumed. |
+| r9 | Standing in for P1's game, the server got one ID across repeated saves. The game's own slot deletion retired it, and the next save created a new one. |
+
+**Not covered.** Each case ran once. The version block was tested for the game version only; the save, record and checkpoint file format branches have no live run. The ID hooks ran in a server process on a disposable profile, not in P1's own game, and nothing yet passes the ID or slot to the server: the launcher wiring belongs to steps 06 and 13. One server at a time is step 06. In the blocked run, BepInEx's own log stayed empty; the reason is in the server log and the notice file.
+
 ### Step 15 failure and regression tests
 
 On the completed server build, run the eight cases in the [Step 03 evidence table](#step-03-shared-testing-infrastructure) again. Use the isolated server with Steam running and the test builds installed as described above.
