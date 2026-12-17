@@ -258,6 +258,11 @@ namespace NoahCoop
             if (!initialized && now - townSince >= 2) { var status = GameMain.GetCurrent()?.GetGameStatus(); if (status != null) InitializeInTown(status); return; }
             if (!initialized || (entered && now - townSince < 30)) return;
             if (now - townSince < 4) return;
+            if (expectExisting && !resumeChecked && File.Exists(RoomFile))
+            {
+                BlockWorld("Slot returned to town instead of its recorded dungeon. Preserve the session and check its save");
+                return;
+            }
             try { MarkTutorialsSeen(); } catch (Exception e) { Say("Marking tutorials seen failed: " + e.Message); }
             // Compare route reports after applying server-only window suppression.
 
@@ -545,6 +550,10 @@ namespace NoahCoop
             }
             var saves = SaveDataManager.GetCurrent();
             if (saves == null || saves.IsSaving()) return;
+            // On reload the native save parameters can still point at town. Refresh
+            // them as the native suspend action does before re-saving a cleared room.
+            if (expectExisting && !haveSavedRoom && File.Exists(RoomFile) && stage.IsClearContent())
+                gm.UpdateSaveParam(SaveType.Any, false);
             savedRoom = key; savedStage = stage.GetStageId(); haveSavedRoom = true;
             bool ok = saves.SaveGame(slotIndex);
             var at = me.transform.position;

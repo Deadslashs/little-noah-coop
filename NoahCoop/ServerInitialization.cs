@@ -161,11 +161,13 @@ namespace NoahCoop
                 {
                     if (File.ReadAllText(marker) != Certificate(template))
                         throw new InvalidDataException("Unrecognized initialization marker. Preserve the existing world");
+                    CommitSession();
                     Say($"Validated existing world: slot 1 phase {template.Phase}, difficulty {template.Difficulty}");
                     initialized = true;
                 }
                 else
                 {
+                    if (expectExisting) throw new InvalidDataException("Missing existing session marker");
                     if (Hash(slot) != templateHash || Hash(system) != systemHash ||
                         Directory.GetFiles(profile, "NoahServer-room*").Length != 0 ||
                         File.Exists(marker + ".pending") || File.Exists(Slot + ".original") || File.Exists(Slot + ".pending"))
@@ -174,6 +176,8 @@ namespace NoahCoop
                     if (Path.GetFullPath(seedFile).StartsWith(profile + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("Host seed must be outside the isolated profile");
                     var bytes = Snapshot(seedFile);
+                    if (hostSnapshotHash != null && Hash(bytes) != hostSnapshotHash)
+                        throw new InvalidDataException("Host save changed during session selection. Restart with a stable copy");
                     Say($"Seed: reading P1's save ({bytes.Length} bytes)");
                     candidate = ProjectWorld(Decode(bytes), template);
                 }
@@ -258,6 +262,8 @@ namespace NoahCoop
                 swapped = true;
                 if (!Snapshot(Slot).SequenceEqual(bytes)) throw new InvalidDataException("Installed slot mismatch");
                 File.Move(pending, marker);
+                try { CommitSession(); }
+                catch { File.Delete(marker); throw; }
                 initialized = true;
                 Say($"Seeded from P1's world data: story phase {copy.Phase}, difficulty {(Difficulty)copy.Difficulty}");
                 Say("Initialization verified: native slot 1 readback and marker committed");

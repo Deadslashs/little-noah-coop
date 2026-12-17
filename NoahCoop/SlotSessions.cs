@@ -10,9 +10,10 @@ namespace NoahCoop
     // Step 05 (S29–31): one co-op session per native save slot of P1, kept in its own folder:
     //   <sessions>\slot-<n>\current        the server profile of the active or suspended session
     //   <sessions>\slot-<n>\session.txt    playthrough ID, P1's play time and run count at the last start, versions
-    //   <sessions>\slot-<n>\archive\<time> sessions of replaced playthroughs, never deleted automatically
+    //   <sessions>\slot-<n>\archive\<id> sessions of replaced playthroughs, never deleted automatically
     // Started with -noah-sessions <root> -noah-slot <1-3> -noah-playthrough <id> -noah-seed <P1's slot save>
-    // [-noah-session-template <folder with the isolated slot and system save>] [-noah-fresh-session].
+    // [-noah-session-template <folder with the isolated slot and system save>]
+    // [-noah-fresh-session | -noah-restore-archive <id>].
     internal static partial class ServerMode
     {
         // The server's own record format (marker and room file). Raise it when either changes.
@@ -22,24 +23,32 @@ namespace NoahCoop
 
         sealed class Manifest
         {
-            public string Playthrough, Created, LastStart, Game, Mod, Record;
+            public string Playthrough, Created, LastStart, Game, Mod, Record, Generation;
             public int Slot, SaveFormat, Challenges;
             public double PlayTime;
 
-            public static Manifest Read(string path)
+            public static Manifest Read(string path, int slot)
             {
                 var kv = File.ReadAllLines(path).Select(l => l.Split('=', 2)).Where(p => p.Length == 2)
                     .ToDictionary(p => p[0].Trim(), p => p[1].Trim());
                 string S(string k) => kv.TryGetValue(k, out var v) ? v : "";
-                return new Manifest
+                var m = new Manifest
                 {
-                    Playthrough = S("playthrough"), Created = S("created"), LastStart = S("lastStart"),
+                    Generation = S("generation"), Playthrough = S("playthrough"), Created = S("created"), LastStart = S("lastStart"),
                     Game = S("game"), Mod = S("mod"), Record = S("record"),
                     Slot = int.TryParse(S("slot"), out var s) ? s : 0,
                     SaveFormat = int.TryParse(S("saveFormat"), out var f) ? f : -1,
                     Challenges = int.TryParse(S("challenges"), out var c) ? c : -1,
                     PlayTime = double.TryParse(S("playTime"), NumberStyles.Float, CultureInfo.InvariantCulture, out var t) ? t : -1,
                 };
+                if (m.Slot != slot || !ValidId(m.Playthrough) || m.Challenges < 0 ||
+                    !double.IsFinite(m.PlayTime) || m.PlayTime < 0 || m.SaveFormat < 1 ||
+                    m.Game.Length == 0 || m.Mod.Length == 0 || m.Record.Length == 0 ||
+                    !DateTime.TryParseExact(m.Created, "O", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out _) ||
+                    !DateTime.TryParseExact(m.LastStart, "O", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out _) ||
+                    (m.Generation.Length != 0 && !Guid.TryParseExact(m.Generation, "N", out _)))
+                    throw new InvalidDataException("Invalid or mismatched slot record. Preserve it for recovery.");
+                return m;
             }
 
             public void Write(string path)
@@ -48,125 +57,269 @@ namespace NoahCoop
                 {
                     "playthrough=" + Playthrough, "slot=" + Slot, "created=" + Created, "lastStart=" + LastStart,
                     "playTime=" + PlayTime.ToString("R", CultureInfo.InvariantCulture), "challenges=" + Challenges,
-                    "game=" + Game, "mod=" + Mod, "saveFormat=" + SaveFormat, "record=" + Record,
+                    "generation=" + Generation, "game=" + Game, "mod=" + Mod, "saveFormat=" + SaveFormat, "record=" + Record,
                 };
-                var temp = path + ".tmp";
+                var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
                 File.WriteAllLines(temp, lines);
                 File.Move(temp, path, true);
             }
         }
 
         // P1's play time, run count and save format, read natively without the game database (not loaded yet).
-        static (double playTime, int challenges, int format) ReadAnchors(string p1Save)
+        static (double playTime, int challenges, int format) ReadAnchors(byte[] bytes)
         {
-            var bytes = Snapshot(p1Save);
+
             if (BitConverter.ToInt32(bytes, 0) != SaveDataHeader.FormatVersion)
                 throw new InvalidDataException("P1's save has an unsupported format");
             var stream = new Il2CppSystem.IO.MemoryStream(bytes);
             var save = new SaveData();
             save.Serialize(new Il2CppSystem.IO.BinaryReader(stream));
             if (stream.Position != bytes.Length) throw new InvalidDataException("P1's save could not be read completely");
+            if (!double.IsFinite(save.PlayTime) || save.PlayTime < 0 || save.Header.ChallengeNum < 0)
+                throw new InvalidDataException("Invalid host progression data");
             return (save.PlayTime, save.Header.ChallengeNum, save.Header.Format);
         }
 
-        static void Archive(string slotDir, string current, string manifestPath, string reason)
+        static Manifest pendingSession;
+        static string hostSnapshotHash;
+        static bool expectExisting;
+        static string SlotRecord => Path.Combine(SessionSlotDir, "session.txt");
+        static string PendingSwap => Path.Combine(SessionSlotDir, "pending-swap.txt");
+        static string BlockNotice => Path.Combine(SessionSlotDir, "NoahServer-blocked.txt");
+        static bool ValidId(string id) => !string.IsNullOrWhiteSpace(id) && id.All(char.IsLetterOrDigit);
+
+        static bool Under(string path, string parent) =>
+            path.Equals(parent, StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWith(parent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
+        // Check every component before creating a directory, following a link or writing a notice.
+        static void CheckPath(string path)
         {
-            var archive = Path.Combine(slotDir, "archive", DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture));
-            Directory.CreateDirectory(archive);
-            if (Directory.Exists(current)) Directory.Move(current, Path.Combine(archive, "current"));
-            if (File.Exists(manifestPath)) File.Move(manifestPath, Path.Combine(archive, "session.txt"));
-            File.WriteAllText(Path.Combine(archive, "reason.txt"), reason + Environment.NewLine);
-            Say($"Session archived to {archive}: {reason}");
+            for (var p = path; p != null; p = Path.GetDirectoryName(p))
+            {
+                try
+                {
+                    if ((File.GetAttributes(p) & FileAttributes.ReparsePoint) != 0)
+                        throw new InvalidDataException("A session path contains a filesystem link");
+                }
+                catch (FileNotFoundException) { }
+                catch (DirectoryNotFoundException) { }
+            }
         }
 
-        // Returns the server profile for P1's slot. Throws (the server quits) when the session cannot be used.
+        static void CheckTree(string dir)
+        {
+            CheckPath(dir);
+            if (!Directory.Exists(dir)) return;
+            foreach (var entry in new DirectoryInfo(dir).EnumerateFileSystemInfos())
+            {
+                if ((entry.Attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new InvalidDataException("A session entry is a filesystem link");
+                if (entry is DirectoryInfo folder) CheckTree(folder.FullName);
+            }
+        }
+
+        static void CopyProfile(string source, string destination)
+        {
+            Directory.CreateDirectory(destination);
+            foreach (var file in Directory.GetFiles(source))
+                File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), false);
+            foreach (var dir in Directory.GetDirectories(source))
+                CopyProfile(dir, Path.Combine(destination, Path.GetFileName(dir)));
+        }
+
+        // The old record stays in place until Step 04 has validated the new world.
+        // The generation in the atomically replaced record is the commit point. If the
+        // process stops earlier, restore the prior directory and retain any partial work.
+        static void RecoverSwap(int slot, string current)
+        {
+            if (!File.Exists(PendingSwap)) return;
+            var token = File.ReadAllText(PendingSwap);
+            if (!Guid.TryParseExact(token, "N", out _)) throw new InvalidDataException("Invalid pending session swap");
+            var dir = Path.Combine(SessionSlotDir, "archive", token);
+            var old = Path.Combine(dir, "current");
+            var savedRecord = Path.Combine(dir, "session.txt");
+            if (!Directory.Exists(dir) && File.Exists(SlotRecord) && Manifest.Read(SlotRecord, slot).Generation != token)
+                throw new InvalidDataException("Missing pending session archive");
+            var record = File.Exists(SlotRecord) ? Manifest.Read(SlotRecord, slot) : null;
+            if (record?.Generation != token)
+            {
+                if (File.Exists(savedRecord))
+                {
+                    if (record == null || !File.ReadAllBytes(SlotRecord).SequenceEqual(File.ReadAllBytes(savedRecord)))
+                        throw new InvalidDataException("Session changed during interrupted archive");
+                    if (Directory.Exists(old))
+                    {
+                        if (Directory.Exists(current)) Directory.Move(current, Path.Combine(dir, "incomplete"));
+                        Directory.Move(old, current);
+                    }
+                    if (!Directory.Exists(current)) throw new InvalidDataException("Missing original session");
+                }
+                else if (record != null) throw new InvalidDataException("Missing original session record");
+                else if (Directory.Exists(current)) Directory.Move(current, Path.Combine(SessionSlotDir, "incomplete-" + token));
+                Say("Recovered interrupted slot replacement before startup");
+            }
+            File.Delete(PendingSwap);
+        }
+
+        static void CommitSession()
+        {
+            if (pendingSession == null) return;
+            pendingSession.LastStart = DateTime.UtcNow.ToString("O");
+            pendingSession.Write(SlotRecord);
+            pendingSession = null;
+            try
+            {
+                File.Delete(PendingSwap);
+                File.Delete(BlockNotice);
+            }
+            catch (IOException e) { Say("Session committed. Cleanup deferred: " + e.Message); }
+            catch (UnauthorizedAccessException e) { Say("Session committed. Cleanup deferred: " + e.Message); }
+            Say("Slot session committed after world validation");
+        }
+
+        static string Compatibility(Manifest m, string current, string game, int format)
+        {
+            var problems = new List<string>();
+            if (m.Game != game) problems.Add($"game version {m.Game} -> {game}");
+            if (m.SaveFormat != format) problems.Add($"save format {m.SaveFormat} -> {format}");
+            if (m.Record != RecordFormat) problems.Add($"server record format {m.Record} -> {RecordFormat}");
+            using var stream = File.OpenRead(Path.Combine(current, "SaveData00.sav"));
+            using var reader = new BinaryReader(stream);
+            var written = reader.ReadInt32();
+            if (written != SaveDataHeader.FormatVersion)
+                problems.Add($"checkpoint file format {written}, this game reads {SaveDataHeader.FormatVersion}");
+            return string.Join("; ", problems);
+        }
+
         static string ResolveSession(string[] args)
+        {
+            try { return SelectSession(args); }
+            catch (Exception e) { Say("Slot selection stopped: " + e.Message); throw; }
+        }
+
+        static string SelectSession(string[] args)
         {
             var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Arg(args, "-noah-sessions")));
             if (!int.TryParse(Arg(args, "-noah-slot"), out int slot) || slot < 1 || slot > 3)
                 throw new InvalidOperationException("Slot sessions need -noah-slot 1, 2 or 3.");
             var id = Arg(args, "-noah-playthrough");
-            if (string.IsNullOrWhiteSpace(id) || id.Any(c => !char.IsLetterOrDigit(c)))
-                throw new InvalidOperationException("Slot sessions need P1's playthrough ID (-noah-playthrough).");
-            var p1 = Arg(args, "-noah-seed") ?? throw new InvalidOperationException("Slot sessions need P1's slot save (-noah-seed).");
-            var template = Arg(args, "-noah-session-template");
+            if (!ValidId(id)) throw new InvalidOperationException("Slot sessions need a playthrough ID.");
+            var seed = Path.GetFullPath(Arg(args, "-noah-seed") ?? throw new InvalidOperationException("Missing host save"));
+            var restore = Arg(args, "-noah-restore-archive");
             bool fresh = args.Contains("-noah-fresh-session");
+            if (args.Contains("-noah-restore-archive") && (fresh || restore == null ||
+                !System.Text.RegularExpressions.Regex.IsMatch(restore, @"\A(?:[0-9]{8}-[0-9]{6}|[a-f0-9]{32})\z")))
+                throw new InvalidDataException("Invalid archive selection");
 
-            var slotDir = Path.Combine(root, "slot-" + slot);
-            var current = Path.Combine(slotDir, "current");
-            var manifestPath = Path.Combine(slotDir, "session.txt");
-            var blockedPath = Path.Combine(slotDir, "NoahServer-blocked.txt");
-            Directory.CreateDirectory(slotDir);
-            SessionSlotDir = slotDir;
-
-            var (playTime, challenges, format) = ReadAnchors(p1);
+            var personal = Path.TrimEndingDirectorySeparator(Path.GetFullPath(UnityEngine.Application.persistentDataPath));
+            SessionSlotDir = Path.Combine(root, "slot-" + slot);
+            if (Under(root, personal) || Under(personal, SessionSlotDir) || Under(seed, root))
+                throw new InvalidDataException("Session storage must be separate from personal saves");
+            CheckTree(SessionSlotDir);
+            CheckPath(seed);
+            var current = Path.Combine(SessionSlotDir, "current");
+            var bytes = Snapshot(seed);
+            var (playTime, challenges, format) = ReadAnchors(bytes);
+            hostSnapshotHash = Hash(bytes);
             string game = UnityEngine.Application.version, mod = Plugin.Version;
             Say($"Slot {slot} session: P1 playthrough {id}, play time {playTime:F1}, runs {challenges}, save format {format}, game {game}, mod {mod}");
-
-            if (File.Exists(manifestPath))
+            RecoverSwap(slot, current);
+            if (File.Exists(SlotRecord) != Directory.Exists(current))
+                throw new InvalidDataException("Missing slot record or current profile. Preserve the session.");
+            var previous = File.Exists(SlotRecord) ? Manifest.Read(SlotRecord, slot) : null;
+            string Replaced(Manifest m) => m.Playthrough != id ? $"P1's slot {slot} has another playthrough ID ({m.Playthrough} -> {id})"
+                : playTime < m.PlayTime ? $"P1's play time went down ({m.PlayTime:F1} -> {playTime:F1})"
+                : challenges < m.Challenges ? $"P1's run count went down ({m.Challenges} -> {challenges})" : null;
+            var replaced = previous == null ? null : Replaced(previous);
+            var reason = replaced != null ? "replaced playthrough: " + replaced : "fresh session confirmed";
+            var archiveRoot = Path.Combine(SessionSlotDir, "archive");
+            string restoredProfile = null;
+            Manifest selected = null;
+            if (restore != null)
             {
-                var m = Manifest.Read(manifestPath);
-                string replaced = m.Playthrough != id ? $"P1's slot {slot} has another playthrough ID ({m.Playthrough} -> {id})"
-                    : playTime < m.PlayTime ? $"P1's play time went down ({m.PlayTime:F1} -> {playTime:F1})"
-                    : challenges < m.Challenges ? $"P1's run count went down ({m.Challenges} -> {challenges})"
-                    : null;
-                if (replaced != null) Archive(slotDir, current, manifestPath, "replaced playthrough: " + replaced);
-                else
+                var selectedDir = Path.Combine(archiveRoot, restore);
+                selected = Manifest.Read(Path.Combine(selectedDir, "session.txt"), slot);
+                restoredProfile = Path.Combine(selectedDir, "current");
+                if (Replaced(selected) != null || Compatibility(selected, restoredProfile, game, format) != "")
+                    throw new InvalidDataException("Archive identity, progression or version mismatch");
+                reason = "explicit archive restoration " + restore;
+            }
+            else if (previous != null && replaced == null)
+            {
+                var problems = Compatibility(previous, current, game, format);
+                if (problems.Length != 0)
                 {
-                    var problems = new List<string>();
-                    if (m.Game != game) problems.Add($"game version {m.Game} -> {game}");
-                    if (m.SaveFormat != format) problems.Add($"save format {m.SaveFormat} -> {format}");
-                    if (m.Record != RecordFormat) problems.Add($"server record format {m.Record} -> {RecordFormat}");
-                    var checkpoint = Path.Combine(current, "SaveData00.sav");
-                    if (File.Exists(checkpoint))
+                    reason = "incompatible suspended session: " + problems;
+                    if (!fresh)
                     {
-                        // The checkpoint must be in the format this game build reads.
-                        var head = new byte[4];
-                        using (var s = new FileStream(checkpoint, FileMode.Open, FileAccess.Read, FileShare.Read)) s.Read(head, 0, 4);
-                        int written = BitConverter.ToInt32(head, 0);
-                        if (written != SaveDataHeader.FormatVersion) problems.Add($"checkpoint file format {written}, this game reads {SaveDataHeader.FormatVersion}");
+                        File.WriteAllText(BlockNotice, reason + Environment.NewLine +
+                            "Cancel to keep it, or start again with -noah-fresh-session to archive it and begin a fresh session." + Environment.NewLine);
+                        Say($"Session blocked: {reason}. Nothing was changed.");
+                        throw new InvalidOperationException($"Slot {slot} session blocked: {reason}. It was left unchanged.");
                     }
-                    if (problems.Count > 0)
-                    {
-                        // No verified migration exists yet: keep the session untouched and offer Cancel or a fresh session.
-                        var reason = "incompatible suspended session: " + string.Join("; ", problems);
-                        if (!fresh)
-                        {
-                            File.WriteAllText(blockedPath, reason + Environment.NewLine +
-                                "Cancel to keep it, or start again with -noah-fresh-session to archive it and begin a fresh session." + Environment.NewLine);
-                            Say($"Session blocked: {reason}. Nothing was changed.");
-                            throw new InvalidOperationException($"Slot {slot} session blocked: {reason}. It was left unchanged.");
-                        }
-                        Archive(slotDir, current, manifestPath, reason + " (fresh session confirmed)");
-                    }
-                    else if (fresh) Archive(slotDir, current, manifestPath, "fresh session confirmed");
-                    else
-                    {
-                        if (m.Mod != mod) Say($"Mod version changed ({m.Mod} -> {mod}); formats match, so the session continues.");
-                        m.PlayTime = playTime; m.Challenges = challenges; m.Mod = mod;
-                        m.LastStart = DateTime.UtcNow.ToString("O");
-                        m.Write(manifestPath);
-                        if (File.Exists(blockedPath)) File.Delete(blockedPath);
-                        Say($"Resuming slot {slot} session from {current}");
-                        return current;
-                    }
+                    reason += " (fresh session confirmed)";
+                }
+                if (!fresh)
+                {
+                    if (previous.Mod != mod) Say($"Mod version changed ({previous.Mod} -> {mod}); formats match, so the session continues.");
+                    previous.PlayTime = playTime; previous.Challenges = challenges; previous.Mod = mod;
+                    pendingSession = previous;
+                    expectExisting = true;
+                    Say($"Resuming slot {slot} session from {current}");
+                    return current;
                 }
             }
-            else if (Directory.Exists(current) && Directory.EnumerateFileSystemEntries(current).Any())
-                Archive(slotDir, current, manifestPath, "profile without a session record");
 
-            // A fresh session: an empty profile, filled from the isolated template when one is given.
-            Directory.CreateDirectory(current);
-            if (template != null)
-                foreach (var name in new[] { "SaveData00.sav", "SystemSave.sav" })
-                    File.Copy(Path.Combine(template, name), Path.Combine(current, name), false);
-            var now = DateTime.UtcNow.ToString("O");
-            new Manifest
+            byte[] slotBytes = null, systemBytes = null;
+            if (restoredProfile == null)
             {
-                Playthrough = id, Slot = slot, Created = now, LastStart = now, PlayTime = playTime, Challenges = challenges,
-                Game = game, Mod = mod, SaveFormat = format, Record = RecordFormat,
-            }.Write(manifestPath);
-            if (File.Exists(blockedPath)) File.Delete(blockedPath);
+                var template = Path.GetFullPath(Arg(args, "-noah-session-template") ?? throw new InvalidDataException("Missing isolated template"));
+                if (Under(template, root) || Under(template, personal)) throw new InvalidDataException("Unsafe template directory");
+                CheckTree(template);
+                slotBytes = Snapshot(Path.Combine(template, "SaveData00.sav"));
+                systemBytes = Snapshot(Path.Combine(template, "SystemSave.sav"));
+                if (Hash(slotBytes) != Arg(args, "-noah-template") || Hash(systemBytes) != Arg(args, "-noah-system-template"))
+                    throw new InvalidDataException("Isolated template hash mismatch");
+            }
+
+            var token = Guid.NewGuid().ToString("N");
+            var archive = Path.Combine(archiveRoot, token);
+            Directory.CreateDirectory(SessionSlotDir);
+            if (previous != null)
+            {
+                Directory.CreateDirectory(archive);
+                File.Copy(SlotRecord, Path.Combine(archive, "session.txt"));
+                File.WriteAllText(Path.Combine(archive, "reason.txt"), reason + Environment.NewLine);
+            }
+            File.WriteAllText(PendingSwap + ".tmp", token);
+            File.Move(PendingSwap + ".tmp", PendingSwap);
+            try
+            {
+                if (previous != null)
+                {
+                    Directory.Move(current, Path.Combine(archive, "current"));
+                    Say($"Session archived to {archive}: {reason}");
+                }
+                if (restoredProfile != null)
+                {
+                    CopyProfile(restoredProfile, current);
+                    expectExisting = true;
+                    Say("Restoring matching archived playthrough " + restore);
+                }
+                else
+                {
+                    Directory.CreateDirectory(current);
+                    File.WriteAllBytes(Path.Combine(current, "SaveData00.sav"), slotBytes);
+                    File.WriteAllBytes(Path.Combine(current, "SystemSave.sav"), systemBytes);
+                }
+            }
+            catch { RecoverSwap(slot, current); throw; }
+            pendingSession = new Manifest
+            {
+                Generation = token, Playthrough = id, Slot = slot, Created = selected?.Created ?? DateTime.UtcNow.ToString("O"),
+                PlayTime = playTime, Challenges = challenges, Game = game, Mod = mod, SaveFormat = format, Record = RecordFormat
+            };
             Say($"New slot {slot} session in {current}");
             return current;
         }

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using Game;
+using Game.Core;
 using HarmonyLib;
 using UnityEngine;
 
@@ -139,6 +140,25 @@ internal static class SaveAudit
 
     [HarmonyPrefix, HarmonyPatch(typeof(SaveDataManager), nameof(SaveDataManager.SaveGame), new[] { typeof(int), typeof(ulong) })]
     static void SaveGame2(int __0, ulong __1) => DriverLoop.Log($"SAVE call SaveGame(slot {__0 + 1}, {__1}) {Where()}");
+
+    // Refuse only the native request initiated by the isolated ID test command.
+    static bool refuseSaveIdentity, refuseDeleteIdentity;
+
+    [HarmonyPrefix, HarmonyPriority(Priority.Last), HarmonyPatch(typeof(SaveDataManager), nameof(SaveDataManager.SaveGame), new[] { typeof(int), typeof(ulong) })]
+    static bool RefuseIdentitySave(ref bool __result)
+    {
+        if (!refuseSaveIdentity) return true;
+        __result = false;
+        return false;
+    }
+
+    [HarmonyPrefix, HarmonyPriority(Priority.Last), HarmonyPatch(typeof(SaveDataManager), nameof(SaveDataManager.DeleteSaveData))]
+    static bool RefuseIdentityDelete(ref bool __result)
+    {
+        if (!refuseDeleteIdentity) return true;
+        __result = false;
+        return false;
+    }
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.ReturnTitle))]
     static void ReturnTitle() => DriverLoop.Log($"SAVE call ReturnTitle {Where()}");
@@ -307,6 +327,44 @@ internal static class SaveAudit
                 // Step 05: the game's own slot deletion on the isolated profile (retires the playthrough ID).
                 bool ok = SaveDataManager.GetCurrent().DeleteSaveData(0);
                 DriverLoop.Log($"saveslotdelete: DeleteSaveData(slot 1) -> {ok}");
+            }
+            else if (cmd is "saveidrefuse save" or "saveidrefuse delete")
+            {
+                bool delete = cmd.EndsWith("delete", StringComparison.Ordinal);
+                var saves = SaveDataManager.GetCurrent();
+                refuseSaveIdentity = !delete;
+                refuseDeleteIdentity = delete;
+                try
+                {
+                    bool accepted = delete ? saves.DeleteSaveData(0) : saves.SaveGame(1);
+                    DriverLoop.Log($"saveidrefuse: {(delete ? "delete slot 1" : "save slot 2")} -> {accepted}");
+                }
+                finally { refuseSaveIdentity = refuseDeleteIdentity = false; }
+            }
+            else if (cmd == "saveidsave")
+            {
+                bool accepted = SaveDataManager.GetCurrent().SaveGame(1);
+                DriverLoop.Log($"saveidsave: SaveGame(slot 2) -> {accepted}");
+            }
+            else if (cmd == "saveidstatus")
+            {
+                const string storeName = "NoahCoop-playthroughs.txt";
+                var store = Path.Combine(BepInEx.Paths.ConfigPath, storeName);
+                var dir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(SaveSystemWindows.PersistentDataPath));
+                var records = File.Exists(store) ? File.ReadAllLines(store) : Array.Empty<string>();
+                for (int slot = 1; slot <= 2; slot++)
+                {
+                    string key = dir.ToUpperInvariant() + "|" + slot;
+                    string id = "none";
+                    foreach (var line in records)
+                    {
+                        var fields = line.Split('\t');
+                        if (fields.Length == 3 && fields[0] == key) { id = fields[1]; break; }
+                    }
+                    var descriptor = new SaveDescriptor(SaveDataManager.GetCurrent().GetSlotName(slot - 1), slot - 1, false);
+                    bool exists = File.Exists(SaveSystemWindows.GetSaveDataPath(ref descriptor));
+                    DriverLoop.Log($"saveidstatus: slot {slot} ID {id} file={exists}");
+                }
             }
             else if (cmd == "savewhere")
             {
