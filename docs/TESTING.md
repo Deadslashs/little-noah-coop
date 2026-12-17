@@ -387,18 +387,37 @@ pwsh -NoProfile -File SpacewarTest/Scenarios/Test-ServerFailures.ps1 -Case All -
 
 By default a known defect exits nonzero. `-RecordBaseline` accepts a documented reproduction as well as a verified safeguard. Missing evidence, failed assertions, isolation violations or cleanup errors remain failures. Inspect each `evidence.json` for the exact build, setup, actions, expectations, observations, failures and save comparison. No raw saves belong in evidence.
 
-| Case and latest record | Observed on the isolated server |
-| --- | --- |
-| [StallWatchdog](../SpacewarTest/Evidence/v0.5.0-b-failures/StallWatchdog/20261216-203258/evidence.json) | VERIFIED. No earlier hang, one watchdog entry during the 6.5-second stall and a recorded return to execution. |
-| [SeedFailure](../SpacewarTest/Evidence/v0.5.0-b-failures/SeedFailure/20261216-171019/evidence.json) | Earlier baseline. Missing, corrupt and locked inputs each produced a seed error, but the server still entered a dungeon and wrote the marker. |
-| [RefusedSave](../SpacewarTest/Evidence/v0.5.0-b-failures/RefusedSave/20261216-202421/evidence.json) | The save hash stayed unchanged. Room metadata advanced, no retry appeared in six seconds and the restart followed the newer room record. |
-| [InterruptedWrite](../SpacewarTest/Evidence/v0.5.0-b-failures/InterruptedWrite/20261216-202548/evidence.json) | On termination after the save call, the previous hash and room record remained. The probe then deliberately replaced the isolated save with a 64-byte fixture. The server selected a new file in slot 2. This does not show that termination itself truncated the save. |
-| [UnreadyProbe](../SpacewarTest/Evidence/v0.5.0-b-failures/UnreadyProbe/20261216-171557/evidence.json) | The server answered at the title screen before readiness. |
-| [UnknownPrompt](../SpacewarTest/Evidence/v0.5.0-b-failures/UnknownPrompt/20261216-203329/evidence.json) | Native menu entry confirmed. The server logged only the room for SystemMenu and attempted to dismiss a test dialog without verifying identity. The earlier 171613 diagnostic opened views in Main and is preserved as a rejected test. |
-| [SteamDrop](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261216-171653/evidence.json) | The running server noticed the lost login. Automatic reconnection and a new ID were absent during the observation window. |
-| [DriverDisabled](../SpacewarTest/Evidence/v0.5.0-b-failures/DriverDisabled/20261216-171801/evidence.json) | Without the driver the command file stayed unread, but the server still entered a dungeon automatically. |
+| Owning step | Case and latest record | Observed on the isolated server |
+| --- | --- | --- |
+| [11 · Passing control](https://deadslashs.github.io/little-noah-coop-roadmap/#step-11) | [StallWatchdog](../SpacewarTest/Evidence/v0.5.0-b-failures/StallWatchdog/20261216-203258/evidence.json) | VERIFIED. No earlier hang, one watchdog entry during the 6.5-second stall and a recorded return to execution. |
+| [04](https://deadslashs.github.io/little-noah-coop-roadmap/#step-04) | [SeedFailure](../SpacewarTest/Evidence/v0.5.0-b-failures/SeedFailure/20261216-171019/evidence.json) | Earlier baseline. Missing, corrupt and locked inputs each produced a seed error, but the server still entered a dungeon and wrote the marker. |
+| [09](https://deadslashs.github.io/little-noah-coop-roadmap/#step-09) | [RefusedSave](../SpacewarTest/Evidence/v0.5.0-b-failures/RefusedSave/20261216-202421/evidence.json) | The save hash stayed unchanged. Room metadata advanced, no retry appeared in six seconds and the restart followed the newer room record. |
+| [09](https://deadslashs.github.io/little-noah-coop-roadmap/#step-09) | [InterruptedWrite](../SpacewarTest/Evidence/v0.5.0-b-failures/InterruptedWrite/20261216-202548/evidence.json) | On termination after the save call, the previous hash and room record remained. The probe then deliberately replaced the isolated save with a 64-byte fixture. The server selected a new file in slot 2. This does not show that termination itself truncated the save. |
+| [06](https://deadslashs.github.io/little-noah-coop-roadmap/#step-06) | [UnreadyProbe](../SpacewarTest/Evidence/v0.5.0-b-failures/UnreadyProbe/20261216-171557/evidence.json) | The server answered at the title screen before readiness. |
+| [06](https://deadslashs.github.io/little-noah-coop-roadmap/#step-06) | [UnknownPrompt](../SpacewarTest/Evidence/v0.5.0-b-failures/UnknownPrompt/20261216-203329/evidence.json) | Native menu entry confirmed. The server logged only the room for SystemMenu and attempted to dismiss a test dialog without verifying identity. The earlier 171613 diagnostic opened views in Main and is preserved as a rejected test. |
+| [12](https://deadslashs.github.io/little-noah-coop-roadmap/#step-12) | [SteamDrop](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261216-171653/evidence.json) | The running server noticed the lost login. Automatic reconnection and a new ID were absent during the observation window. |
+| [08](https://deadslashs.github.io/little-noah-coop-roadmap/#step-08) | [DriverDisabled](../SpacewarTest/Evidence/v0.5.0-b-failures/DriverDisabled/20261216-171801/evidence.json) | Without the driver the command file stayed unread, but the server still entered a dungeon automatically. |
 
 **Integration regressions.** The [Step 01 early boss run](../SpacewarTest/Evidence/v0.5.0-b-boss/20261216-203100/evidence.json) passed through the native death handler and next checkpoint. Stage jumps and the death handler cannot certify a continuous damage victory. The [Step 02 early Room run](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261216-202917/evidence.json) again reported SEED_RESET. Both restored the test plugins, recorded no mod or cleanup errors and left source saves unchanged. The baseline spans multiple driver builds recorded per run.
+
+### Step 15 failure and regression tests
+
+On the completed server build, run the eight cases in the [Step 03 evidence table](#step-03-shared-testing-infrastructure) again. Use the isolated server with Steam running and the test builds installed as described above.
+
+```powershell
+pwsh -NoProfile -File SpacewarTest/Scenarios/Test-ServerFailures.ps1 -Case All
+```
+
+Require eight fresh VERIFIED results, a successful command exit, unchanged source saves and clean sandbox restoration. Keep the new evidence alongside the original failures. Never use `-RecordBaseline` for acceptance. Offline replay checks old records and cannot prove a fix.
+
+- **04 · SeedFailure** — Reject missing, corrupt and locked saves before dungeon entry. Leave initialization retryable and write no success marker.
+- **06 · UnreadyProbe and UnknownPrompt** — Refuse early probes and answer once ready. Identify unknown menus, pause safely and leave unfamiliar dialogs for P1.
+- **08 · DriverDisabled** — Ignore developer commands and wait in town until the host explicitly starts a run.
+- **09 · RefusedSave and InterruptedWrite** — Keep the last valid save and room record together, verify retries and recover safely from a damaged copy. Never silently switch slots.
+- **12 · SteamDrop** — Reconnect and report the current server ID without restarting the process.
+- **11 · StallWatchdog** — Preserve the passing control. Detect the induced stall, resume and avoid false alarms during ordinary loading.
+
+Also repeat the existing crash, reload, invalid checkpoint, rollback approval and isolation checks.
 
 ### Server and connection checks
 
