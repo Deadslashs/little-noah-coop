@@ -1,0 +1,57 @@
+2026-12-17T04:28:05.6105585Z Evidence 20261217-042805 (SlotSessions, step 05). NoahCoop=7FBB5734A042 TestDriver=9389D2FF079E
+2026-12-17T04:28:05.6715134Z r1 server started, pid 47264
+2026-12-17T04:28:32.2844664Z r1 reached stg_0101_n/ma_0101_A_sta
+2026-12-17T04:28:36.4300984Z r1 mod log errors: 0
+2026-12-17T04:28:36.4366010Z ok: r1 creates the slot 1 session
+2026-12-17T04:28:36.4682917Z r2 server started, pid 47520
+2026-12-17T04:29:02.9065653Z r2 reached stg_0101_n/ma_0101_A_sta
+2026-12-17T04:29:07.0089365Z r2 mod log errors: 0
+2026-12-17T04:29:07.0109307Z ok: r2 creates a separate slot 2 session
+2026-12-17T04:29:07.0175502Z ok: slot 1 files unchanged while slot 2 ran
+2026-12-17T04:29:07.0389089Z r3 server started, pid 40936
+2026-12-17T04:29:27.8471647Z r3 reached stg_0101_n/ma_0101_A_sta
+2026-12-17T04:29:31.9045754Z r3 mod log errors: 0
+2026-12-17T04:29:31.9088083Z ok: r3 resumes the suspended slot 1 session
+2026-12-17T04:29:31.9154911Z ok: r3 loads its own checkpoint, not a fresh seed
+2026-12-17T04:29:31.9234489Z ok: slot 2 files unchanged while slot 1 ran
+2026-12-17T04:29:31.9368716Z r4 server started, pid 25408
+2026-12-17T04:29:58.3865901Z r4 reached stg_0101_n/ma_0101_A_sta
+2026-12-17T04:30:02.4737216Z r4 mod log errors: 0
+2026-12-17T04:30:02.4801890Z ok: r4 archives slot 1 on a new playthrough ID
+2026-12-17T04:30:02.4893351Z ok: r4 archive holds the replaced session unchanged
+2026-12-17T04:30:02.4954560Z ok: r4 starts a fresh slot 1 session
+2026-12-17T04:30:02.5103838Z r5 server started, pid 51408
+2026-12-17T04:30:28.9641862Z r5 reached stg_0101_n/ma_0101_A_sta
+2026-12-17T04:30:33.0519080Z r5 mod log errors: 0
+2026-12-17T04:30:33.0582720Z ok: r5 archives slot 1 when P1's play time goes down
+2026-12-17T04:30:33.0965072Z r6 server started, pid 46588
+2026-12-17T04:30:35.0417089Z r6 mod log errors: 0
+2026-12-17T04:30:35.0438771Z ok: r6 explains the game version mismatch
+2026-12-17T04:30:35.0519623Z ok: r6 leaves the session unchanged apart from its notice
+2026-12-17T04:30:35.0650746Z r6b server started, pid 39304
+2026-12-17T04:30:36.9899390Z r6b mod log errors: 0
+2026-12-17T04:30:36.9931551Z ok: r6b blocks on save format 18 -> 19
+2026-12-17T04:30:37.0193671Z r6c server started, pid 40680
+2026-12-17T04:30:38.9653123Z r6c mod log errors: 0
+2026-12-17T04:30:38.9666783Z ok: r6c blocks on server record format NoahServer v1 -> NoahServer v2
+2026-12-17T04:30:38.9960275Z r6d server started, pid 50584
+2026-12-17T04:30:40.9422380Z r6d mod log errors: 0
+2026-12-17T04:30:40.9435382Z ok: r6d blocks on a checkpoint file in another format
+2026-12-17T04:30:40.9642025Z r7 server started, pid 50296
+2026-12-17T04:31:07.4050033Z r7 reached stg_0101_n/ma_0101_A_sta
+2026-12-17T04:31:11.5079604Z r7 mod log errors: 0
+2026-12-17T04:31:11.5154032Z ok: r7 archives it and starts fresh on confirmation
+2026-12-17T04:31:11.5390913Z r8 server started, pid 50820
+2026-12-17T04:31:32.3610355Z r8 reached stg_0101_n/ma_0101_A_sta
+2026-12-17T04:31:36.4331824Z r8 mod log errors: 0
+2026-12-17T04:31:36.4348262Z ok: r8 resumes when only the mod version changed
+2026-12-17T04:31:36.4670041Z r9 server started, pid 42848
+2026-12-17T04:32:06.0710302Z ok: r9 keeps one ID across repeated saves
+2026-12-17T04:32:06.0899978Z command: saveslotdelete
+2026-12-17T04:32:06.6856600Z ok: r9 retires the ID when the game deletes the slot
+2026-12-17T04:32:09.7011706Z command: nextroom
+2026-12-17T04:32:12.8589274Z ok: r9 creates a new ID on the next save after deletion
+2026-12-17T04:32:13.9034852Z r9 mod log errors: 0
+2026-12-17T04:32:13.9069886Z playthrough store restored: removed
+2026-12-17T04:32:14.7945033Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-17T04:32:15.0042368Z RESULT: VERIFIED

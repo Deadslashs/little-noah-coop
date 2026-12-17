@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "ServerFailure-InterruptedWrite",
+  "decisions": [
+    "S06",
+    "S10",
+    "S20",
+    "S36"
+  ],
+  "timestampUtc": "2026-12-17T04:25:27.0055294Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "7FBB5734A0422B4CD0FD2FC1D62451D25BE9F336DE9FC37255770BFCC90102D1",
+    "noahCoopShort": "7FBB5734A042",
+    "testDriverSha256": "9389D2FF079E0F2BC3145B0AE11F4A923572E6800A47FF5DAE77225B25584E24",
+    "testDriverShort": "9389D2FF079E",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_FAILURE_AUDIT",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server",
+      "run2:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 632,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit",
+        "startedUtc": "2026-12-17T04:23:19.5498227Z",
+        "stoppedUtc": "2026-12-17T04:23:54.4116251Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 788.3,
+        "cpuSeconds": 33.98,
+        "respondingSamples": 63,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run2",
+        "role": "server",
+        "pid": 44596,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run2-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit",
+        "startedUtc": "2026-12-17T04:23:54.6200831Z",
+        "stoppedUtc": "2026-12-17T04:25:25.9940294Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 616.6,
+        "cpuSeconds": 88.17,
+        "respondingSamples": 175,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261217-042318 (ServerFailure-InterruptedWrite, step 03). NoahCoop=7FBB5734A042 TestDriver=9389D2FF079E",
+    "run1 server started without graphics, pid 632",
+    "command: failsave crash-between",
+    "command: nextroom",
+    "wrote 64-byte truncated SaveData00.sav to simulate interrupted async disk flush",
+    "run2 server started without graphics, pid 44596"
+  ],
+  "expectations": [
+    "Maintain two rotating checkpoints and verify save + metadata atomically before retiring the prior valid pair.",
+    "Detect a crash between SaveGame and room metadata update and restore a verified consistent pair."
+  ],
+  "observed": {},
+  "failures": [
+    "Unhandled test exception: Timed out after 90s waiting for LoadMenu or checkpoint recovery decision after truncated save"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "run2-mod.log",
+      "run2-phase.log",
+      "run2-server.log",
+      "run2-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

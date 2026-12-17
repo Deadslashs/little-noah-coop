@@ -500,19 +500,22 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                 $idFile = Join-Path $prof 'NoahServer-steam.txt'
 
                 $run1 = Start-IsolatedServerProcess -Context $ctx -Tag 'run1' -ProfileDir $prof
-                [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'initial Steam logon or town' -Seconds 120 -PollMilliseconds 200 -Condition {
+                # Step 06: the Steam ID is published at logon, but hellos are declined until every readiness check holds.
+                [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'initial Steam logon or readiness' -Seconds 120 -PollMilliseconds 200 -Condition {
                     $srv = Read-ServerLogLines -Path $ctx.Paths.Server
-                    if ((Test-Path -LiteralPath $idFile -PathType Leaf) -or ($srv -match 'In town')) { return $true }
+                    if ((Test-Path -LiteralPath $idFile -PathType Leaf) -or ($srv -match 'Server ready')) { return $true }
                     return $null
                 })
 
-                $inTownAtEarlyProbe = [bool]((Read-ServerLogLines -Path $ctx.Paths.Server) -match 'In town')
+                $inTownAtEarlyProbe = [bool]((Read-ServerLogLines -Path $ctx.Paths.Server) -match 'Server ready')
                 $earlyRes = Invoke-ServerSteamProbe -Context $ctx -Tag 'probe-early' -Arguments @('probe', "`"$idFile`"", '6000', 'expect-no-answer') -TimeoutSeconds 30
 
-                [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'town readiness' -Seconds 150 -Condition {
-                    if ((Read-ServerLogLines -Path $ctx.Paths.Server) -match 'In town') { return $true }
+                $earlyStatus = Get-Content -LiteralPath (Join-Path $prof 'NoahServer-status.txt') -Raw -ErrorAction SilentlyContinue
+                [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'server readiness' -Seconds 150 -Condition {
+                    if ((Read-ServerLogLines -Path $ctx.Paths.Server) -match 'Server ready') { return $true }
                     return $null
                 })
+                $readyStatus = Get-Content -LiteralPath (Join-Path $prof 'NoahServer-status.txt') -Raw -ErrorAction SilentlyContinue
                 $readyRes = Invoke-ServerSteamProbe -Context $ctx -Tag 'probe-ready' -Arguments @('probe', "`"$idFile`"", '12000') -TimeoutSeconds 40
                 Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run1
 
@@ -524,7 +527,13 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                     [void]$gaps.Add('Server reached town before early probe finished initializing; pre-town window was shorter than probe startup.')
                 }
 
+                $declinedLine = Read-ServerLogLines -Path (Join-Path $ctx.EvidenceDir 'run1-server.log') | Where-Object { $_ -match 'declined: the server is not ready' } | Select-Object -First 1
+                if (!$inTownAtEarlyProbe -and !$declinedLine) { [void]$failures.Add('The server did not log declining the early hello (S09).') }
+                if ($readyStatus -notmatch 'state=ready') { [void]$failures.Add("Status file did not report ready: $readyStatus") }
                 $observed = [ordered]@{
+                    earlyStatusFile     = $earlyStatus
+                    readyStatusFile     = $readyStatus
+                    declinedLogLine     = $declinedLine
                     inTownAtEarlyProbe  = $inTownAtEarlyProbe
                     earlyProbeExitCode  = $earlyRes.ExitCode
                     earlyProbeStatus    = ($earlyRes.Lines | Where-Object { $_ -match '^.*PROBE status=' } | Select-Object -Last 1)
@@ -563,10 +572,21 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                 $srvLines = Read-ServerLogLines -Path $ctx.Paths.Server
                 $unknownLine = $srvLines | Where-Object { $_ -match 'menu the server does not know' } | Select-Object -Last 1
                 $identifiesClass = [bool]($unknownLine -and ($unknownLine -match 'SystemMenu'))
-                $dialogClickedLine = $srvLines | Where-Object { $_ -match 'Closing a prompt nobody is there to answer: DialogMenu' } | Select-Object -Last 1
+                $dialogClickedLine = $srvLines | Where-Object { $_ -match 'Closing a (verified )?prompt nobody is there to answer: DialogMenu' } | Select-Object -Last 1
                 $autoClicked = [bool]$dialogClickedLine
+                # Step 06: while paused the status file says so; once P1 (the driver here) closes both menus, play resumes.
+                $pausedStatus = Get-Content -LiteralPath (Join-Path $prof 'NoahServer-status.txt') -Raw -ErrorAction SilentlyContinue
+                [void](Invoke-ServerDriverQuery -Context $ctx -ProcessRecord $run1 -Command 'faildialog close' -Pattern 'faildialog close: ')
+                Start-Sleep -Seconds 2
+                [void](Invoke-ServerDriverQuery -Context $ctx -ProcessRecord $run1 -Command 'failmenu close' -Pattern 'failmenu close: ')
+                $resumed = Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'resume after P1 closes the menus' -Seconds 30 -Condition {
+                    Read-ServerLogLines -Path $ctx.Paths.Server | Where-Object { $_ -match 'unknown menu closed; resuming' } | Select-Object -Last 1 }
+                Start-Sleep -Seconds 2
+                $resumedStatus = Get-Content -LiteralPath (Join-Path $prof 'NoahServer-status.txt') -Raw -ErrorAction SilentlyContinue
 
                 Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run1
+                if ($pausedStatus -notmatch 'state=paused') { [void]$failures.Add("Status file did not report the pause: $pausedStatus (S17).") }
+                if ($resumedStatus -match 'state=paused') { [void]$failures.Add("Status file still paused after the menus closed: $resumedStatus") }
 
                 if (!$identifiesClass) {
                     [void]$failures.Add("Unknown menu log omitted menu class/ID: '$unknownLine' (S17).")
@@ -580,6 +600,9 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                     unknownMenuIdentifiesClass = $identifiesClass
                     dialogAutoClickLogLine     = $dialogClickedLine
                     unverifiedDialogAutoClicked = $autoClicked
+                    pausedStatusFile           = $pausedStatus
+                    resumedLogLine             = $resumed
+                    resumedStatusFile          = $resumedStatus
                 }
                 $verdict = if ($failures.Count -eq 0) { 'VERIFIED' } else { 'KNOWN_DEFECT' }
             }

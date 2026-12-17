@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "ServerFailure-SteamDrop",
+  "decisions": [
+    "S10",
+    "S32"
+  ],
+  "timestampUtc": "2026-12-17T04:27:13.1516102Z",
+  "verificationLevel": "sandbox",
+  "outcome": "KNOWN_DEFECT",
+  "build": {
+    "noahCoopSha256": "7FBB5734A0422B4CD0FD2FC1D62451D25BE9F336DE9FC37255770BFCC90102D1",
+    "noahCoopShort": "7FBB5734A042",
+    "testDriverSha256": "9389D2FF079E0F2BC3145B0AE11F4A923572E6800A47FF5DAE77225B25584E24",
+    "testDriverShort": "9389D2FF079E",
+    "steamProbeSha256": "DDE1ADA77DAC92C5667C0AFFE42D7DB4C257127D8B91625268E5592624C4B29B",
+    "steamProbeShort": "DDE1ADA77DAC"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_FAILURE_AUDIT",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server",
+      "probe-before:steam-probe",
+      "probe-after:steam-probe"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 20404,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit",
+        "startedUtc": "2026-12-17T04:26:29.4782972Z",
+        "stoppedUtc": "2026-12-17T04:27:12.1403695Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 775.1,
+        "cpuSeconds": 40.75,
+        "respondingSamples": 33,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "probe-before",
+        "role": "steam-probe",
+        "pid": 24648,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 12000",
+        "startedUtc": "2026-12-17T04:26:43.1284402Z",
+        "stoppedUtc": "2026-12-17T04:26:47.6094117Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "probe-after",
+        "role": "steam-probe",
+        "pid": 22344,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 7000",
+        "startedUtc": "2026-12-17T04:27:03.9599724Z",
+        "stoppedUtc": "2026-12-17T04:27:11.1118928Z",
+        "exitCode": 2
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261217-042628 (ServerFailure-SteamDrop, step 03). NoahCoop=7FBB5734A042 TestDriver=9389D2FF079E",
+    "SteamServerTest.exe DDE1ADA77DAC",
+    "run1 server started without graphics, pid 20404",
+    "probe probe-before: exit 0; 2026-12-17T04:26:47.5827704Z PROBE status=ANSWERED server=type 4, ...8039 elapsedMs=4245 hellos=12 where=Town0001 / 2026-12-17T04:26:47.5833265Z Done.",
+    "command: failsteam logoff",
+    "command: failsteam status",
+    "probe probe-after: exit 2; 2026-12-17T04:27:11.0856303Z PROBE status=NO_ANSWER server=type 4, ...8039 elapsedMs=7022 hellos=20 / 2026-12-17T04:27:11.0861340Z Done."
+  ],
+  "expectations": [
+    "Detect loss of anonymous Steam game-server login while the process stays running (S32).",
+    "Automatically reconnect to Steam and publish the new server Steam ID without a manual process restart (S32)."
+  ],
+  "observed": {
+    "steamIdBefore": "...8039",
+    "steamIdAfter": "...8039",
+    "probeBeforeStatus": "2026-12-17T04:26:47.5827704Z PROBE status=ANSWERED server=type 4, ...8039 elapsedMs=4245 hellos=12 where=Town0001",
+    "reconnectedAutomatically": false,
+    "newSteamIdReported": false,
+    "probeAfterStatus": "2026-12-17T04:27:11.0856303Z PROBE status=NO_ANSWER server=type 4, ...8039 elapsedMs=7022 hellos=20"
+  },
+  "failures": [
+    "After in-process Steam game-server LogOff, server logged 'lost its login' but reconnectedAutomatically=False, newSteamIdReported=False, postDropProbeExit=2 (S32 automatic reconnection pending Step 12)."
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "probe-after.err",
+      "probe-after.log",
+      "probe-before.err",
+      "probe-before.log",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

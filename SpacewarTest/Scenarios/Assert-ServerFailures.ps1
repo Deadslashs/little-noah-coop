@@ -177,7 +177,7 @@ function Assert-ServerFailures {
             [void](Require-Match $trace1 'faildialog: opened DialogMenu .* -> True .*state=Menu' 'UnknownPrompt did not open unfamiliar DialogMenu')
 
             $identifiesClass = [bool]$obs.unknownMenuIdentifiesClass -and ($srv1 -cmatch 'menu the server does not know.*SystemMenu')
-            $autoClickedDialog = [bool]$obs.unverifiedDialogAutoClicked -or ($srv1 -cmatch 'Closing a prompt nobody is there to answer: DialogMenu')
+            $autoClickedDialog = [bool]$obs.unverifiedDialogAutoClicked -or ($srv1 -cmatch 'Closing a (verified )?prompt nobody is there to answer: DialogMenu')
             if (!$identifiesClass -or $autoClickedDialog) {
                 $verdict = 'KNOWN_DEFECT'
             } else {

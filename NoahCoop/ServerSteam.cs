@@ -52,7 +52,8 @@ namespace NoahCoop
         static bool manualFailed;
         static readonly byte[] packet = new byte[96];
         static readonly System.Collections.Generic.HashSet<ulong> players = new System.Collections.Generic.HashSet<ulong>();
-        static int answered;
+        static int answered, declined;
+        static readonly System.Collections.Generic.HashSet<ulong> declinedPlayers = new System.Collections.Generic.HashSet<ulong>();
         static string Mask(ulong id) => $"type {(id >> 52) & 0xF}, ...{id % 10000:D4}";
 
         internal static bool Up { get; private set; }
@@ -97,7 +98,7 @@ namespace NoahCoop
             if (!on && LoggedOn) ServerMode.Log("Steam: game server lost its login");
             LoggedOn = on;
             if (!on && !reportedTimeout && now - started > 90) { reportedTimeout = true; ServerMode.Log("Steam: no anonymous login after 90 s"); }
-            if (on && now >= nextReport) { nextReport = now + 60; ServerMode.Log($"Steam: still logged on as the anonymous game server; answered {answered} hello(s) from {players.Count} player(s)"); }
+            if (on && now >= nextReport) { nextReport = now + 60; ServerMode.Log($"Steam: still logged on as the anonymous game server; answered {answered} hello(s) from {players.Count} player(s), declined {declined} before readiness"); }
         }
 
         // Pumps the game server's own callback pipe; accepts players' connection requests.
@@ -137,6 +138,14 @@ namespace NoahCoop
             for (int i = 0; i < 16 && SteamAPI_ISteamNetworking_ReadP2PPacket(Net, packet, (uint)packet.Length, out uint len, out ulong from, Channel); i++)
             {
                 if (len != 20 || packet[0] != 78 || packet[1] != 83 || packet[2] != 1 || packet[3] != 1) continue;
+                // S09: no answer until every readiness check holds; a Steam login alone is not enough.
+                if (!ServerMode.Ready)
+                {
+                    declined++;
+                    if (declinedPlayers.Add(from))
+                        ServerMode.Log($"Steam: hello from a player ({Mask(from)}) declined: the server is not ready ({ServerMode.StatusStep})");
+                    continue;
+                }
                 SteamAPI_ISteamNetworking_AcceptP2PSessionWithUser(Net, from);
                 var map = System.Text.Encoding.UTF8.GetBytes(ServerMode.Where ?? "?");
                 int n = 20 + Math.Min(map.Length, packet.Length - 20);

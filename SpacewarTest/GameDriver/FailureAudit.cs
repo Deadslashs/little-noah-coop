@@ -96,6 +96,48 @@ internal static class FailureAudit
         }
     }
 
+    // Step 06 diagnostic: every state change the game reserves (room jumps, item gets, events), with where the
+    // server Noah stands, so a change caused by its position shows in the trace.
+    [HarmonyPrefix, HarmonyPatch(typeof(GameStateTarget), nameof(GameStateTarget.Reserve))]
+    static void LogReserve(BaseStateTarget __0)
+    {
+        try
+        {
+            var me = DriverLoop.Gm?.GetPlayerCtrl()?.Character;
+            DriverLoop.Log($"failreserve: {__0?.GetIl2CppType().Name} noah at {me?.transform.position.ToString("F1")} {Where()}");
+        }
+        catch { }
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(GameUtility), nameof(GameUtility.ReserveItemGet))]
+    static void LogItemGet(GR.IntKey128 __0, GR.IntKey128 __1, bool __2, bool __3)
+    {
+        try
+        {
+            var me = DriverLoop.Gm?.GetPlayerCtrl()?.Character;
+            DriverLoop.Log($"failreserve: ItemGet item {__0} from {__1} ({__2}/{__3}) noah at {me?.transform.position.ToString("F1")} {Where()}");
+            DriverLoop.Log("failreserve: ItemGet stack " + Environment.StackTrace.Replace(Environment.NewLine, " | "));
+        }
+        catch { }
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(GameUtility), nameof(GameUtility.ReserveSmnGet), new[] { typeof(GR.IntKey128), typeof(GR.IntKey128), typeof(bool), typeof(bool) })]
+    static void LogSmnGet(GR.IntKey128 __0, GR.IntKey128 __1)
+    {
+        try { DriverLoop.Log($"failreserve: SmnGet {__0} from {__1} noah at {DriverLoop.Gm?.GetPlayerCtrl()?.Character?.transform.position.ToString("F1")} {Where()}"); } catch { }
+    }
+    [HarmonyPrefix, HarmonyPatch(typeof(GetState), nameof(GetState.Enter))]
+    static void LogGetEnter()
+    {
+        try
+        {
+            var gm = DriverLoop.Gm;
+            DriverLoop.Log($"failreserve: GetState entered {Where()}");
+            foreach (var m in UnityEngine.Object.FindObjectsOfType<BaseMenu>()) if (m != null && m.state != BaseMenu.State.Closed) DriverLoop.Log($"failreserve:   open menu {m.GetIl2CppType().Name} {m.state}");
+        }
+        catch (Exception e) { DriverLoop.Log("failreserve: GetState log failed " + e.Message); }
+    }
+
     [HarmonyPrefix, HarmonyPatch(typeof(SaveDataManager), nameof(SaveDataManager.SaveGame), new[] { typeof(int) })]
     static bool SaveGame1Prefix(int __0, ref bool __result) => InterceptSavePrefix(__0, ref __result);
 
@@ -120,6 +162,110 @@ internal static class FailureAudit
         foreach (var m in Resources.FindObjectsOfTypeAll<DialogMenu>())
             if (m != null) return m;
         return null;
+    }
+
+    // Step 06 (S09): the server's own Noah must not affect play. These commands aim the game's own paths at
+    // it: a hit through its public hit entry, gold dropped on it through the game's spawner, and the Noah
+    // moved onto every item, chest, door and enemy in the room. "status" reports what changed.
+    static readonly System.Collections.Generic.List<(string what, Vector3 at)> noahTargets = new();
+    static Vector3 noahHome; static bool haveHome;
+
+    static void NoahAudit(string sub)
+    {
+        var gm = DriverLoop.Gm;
+        var me = gm?.GetPlayerCtrl()?.Character;
+        if (me == null) { DriverLoop.Log("failnoah: no server Noah"); return; }
+        var parts = sub.Split(' ');
+        switch (parts[0])
+        {
+            case "status":
+            {
+                int cols = 0, colsOn = 0, bodies = 0, bodiesOn = 0;
+                foreach (var c in me.GetComponentsInChildren<Collider2D>(true)) { cols++; if (c.enabled) colsOn++; }
+                foreach (var b in me.GetComponentsInChildren<Rigidbody2D>(true)) { bodies++; if (b.simulated) bodiesOn++; }
+                int items = 0, itemsActive = 0, doors = 0, enemies = 0;
+                foreach (var p in UnityEngine.Object.FindObjectsOfType<PlacementObjectBehavior>()) { items++; if (p.gameObject.activeInHierarchy) itemsActive++; }
+                foreach (var d in UnityEngine.Object.FindObjectsOfType<DoorObjectBehavior>()) doors++;
+                foreach (var e in UnityEngine.Object.FindObjectsOfType<BattleCharaData>())
+                    if (e != null && e.Pointer != me.Pointer && !e.IsDeath() && e.gameObject.activeInHierarchy) enemies++;
+                float nearestDoor = float.MaxValue; int doorways = 0;
+                foreach (var p in UnityEngine.Object.FindObjectsOfType<PlacementObjectBehavior>())
+                    if (p != null && p.gameObject.activeInHierarchy && p.GetTargetId().ToString().StartsWith("door")) { doorways++; nearestDoor = Math.Min(nearestDoor, Vector2.Distance(me.transform.position, p.transform.position)); }
+                foreach (var d in UnityEngine.Object.FindObjectsOfType<DoorObjectBehavior>())
+                    if (d != null && d.gameObject.activeInHierarchy) { doorways++; nearestDoor = Math.Min(nearestDoor, Vector2.Distance(me.transform.position, d.transform.position)); }
+                var hp = me.Parameter; var st = GameMain.GetCurrent()?.GetGameStatus();
+                var sn = Type.GetType("NoahCoop.ServerNoah, NoahCoop"); var sm = Type.GetType("NoahCoop.ServerMode, NoahCoop");
+                const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+                DriverLoop.Log($"failnoah: status colliders on {colsOn}/{cols} bodies simulated {bodiesOn}/{bodies} hp {hp?.GetHp()}/{hp?.GetMaxHp()} " +
+                    $"dead={me.IsDeath()} gold={st?.BtlDataStatus?.Gold} pos={me.transform.position.ToString("F1")} items {itemsActive}/{items} active doors {doors} others alive {enemies} " +
+                    $"doorways {doorways} nearest door {(doorways > 0 ? nearestDoor.ToString("F1") : "none")} pin={(sn?.GetProperty("Pin", F)?.GetValue(null) is Vector3 pv ? pv.ToString("F1") : "none")} " +
+                    $"clear={gm.GetStageMng()?.IsClearContent()} keptOut={sn?.GetProperty("KeptOut", F)?.GetValue(null)} ready={sm?.GetProperty("Ready", F)?.GetValue(null)} " +
+                    $"counters [{sn?.GetProperty("Summary", F)?.GetValue(null)}] {Where()}");
+                break;
+            }
+            case "hit":
+            {
+                var hit = new BattleCharaData.HitData();
+                hit.Value = float.Parse(parts.Length > 1 ? parts[1] : "50", System.Globalization.CultureInfo.InvariantCulture);
+                hit.AttackCharaType = BattleCharaData.CharaType.Enemy;
+                var before = me.Parameter?.GetHp();
+                me.OnHit(hit);
+                DriverLoop.Log($"failnoah: hit {hit.Value} sent through the public hit entry at hp {before} {Where()}");
+                break;
+            }
+            case "gold":
+            {
+                int amount = parts.Length > 1 ? int.Parse(parts[1]) : 50;
+                BattleUtil.SpawnGold(me.transform.position, amount, true);
+                DriverLoop.Log($"failnoah: {amount} gold dropped on the server Noah at {me.transform.position.ToString("F1")} {Where()}");
+                break;
+            }
+            case "targets":
+            {
+                noahTargets.Clear();
+                if (!haveHome) { noahHome = me.transform.position; haveHome = true; }
+                foreach (var p in UnityEngine.Object.FindObjectsOfType<PlacementObjectBehavior>())
+                    if (p != null && p.gameObject.activeInHierarchy && !p.GetTargetId().ToString().StartsWith("door")) noahTargets.Add(($"item {p.name} [{p.GetObjectType()}/{p.GetTargetType()}/{p.GetTargetId()}]", p.transform.position));
+                foreach (var e in UnityEngine.Object.FindObjectsOfType<BattleCharaData>())
+                    if (e != null && e.Pointer != me.Pointer && !e.IsDeath() && e.gameObject.activeInHierarchy) noahTargets.Add(("chara " + e.name, e.transform.position));
+                var mapId = gm.GetStageMng()?.GetCurrentMapId();
+                var trig = GameDataManager.GetCurrent()?.MapTriggerData?.Rows;
+                if (trig != null && mapId != null) foreach (var r in trig)
+                    if (r != null && r.MapId == mapId.Value)
+                        DriverLoop.Log($"failnoah: map trigger {r.ID} target {r.TargetType} {r.TargetId}/{r.TargetIdSub} once={r.bOnce} cond {r.Condition} {r.ConditionTarget} run {r.RunType} {r.RunId}/{r.RunIdSub} {r.RunParameter}");
+                foreach (var o in UnityEngine.Object.FindObjectsOfType<MapObjectBehavior>())
+                    if (o != null && o.gameObject.activeInHierarchy)
+                        DriverLoop.Log($"failnoah: map object {o.name} id {o.GetTargetId()} type {o.GetTargetType()}/{o.GetObjectType()} at {o.transform.position.ToString("F1")} size {o.GetWidth():F1}x{o.GetHeight():F1}");
+                foreach (var o in UnityEngine.Object.FindObjectsOfType<BattleObjectBehaviour>())
+                    if (o != null && o.gameObject.activeInHierarchy && o.TryCast<PlacementObjectBehavior>() == null && o.TryCast<DoorObjectBehavior>() == null)
+                        DriverLoop.Log($"failnoah: other object {o.GetIl2CppType().Name} {o.name} at {o.transform.position.ToString("F1")}");
+                DriverLoop.Log($"failnoah: targets {noahTargets.Count}: {string.Join("; ", noahTargets.ConvertAll(x => x.what + " " + x.at.ToString("F1")))} {Where()}");
+                break;
+            }
+            case "goto":
+            {
+                int i = int.Parse(parts[1]);
+                if (i < 0 || i >= noahTargets.Count) { DriverLoop.Log($"failnoah: no target {i}"); break; }
+                me.transform.position = noahTargets[i].at;
+                DriverLoop.Log($"failnoah: moved onto target {i} ({noahTargets[i].what}) at {noahTargets[i].at.ToString("F1")} {Where()}");
+                break;
+            }
+            case "nudge":
+            {
+                var from = me.transform.position;
+                // Through the game's own warp, so the game itself holds the new position.
+                gm.GetPlayerCtrl().Warp(from + new Vector3(float.Parse(parts.Length > 1 ? parts[1] : "1.5", System.Globalization.CultureInfo.InvariantCulture), 0, 0), false);
+                DriverLoop.Log($"failnoah: warped from {from.ToString("F1")} to {me.transform.position.ToString("F1")} {Where()}");
+                break;
+            }
+            case "home":
+                if (haveHome) me.transform.position = noahHome;
+                DriverLoop.Log($"failnoah: moved home to {noahHome.ToString("F1")} {Where()}");
+                break;
+            default:
+                DriverLoop.Log("failnoah: unknown " + sub);
+                break;
+        }
     }
 
     internal static bool Handle(string cmd)
@@ -176,6 +322,18 @@ internal static class FailureAudit
                 bool opened = GameMain.GetCurrent().GetMenuMng().Open(d.MenuId);
                 if (d.MessageText != null) d.MessageText.text = prompt;
                 DriverLoop.Log($"faildialog: opened DialogMenu id={d.MenuId} -> {opened} state={d.state} text='{prompt}' {Where()}");
+            }
+            else if (cmd.StartsWith("faildialog close", StringComparison.Ordinal) || cmd == "failmenu close")
+            {
+                // Stands in for P1 resolving a paused menu: closes it through the game's own menu manager.
+                BaseMenu m = cmd == "failmenu close" ? FindSystemMenu() : FindDialogMenu();
+                if (m == null) { DriverLoop.Log(cmd + ": no menu loaded"); return true; }
+                GameMain.GetCurrent().GetMenuMng().Close(m.MenuId, false);
+                DriverLoop.Log($"{cmd}: closed {m.GetIl2CppType().Name} id={m.MenuId} -> state={m.state} {Where()}");
+            }
+            else if (cmd.StartsWith("failnoah ", StringComparison.Ordinal))
+            {
+                NoahAudit(cmd.Substring(9).Trim());
             }
             else if (cmd.StartsWith("failstall ", StringComparison.Ordinal))
             {

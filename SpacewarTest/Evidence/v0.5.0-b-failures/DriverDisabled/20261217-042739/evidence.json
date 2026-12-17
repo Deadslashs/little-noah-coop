@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "ServerFailure-DriverDisabled",
+  "decisions": [
+    "S02",
+    "S10"
+  ],
+  "timestampUtc": "2026-12-17T04:28:04.5180341Z",
+  "verificationLevel": "sandbox",
+  "outcome": "KNOWN_DEFECT",
+  "build": {
+    "noahCoopSha256": "7FBB5734A0422B4CD0FD2FC1D62451D25BE9F336DE9FC37255770BFCC90102D1",
+    "noahCoopShort": "7FBB5734A042",
+    "testDriverSha256": "not-loaded",
+    "testDriverShort": "not-loaded",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated-nodriver",
+    "sourceSave": "early",
+    "testDriverLoaded": false,
+    "auditModes": [],
+    "startupOrder": [
+      "run1:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 18808,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference",
+        "startedUtc": "2026-12-17T04:27:39.4156015Z",
+        "stoppedUtc": "2026-12-17T04:28:03.4374307Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 769.4,
+        "cpuSeconds": 22.44,
+        "respondingSamples": 27,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261217-042739 (ServerFailure-DriverDisabled, step 03). NoahCoop=7FBB5734A042 TestDriver=not-loaded",
+    "run1 server started without graphics, pid 18808",
+    "command: nextroom"
+  ],
+  "expectations": [
+    "Ignore developer command.txt files when NoahTestDriver is absent from normal server hosting (S10).",
+    "Keep normal hosting waiting in town until an explicit start command is issued (S02)."
+  ],
+  "observed": {
+    "commandIgnored": true,
+    "enteredDungeonWithoutCommand": true
+  },
+  "failures": [
+    "Developer command.txt was ignored (S10 verified), but ServerMode still auto-entered d0001 in town without an explicit host command or developer test flag (S02 separation pending Step 08)."
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

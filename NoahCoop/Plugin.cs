@@ -32,7 +32,19 @@ namespace NoahCoop
             GoldShare.Init(Config);
             var h = new Harmony(Guid);
             try { ServerMode.Init(h); }
-            catch (Exception ex) { L.LogError("[server] Server mode failed to start: " + ex); UnityEngine.Application.Quit(); }
+            catch (Exception ex)
+            {
+                L.LogError("[server] Server mode failed to start: " + ex);
+                // A server that cannot start must never go on as a player's game, even for the frames before
+                // Unity quits: its saves would not be redirected. Release the lock, then end the process now.
+                var a = Environment.GetCommandLineArgs();
+                if (Array.IndexOf(a, "-noah-server") >= 0 || Array.IndexOf(a, "-noah-sessions") >= 0)
+                {
+                    ServerMode.ReleaseHostLock();
+                    Environment.Exit(3);
+                }
+                UnityEngine.Application.Quit();
+            }
             try { h.PatchAll(typeof(Playthroughs)); }
             catch (Exception ex) { L.LogWarning("[playthrough] Playthrough IDs unavailable: " + ex.Message); }
             h.PatchAll(typeof(Probes));

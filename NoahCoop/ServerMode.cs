@@ -59,6 +59,8 @@ namespace NoahCoop
         {
             var args = Environment.GetCommandLineArgs();
             profile = Arg(args, "-noah-server");
+            // Step 06 (S23): one server per PC, checked before anything reads or writes a profile.
+            if (profile != null || Arg(args, "-noah-sessions") != null) AcquireHostLock();
             if (Arg(args, "-noah-sessions") != null)
             {
                 // Step 05: the profile comes from P1's slot session, never from a direct path.
@@ -140,8 +142,10 @@ namespace NoahCoop
             if (!Active) return;
             if (!checkedAudio) CheckAudio();
             ServerSteam.Tick(steamPort);
+            { var g0 = ProbeBehaviour.Manager; UpdateReadiness(g0 == null || g0.WasCollected ? null : g0); }
             if (!profileVerified || !WorldAvailable()) return;
             PressStory();
+            try { ServerNoah.HoldPin(); } catch (Exception e) { Plugin.L.LogWarning("[server] pin: " + e.Message); }
             float now = Time.realtimeSinceStartup;
             if (now < next) return;
             next = now + .5f;
@@ -164,8 +168,9 @@ namespace NoahCoop
                 KeepNoahOut(gm);
                 ServerNoah.Tick(now);
 
-                EnterDungeon(gm, now);
                 ClosePrompts(gm, now);
+                if (pausedMenu != null) return;   // S17: nothing else acts while an unknown menu holds play
+                EnterDungeon(gm, now);
                 if (!initialized) return;
                 Checkpoint(gm, now);
                 StoryScenes(gm, now);
@@ -479,55 +484,10 @@ namespace NoahCoop
             }
         }
 
-        // Prompts that wait for a player (tutorial pages on first entering some rooms, notices, dialogs):
-        // the server never opens a menu itself, so when play has sat in a menu for a second, close it.
-        // Menus are looked up only then: looking up some menu types during the title scene crashed the game.
+        // Prompts that wait for a player: only verified harmless ones are answered (ServerReadiness.cs, S17).
         static float menuSince;
-        static string unknownMenuLogged;
         static IntPtr promptMenu;
         static int promptTries;
-        static void ClosePrompts(GameManager gm, float now)
-        {
-            if (!gm.IsGameStarted() || gm.mState.state != GameStateType.Menu) { menuSince = 0; promptMenu = IntPtr.Zero; return; }
-            if (menuSince == 0) { menuSince = now; return; }
-            if (now - menuSince < 1) return;
-            BaseMenu open = OpenMenu<TutorialMenu>() ?? OpenMenu<TutorialAllMenu>() ?? OpenMenu<AutoSaveDialogMenu>() ??
-                            (BaseMenu)OpenMenu<DialogMenu>() ?? OpenMenu<UnlockAttrMenu>() ?? OpenMenu<SummonGetMulti>() ??
-                            OpenMenu<CommonWindow>() ?? (BaseMenu)OpenMenu<MonsterHouseMenu>();
-            if (open == null)
-            {
-                string where = $"{gm.GetStageMng()?.GetCurrentMapId()}";
-                if (unknownMenuLogged != where) { unknownMenuLogged = where; Say($"Play is waiting in a menu the server does not know ({where})"); }
-                return;
-            }
-            string name = open.GetIl2CppType().Name;
-            if (open.Pointer != promptMenu) { promptMenu = open.Pointer; promptTries = 0; }
-            promptTries++;
-            if (open.TryCast<TutorialMenu>() is { } tutorial)
-            {
-                // Without graphics a tutorial page never finishes loading (2026-12-14: it stayed "loading"
-                // for minutes, its loading flag cleared or not), and its exit handler alone left it open.
-                // So give it 3 s, then alternate between turning a page (while pages remain) and setting
-                // its exit flag. Closing it outright (Close) shut the menu but left the game waiting in its
-                // menu state with nothing open (2026-12-14), so that is never done. The game reuses one
-                // tutorial menu, so the try count restarts whenever play leaves the menu state.
-                bool loading = tutorial.IsLoading();
-                if (loading && promptTries <= 6) { menuSince = now - .5f; return; }
-                string state = $"page {tutorial.CurrentPage + 1}/{tutorial.PageNum}, loading {loading}, exit flag {tutorial.bExit}, menu {tutorial.state}";
-                string step = tutorial.CurrentPage < tutorial.PageNum - 1 && promptTries % 2 == 0 ? "next page" : "exit flag";
-                if (promptTries <= 14 || promptTries % 20 == 0)
-                    Say($"Closing a prompt nobody is there to answer: {name} ({gm.GetStageMng()?.GetCurrentMapId()}), try {promptTries}, {state}: {step}");
-                if (step == "next page") tutorial.NextPage();
-                else { tutorial.bExit = true; tutorial.Game_IDialogHandler_OnExitDialog(); }
-                menuSince = now + .5f;
-                return;
-            }
-            Say($"Closing a prompt nobody is there to answer: {name} ({gm.GetStageMng()?.GetCurrentMapId()}), try {promptTries}");
-            if (open.TryCast<AutoSaveDialogMenu>() is { } notice) notice.OnClick();
-            else if (open.TryCast<DialogMenu>() is { } dialog) dialog.OnClick();
-            else open.Close();
-            menuSince = now + 1;   // give it a moment to close before looking again
-        }
 
         // The game saves a dungeon only as "at the start of this stage", and always restarts a stage at its
         // entrance. So after every room change (once settled) the server saves its slot and writes its own room
