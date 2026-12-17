@@ -1,0 +1,24 @@
+# NoahCoop 0.5.2 phase probe, started 2026-12-17 04:40:08
+# time | role | event | details
+    0.00 | solo  | start      | state=ReturnTitle reserve=- scene=BootScene dungeon=- seed=0 stage=- map=- player=none remote=none
+    0.16 | solo  | flags      | supply:->off/unpaid/-
+    0.26 | solo  | flags      | scene:BootScene->LogoScene
+    6.21 | solo  | flags      | scene:LogoScene->TitleScene
+    9.73 | solo  | request    | Reserve(EnterDungeon) together=False
+    9.73 | solo  | flags      | supply:off/unpaid/-->off/unpaid/sl0101
+    9.79 | solo  | phase      | state:ReturnTitle->Main (pre=Enter next=Max) reserve:-->EnterDungeon started:False->True freeplay:False->True dungeon:-->d0001 stage:-->stg_0101_n GameManager=NEW player=1A0B597B7E0(was none)
+    9.79 | solo  | phase      | state:Main->EnterDungeon (pre=Main next=Max) reserve:EnterDungeon->- loading:False->True freeplay:True->False
+    9.81 | solo  | flags      | loading:True->False
+   10.46 | solo  | request    | Reserve(EnterStage) together=False
+   10.46 | solo  | phase      | state:EnterDungeon->EnterStage (pre=EnterDungeon next=Max)
+   10.46 | solo  | request    | Reserve(MapJump) together=False
+   10.46 | solo  | flags      | reserve:-->MapJump loading:False->True
+   10.55 | solo  | flags      | loading:True->False
+   14.93 | solo  | phase      | state:EnterStage->MapJump (pre=EnterStage next=Max) reserve:MapJump->-
+   14.93 | solo  | room       | scene:TitleScene->Empty map:-->ma_0101_A_sta mapkey:-->5
+   14.95 | solo  | flags      | scene:Empty->01_01_Nea_A_Ent
+   15.08 | solo  | request    | Reserve(Event) together=False
+   15.08 | solo  | phase      | state:MapJump->Main (pre=MapJump next=Max) reserve:-->Event freeplay:False->True
+   15.08 | solo  | phase      | state:Main->Event (pre=Main next=Max) reserve:Event->- event:False->True freeplay:True->False
+   16.42 | solo  | phase      | state:Event->Main (pre=Event next=Max) event:True->False freeplay:False->True
+   18.74 | solo  | room       | seed:0->724854762

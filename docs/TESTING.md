@@ -267,7 +267,7 @@ Follow the [17 steps in Now](https://deadslashs.github.io/little-noah-coop-roadm
 
 **Save risks to reproduce.** The reviewed prototype server logs contain 99 room checkpoint entries reporting success. No failed seed read or false save result was recorded in those logs. These entries do not verify the following failure paths.
 
-- **Initialization (S04–05).** Distinguish the in-memory `seeded` flag from the persistent `NoahServer.txt` marker. Try missing, corrupt and unreadable source files. Verify that no dungeon starts, no marker certifies a failed import and no recovery data changes. Retry with a valid source. Restart and confirm the validated world loads without reseeding.
+- **Initialization (S04–05).** Distinguish the in-memory initialization state from the persistent `NoahServer.txt` marker. Try missing, corrupt and unreadable source files. Verify that no dungeon starts, no marker certifies a failed import and no recovery data changes. Retry with a valid source. Restart and confirm the validated world loads without reseeding.
 - **Room persistence (S06–07, S36).** Determine what the native `SaveGame` return value guarantees. Force a refusal and an interrupted write separately. Compare the previous and current save, room metadata and in-memory room tracking. Confirm the previous valid pair survives, the same room can retry without a room change and a restart restores the correct seed and location. Verify the replacement before retiring a valid generation.
 
 ### Story phase investigation (v0.5.0-b)
@@ -399,6 +399,28 @@ By default a known defect exits nonzero. `-RecordBaseline` accepts a documented 
 | [08](https://deadslashs.github.io/little-noah-coop-roadmap/#step-08) | [DriverDisabled](../SpacewarTest/Evidence/v0.5.0-b-failures/DriverDisabled/20261216-171801/evidence.json) | Without the driver the command file stayed unread, but the server still entered a dungeon automatically. |
 
 **Integration regressions.** The [Step 01 early boss run](../SpacewarTest/Evidence/v0.5.0-b-boss/20261216-203100/evidence.json) passed through the native death handler and next checkpoint. Stage jumps and the death handler cannot certify a continuous damage victory. The [Step 02 early Room run](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261216-202917/evidence.json) again reported SEED_RESET. Both restored the test plugins, recorded no mod or cleanup errors and left source saves unchanged. The baseline spans multiple driver builds recorded per run.
+
+### Step 04 world initialization
+
+**17 December 2026 · Isolated server.** Build `4A61B8DEBBC0`, driver `215C98A4F67C`. [SeedFailure](../SpacewarTest/Evidence/v0.5.0-b-failures/SeedFailure/20261217-014314/evidence.json) returned VERIFIED for six failures, six explicit retries and six restarts with the host source unavailable. The [unmarked world](../SpacewarTest/Evidence/v0.5.0-b-failures/SeedFailure/20261217-014314/unmarked-world-server.log) stayed blocked. All four original save hashes matched. There were zero mod errors, hangs or cleanup errors. The marker obstruction exercised [rollback after staged readback](../SpacewarTest/Evidence/v0.5.0-b-failures/SeedFailure/20261217-014314/marker-blocked-server.log#L17). The [locked destination](../SpacewarTest/Evidence/v0.5.0-b-failures/SeedFailure/20261217-014314/destination-locked-server.log#L11) required a native slot header refresh after Retry.
+
+The [route and restart comparison](../SpacewarTest/Evidence/v0.5.0-b-saves/20261217-015610/evidence.json) matched all 26 report lines per profile, including 16 route steps and 333 triggers. Both profiles crossed 15 stage boundaries and reloaded the same final room and routes. The [paired story comparison](../SpacewarTest/Evidence/v0.5.0-b-story/20261217-014859/steps.log) matched 28 P1 and 30 early samples. Use the driver trace for live phase rows, trigger IDs and counters. The older scene-summary helper can print garbled bit names through the generated array indexer. Step 04 uses native IL2CPP array indexing for the import and readback. The earlier failed development runs remain diagnostics. They do not count as acceptance or replace the Step 03 failure record.
+
+Use the Step 03 isolated server setup and Release builds with deployment disabled. Run one scenario at a time with desktop Steam running. Keep the original Step 03 failures for comparison.
+
+```powershell
+pwsh -NoProfile -File SpacewarTest/Scenarios/Test-ServerInfrastructure.ps1 -RequireBaseline
+pwsh -NoProfile -File SpacewarTest/Scenarios/Test-ServerFailures.ps1 -Case SeedFailure
+pwsh -NoProfile -File SpacewarTest/Scenarios/Test-StoryPhase.ps1 -Save both
+pwsh -NoProfile -File SpacewarTest/Scenarios/Test-ServerSaves.ps1 -Save both -Stages 15
+```
+
+For new seeded profiles, `ServerCommon.ps1` supplies the SHA-256 hashes of the known early slot and system template with `-noah-template` and `-noah-system-template`. The source is a separate disposable copy. Only native reference runs under the isolated server's Profiles directory use `-noah-test-reference` without a seed. A missing host seed never authorizes a fresh world.
+
+1. Exercise missing, corrupt, exclusively locked and invalid-phase sources, an exclusively locked isolated slot, and a directory obstructing the final marker rename. Require an explanation, a live blocked process, no entry or success marker and identical isolated save hashes. The last case must reach verified native readback and roll back the slot.
+2. Repair only the disposable input or obstruction. Create an empty `NoahServer.retry` file in the profile for the server's Retry control. Require the same process to consume it, validate the copy, publish the marker, enter under developer automation and save a room. Native startup can cache an inaccessible slot during the logo. Verify the recovered slot loads without starting another file.
+3. Restart with the host source unavailable. Check the marker hash and resumed room. Remove the marker from a disposable initialized world and supply a valid source. Require a safe stop with unchanged saves and room metadata. Preserve old markers and ambiguous profiles for investigation.
+4. Compare paired early and P1 story samples and route reports. Keep the native display suppression after the isolated data check. This test cannot establish either player's tutorial completion. Do not count developer route jumps as a boss victory.
 
 ### Step 15 failure and regression tests
 

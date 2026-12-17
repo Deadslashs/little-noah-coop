@@ -9,18 +9,19 @@ using UnityEngine;
 namespace NoahCoop
 {
     //   LittleNoah.exe -batchmode -nographics -noah-server <profile folder> [-noah-seed <P1 save file>]
+    //                  [-noah-template <slot SHA256> -noah-system-template <system SHA256>]
     //                  [-noah-dungeon <id>] [-noah-port <game port, default 27035>]
     // from its own game copy (SpacewarTest\New-ServerCopy.ps1), which has Unity audio disabled.
     // It keeps its saves only in <profile folder>, never in either player's save folder, and quits
     // if it cannot. With -noah-seed, the first load copies only P1's world progress (story phase,
-    // town spawn, world flags, difficulty) into the fresh profile; P1's personal stats, inventory,
+    // world flags, difficulty) into the fresh profile; P1's personal stats, inventory,
     // unlocks, currency and achievements are not copied. Later starts load the server's own save.
     // Then it plays on with nobody at the controls: through the title, load and notice menus to
     // town, and into a dungeon that the world progress has opened (ChooseRoute). Its own Noah takes no
     // part in play (ServerNoah). Steam: an anonymous game server login in this process (ServerSteam).
     // Story scenes are pressed through as a player would (StoryScenes), and a world report of what this
     // world opens is logged once per fresh start (ServerWorld).
-    internal static class ServerMode
+    internal static partial class ServerMode
     {
         internal static bool Active { get; private set; }
         internal static string Profile => profile;
@@ -29,9 +30,9 @@ namespace NoahCoop
         static string profile, seedFile, marker;
         static IntKey128 dungeon;
         static string askedDungeon;
-        static bool seeded, profileVerified, startedTitle, choseSlot, choseDifficulty, entered, markedSeeded, newFile;
+        static bool profileVerified, startedTitle, choseSlot, entered, refreshingHeader;
         static float next, townSince, titleNext, loadSince, reportNext;
-        static readonly DateTime boot = DateTime.UtcNow;
+
         static int slotIndex = -1;
         static IntKey128 savedRoom, savedStage; static bool haveSavedRoom;   // a room key can be 0, so "none yet" is kept apart
         // Room keys are numbered within a stage: the first room of the next stage can have the same key as the
@@ -60,14 +61,24 @@ namespace NoahCoop
             profile = Arg(args, "-noah-server");
             if (profile == null) return;
             Active = true;
-            profile = Path.GetFullPath(profile);
+            profile = Path.TrimEndingDirectorySeparator(Path.GetFullPath(profile));
+            var personal = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Application.persistentDataPath));
+            if (profile.Equals(personal, StringComparison.OrdinalIgnoreCase) ||
+                profile.StartsWith(personal + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("The server cannot use a personal save directory.");
+            for (var dir = new DirectoryInfo(profile); dir != null; dir = dir.Parent)
+                if (dir.Exists && (dir.Attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new InvalidOperationException("The server profile must not be redirected through a link.");
             Directory.CreateDirectory(profile);
+            foreach (var file in new DirectoryInfo(profile).EnumerateFiles("*.sav"))
+                if ((file.Attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new InvalidOperationException("A server save must not link to another profile.");
             marker = Path.Combine(profile, "NoahServer.txt");
             seedFile = Arg(args, "-noah-seed");
             askedDungeon = Arg(args, "-noah-dungeon");
-            seeded = File.Exists(marker) || seedFile == null;
+            ConfigureWorld(args);
             Say($"Server mode. Profile {profile}; batch={Application.isBatchMode}; " +
-                             (File.Exists(marker) ? "loading its own save" : seedFile != null ? "seeding from P1's world data" : "fresh profile, no seed") +
+                             (File.Exists(marker) ? "loading its own save" : seedFile != null ? "seeding from P1's world data" : "no seed supplied") +
                              $"; dungeon {askedDungeon ?? "chosen from the unlocked routes"}");
             steamPort = ushort.TryParse(Arg(args, "-noah-port"), out var port) ? port : (ushort)27035;
             h.PatchAll(typeof(ServerMode));
@@ -110,44 +121,6 @@ namespace NoahCoop
         [HarmonyPrefix, HarmonyPatch(typeof(SteamAchievementsService), nameof(SteamAchievementsService.ResetAchievements))]
         static bool NoAchievementReset(ref bool __result) { __result = true; return false; }
 
-        // Seeding, once, in town before the first dungeon: lay P1's world progress over the fresh profile.
-        // (Doing this in a hook on GameStatus.Deserialize crashed the game, so it runs from Tick.) The game
-        // writes it into the server's own save when the dungeon starts.
-        static void SeedInTown(GameStatus status)
-        {
-            seeded = true;
-            try
-            {
-                byte[] bytes;
-                using (var f = new FileStream(seedFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) { bytes = new byte[f.Length]; f.Read(bytes, 0, bytes.Length); }
-                var play = status.PlaydataStatus;
-                var flags = status.FlagStatus;
-                int before = status.PhaseStatus.GetPhase();
-                int manaBefore = play.Mana;
-                Say($"Seed: reading P1's save ({bytes.Length} bytes)");
-                var p1 = new SaveData();
-                p1.Serialize(new Il2CppSystem.IO.BinaryReader(new Il2CppSystem.IO.MemoryStream(bytes)));
-                Say($"Seed: read; P1 story phase {p1.Phase}, town spawn {p1.Pos.StageId}/{p1.Pos.MapId}");
-                // PhaseStatus, PlayDataStatus and FlagStatus are structs: change a copy, then write it back.
-                // Changing just the numbers leaves the template's phase row and registered
-                // events alive. Use the native phase loader without importing personal data.
-                var phase = status.PhaseStatus;
-                phase.Deserialize(ref p1);
-                status.PhaseStatus = phase;
-                ProbeBehaviour.Manager.GetTrigger().UpdatePhaseTrigger(phase.GetPhase());
-                play.Difficulty = (Difficulty)p1.Difficulty;
-                status.PlaydataStatus = play;
-                int bits = 0, values = 0;
-                if (p1.GlobalBitFlag != null) foreach (var flag in p1.GlobalBitFlag) { flags.SetGlobalBitFlag(flag.Id, flag.Enable); bits++; }
-                if (p1.GlobalByteFlag != null) foreach (var flag in p1.GlobalByteFlag) { flags.SetGlobalByteFlag(flag.Id, flag.Val); values++; }
-                status.FlagStatus = flags;
-                Say($"Seeded from P1's world data: story phase {before} -> {status.PhaseStatus.GetPhase()}, difficulty {status.PlaydataStatus.Difficulty}, " +
-                    $"{bits} world bit flags, {values} world value flags. P1's stats, items, unlocks and currency were not copied.");
-                Say($"Personal data kept apart: P1 mana {p1.Mana}, gold {p1.Gold}, deaths {p1.DeadNum}; server mana {play.Mana} (was {manaBefore}).");
-            }
-            catch (Exception e) { Plugin.L.LogError("[server] Seeding from P1's world data failed: " + e); }
-        }
-
         static T OpenMenu<T>() where T : BaseMenu
         {
             // There can be more than one instance of a menu; take the open one.
@@ -161,6 +134,7 @@ namespace NoahCoop
             if (!Active) return;
             if (!checkedAudio) CheckAudio();
             ServerSteam.Tick(steamPort);
+            if (!profileVerified || !WorldAvailable()) return;
             PressStory();
             float now = Time.realtimeSinceStartup;
             if (now < next) return;
@@ -172,19 +146,21 @@ namespace NoahCoop
                     reportNext = now + 15;
                     // Looking up menus that do not exist yet (difficulty, dialog) during the title scene crashed the game, so report only the step reached.
                     var g = ProbeBehaviour.Manager;
-                    Say($"Waiting at {now:F0}s: title pressed={startedTitle} slot chosen={choseSlot} difficulty chosen={choseDifficulty}, game " +
+                    Say($"Waiting at {now:F0}s: title pressed={startedTitle} slot chosen={choseSlot}, game " +
                                      (g == null || g.WasCollected ? "not started" : $"{g.mState.state} loading={g.IsLoading()} free={g.IsFreePlay()} event={g.IsEventState()}") +
                         $", story phase {GameMain.GetCurrent()?.GetGameStatus()?.PhaseStatus?.GetPhase()}");
                 }
                 Menus();
+                if (blocked) return;
                 var gm = ProbeBehaviour.Manager;
                 if (gm == null || gm.WasCollected) return;
                 try { var map = gm.GetStageMng()?.GetCurrentMapId().ToString(); if (!string.IsNullOrEmpty(map)) Where = map; } catch { }
                 KeepNoahOut(gm);
                 ServerNoah.Tick(now);
-                MarkSeeded();
+
                 EnterDungeon(gm, now);
                 ClosePrompts(gm, now);
+                if (!initialized) return;
                 Checkpoint(gm, now);
                 StoryScenes(gm, now);
                 ReportStuck(gm, now);
@@ -192,13 +168,13 @@ namespace NoahCoop
             catch (Exception e) { Plugin.L.LogWarning("[server] " + e.Message); next = now + 3; }
         }
 
-        // Title -> load the server's slot (or start one) -> difficulty for a new file -> notices.
+        // Title -> load only the validated server slot -> notices.
         static void Menus()
         {
             float now = Time.realtimeSinceStartup;
             var title = OpenMenu<TitleMenu>();
             // The title screen ignores a click while it is still appearing, so keep pressing start while it stays open.
-            if (title != null && !choseSlot && now >= titleNext)
+            if (title != null && !choseSlot && loadSince == 0 && now >= titleNext)
             {
                 titleNext = now + 3;
                 Say("Title: start" + (startedTitle ? " (again)" : ""));
@@ -209,33 +185,43 @@ namespace NoahCoop
             {
                 if (loadSince == 0) { loadSince = now; Say("Load menu open"); }
                 var headers = GameMain.GetCurrent()?.GetGameStatus()?.SystemDataStatus?.Header;
-                LoadMenuSlot existing = null, empty = null;
-                bool waiting = headers == null;
+
                 foreach (var slot in load.Slot)
                 {
-                    if (slot == null || slot.SlotIdx < 0) continue;
-                    if (headers != null && slot.SlotIdx < headers.Length && !headers[slot.SlotIdx].bLoaded) waiting = true;
-                    if (slot.IsExistData() && !slot.IsErrorData()) existing ??= slot;
-                    else if (!slot.IsExistData() && !slot.IsErrorData()) empty ??= slot;
+                    if (slot == null || slot.SlotIdx != 0) continue;
+                    // The game reads headers during the logo, even while initialization is
+                    // blocked. Refresh the cached error after a locked slot becomes readable.
+                    var saves = SaveDataManager.GetCurrent();
+                    if (refreshingHeader && saves != null && !saves.IsHeaderLoading())
+                    {
+                        refreshingHeader = false;
+                        if (saves.mHeaderLoadRequest != null)
+                        {
+                            var result = saves.DeserializeHeaderData();
+                            saves.RemoveHeaderLoadRequest();
+                            Say($"Native slot 1 header refreshed: {result}");
+                        }
+                        slot.UpdateInfo();
+                    }
+                    if (headers != null && headers.Length > 0 && headers[0].bLoaded &&
+                        !refreshingHeader && slot.IsExistData() && !slot.IsErrorData())
+                    {
+                        choseSlot = true;
+                        slotIndex = 0;
+                        Say("Load menu: loading slot 1");
+                        load.OnClick(slot);
+                        return;
+                    }
+                    if (!reference && !refreshingHeader && now - loadSince < 2 && saves != null &&
+                        saves.mHeaderLoadRequest == null && !saves.IsHeaderLoading())
+                    {
+                        refreshingHeader = saves.LoadHeader(0);
+                        if (refreshingHeader) Say("Refreshing native slot 1 header");
+                    }
                 }
-                // A save that exists is loaded as soon as it shows; an empty slot only once every header has been read.
-                if (existing == null && waiting && now - loadSince < 20) return;
-                var pick = existing ?? empty;
-                if (pick == null) { Plugin.L.LogError("[server] No usable save slot in the server profile."); loadSince = now; return; }
-                choseSlot = true; newFile = existing == null; slotIndex = pick.SlotIdx;
-                Say($"Load menu: {(existing != null ? "loading" : "new file in")} slot {pick.SlotIdx + 1}");
-                load.OnClick(pick);
+                if (now - loadSince >= 20)
+                    BlockWorld("Native load menu rejected slot 1. Preserve the profile and restore a valid copy");
                 return;
-            }
-            if (choseSlot && newFile && !choseDifficulty)
-            {
-                var dialog = OpenMenu<DialogMenu>();
-                if (dialog != null) { dialog.OnClick(); Say("Dialog: " + dialog.MessageText?.text?.Replace("\n", " ")); }
-                var difficulty = OpenMenu<DifficultyMenu>();
-                if (difficulty != null)
-                    foreach (var choice in difficulty.DifficultyMenuElements)
-                        if (choice != null && choice.GetDifficulty() == Difficulty.Normal)
-                        { choseDifficulty = true; difficulty.OnClick(choice); Say("Difficulty: Normal"); break; }
             }
             var notice = OpenMenu<AutoSaveDialogMenu>();
             if (notice != null) { notice.OnClick(); Say("Auto-save notice closed"); }
@@ -250,21 +236,6 @@ namespace NoahCoop
             if (hp != null && hp.GetHp() > 0 && hp.GetHp() < hp.GetMaxHp()) hp.SetHp(hp.GetMaxHp());
         }
 
-        // Once the seeded world has been written to the server's own save, later starts load it instead.
-        static void MarkSeeded()
-        {
-            if (markedSeeded || !seeded) return;
-            foreach (var s in Directory.GetFiles(profile, "SaveData*.sav"))
-                if (File.GetLastWriteTimeUtc(s) > boot)
-                {
-                    markedSeeded = true;
-                    if (!File.Exists(marker))
-                        File.WriteAllText(marker, $"Server profile created {DateTime.UtcNow:O}. Seed: {(seedFile == null ? "none" : "P1's world data")}.\n");
-                    Say($"Server save written ({Path.GetFileName(s)}); later starts load it.");
-                    return;
-                }
-        }
-
         // In town and free to move for a few seconds: start the dungeon.
         static void EnterDungeon(GameManager gm, float now)
         {
@@ -273,12 +244,12 @@ namespace NoahCoop
                           gm.mState.state == GameStateType.Main && gm.IsFreePlay() && !gm.GetStateTarget().IsReserve();
             if (!inTown) { townSince = 0; return; }
             if (townSince == 0) { townSince = now; Say($"In town ({stage.GetStageId()}/{stage.GetCurrentMapId()})"); }
-            if (!seeded && now - townSince >= 2) { var status = GameMain.GetCurrent()?.GetGameStatus(); if (status != null) SeedInTown(status); return; }
-            if (!seeded || (entered && now - townSince < 30)) return;
+            if (!initialized && now - townSince >= 2) { var status = GameMain.GetCurrent()?.GetGameStatus(); if (status != null) InitializeInTown(status); return; }
+            if (!initialized || (entered && now - townSince < 30)) return;
             if (now - townSince < 4) return;
             try { MarkTutorialsSeen(); } catch (Exception e) { Say("Marking tutorials seen failed: " + e.Message); }
-            // After the tutorials are marked: P1's seen tutorials are not in the save slot the seed reads,
-            // so before marking, a seeded world and the whole save differ only in tutorial triggers.
+            // Compare route reports after applying server-only window suppression.
+
             if (!worldReported) { worldReported = true; try { ServerWorld.Report(Say); } catch (Exception e) { Say("World report failed: " + e.Message); } }
             if (!dungeon.IsValid() && !ChooseRoute()) { entered = true; townSince = now; return; }
             entered = true; townSince = now;

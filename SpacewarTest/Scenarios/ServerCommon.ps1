@@ -522,6 +522,14 @@ function Start-IsolatedServerProcess {
     if (![string]::IsNullOrWhiteSpace($SeedFile)) {
         $argString += " -noah-seed `"$SeedFile`""
     }
+    # Only these disposable native-reference runs may omit the host seed.
+    if ([string]::IsNullOrWhiteSpace($SeedFile)) {
+        $argString += " -noah-test-reference"
+    } else {
+        $slotHash = (Get-FileHash -LiteralPath (Join-Path $Context.EarlySaves 'SaveData00.sav')).Hash
+        $systemHash = (Get-FileHash -LiteralPath (Join-Path $Context.EarlySaves 'SystemSave.sav')).Hash
+        $argString += " -noah-template $slotHash -noah-system-template $systemHash"
+    }
     if (![string]::IsNullOrWhiteSpace($ExtraArguments)) {
         $argString += " $($ExtraArguments.Trim())"
     }

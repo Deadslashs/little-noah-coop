@@ -36,9 +36,75 @@ if ($Case -ceq 'All') {
     exit 0
 }
 
+function Get-InitializationProfileSnapshot([string]$Profile, $LockedSlot = $null) {
+    @(Get-ChildItem -LiteralPath $Profile -File | Where-Object {
+        $_.Extension -ieq '.sav' -or $_.Name -in @('NoahServer.txt', 'NoahServer-room.txt')
+    } | Sort-Object Name | ForEach-Object {
+        if ($LockedSlot -and $_.FullName -ieq $LockedSlot.Name) {
+            $LockedSlot.Position = 0
+            $hash = Get-FileHash -InputStream $LockedSlot -Algorithm SHA256
+        } else {
+            $hash = Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256
+        }
+        "$($_.Name) $($hash.Hash)"
+    })
+}
+
+function Save-InitializationPreRetryLogs($Context, [string]$Kind) {
+    foreach ($logKind in @('Server', 'Phase')) {
+        $name = "$Kind-before-retry-$($logKind.ToLowerInvariant()).log"
+        $lines = @(Read-ServerLogLines -Path $Context.Paths.$logKind | ForEach-Object {
+            Format-ServerEvidenceText -Context $Context -Text $_
+        })
+        # A profile may be blocked before the game produces any phase events.
+        Set-Content -LiteralPath (Join-Path $Context.EvidenceDir $name) -Value ($lines -join [Environment]::NewLine) -Encoding UTF8
+    }
+}
+
+function New-InvalidPhaseSeed([string]$Source, [string]$Destination) {
+    $bytes = [IO.File]::ReadAllBytes($Source)
+    $phaseOffsets = @(for ($offset = 0; $offset -le $bytes.Length - 4; $offset++) {
+        if ([BitConverter]::ToInt32($bytes, $offset) -eq 10030) { $offset }
+    })
+    if ($phaseOffsets.Count -ne 1 -or $phaseOffsets[0] -ne 153) {
+        throw 'The early save fixture no longer has the expected phase layout'
+    }
+    # The early and advanced native fixtures store phase at byte 153.
+    [Array]::Copy([BitConverter]::GetBytes([int]-1), 0, $bytes, $phaseOffsets[0], 4)
+    [IO.File]::WriteAllBytes($Destination, $bytes)
+}
+
+function Test-InitializationUnmarkedWorld($Context, [string]$Profile, [string]$ValidSeed) {
+    $markerPath = Join-Path $Profile 'NoahServer.txt'
+    $markerBackup = Join-Path $Context.WorkDir 'unmarked-world-marker.txt'
+    Move-Item -LiteralPath $markerPath -Destination $markerBackup
+    $process = $null
+    try {
+        $before = @(Get-InitializationProfileSnapshot $Profile)
+        $process = Start-IsolatedServerProcess -Context $Context -Tag 'unmarked-world' -ProfileDir $Profile -SeedFile $ValidSeed
+        [void](Wait-ServerCondition -Context $Context -ProcessRecord $process -Description 'unmarked existing world protection' -Seconds 150 -Condition {
+            (Read-ServerLogLines -Path $Context.Paths.Server) -match 'Initialization blocked: Unmarked existing world or recovery data\. Preserve the profile\. Retry by creating NoahServer\.retry'
+        })
+        Start-Sleep -Seconds 12
+        if ($process.Process.HasExited) { throw 'Server exited while preserving the unmarked existing world' }
+        Save-InitializationPreRetryLogs $Context 'unmarked-world'
+        Stop-IsolatedServerProcess -Context $Context -ProcessRecord $process
+        $after = @(Get-InitializationProfileSnapshot $Profile)
+        if (($before -join "`n") -cne ($after -join "`n")) {
+            throw 'Server modified the isolated unmarked world or its recovery data'
+        }
+        return [ordered]@{ before = $before; after = $after }
+    } finally {
+        if ($process) { Stop-IsolatedServerProcess -Context $Context -ProcessRecord $process }
+        if (!(Test-Path -LiteralPath $markerPath)) {
+            Move-Item -LiteralPath $markerBackup -Destination $markerPath
+        }
+    }
+}
+
 function Invoke-SingleFailureCase([string]$SelectedCase) {
     $decisionsMap = @{
-        SeedFailure      = @('S04', 'S05', 'S10')
+        SeedFailure      = @('S04', 'S05', 'S10', 'S18')
         RefusedSave      = @('S06', 'S07', 'S10', 'S36')
         InterruptedWrite = @('S06', 'S10', 'S20', 'S36')
         UnreadyProbe     = @('S09', 'S10')
@@ -59,7 +125,8 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
         $extraArgs = '-noah-failure-audit'
     }
 
-    $ctx = New-ServerTestContext -Step '03' -Scenario "ServerFailure-$SelectedCase" `
+    $evidenceStep = if ($SelectedCase -ceq 'SeedFailure' -and !$RecordBaseline) { '04' } else { '03' }
+    $ctx = New-ServerTestContext -Step $evidenceStep -Scenario "ServerFailure-$SelectedCase" `
         -EvidenceCategory "v0.5.0-b-failures\$SelectedCase" `
         -Decisions $decisionsMap[$SelectedCase] `
         -WorkPrefix 'failure' `
@@ -82,69 +149,142 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                 $sourceSave = 'p1+early'
                 $expectations = @(
                     'Reject missing, corrupt and unreadable (exclusively locked) -noah-seed files before entering any dungeon.',
-                    'Never write NoahServer.txt to certify a failed seed import and never modify original saves.'
+                    'Reject an unreadable isolated slot without writing the success marker or changing recovery data.',
+                    'Reject a readable native save with an invalid phase and preserve a valid existing world if its marker is missing.',
+                    'Keep the same server alive for explicit Retry. Create the marker only after validating the isolated save.',
+                    'Restart from that world with the seed path unavailable without reseeding. Preserve all original saves.'
                 )
                 $subResults = New-Object System.Collections.ArrayList
+                $legacyBaseline = $false
+                $kinds = if ($RecordBaseline) { @('missing', 'corrupt', 'locked', 'marker-blocked', 'destination-locked', 'invalid-phase') }
+                         else { @('destination-locked', 'invalid-phase', 'missing', 'marker-blocked', 'corrupt', 'locked') }
+                $unmarkedWorld = $null
 
-                foreach ($kind in @('missing', 'corrupt', 'locked')) {
+                foreach ($kind in $kinds) {
+                    if ($kind -in @('marker-blocked', 'destination-locked', 'invalid-phase') -and $legacyBaseline) { continue }
                     $prof = (New-Item -ItemType Directory -Path (Join-Path $ctx.WorkDir "prof-$kind") -Force).FullName
                     Copy-Item -LiteralPath (Join-Path $ctx.EarlySaves 'SaveData00.sav'), (Join-Path $ctx.EarlySaves 'SystemSave.sav') -Destination $prof -Force
                     $seedPath = Join-Path $ctx.WorkDir "seed-$kind.sav"
                     $lockStream = $null
+                    $destinationLock = $null
+                    $markerPath = Join-Path $prof 'NoahServer.txt'
+                    $before = @(Get-InitializationProfileSnapshot $prof)
 
                     if ($kind -ceq 'corrupt') {
                         [IO.File]::WriteAllBytes($seedPath, [Text.Encoding]::ASCII.GetBytes('CORRUPT_SEED_HEADER_000000000000'))
-                    } elseif ($kind -ceq 'locked') {
+                    } elseif ($kind -ceq 'invalid-phase') {
+                        New-InvalidPhaseSeed (Join-Path $ctx.EarlySaves 'SaveData00.sav') $seedPath
+                    } elseif ($kind -ceq 'marker-blocked') {
+                        # A directory at the marker path forces the final rename to fail after slot replacement.
+                        [void](New-Item -ItemType Directory -Path $markerPath)
+                        Copy-Item -LiteralPath (Join-Path $ctx.RealSaves 'SaveData00.sav') -Destination $seedPath
+                    } elseif ($kind -in @('locked', 'destination-locked')) {
                         Copy-Item -LiteralPath (Join-Path $ctx.RealSaves 'SaveData00.sav') -Destination $seedPath -Force
-                        $lockStream = [IO.File]::Open($seedPath, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+                        if ($kind -ceq 'locked') {
+                            $lockStream = [IO.File]::Open($seedPath, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+                        } else {
+                            $destinationLock = [IO.File]::Open((Join-Path $prof 'SaveData00.sav'), [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+                        }
                     }
 
                     $rec = $null
+                    $restart = $null
                     try {
                         $rec = Start-IsolatedServerProcess -Context $ctx -Tag $kind -ProfileDir $prof -SeedFile $seedPath
-                        $failedSeen = $false
-                        try {
-                            [void](Wait-ServerCondition -Context $ctx -ProcessRecord $rec -Description "$kind seed attempt in town" -Seconds 150 -AllowProcessExit -Condition {
-                                $modLines = Read-ServerLogLines -Path $ctx.Paths.Mod
-                                $srvLines = Read-ServerLogLines -Path $ctx.Paths.Server
-                                if (($modLines -match 'Seeding from P1.*failed') -or ($srvLines -match 'Seed.*(failed|invalid|unreadable|missing|corrupt)')) {
-                                    return $true
-                                }
-                                return $null
-                            })
-                            $failedSeen = $true
-                        } catch { }
+                        $failure = Wait-ServerCondition -Context $ctx -ProcessRecord $rec -Description "$kind initialization failure" -Seconds 150 -Condition {
+                            $line = Read-ServerLogLines -Path $ctx.Paths.Server | Where-Object {
+                                $_ -match 'Initialization blocked: .+Retry by creating NoahServer\.retry'
+                            } | Select-Object -First 1
+                            if ($line) { return $line }
+                            if ($RecordBaseline) {
+                                return Read-ServerLogLines -Path $ctx.Paths.Mod | Where-Object { $_ -match 'Seeding from P1.*failed' } | Select-Object -First 1
+                            }
+                        }
 
-                        # Give the server 12s after the failed seed read to see whether it blocks dungeon entry or proceeds anyway.
+                        # Allow the old unattended entry and marker paths time to run before enabling Retry.
                         Start-Sleep -Seconds 12
+                        if ($rec.Process.HasExited) { throw "Seed subcase '$kind' exited before Retry" }
                         $srvLines = Read-ServerLogLines -Path $ctx.Paths.Server
                         $phaseLines = Read-ServerLogLines -Path $ctx.Paths.Phase
-                        $enteredDungeon = [bool](($srvLines -match 'Starting dungeon ') -or ($phaseLines -match 'EnterDungeon'))
-                        $markerWritten = Test-Path -LiteralPath (Join-Path $prof 'NoahServer.txt') -PathType Leaf
-
-                        if ($enteredDungeon -or $markerWritten) {
-                            [void]$failures.Add("Seed subcase '$kind': seed read failed, yet enteredDungeon=$enteredDungeon and NoahServer.txt markerWritten=$markerWritten (S04-05 risk reproduced).")
-                        }
-                        [void]$subResults.Add([pscustomobject][ordered]@{
-                            kind           = $kind
-                            failureLogged  = $failedSeen
+                        $enteredDungeon = [bool](($srvLines -match 'Starting dungeon |Room checkpoint:') -or ($phaseLines -match 'EnterDungeon'))
+                        $markerWritten = Test-Path -LiteralPath $markerPath -PathType Leaf
+                        $after = @(Get-InitializationProfileSnapshot $prof $destinationLock)
+                        $observation = [ordered]@{
+                            kind = $kind
+                            failureLogged = [bool]$failure
                             enteredDungeon = $enteredDungeon
-                            markerWritten  = $markerWritten
+                            markerWritten = $markerWritten
+                            profileBeforeFailure = $before
+                            profileAfterFailure = $after
+                        }
+                        Save-InitializationPreRetryLogs $ctx $kind
+                        if ($enteredDungeon -or $markerWritten) {
+                            [void]$failures.Add("Seed subcase '$kind' enteredDungeon=$enteredDungeon or markerWritten=$markerWritten after failed initialization.")
+                            if (!$RecordBaseline -or $failure -match 'Initialization blocked:') {
+                                throw "Seed subcase '$kind' proceeded before Retry"
+                            }
+                            $legacyBaseline = $true
+                            [void]$subResults.Add([pscustomobject]$observation)
+                            continue
+                        }
+                        if (($before -join "`n") -cne ($after -join "`n")) {
+                            throw "Seed subcase '$kind' changed isolated save or recovery files while blocked"
+                        }
+                        if ($failure -notmatch 'Initialization blocked:') { throw "Seed subcase '$kind' did not offer Retry" }
+
+                        if ($lockStream) { $lockStream.Dispose(); $lockStream = $null }
+                        if ($destinationLock) { $destinationLock.Dispose(); $destinationLock = $null }
+                        Copy-Item -LiteralPath (Join-Path $ctx.RealSaves 'SaveData00.sav') -Destination $seedPath -Force
+                        if ($kind -ceq 'marker-blocked') {
+                            Move-Item -LiteralPath $markerPath -Destination (Join-Path $ctx.WorkDir 'marker-obstruction')
+                        }
+                        $retryPath = Join-Path $prof 'NoahServer.retry'
+                        [IO.File]::WriteAllText($retryPath, '')
+                        Write-ServerStep -Context $ctx -Message "$kind requested Retry after restoring access to valid data" -RecordAction
+                        $checkpoint = Wait-ServerCondition -Context $ctx -ProcessRecord $rec -Description "$kind successful Retry and room save" -Seconds 150 -Condition {
+                            $lines = @(Read-ServerLogLines -Path $ctx.Paths.Server)
+                            $blocked = @($lines | Where-Object { $_ -match 'Initialization blocked:' })
+                            if ($blocked.Count -gt 1) { throw "Seed subcase '$kind' failed again after Retry: $($blocked[-1])" }
+                            $lines | Where-Object { $_ -match 'Room checkpoint: \S+ saved to slot \d+: True' } | Select-Object -First 1
+                        }
+                        if (!(Test-Path -LiteralPath $markerPath -PathType Leaf) -or (Test-Path -LiteralPath $retryPath)) {
+                            throw "Seed subcase '$kind' did not consume Retry and commit the initialization marker"
+                        }
+                        $observation.retrySucceeded = $true
+                        $observation.retryMarker = (Get-FileHash -LiteralPath $markerPath -Algorithm SHA256).Hash
+                        $observation.retryRoom = [regex]::Match($checkpoint, 'Room checkpoint: (\S+)').Groups[1].Value
+                        Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $rec
+
+                        $absentSeed = "$seedPath-unavailable"
+                        $restart = Start-IsolatedServerProcess -Context $ctx -Tag "$kind-restart" -ProfileDir $prof -SeedFile $absentSeed
+                        $room = [regex]::Escape($observation.retryRoom)
+                        [void](Wait-ServerCondition -Context $ctx -ProcessRecord $restart -Description "$kind restart in its saved room" -Seconds 150 -Condition {
+                            $lines = @(Read-ServerLogLines -Path $ctx.Paths.Server)
+                            $blocked = @($lines | Where-Object { $_ -match 'Initialization blocked:' })
+                            if ($blocked.Count) { throw "Seed subcase '$kind' restart was blocked: $($blocked[-1])" }
+                            ($lines -match "Resuming in the checkpoint room $room \(") -or
+                            (($lines -match 'Room checkpoint not used: same dungeon True, seed True .+ stage True, same room True, already there True') -and
+                             ($lines -match "Room checkpoint: $room saved to slot \d+: True"))
                         })
+                        $observation.restartMarker = (Get-FileHash -LiteralPath $markerPath -Algorithm SHA256).Hash
+                        [void]$subResults.Add([pscustomobject]$observation)
+                        if ($kind -ceq 'missing') {
+                            Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $restart
+                            $unmarkedWorld = Test-InitializationUnmarkedWorld $ctx $prof $seedPath
+                        }
                     } finally {
                         if ($lockStream) { $lockStream.Dispose() }
-                        if ($rec) {
-                            Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $rec `
-                                -ServerLogName "$kind-server.log" -ModLogName "$kind-mod.log" `
-                                -PhaseLogName "$kind-phase.log" -TraceLogName "$kind-trace.log"
-                        }
+                        if ($destinationLock) { $destinationLock.Dispose() }
+                        if ($rec) { Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $rec }
+                        if ($restart) { Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $restart }
                     }
                 }
 
-                # SeedFailure intentionally triggers '[server] Seeding from P1's world data failed' in LogOutput.log.
                 $observed = [ordered]@{
-                    expectedModErrors = $true
+                    expectedModErrors = $legacyBaseline
+                    initializationRetest = !$legacyBaseline
                     subcases          = $subResults.ToArray()
+                    unmarkedWorld      = $unmarkedWorld
                 }
                 $verdict = if ($failures.Count -eq 0) { 'VERIFIED' } else { 'KNOWN_DEFECT' }
             }

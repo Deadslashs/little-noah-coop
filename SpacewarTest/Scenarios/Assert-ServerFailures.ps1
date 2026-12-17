@@ -35,18 +35,85 @@ function Assert-ServerFailures {
     switch ($Case) {
         'SeedFailure' {
             $subcases = @($obs.subcases)
-            if ($subcases.Count -lt 3) {
-                throw 'SeedFailure evidence must cover missing, corrupt and locked seed subcases'
+            $isRetest = [bool]$obs.initializationRetest
+            if (!$isRetest -and $recordedOutcome -cne 'KNOWN_DEFECT') {
+                throw 'Legacy seed records may only demonstrate a known defect'
             }
             $expectedKinds = @('missing', 'corrupt', 'locked')
+            if ($isRetest) { $expectedKinds += @('marker-blocked', 'destination-locked', 'invalid-phase') }
+            if ($subcases.Count -ne $expectedKinds.Count) {
+                throw "SeedFailure evidence must cover $($expectedKinds -join ', ')"
+            }
             foreach ($kind in $expectedKinds) {
-                $sub = $subcases | Where-Object { [string]$_.kind -ceq $kind } | Select-Object -First 1
-                if ($null -eq $sub) { throw "SeedFailure missing subcase '$kind'" }
+                $matchingSubcases = @($subcases | Where-Object { [string]$_.kind -ceq $kind })
+                if ($matchingSubcases.Count -ne 1) { throw "SeedFailure needs exactly one subcase '$kind'" }
+                $sub = $matchingSubcases[0]
                 $srv = Read-CaseFile "$kind-server.log"
                 $mod = Read-CaseFile "$kind-mod.log"
                 [void](Require-Match $srv 'Save path verified=True' "Subcase '$kind' missing profile isolation check")
-                if (!($mod -cmatch 'Seeding from P1.*failed') -and !($srv -cmatch 'Seed.*(failed|invalid|unreadable|missing|corrupt)')) {
-                    throw "Subcase '$kind' did not record a seed read or validation failure"
+                if (!$isRetest) {
+                    if (!($mod -cmatch 'Seeding from P1.*failed') -and !($srv -cmatch 'Seed.*(failed|invalid|unreadable|missing|corrupt)')) {
+                        throw "Subcase '$kind' did not record a seed read or validation failure"
+                    }
+                    continue
+                }
+
+                $waitingSrv = Read-CaseFile "$kind-before-retry-server.log"
+                $waitingPhase = Read-CaseFile "$kind-before-retry-phase.log"
+                $blocked = 'Initialization blocked: .+Retry by creating NoahServer\.retry'
+                [void](Require-Match $waitingSrv $blocked "Subcase '$kind' missing failure explanation and Retry")
+                if ($kind -ceq 'invalid-phase') {
+                    [void](Require-Match $waitingSrv 'Initialization blocked: .*[Pp]hase.*Retry by creating NoahServer\.retry' 'Invalid phase was not reported as a world field failure')
+                }
+                if (($waitingSrv -match 'Starting dungeon |Room checkpoint:|Initialization verified:') -or
+                    ($waitingPhase -match 'EnterDungeon') -or [bool]$sub.enteredDungeon -or [bool]$sub.markerWritten) {
+                    throw "Subcase '$kind' proceeded before Retry"
+                }
+                $before = @($sub.profileBeforeFailure)
+                if (!($before -cmatch '^SaveData00\.sav [0-9A-F]{64}$') -or
+                    ($before -join "`n") -cne (@($sub.profileAfterFailure) -join "`n")) {
+                    throw "Subcase '$kind' failed to preserve the isolated profile while blocked"
+                }
+                [void](Require-Match $srv 'Isolation verified: all non-world fields and tutorial flags match the template' "Missing isolated data comparison for $kind")
+                [void](Require-Match $srv 'Retry requested for world initialization' "Missing explicit Retry for $kind")
+                if ($kind -ceq 'marker-blocked') {
+                    [void](Require-Match $waitingSrv 'Isolation verified:' 'Marker publication did not reach isolated readback')
+                }
+                $events = @($srv | Where-Object { $_ -match "$blocked|Initialization verified:|Starting dungeon |Room checkpoint:" })
+                if (!$sub.retrySucceeded -or $events.Count -lt 4 -or $events[0] -cnotmatch $blocked -or
+                    $events[1] -cnotmatch 'Initialization verified:' -or $events[2] -cnotmatch 'Starting dungeon ' -or
+                    $events[3] -cnotmatch "^.*Room checkpoint: $([regex]::Escape([string]$sub.retryRoom)) saved to slot \d+: True") {
+                    throw "Subcase '$kind' did not verify initialization before entering the dungeon and saving a room"
+                }
+                if ($sub.retryMarker -cnotmatch '^[0-9A-F]{64}$' -or $sub.retryMarker -cne $sub.restartMarker) {
+                    throw "Subcase '$kind' did not preserve the marker across restart"
+                }
+                $restartSrv = Read-CaseFile "$kind-restart-server.log"
+                [void](Require-Match $restartSrv 'Save path verified=True' "Subcase '$kind' restart missing profile isolation check")
+                [void](Require-Match $restartSrv 'Validated existing world:' "Subcase '$kind' restart did not validate its existing world")
+                if ($restartSrv -cmatch 'Seed: reading|Seeded from P1|Initialization verified:|Initialization blocked:|Starting dungeon |new file in') {
+                    throw "Subcase '$kind' attempted initialization again during restart"
+                }
+                $room = [regex]::Escape([string]$sub.retryRoom)
+                [void](Require-Match $restartSrv "Resuming in the checkpoint room $room \(|Room checkpoint not used: same dungeon True, seed True .+ stage True, same room True, already there True" "Subcase '$kind' did not resume its saved room")
+                if ($restartSrv -cmatch 'already there True') {
+                    [void](Require-Match $restartSrv "Room checkpoint: $room saved to slot \d+: True" "Subcase '$kind' restart did not record the saved room")
+                }
+            }
+            if ($isRetest) {
+                $unmarkedSrv = Read-CaseFile 'unmarked-world-server.log'
+                $unmarkedPhase = Read-CaseFile 'unmarked-world-before-retry-phase.log'
+                [void](Require-Match $unmarkedSrv 'Save path verified=True' 'Unmarked world missing profile isolation check')
+                [void](Require-Match $unmarkedSrv 'Initialization blocked: Unmarked existing world or recovery data\. Preserve the profile\. Retry by creating NoahServer\.retry' 'Unmarked world missing safe failure and Retry')
+                if (($unmarkedSrv -cmatch 'Seed: reading|Seeded from P1|Initialization verified:|Starting dungeon |Room checkpoint:|new file in') -or
+                    ($unmarkedPhase -cmatch 'EnterDungeon')) {
+                    throw 'Unmarked world attempted initialization or entered a dungeon'
+                }
+                $unmarkedBefore = @($obs.unmarkedWorld.before)
+                if (!($unmarkedBefore -cmatch '^SaveData00\.sav [0-9A-F]{64}$') -or
+                    !($unmarkedBefore -cmatch '^NoahServer-room\.txt [0-9A-F]{64}$') -or
+                    ($unmarkedBefore -join "`n") -cne (@($obs.unmarkedWorld.after) -join "`n")) {
+                    throw 'Unmarked world missing preserved save and room records'
                 }
             }
             $defective = @($subcases | Where-Object { [bool]$_.enteredDungeon -or [bool]$_.markerWritten })

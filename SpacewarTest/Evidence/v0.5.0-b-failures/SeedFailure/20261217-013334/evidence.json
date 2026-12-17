@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "step": "04",
+  "scenario": "ServerFailure-SeedFailure",
+  "decisions": [
+    "S04",
+    "S05",
+    "S10"
+  ],
+  "timestampUtc": "2026-12-17T01:33:52.5085078Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "51D8EE904912BD33E7766F79F79836B4E8C340C6E3FD51B33A1158DE73D888D5",
+    "noahCoopShort": "51D8EE904912",
+    "testDriverSha256": "215C98A4F67C8D0FBEEAD3BE6EE49EFF1382174646002366FDFE5EF01562E9D7",
+    "testDriverShort": "215C98A4F67C",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "seeded-invalid",
+    "sourceSave": "p1+early",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "missing:server"
+    ],
+    "processes": [
+      {
+        "tag": "missing",
+        "role": "server",
+        "pid": 50812,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\missing-unity.log\" -noah-server \"<work>\\prof-missing\" -noah-seed \"<work>\\seed-missing.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD",
+        "startedUtc": "2026-12-17T01:33:35.7521102Z",
+        "stoppedUtc": "2026-12-17T01:33:50.8853697Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 622.6,
+        "cpuSeconds": 24.89,
+        "respondingSamples": 7,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261217-013334 (ServerFailure-SeedFailure, step 04). NoahCoop=51D8EE904912 TestDriver=215C98A4F67C",
+    "missing server started without graphics, pid 50812",
+    "missing requested Retry after restoring access to valid data"
+  ],
+  "expectations": [
+    "Reject missing, corrupt and unreadable (exclusively locked) -noah-seed files before entering any dungeon.",
+    "Reject an unreadable isolated slot without writing the success marker or changing recovery data.",
+    "Reject a readable native save with an invalid phase and preserve a valid existing world if its marker is missing.",
+    "Keep the same server alive for explicit Retry. Create the marker only after validating the isolated save.",
+    "Restart from that world with the seed path unavailable without reseeding. Preserve all original saves."
+  ],
+  "observed": {},
+  "failures": [
+    "Unhandled test exception: Seed subcase 'missing' failed again after Retry: 2026-12-17T01:33:49.9083007Z Initialization blocked: Unexpected global flag at 5. Retry by creating NoahServer.retry in the server profile."
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "missing-before-retry-phase.log",
+      "missing-before-retry-server.log",
+      "missing-mod.log",
+      "missing-phase.log",
+      "missing-server.log",
+      "missing-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

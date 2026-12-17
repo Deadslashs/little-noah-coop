@@ -265,24 +265,56 @@ try {
     }
     if ((Assert-ServerFailures -Evidence $caseDir -Case 'SeedFailure') -cne 'KNOWN_DEFECT') { throw 'SeedFailure KNOWN_DEFECT check failed' }
 
-    Write-FixtureEvidence -Dir $caseDir -Overrides @{
+    $seedKinds = @('missing', 'corrupt', 'locked', 'marker-blocked', 'destination-locked', 'invalid-phase')
+    $seedSnapshot = @("SaveData00.sav $shaA", "SystemSave.sav $shaB")
+    $unmarkedSnapshot = $seedSnapshot + @("NoahServer-room.txt $shaB")
+    $seedLogs = @{}
+    foreach ($kind in $seedKinds) {
+        $failureLog = "Save path verified=True`nIsolation verified: all non-world fields and tutorial flags match the template`nInitialization blocked: Could not load $kind data. Retry by creating NoahServer.retry"
+        $seedLogs["$kind-before-retry-server.log"] = $failureLog
+        $seedLogs["$kind-before-retry-phase.log"] = ''
+        $seedLogs["$kind-server.log"] = "$failureLog`nRetry requested for world initialization`nInitialization verified: slot 1`nStarting dungeon d0001`nRoom checkpoint: stage/room saved to slot 1: True"
+        $seedLogs["$kind-mod.log"] = 'clean'
+        $seedLogs["$kind-restart-server.log"] = "Save path verified=True`nValidated existing world: slot 1`nResuming in the checkpoint room stage/room (restart began at the stage entrance)"
+    }
+    $seedLogs['unmarked-world-server.log'] = "Save path verified=True`nInitialization blocked: Unmarked existing world or recovery data. Preserve the profile. Retry by creating NoahServer.retry in the server profile."
+    $seedLogs['unmarked-world-before-retry-phase.log'] = ''
+    $seedRetestRecord = @{
         outcome  = 'VERIFIED'
         observed = [ordered]@{
-            subcases = @(
-                [ordered]@{ kind = 'missing'; enteredDungeon = $false; markerWritten = $false },
-                [ordered]@{ kind = 'corrupt'; enteredDungeon = $false; markerWritten = $false },
-                [ordered]@{ kind = 'locked';  enteredDungeon = $false; markerWritten = $false }
-            )
+            initializationRetest = $true
+            unmarkedWorld = [ordered]@{ before = $unmarkedSnapshot; after = $unmarkedSnapshot }
+            subcases = @($seedKinds | ForEach-Object {
+                [ordered]@{
+                    kind = $_
+                    enteredDungeon = $false
+                    markerWritten = $false
+                    profileBeforeFailure = $seedSnapshot
+                    profileAfterFailure = $seedSnapshot
+                    retrySucceeded = $true
+                    retryMarker = $shaA
+                    restartMarker = $shaA
+                    retryRoom = 'stage/room'
+                }
+            })
         }
-    } -ExtraFiles @{
-        'missing-server.log' = "Save path verified=True`nSeed validation failed: missing"
-        'missing-mod.log'    = 'clean'
-        'corrupt-server.log' = "Save path verified=True`nSeed validation failed: corrupt"
-        'corrupt-mod.log'    = 'clean'
-        'locked-server.log'  = "Save path verified=True`nSeed validation failed: unreadable"
-        'locked-mod.log'     = 'clean'
     }
+    Write-FixtureEvidence -Dir $caseDir -Overrides $seedRetestRecord -ExtraFiles $seedLogs
     if ((Assert-ServerFailures -Evidence $caseDir -Case 'SeedFailure') -cne 'VERIFIED') { throw 'SeedFailure VERIFIED check failed' }
+    Add-Content -LiteralPath (Join-Path $caseDir 'missing-before-retry-phase.log') -Value 'state:Main->EnterDungeon'
+    Assert-Rejected 'SeedFailure phase evidence of premature entry' 'proceeded before Retry' {
+        Assert-ServerFailures -Evidence $caseDir -Case 'SeedFailure'
+    }
+    Write-FixtureEvidence -Dir $caseDir -Overrides $seedRetestRecord -ExtraFiles $seedLogs
+    Add-Content -LiteralPath (Join-Path $caseDir 'locked-restart-server.log') -Value 'Seeded from P1'
+    Assert-Rejected 'SeedFailure reseeded on restart' 'attempted initialization again during restart' {
+        Assert-ServerFailures -Evidence $caseDir -Case 'SeedFailure'
+    }
+    $seedRetestRecord.observed.subcases[0].profileAfterFailure = @("SaveData00.sav $shaB", "SystemSave.sav $shaB")
+    Write-FixtureEvidence -Dir $caseDir -Overrides $seedRetestRecord -ExtraFiles $seedLogs
+    Assert-Rejected 'SeedFailure modified isolated save' 'failed to preserve the isolated profile while blocked' {
+        Assert-ServerFailures -Evidence $caseDir -Case 'SeedFailure'
+    }
 
     # 4b. RefusedSave
     Write-FixtureEvidence -Dir $caseDir -Overrides @{
@@ -379,7 +411,14 @@ try {
     if (Test-Path -LiteralPath $liveFailuresRoot -PathType Container) {
         foreach ($caseFolder in @(Get-ChildItem -LiteralPath $liveFailuresRoot -Directory)) {
             foreach ($runFolder in @(Get-ChildItem -LiteralPath $caseFolder.FullName -Directory)) {
-                if (Test-Path -LiteralPath (Join-Path $runFolder.FullName 'evidence.json') -PathType Leaf) {
+                $runEvidence = Join-Path $runFolder.FullName 'evidence.json'
+                if (Test-Path -LiteralPath $runEvidence -PathType Leaf) {
+                    $run = Get-Content -LiteralPath $runEvidence -Raw | ConvertFrom-Json
+                    if ($caseFolder.Name -eq 'SeedFailure' -and $run.step -eq '04' -and $run.outcome -eq 'FAIL') {
+                        # Failed Step 04 implementation attempts are records of the run, never baselines.
+                        [void](Assert-ServerEvidence -Evidence $runFolder.FullName)
+                        continue
+                    }
                     if ($caseFolder.Name -eq 'UnknownPrompt' -and $runFolder.Name -eq '20261216-171613') {
                         # Original diagnostic opened the view during gameplay and missed the menu handler.
                         Assert-Rejected 'view opened in Main' 'did not reach the native Menu state' {
