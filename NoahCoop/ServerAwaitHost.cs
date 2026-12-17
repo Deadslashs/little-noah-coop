@@ -68,20 +68,30 @@ namespace NoahCoop
             {
                 if (!File.Exists(seedFile))
                 {
+                    awaitHash = null;   // a save that disappears starts its stability period again
                     awaitReason = "Waiting for P1 to finish the introduction: P1's slot has no save yet";
                     Note(awaitReason);
                     return false;
                 }
                 byte[] bytes;
                 try { bytes = Snapshot(seedFile); }
-                catch (IOException) { return false; }   // the game is still writing it
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    // Being written, locked or briefly unreadable: start the stability period again and say so.
+                    awaitHash = null;
+                    awaitReason = "Waiting for P1's save: it cannot be opened right now (" + e.Message.TrimEnd('.') + ")";
+                    Note(awaitReason);
+                    return false;
+                }
                 var hash = Hash(bytes);
                 // Read only a save that has stayed the same for a few seconds.
                 if (hash != awaitHash) { awaitHash = hash; awaitSince = now; return false; }
                 if (now - awaitSince < 3) return false;
+                // A save that stays unchanged and still cannot be decoded is damaged, not being written (S05: stop, explain, Retry).
                 SaveData save;
                 try { save = Decode(bytes); }
-                catch (InvalidDataException e) { Note("P1's save cannot be read yet: " + e.Message); return false; }
+                catch (InvalidDataException) { throw; }
+                catch (Exception) { throw new InvalidDataException("P1's save cannot be read: it is damaged or incomplete"); }
                 var unfinished = IntroductionUnfinished(save);
                 if (unfinished != null)
                 {
@@ -98,10 +108,22 @@ namespace NoahCoop
                     return false;
                 }
                 Say($"P1 finished the introduction: their save is at story phase {save.Phase} with the introduction end seen");
-                MoveToSession();
+                requiredSeedHash = hash;
+                try { MoveToSession(); }
+                catch (SeedChangedException)
+                {
+                    requiredSeedHash = null; awaitHash = null;
+                    Note("P1's save changed after it was checked: checking it again before selecting the session");
+                    return false;
+                }
                 return !blocked;
             }
-            catch (Exception e) { BlockWorld("Waiting for P1 failed: " + e.Message); return false; }
+            catch (Exception e)
+            {
+                awaitHash = null; awaitNote = null;   // after Retry, the save is checked and reported again from the start
+                BlockWorld("While waiting for P1's save: " + e.Message.Split('\n')[0].Trim());
+                return false;
+            }
         }
 
         // Select the slot session from P1's new save and move the save path from the waiting copy to it.

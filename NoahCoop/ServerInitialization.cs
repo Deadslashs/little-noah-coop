@@ -162,6 +162,13 @@ namespace NoahCoop
                 {
                     if (File.ReadAllText(marker) != Certificate(template))
                         throw new InvalidDataException("Unrecognized initialization marker. Preserve the existing world");
+                    // Step 07 review (S18): resuming also needs P1's own save past the introduction.
+                    // A resume does not need the seed (Step 04 restarts without it); when P1's save is there, it must qualify.
+                    if (!string.IsNullOrWhiteSpace(seedFile) && File.Exists(seedFile))
+                    {
+                        var unfinishedHost = IntroductionUnfinished(Decode(Snapshot(seedFile)));
+                        if (unfinishedHost != null) throw new InvalidDataException("P1's save is not past the introduction: " + unfinishedHost + ". The session is kept unchanged");
+                    }
                     CommitSession();
                     Say($"Validated existing world: slot 1 phase {template.Phase}, difficulty {template.Difficulty}");
                     initialized = true;

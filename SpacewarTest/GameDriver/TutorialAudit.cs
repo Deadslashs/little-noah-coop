@@ -60,7 +60,7 @@ internal static class TutorialAudit
             // Test fixture only: "introunfinished <source>|<destination>" writes a copy of a save put back into the
             // introduction phase with its end scene unseen, a state the game itself never saves. Never a real slot.
             var parts = cmd.Substring(16).Split('|');
-            try { Unfinished(parts[0].Trim(), parts[1].Trim()); }
+            try { Unfinished(parts[0].Trim(), parts[1].Trim(), parts.Length > 2 ? parts[2].Trim() : "both"); }
             catch (Exception e) { DriverLoop.Log("introunfinished failed: " + e.Message); }
             return true;
         }
@@ -71,27 +71,29 @@ internal static class TutorialAudit
         return true;
     }
 
-    static void Unfinished(string source, string destination)
+    // mode "both": first phase and end scene unseen; "phase": first phase only (scene still seen); "flag": phase kept, scene unseen.
+    static void Unfinished(string source, string destination, string mode)
     {
         if (File.Exists(destination)) throw new IOException("destination exists");
         var bytes = File.ReadAllBytes(source);
         var save = new SaveData();
         save.Serialize(new Il2CppSystem.IO.BinaryReader(new Il2CppSystem.IO.MemoryStream(bytes)));
         var first = GameDataManager.GetCurrent().PhaseData.Rows.First(r => r != null);
-        save.Phase = first.Phase;
+        if (mode is not ("both" or "phase" or "flag")) throw new ArgumentException("mode " + mode);
+        if (mode != "flag") save.Phase = first.Phase;
         var bits = save.GlobalBitFlag.Cast<Il2CppSystem.Array>();
         int cleared = 0;
         for (int i = 0; i < bits.Length; i++)
         {
             var f = bits.GetValue(i).Unbox<BitFlagData.Flag>();
-            if (f.Id != first.Flg || !f.Enable) continue;
+            if (mode == "phase" || f.Id != first.Flg || !f.Enable) continue;
             f.Enable = false; bits.SetValue(f.BoxIl2CppObject(), i); cleared++;
         }
         var stream = new Il2CppSystem.IO.MemoryStream();
         var writer = new Il2CppSystem.IO.BinaryWriter(stream);
         save.Serialize(writer); writer.Flush();
         File.WriteAllBytes(destination, stream.ToArray());
-        DriverLoop.Log($"introunfinished: wrote {Path.GetFileName(destination)} at phase {save.Phase} with {first.Flg} cleared ({cleared}) from {Path.GetFileName(source)}");
+        DriverLoop.Log($"introunfinished: wrote {Path.GetFileName(destination)} at phase {save.Phase} ({mode}) with {first.Flg} cleared ({cleared}) from {Path.GetFileName(source)}");
     }
 
     static void Log(string path)

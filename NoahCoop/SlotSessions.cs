@@ -97,7 +97,6 @@ namespace NoahCoop
         // P1's first save is read (ServerAwaitHost). Only a fresh session can wait; an archive restore needs a save.
         static string WaitingProfile(string[] args, string root, string personal, int slot)
         {
-            if (args.Contains("-noah-restore-archive")) throw new InvalidDataException("An archive restore needs P1's save");
             var (slotBytes, systemBytes) = ReadTemplate(args, root, personal);
             var waiting = Path.Combine(SessionSlotDir, "waiting");
             if (Directory.Exists(waiting))
@@ -113,12 +112,13 @@ namespace NoahCoop
             File.WriteAllBytes(Path.Combine(waiting, "SaveData00.sav"), slotBytes);
             File.WriteAllBytes(Path.Combine(waiting, "SystemSave.sav"), systemBytes);
             awaitArgs = args;
-            Say($"P1's slot {slot} has no save yet: waiting for P1 to finish the introduction. The slot's session, record and archive are unchanged.");
+            Say($"Slot {slot}: waiting until P1's save is checked before selecting the slot session. The slot's session, record and archive are unchanged.");
             return waiting;
         }
 
         static Manifest pendingSession;
-        static string hostSnapshotHash;
+        static string hostSnapshotHash, requiredSeedHash;
+        sealed class SeedChangedException : Exception { public SeedChangedException() : base("P1's save changed after it was checked") { } }
         static bool expectExisting;
         static string SlotRecord => Path.Combine(SessionSlotDir, "session.txt");
         static string PendingSwap => Path.Combine(SessionSlotDir, "pending-swap.txt");
@@ -246,7 +246,10 @@ namespace NoahCoop
             // that has no save yet (a new file still in the introduction) starts the server waiting for P1.
             var store = Arg(args, "-noah-playthrough-store");
             if (store != null && id != null) throw new InvalidOperationException("Give either -noah-playthrough or -noah-playthrough-store, not both.");
-            if (store != null && File.Exists(seed))
+            // Step 07 review: with the store, nothing about the slot session is decided at startup. The server waits
+            // (ServerAwaitHost) until P1's save is stable, past the introduction and has an ID from P1's game; only
+            // then does it come back here, so no session is resumed, archived or replaced for an ineligible save.
+            if (store != null && requiredSeedHash != null)
             {
                 id = Playthroughs.GetFrom(store, Path.GetDirectoryName(seed), slot);
                 if (id == null) throw new InvalidDataException($"P1's game has no playthrough ID for slot {slot}");
@@ -266,11 +269,13 @@ namespace NoahCoop
             CheckTree(SessionSlotDir);
             CheckPath(seed);
             if (store != null) CheckPath(Path.GetFullPath(store));
-            if (id == null) return WaitingProfile(args, root, personal, slot);
+            if (store != null && requiredSeedHash == null) return WaitingProfile(args, root, personal, slot);
             var current = Path.Combine(SessionSlotDir, "current");
             var bytes = Snapshot(seed);
             var (playTime, challenges, format) = ReadAnchors(bytes);
             hostSnapshotHash = Hash(bytes);
+            // The save the server checked while waiting must be the one the session is selected from.
+            if (requiredSeedHash != null && hostSnapshotHash != requiredSeedHash) throw new SeedChangedException();
             string game = UnityEngine.Application.version, mod = Plugin.Version;
             Say($"Slot {slot} session: P1 playthrough {id}, play time {playTime:F1}, runs {challenges}, save format {format}, game {game}, mod {mod}");
             RecoverSwap(slot, current);
