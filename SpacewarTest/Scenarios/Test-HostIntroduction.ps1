@@ -262,6 +262,18 @@ try {
     Check ((ServerLog) -match "New slot 3 session" -and (ServerLog) -match "P1 playthrough $id3") 'once P1''s game records the ID, slot 3 initializes'
     Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run -ServerFilter $serverFilter
 
+    # 4b2. The save file must be the game's own file for the requested slot (second review).
+    $before2 = SessionState $slot2
+    $mis = New-Item -ItemType Directory (Join-Path $ctx.WorkDir 'p1-mismatch')
+    Copy-Item -LiteralPath $genuine -Destination (Join-Path $mis 'SaveData00.sav')
+    [void](AddId $mis 2)
+    $run = Start-Run 'mismatch2' (SessionArgs 2 (Join-Path $mis 'SaveData00.sav') "-noah-playthrough-store `"$store`"")
+    $misLine = WaitServer $run 'the slot mismatch to be refused' 120 { ServerLog | Where-Object { $_ -match 'Initialization blocked:' } | Select-Object -First 1 }
+    Check ($misLine -match "P1's save SaveData00.sav is not the game's file for slot 2 \(SaveData01.sav\)" -and !((ServerLog) -match 'Resuming slot|New slot 2|Server ready')) 'a save file that is not the game''s file for the requested slot is refused'
+    Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run -ServerFilter $serverFilter
+    Check ((SessionState $slot2) -eq $before2) 'the refused mismatch left slot 2''s session unchanged'
+    $observed.mismatch = $misLine
+
     # 4c. Slot 1 has a suspended session. An ineligible save must not resume, archive or replace it.
     $before1 = SessionState $slot1
     Copy-Item -LiteralPath $fx.both -Destination $seed -Force
@@ -290,6 +302,18 @@ try {
     Check ((SessionState $slot1) -eq $before1) 'the refused resume left the session''s record, world and marker unchanged'
     Copy-Item -LiteralPath $genuine -Destination $seed -Force
 
+    # 4e. A different eligible save swapped in after the session was selected is never resumed against (second review).
+    $before1 = SessionState $slot1
+    $run = Start-Run 'swap1' (SessionArgs 1 $seed "-noah-playthrough $p1Id")
+    [void](WaitServer $run 'the resume to be selected' 60 { (ServerLog) -match 'Resuming slot 1 session' })
+    Copy-Item -LiteralPath $fresh -Destination $seed -Force
+    Step 'swapped a different finished save in after the session was selected'
+    $swapLine = WaitServer $run 'the swapped save to be refused' 120 { ServerLog | Where-Object { $_ -match 'Initialization blocked:|Server ready' } | Select-Object -First 1 }
+    Check ($swapLine -match 'Host save changed during session selection.*session is kept unchanged') 'a save swapped in during a resume is refused'
+    Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run -ServerFilter $serverFilter
+    Check ((SessionState $slot1) -eq $before1) 'the refused resume left the session unchanged'
+    Copy-Item -LiteralPath $genuine -Destination $seed -Force
+
     $root = Join-Path $ctx.WorkDir 'sessions-direct'
     $direct = Join-Path (New-Item -ItemType Directory (Join-Path $ctx.WorkDir 'p1-direct')) 'SaveData00.sav'
     Copy-Item -LiteralPath $fx.both -Destination $direct
@@ -298,7 +322,16 @@ try {
     Check ($blockedLine -match "P1's save is not past the introduction: story phase 10010") 'given directly, a save in the introduction phase seeds no world'
     Check (!((ServerLog) -match 'Seeded from|Slot session committed|Server ready')) 'nothing is seeded or committed from it'
     Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run -ServerFilter $serverFilter
-    $observed.blocked = @($blockedResume, $blockedLine)
+    # The same for a fresh world: the swapped save never seeds it.
+    $swapSeed = Join-Path (New-Item -ItemType Directory (Join-Path $ctx.WorkDir 'p1-swap')) 'SaveData01.sav'
+    Copy-Item -LiteralPath $genuine -Destination $swapSeed
+    $run = Start-Run 'swap2' (SessionArgs 2 $swapSeed '-noah-playthrough ffff6666')
+    [void](WaitServer $run 'the fresh session to be selected' 60 { (ServerLog) -match 'New slot 2 session' })
+    Copy-Item -LiteralPath $fresh -Destination $swapSeed -Force
+    $swapFresh = WaitServer $run 'the swapped seed to be refused' 120 { ServerLog | Where-Object { $_ -match 'Initialization blocked:|Server ready' } | Select-Object -First 1 }
+    Check ($swapFresh -match 'Host save changed during session selection' -and !((ServerLog) -match 'Seeded from|Slot session committed')) 'a save swapped in before a fresh world is seeded is refused'
+    Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run -ServerFilter $serverFilter
+    $observed.blocked = @($blockedResume, $blockedLine, $swapLine, $swapFresh)
 
     $collected = $true
     $outcome = if ($failures.Count -eq 0 -and $ctx.ModErrorCount -eq 0) { 'VERIFIED' } else { 'FAIL' }

@@ -166,7 +166,11 @@ namespace NoahCoop
                     // A resume does not need the seed (Step 04 restarts without it); when P1's save is there, it must qualify.
                     if (!string.IsNullOrWhiteSpace(seedFile) && File.Exists(seedFile))
                     {
-                        var unfinishedHost = IntroductionUnfinished(Decode(Snapshot(seedFile)));
+                        var hostBytes = Snapshot(seedFile);
+                        // Second review: the save checked at session selection must be the one resumed against.
+                        if (hostSnapshotHash != null && Hash(hostBytes) != hostSnapshotHash)
+                            throw new InvalidDataException("Host save changed during session selection. Restart with a stable copy. The session is kept unchanged");
+                        var unfinishedHost = IntroductionUnfinished(Decode(hostBytes));
                         if (unfinishedHost != null) throw new InvalidDataException("P1's save is not past the introduction: " + unfinishedHost + ". The session is kept unchanged");
                     }
                     CommitSession();

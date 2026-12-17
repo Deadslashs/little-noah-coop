@@ -66,6 +66,15 @@ namespace NoahCoop
             if (GameDataManager.GetCurrent()?.PhaseData?.Rows is not { Length: > 0 }) return false;
             try
             {
+                // Second review: P1's save file must be the one the game itself uses for the requested slot, so the
+                // ID looked up for that slot belongs to this file. The game names its slot files (GetSlotName).
+                int requested = int.Parse(Arg(awaitArgs, "-noah-slot"));
+                var saves = SaveDataManager.GetCurrent();
+                if (saves == null) return false;
+                var native = new SaveDescriptor(saves.GetSlotName(requested - 1), requested - 1, false);
+                var nativeName = Path.GetFileName(SaveSystemWindows.GetSaveDataPath(ref native));
+                if (!string.Equals(Path.GetFileName(seedFile), nativeName, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException($"P1's save {Path.GetFileName(seedFile)} is not the game's file for slot {requested} ({nativeName}). Check the slot and save given to the server");
                 if (!File.Exists(seedFile))
                 {
                     awaitHash = null;   // a save that disappears starts its stability period again
