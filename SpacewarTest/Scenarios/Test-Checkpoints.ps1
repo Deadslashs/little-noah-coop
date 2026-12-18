@@ -12,6 +12,9 @@
 #  7. Both rotating checkpoints damaged: restoring the stage backup waits for P1's approval for this request; a
 #     stale approval, a wrong one and a restart do not approve it; the right one restores it.
 #  8. Nothing valid: everything is kept and the server waits; P1 cancels.
+# Review additions: 1b. the stage backup write fails after the rotating copy succeeded, and the retry still writes
+# it; 4c. a stop between a checkpoint's save and its manifest; 5b. startup recovery that keeps failing stays held
+# through P1's retries until it succeeds.
 param([string]$BuildDirectory)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\ServerCommon.ps1"
@@ -77,6 +80,25 @@ try {
     $third = WaitCheckpoint 'the third room' $m
     Start-Sleep -Seconds 1
     Check ($second -match 'checkpoint B generation 2;' -and $third -match 'checkpoint A generation 3;' -and (Manifest 'B').generation -eq '2' -and (Manifest 'stage').generation -eq '1' -and (Paired)) 'later rooms alternate between B and A; the stage backup stays at the stage start'
+
+    # 1b. A new run starts a new stage backup. Its write is refused once, after the rotating copy was written: the
+    #     retry must still write the stage backup for this stage (not take the new rotating copy as proof of one).
+    [void](Driver 'failcheckpoint stage-fail 1' 'failcheckpoint: armed stage backup refusals=1')
+    $stageBefore = Manifest 'stage'
+    $m = (Server).Count
+    [void](Driver 'endrun giveup' 'endrun: ')
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the return to town' -Seconds 180 -PollMilliseconds 2500 -Condition {
+        $hit = Since $m | Where-Object { $_ -cmatch 'Z In town \(' } | Select-Object -First 1
+        if ($hit) { return $hit }
+        [void](Driver 'resultclick' 'resultclick: '); $null })
+    $stageFailed = WaitLine 'the refused stage backup' 'Room checkpoint failed in' 120 $m
+    $stageSaved = WaitCheckpoint 'the retried first room of the new run' $m 30
+    Start-Sleep -Seconds 1
+    $stageNow = Manifest 'stage'
+    $stagePart = { param($l) ($l -split ' ')[0..4] -join ' ' }
+    Check ($stageFailed -match 'attempt 1 of 4\): the checkpoint copy failed \(test: the stage backup write was refused\)' -and $stageSaved -match 'stage backup' -and
+        $stageSaved -match 'after 2 attempts' -and (& $stagePart $stageNow.room) -eq (& $stagePart (Get-Content -LiteralPath $roomPath -Raw).Trim()) -and
+        (& $stagePart $stageNow.room) -ne (& $stagePart $stageBefore.room) -and $stageNow.save -eq (Hash $stageNow.file) -and (Paired)) 'a stage backup write that fails after the rotating copy is retried, and the new stage gets its backup'
 
     # 2. A refused save.
     $roomBefore = (Get-Content -LiteralPath $roomPath -Raw).Trim()
@@ -163,6 +185,29 @@ try {
     [void](WaitCheckpoint 'a room after the restore' $m)
     StopRun
 
+    # 4c. A stop between a checkpoint's save and its manifest: that copy no longer matches its manifest, and the
+    #     restart restores the other rotating copy over the unrecorded slot.
+    StartRun
+    [void](WaitLine 'the resumed run' 'Server ready' 200)
+    $x = Newest
+    $xName = @('A', 'B') | Where-Object { (Manifest $_).generation -eq $x.generation } | Select-Object -First 1
+    $target = if ($xName -eq 'A') { 'B' } else { 'A' }
+    [void](Driver 'failcheckpoint crash-publish' 'failcheckpoint: armed termination')
+    Send-ServerDriverCommand -Context $ctx -Command 'nextroom'
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the termination before the manifest' -Seconds 90 -AllowProcessExit -Condition { if ($run.Process.HasExited) { $true } })
+    StopRun
+    $publishTrace = @(Get-Content -LiteralPath (Join-Path $ctx.EvidenceDir "run$runNo-trace.log") -ErrorAction SilentlyContinue) -match 'terminating after a checkpoint save was published'
+    StartRun
+    $restored = WaitLine 'the startup check' 'Restored |Checkpoint verified|It is not replaced|unusable' 200
+    [void](WaitLine 'the resumed run' 'Server ready' 200)
+    Check ($publishTrace -and ((Server) -match "Checkpoints: .*$target [^;]*its save does not match its manifest") -and
+        $restored -match "Restored $xName generation $($x.generation), [^:]*: the slot is a later save of the same stage" -and (Paired)) "a stop between a checkpoint's save and its manifest leaves that copy ($target) invalid, and the restart restores the other ($xName generation $($x.generation))"
+    $m = (Server).Count
+    Send-ServerDriverCommand -Context $ctx -Command 'nextroom'
+    $rewritten = WaitCheckpoint 'the next room' $m
+    Check ($rewritten -match "checkpoint $target generation" -and (Paired)) "the next room writes the invalid copy ($target) again"
+    StopRun
+
     # 5. Interrupted write, simulated: the slot left short.
     $newest = Newest
     Shorten
@@ -173,6 +218,29 @@ try {
     $newName = @('A', 'B') | Where-Object { (Manifest $_).generation -eq $newest.generation } | Select-Object -First 1
     Check ($restored -match "Restored $newName generation $($newest.generation)") "a short slot is replaced by the newest checkpoint ($newName generation $($newest.generation))"
     Check ($restored -match 'slot is not a complete save' -and $kept -and (Get-Item -LiteralPath (Join-Path $kept.FullName 'SaveData00.sav')).Length -lt 10000 -and (NoSecondSlot) -and !((Server) -match 'new file in slot')) 'the short slot is kept aside, and no other slot is used'
+    StopRun
+
+    # 5b. Startup recovery that keeps failing: the short slot is held open so it cannot be replaced. The hold stays
+    #     through P1's retry while it still fails, and the game does not load; once the slot is free, the retry restores.
+    $newest = Newest
+    $newName = @('A', 'B') | Where-Object { (Manifest $_).generation -eq $newest.generation } | Select-Object -First 1
+    Shorten
+    $lock = [IO.File]::Open($slotPath, 'Open', 'Read', 'Read')
+    StartRun
+    [void](WaitLine 'the failed recovery' 'Checkpoint recovery failed' 200)
+    Start-Sleep -Seconds 5
+    $held1 = (StatusText) -match 'state=blocked'
+    $m = (Server).Count
+    Set-Content -LiteralPath (Join-Path $prof 'NoahServer.retry') ''
+    [void](WaitLine 'the failed retry' 'still waiting for P1' 30 $m)
+    Start-Sleep -Seconds 5
+    Check ($held1 -and (StatusText) -match 'state=blocked' -and !((Server) -match 'Title: start|Load menu: loading|Server ready') -and (Get-Item -LiteralPath $slotPath).Length -lt 10000) 'startup recovery that fails stays held through P1''s retry, and the game does not load'
+    $lock.Dispose(); $lock = $null
+    $m = (Server).Count
+    Set-Content -LiteralPath (Join-Path $prof 'NoahServer.retry') ''
+    $restored = WaitLine 'the restore on retry' 'Restored ' 30 $m
+    [void](WaitLine 'the resumed run' 'Server ready' 200 $m)
+    Check ($restored -match "Restored $newName generation $($newest.generation)" -and (Since $m) -match 'Checkpoint recovery succeeded after P1''s retry' -and (Paired) -and (NoSecondSlot)) "once the slot is free, P1's retry restores the newest checkpoint ($newName generation $($newest.generation)) and play resumes"
     StopRun
 
     # 6. The newest checkpoint damaged as well: the older one.

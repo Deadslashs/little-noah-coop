@@ -23,6 +23,35 @@ internal static class FailureAudit
     internal static bool Enabled { get; private set; }
     static int refuseRemaining;
     static bool crashBetween;
+    // Step 09: faults inside the server's own checkpoint writes (patched into NoahCoop when first armed).
+    static int stageFailRemaining;
+    static bool crashPublish, checkpointPatched;
+
+    static void PatchCheckpoints()
+    {
+        if (checkpointPatched) return;
+        var type = Type.GetType("NoahCoop.ServerMode, NoahCoop", true);
+        var h = new Harmony("noah.test.checkpoints");
+        h.Patch(AccessTools.Method(type, "WriteGeneration"), prefix: new HarmonyMethod(typeof(FailureAudit), nameof(WriteGenerationPrefix)));
+        h.Patch(AccessTools.Method(type, "PublishManifest"), prefix: new HarmonyMethod(typeof(FailureAudit), nameof(PublishManifestPrefix)));
+        checkpointPatched = true;
+    }
+
+    static void WriteGenerationPrefix(string name)
+    {
+        if (name != "stage" || stageFailRemaining <= 0) return;
+        stageFailRemaining--;
+        DriverLoop.Log($"FAILAUDIT refusing the stage backup write (remaining={stageFailRemaining}) {Where()}");
+        throw new System.IO.IOException("test: the stage backup write was refused");
+    }
+
+    static void PublishManifestPrefix(string txt)
+    {
+        if (!crashPublish) return;
+        crashPublish = false;
+        DriverLoop.Log($"FAILAUDIT terminating after a checkpoint save was published, before its manifest ({System.IO.Path.GetFileName(txt)}) {Where()}");
+        Process.GetCurrentProcess().Kill();
+    }
     static int totalSaveCalls;
     static int refusedSaveCalls;
     static bool suppressNetwork, networkPatched;
@@ -352,6 +381,18 @@ internal static class FailureAudit
                 string arg = cmd.Substring(16).Trim();
                 refuseRemaining = string.Equals(arg, "always", StringComparison.OrdinalIgnoreCase) ? 9999 : Math.Max(0, int.Parse(arg));
                 DriverLoop.Log($"failsave: armed refuse count={refuseRemaining}; {Where()}");
+            }
+            else if (cmd.StartsWith("failcheckpoint stage-fail ", StringComparison.Ordinal))
+            {
+                PatchCheckpoints();
+                stageFailRemaining = Math.Max(0, int.Parse(cmd.Substring(26).Trim()));
+                DriverLoop.Log($"failcheckpoint: armed stage backup refusals={stageFailRemaining}; {Where()}");
+            }
+            else if (cmd == "failcheckpoint crash-publish")
+            {
+                PatchCheckpoints();
+                crashPublish = true;
+                DriverLoop.Log($"failcheckpoint: armed termination between a checkpoint save and its manifest; {Where()}");
             }
             else if (cmd == "failsave crash-between")
             {

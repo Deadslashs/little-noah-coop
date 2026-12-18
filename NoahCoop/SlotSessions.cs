@@ -225,12 +225,59 @@ namespace NoahCoop
             if (m.Game != game) problems.Add($"game version {m.Game} -> {game}");
             if (m.SaveFormat != format) problems.Add($"save format {m.SaveFormat} -> {format}");
             if (m.Record != RecordFormat) problems.Add($"server record format {m.Record} -> {RecordFormat}");
-            using var stream = File.OpenRead(Path.Combine(current, "SaveData00.sav"));
-            using var reader = new BinaryReader(stream);
-            var written = reader.ReadInt32();
-            if (written != SaveDataHeader.FormatVersion)
-                problems.Add($"checkpoint file format {written}, this game reads {SaveDataHeader.FormatVersion}");
+            // Step 09: the slot may be missing, empty or cut short (the game rewrites it in place). Its format is then
+            // read from a checkpoint whose save matches its manifest, and checkpoint recovery repairs the slot later.
+            var (written, source) = SlotFormat(current);
+            if (written == null)
+                Say($"The slot in {current} cannot be read and no checkpoint holds a readable save; checkpoint recovery decides");
+            else if (written != SaveDataHeader.FormatVersion)
+                problems.Add($"{source ?? "checkpoint"} file format {written}, this game reads {SaveDataHeader.FormatVersion}");
+            else if (source != null) Say($"The slot in {current} cannot be read; its format was taken from {source}, and checkpoint recovery will restore it");
             return string.Join("; ", problems);
+        }
+
+        static int? FormatOf(string path)
+        {
+            try
+            {
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                if (stream.Length < 4) return null;
+                return new BinaryReader(stream).ReadInt32();
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+        }
+
+        static (int?, string) SlotFormat(string current)
+        {
+            var slot = FormatOf(Path.Combine(current, "SaveData00.sav"));
+            if (slot != null) return (slot, null);
+            var dir = Path.Combine(current, "NoahServer-checkpoints");
+            foreach (var name in new[] { "A", "B", "stage" }
+                .Select(n => (n, number: GenerationNumber(Path.Combine(dir, n + ".txt"))))
+                .OrderByDescending(x => x.number).Select(x => x.n))
+            {
+                try
+                {
+                    string sav = Path.Combine(dir, name + ".sav"), txt = Path.Combine(dir, name + ".txt");
+                    if (!File.Exists(sav) || !File.Exists(txt)) continue;
+                    var hash = File.ReadLines(txt).FirstOrDefault(l => l.StartsWith("save=", StringComparison.Ordinal))?[5..];
+                    if (hash == null || Hash(Snapshot(sav)) != hash) continue;
+                    var format = FormatOf(sav);
+                    if (format != null) return (format, $"checkpoint {name}");
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            }
+            return (null, null);
+        }
+
+        static long GenerationNumber(string txt)
+        {
+            try
+            {
+                var line = File.ReadLines(txt).FirstOrDefault(l => l.StartsWith("generation=", StringComparison.Ordinal));
+                return line != null && long.TryParse(line[11..], out var n) ? n : 0;
+            }
+            catch { return 0; }
         }
 
         static string ResolveSession(string[] args)

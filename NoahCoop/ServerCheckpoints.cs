@@ -53,6 +53,8 @@ namespace NoahCoop
         // Startup recovery hold: a reason while the server waits for P1 (approval, retry or cancel).
         static string holdReason, rollbackToken;
         static Generation stageBackupWaiting;
+        // Set by a restore: the load menu reads the slot's header again before loading it.
+        static bool slotRestored;
 
         static string RoomName(string line)
         {
@@ -102,6 +104,7 @@ namespace NoahCoop
             catch { return 0; }
         }
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         static void WriteGeneration(string name, long number, string kind, byte[] bytes, string hash, string room)
         {
             string sav = Path.Combine(CheckpointDir, name + ".sav"), txt = Path.Combine(CheckpointDir, name + ".txt");
@@ -111,8 +114,12 @@ namespace NoahCoop
                 $"NoahCheckpoint 1\ngeneration={number}\nkind={kind}\nsave={hash}\nbytes={bytes.Length}\nroom={room}\nwritten={DateTime.UtcNow:O}\n"));
             // Save first, manifest second: a stop between the two leaves this copy invalid and the other one intact.
             File.Move(sav + ".tmp", sav, true);
-            File.Move(txt + ".tmp", txt, true);
+            PublishManifest(txt);
         }
+
+        // Separate so the failure-audit driver can stop the process between the two moves (Test-Checkpoints).
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void PublishManifest(string txt) => File.Move(txt + ".tmp", txt, true);
 
         static void WriteRoomRecord(string line)
         {
@@ -199,10 +206,15 @@ namespace NoahCoop
             long number = new[] { "A", "B", "stage" }.Max(ManifestNumber) + 1;
             WriteGeneration(target, number, "room", bytes, hash, line);
             string kept = $"checkpoint {target} generation {number}";
-            if (newest == null || StagePart(newest.Room) != StagePart(line))
+            // The stage backup is checked against itself, not the rotating copies: if writing it failed after the
+            // rotating copy succeeded, the retry still sees no backup for this stage and writes it. A backup lost in
+            // the middle of a stage is replaced by the current room, the earliest still available.
+            var backup = ReadGeneration("stage", out var backupProblem);
+            if (backup == null || StagePart(backup.Room) != StagePart(line))
             {
                 WriteGeneration("stage", number, "stage", bytes, hash, line);
-                kept += ", stage backup";
+                kept += backup == null && backupProblem != "absent" && newest != null && StagePart(newest.Room) == StagePart(line)
+                    ? $", stage backup rewritten from this room (it was unusable: {backupProblem})" : ", stage backup";
             }
             WriteRoomRecord(line);
             return kept;
@@ -264,8 +276,13 @@ namespace NoahCoop
             if (File.Exists(RetryFile) && TakeFile(RetryFile))
             {
                 Say("P1 asked to retry checkpoint recovery");
+                // The hold stays until recovery succeeds: a failure leaves it in place with the new reason.
+                var held = holdReason;
+                stageBackupWaiting = null;
                 holdReason = null;
-                RecoverCheckpoints();
+                try { RecoverCheckpoints(); }
+                catch (Exception e) { holdReason = "Checkpoint recovery failed: " + Plain(e); Say(holdReason + ". Everything is kept; still waiting for P1"); }
+                if (holdReason == null) { awaitingRoom = expectExisting && File.Exists(RoomFile); Say("Checkpoint recovery succeeded after P1's retry"); }
                 return holdReason != null;
             }
             if (stageBackupWaiting != null && File.Exists(RollbackFile))
@@ -374,6 +391,7 @@ namespace NoahCoop
             if (Hash(Snapshot(Slot + ".restore")) != g.SaveHash) throw new InvalidDataException("restored slot failed readback");
             File.Move(Slot + ".restore", Slot, true);
             WriteRoomRecord(g.Room);
+            slotRestored = true;
             Say($"Restored {g.Describe()}: {reason}. The replaced slot and room record are kept in {keep}");
         }
     }

@@ -220,6 +220,15 @@ namespace NoahCoop
                     // The game reads headers during the logo, even while initialization is
                     // blocked. Refresh the cached error after a locked slot becomes readable.
                     var saves = SaveDataManager.GetCurrent();
+                    // Step 09: the game read the slot during the logo, before a checkpoint was restored into it (or
+                    // while it was locked). Read the restored slot's header again, dropping any finished request.
+                    if (slotRestored && !refreshingHeader && saves != null && !saves.IsHeaderLoading())
+                    {
+                        slotRestored = false;
+                        if (saves.mHeaderLoadRequest != null) saves.RemoveHeaderLoadRequest();
+                        refreshingHeader = saves.LoadHeader(0);
+                        Say(refreshingHeader ? "Refreshing native slot 1 header after the checkpoint restore" : "The native slot 1 header could not be read again after the restore");
+                    }
                     if (refreshingHeader && saves != null && !saves.IsHeaderLoading())
                     {
                         refreshingHeader = false;

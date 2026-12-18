@@ -157,6 +157,18 @@ try {
     (Get-Content $m) -replace '^mod=.*', 'mod=0.0.0-test' | Set-Content $m
     $l = Session 'r8' 1 'cccc3333' 'early'
     Check ($l -match 'Mod version changed \(0\.0\.0-test' -and $l -match 'Resuming slot 1 session') 'r8 resumes when only the mod version changed'
+    # Runs 8b-8d (step 09 review): the suspended session's slot missing, empty or cut to 3 bytes (the game rewrites
+    # it in place). Normal slot hosting must still reach checkpoint recovery and resume from the newest checkpoint.
+    $live = Join-Path $root 'slot-1\current\SaveData00.sav'
+    foreach ($case in @(
+            @{ tag = 'r8b'; what = 'missing'; act = { Remove-Item -LiteralPath $live } },
+            @{ tag = 'r8c'; what = 'empty'; act = { [IO.File]::WriteAllBytes($live, [byte[]]@()) } },
+            @{ tag = 'r8d'; what = 'cut to 3 bytes'; act = { $b = [IO.File]::ReadAllBytes($live); [IO.File]::WriteAllBytes($live, $b[0..2]) } })) {
+        & $case.act
+        $l = Session $case.tag 1 'cccc3333' 'early'
+        Check ($l -match 'Resuming slot 1 session' -and $l -match 'Restored (A|B) generation \d+' -and !($l -match 'Slot selection stopped|Session blocked|New slot 1 session') -and
+            @(Get-ChildItem -LiteralPath (Join-Path $root 'slot-1\current') -Filter 'SaveData*.sav').Count -eq 1) "$($case.tag): a $($case.what) slot resumes through checkpoint recovery"
+    }
     Check ((Tree (Join-Path $root 'slot-3')) -eq $slot3) 'slot 3 stayed unchanged during all slot 1 runs'
     $valid = Get-Content $m
     foreach ($bad in @('slot=2','playTime=NaN','challenges=bad','playthrough=')) {
