@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "step": "08",
+  "scenario": "StartCommand",
+  "decisions": [
+    "S02",
+    "S04",
+    "S10"
+  ],
+  "timestampUtc": "2026-12-17T23:41:17.3563765Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "F881B21CC5F288FA5AA538A0037A18963535F3118A4AE7BF9D1FB857C7EA45A0",
+    "noahCoopShort": "F881B21CC5F2",
+    "testDriverSha256": "3746BD9AA704E06098BF667C5F590EEE312E519FC50003DFDDE19E7B049F5EFA",
+    "testDriverShort": "3746BD9AA704",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early+fresh seed",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "host:server"
+    ],
+    "processes": [
+      {
+        "tag": "host",
+        "role": "server",
+        "pid": 61864,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\host-unity.log\" -noah-server \"<work>\\p1\" -noah-seed \"<work>\\host\\SaveData00.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD",
+        "startedUtc": "2026-12-17T23:39:18.1532575Z",
+        "stoppedUtc": "2026-12-17T23:41:15.9087822Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 811.0,
+        "cpuSeconds": 155.55,
+        "respondingSamples": 92,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261217-233917 (StartCommand, step 08). NoahCoop=F881B21CC5F2 TestDriver=3746BD9AA704",
+    "host server started without graphics, pid 61864",
+    "command: tryentry",
+    "command: endrun giveup",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick"
+  ],
+  "expectations": [
+    "Normal hosting waits in town until P1's start command; one command starts one run; commands left over or given during a run are discarded; test automation cannot start a run; after the run returns to town in the same world, another command is required."
+  ],
+  "observed": {
+    "checks": [
+      "the server runs as normal hosting: runs start only on P1's start command",
+      "a start command left from before the server started is discarded",
+      "once ready, the status says it waits in town for P1's start command",
+      "normal hosting stays in town without a command (25 s past readiness)",
+      "a dungeon start from the test driver is refused and the server stays in town",
+      "P1's start command starts a run and is used up",
+      "exactly one dungeon entry",
+      "a start command during a run is discarded with the reason",
+      "after the run ends, the server is back in town",
+      "the same server process and world continue (no reseed, no restart)",
+      "back in town, no run starts without another command (40 s)",
+      "a second command starts the next run",
+      "two runs, two commands",
+      "the second run's first room is checkpointed with its own seed (76587561)"
+    ],
+    "refused": "2026-12-17T23:39:58.8982749Z Refused a dungeon start that P1 did not command (S02). The server stays in town",
+    "firstStart": "2026-12-17T23:40:05.8064543Z Starting dungeon d0001 (seed 269335869) on P1's start command (run 1 of this server)",
+    "resultPresses": [
+      "2026-12-17T23:40:16.4143816Z resultclick: no open results screen",
+      "2026-12-17T23:40:19.2362236Z resultclick: pressed the open results screen",
+      "2026-12-17T23:40:22.3022739Z resultclick: no open results screen"
+    ],
+    "pauseOnResults": [
+      "2026-12-17T23:40:17.9090229Z Status paused: Waiting for P1: a menu the server does not know is open (ResultMenu id ResultMenu state Opened)"
+    ],
+    "returned": "2026-12-17T23:40:24.2267829Z Status ready: Ready: waiting in town for P1's start command",
+    "secondStart": "2026-12-17T23:41:05.6772499Z Starting dungeon d0001 (seed 76587561) on P1's start command (run 2 of this server)"
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "host-mod.log",
+      "host-phase.log",
+      "host-server.log",
+      "host-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

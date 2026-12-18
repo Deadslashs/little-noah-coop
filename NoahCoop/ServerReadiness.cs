@@ -137,7 +137,7 @@ namespace NoahCoop
             if (!everReady) Say("Server ready: isolated saves, validated world, town, Noah out of play, no blocking menu and Steam login all verified");
             everReady = true;
             Ready = true;
-            SetStatus("ready", "Ready for players");
+            SetStatus("ready", !devAutostart && InTownIdle(gm) && initialized ? "Ready: waiting in town for P1's start command" : "Ready for players");
         }
 
         // ---- Prompts (S17) ----

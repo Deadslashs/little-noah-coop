@@ -45,7 +45,7 @@ function Clear-RunLogs {
 # a slot-session entry point or shared logs while the two contenders overlap.
 function Start-GuardServer([string]$Tag, [string]$Arguments) {
     $unityLog = Join-Path $ctx.WorkDir "$Tag-unity.log"
-    $argsText = "-batchmode -nographics -logFile `"$unityLog`" $Arguments"
+    $argsText = "-batchmode -nographics -logFile `"$unityLog`" $Arguments -noah-dev-autostart"   # unattended entry (S10)
     $proc = Start-Process -FilePath (Join-Path $ctx.ServerDir 'LittleNoah.exe') `
         -WorkingDirectory $ctx.ServerDir -WindowStyle Hidden -ArgumentList $argsText -PassThru
     [void]$ctx.ActiveProcesses.Add($proc)

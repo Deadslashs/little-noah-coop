@@ -505,7 +505,10 @@ function Start-IsolatedServerProcess {
         [Parameter(Mandatory)][string]$ProfileDir,
         [string]$SeedFile,
         [string]$ExtraArguments,
-        [string]$UnityLogPath
+        [string]$UnityLogPath,
+        # Step 08 (S02, S10): unattended tests enter a dungeon automatically (-noah-dev-autostart).
+        # -NormalHosting launches as P1's Host Co-op would: runs start only on P1's start command.
+        [switch]$NormalHosting
     )
 
     foreach ($prop in $Context.Paths.PSObject.Properties) {
@@ -533,6 +536,7 @@ function Start-IsolatedServerProcess {
     if (![string]::IsNullOrWhiteSpace($ExtraArguments)) {
         $argString += " $($ExtraArguments.Trim())"
     }
+    if (!$NormalHosting) { $argString += ' -noah-dev-autostart' }
 
     $exe = Join-Path $Context.ServerDir 'LittleNoah.exe'
     $proc = Start-Process -FilePath $exe -WorkingDirectory $Context.ServerDir -WindowStyle Hidden -PassThru -ArgumentList $argString

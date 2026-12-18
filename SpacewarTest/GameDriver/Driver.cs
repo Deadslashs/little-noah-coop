@@ -305,6 +305,25 @@ public class DriverLoop : MonoBehaviour
             var st=Gm?.GetStateTarget(); if(st==null){Log("town: no game");return;}
             st.Reserve(new EndDungeonTarget(EndDungeonType.Tutorial)); Log("town: asked the game to end the tutorial"); return;
         }
+        if(cmd=="tryentry"){
+            // QA only (step 08): test automation asks the game to start the story dungeon from town, through the same
+            // native call the server uses. Normal hosting must refuse it; developer tests allow it.
+            var before=Gm?.GetStageMng()?.GetDungeonId().ToString();
+            GameUtility.ReserveDungeon(new GR.IntKey128("d0001"), 4242);
+            Log($"tryentry: asked for d0001 from {before}; reserved={Gm?.GetStateTarget()?.IsReserve()}"); return;
+        }
+        if(cmd.StartsWith("endrun ")){
+            // QA only (step 08): end the current run through the game's own end-of-dungeon request.
+            if(!Enum.TryParse<EndDungeonType>(cmd.Substring(7).Trim(),true,out var how)){Log("endrun: unknown type");return;}
+            var d=Gm?.GetStageMng()?.GetDungeonId(); if(d==null || !d.Value.IsValid()){Log("endrun: not in a run");return;}
+            GameUtility.ReserveEndDungeon(how); Log($"endrun: asked the game to end {d} ({how})"); return;
+        }
+        if(cmd=="resultclick"){
+            // QA only (step 08): press the results screen once, as P1 would, after a run ends.
+            foreach(var m in UnityEngine.Object.FindObjectsOfType<ResultMenu>())
+                if(m!=null && m.state==BaseMenu.State.Opened){ m.OnClick(); Log("resultclick: pressed the open results screen"); return; }
+            Log("resultclick: no open results screen"); return;
+        }
         if(cmd=="start"){
             var title=UnityEngine.Object.FindObjectOfType<TitleMenu>();
             if(title!=null && title.state==BaseMenu.State.Opened && (!DualSession.Active || !started)){title.OnClickStart();started=true;}

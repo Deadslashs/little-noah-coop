@@ -718,7 +718,8 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                 $prof = (New-Item -ItemType Directory -Path (Join-Path $ctx.WorkDir 'p1') -Force).FullName
                 Copy-Item -LiteralPath (Join-Path $ctx.EarlySaves 'SaveData00.sav'), (Join-Path $ctx.EarlySaves 'SystemSave.sav') -Destination $prof -Force
 
-                $run1 = Start-IsolatedServerProcess -Context $ctx -Tag 'run1' -ProfileDir $prof
+                # Step 08: launched as normal hosting (no -noah-dev-autostart), as P1's Host Co-op would.
+                $run1 = Start-IsolatedServerProcess -Context $ctx -Tag 'run1' -ProfileDir $prof -NormalHosting
                 [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'town arrival without test driver' -Seconds 150 -Condition {
                     $srv = Read-ServerLogLines -Path $ctx.Paths.Server
                     if (($srv -match 'Save path verified=True') -and ($srv -match 'In town')) { return $true }
@@ -726,8 +727,8 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                 })
 
                 Send-ServerDriverCommand -Context $ctx -Command 'nextroom'
-                # Wait past the 4s unattended auto-start window in town.
-                Start-Sleep -Seconds 10
+                # Wait well past the 4s unattended auto-start window in town.
+                Start-Sleep -Seconds 20
 
                 $commandStillUnread = Test-Path -LiteralPath $ctx.Paths.Command -PathType Leaf
                 $traceCreated = Test-Path -LiteralPath $ctx.Paths.Trace -PathType Leaf
@@ -744,7 +745,7 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                     throw 'Developer command.txt was consumed even though NoahTestDriver was disabled'
                 }
                 if ($enteredWithoutCommand) {
-                    [void]$failures.Add('Developer command.txt was ignored (S10 verified), but ServerMode still auto-entered d0001 in town without an explicit host command or developer test flag (S02 separation pending Step 08).')
+                    [void]$failures.Add('Developer command.txt was ignored (S10 verified), but normal hosting still entered a dungeon in town without P1''s start command (S02).')
                 }
 
                 $observed = [ordered]@{

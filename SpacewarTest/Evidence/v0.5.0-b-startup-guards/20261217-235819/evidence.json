@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "step": "06",
+  "scenario": "StartupGuards",
+  "decisions": [
+    "S09",
+    "S23",
+    "S37"
+  ],
+  "timestampUtc": "2026-12-18T00:00:01.0943174Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "F881B21CC5F288FA5AA538A0037A18963535F3118A4AE7BF9D1FB857C7EA45A0",
+    "noahCoopShort": "F881B21CC5F2",
+    "testDriverSha256": "3746BD9AA704E06098BF667C5F590EEE312E519FC50003DFDDE19E7B049F5EFA",
+    "testDriverShort": "3746BD9AA704",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "startup-guards",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "junction:server",
+      "race-a:server",
+      "race-b:server",
+      "session-create:server",
+      "session-resume:server",
+      "session-valid:server"
+    ],
+    "processes": [
+      {
+        "tag": "junction",
+        "role": "server",
+        "pid": 55520,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\junction-unity.log\" -noah-server \"<work>\\redirected\" -noah-test-reference -noah-dev-autostart",
+        "startedUtc": "2026-12-17T23:58:20.2973355Z",
+        "stoppedUtc": "2026-12-17T23:58:22.2904964Z",
+        "exitCode": 3,
+        "peakWorkingSetMB": 142.3,
+        "cpuSeconds": 0.5,
+        "respondingSamples": 2,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "race-a",
+        "role": "server",
+        "pid": 24488,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\race-a-unity.log\" -noah-server \"<work>\\race-a\" -noah-test-reference -noah-dev-autostart",
+        "startedUtc": "2026-12-17T23:58:22.3810890Z",
+        "stoppedUtc": "2026-12-17T23:58:36.3409357Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 721.5,
+        "cpuSeconds": 15.8,
+        "respondingSamples": 1,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "race-b",
+        "role": "server",
+        "pid": 57456,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\race-b-unity.log\" -noah-server \"<work>\\race-b\" -noah-test-reference -noah-dev-autostart",
+        "startedUtc": "2026-12-17T23:58:22.4004789Z",
+        "stoppedUtc": "2026-12-17T23:58:23.7667727Z",
+        "exitCode": 3,
+        "peakWorkingSetMB": 0.0,
+        "cpuSeconds": 0.0,
+        "respondingSamples": 0,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "session-create",
+        "role": "server",
+        "pid": 8964,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\session-create-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough aaaa1111 -noah-seed \"<work>\\seed\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-17T23:58:36.4460887Z",
+        "stoppedUtc": "2026-12-17T23:59:11.9435977Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 792.9,
+        "cpuSeconds": 42.89,
+        "respondingSamples": 61,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "session-resume",
+        "role": "server",
+        "pid": 58160,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\session-resume-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough aaaa1111 -noah-seed \"<work>\\seed\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-17T23:59:12.0958786Z",
+        "stoppedUtc": "2026-12-17T23:59:36.4280068Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 733.1,
+        "cpuSeconds": 29.98,
+        "respondingSamples": 35,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "session-valid",
+        "role": "server",
+        "pid": 37220,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\session-valid-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough aaaa1111 -noah-seed \"<work>\\seed\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-17T23:59:36.5156726Z",
+        "stoppedUtc": "2026-12-17T23:59:59.6421414Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 662.1,
+        "cpuSeconds": 29.28,
+        "respondingSamples": 44,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261217-235819 (StartupGuards, step 06). NoahCoop=F881B21CC5F2 TestDriver=3746BD9AA704",
+    "junction server started, pid 55520",
+    "race-a server started, pid 24488",
+    "race-b server started, pid 57456",
+    "session-create server started, pid 8964",
+    "command: nextroom",
+    "session-resume server started, pid 58160",
+    "session-valid server started, pid 37220"
+  ],
+  "expectations": [
+    "Refuse linked profiles, pick exactly one concurrent starter, and block instead of accepting a town load for an existing dungeon checkpoint."
+  ],
+  "observed": {
+    "junction": {
+      "exitCode": 3,
+      "targetUnchanged": true,
+      "errors": []
+    },
+    "race": {
+      "winner": "race-a",
+      "loser": "race-b",
+      "loserExitCode": 3,
+      "launchGapMs": 19.3899,
+      "hostLock": "pid=24488 started=2026-12-17T23:58:23.2802488Z profile=<work>\\race-a",
+      "refusal": [
+        "2026-12-17T23:58:23.6984895Z Another co-op server is already running on this PC: pid=24488 started=2026-12-17T23:58:23.2802488Z profile=<work>\\race-a. This start was refused and changed nothing. Stop that server first."
+      ],
+      "winnerStatus": "state=ready\nstep=Ready for players\nsince=2026-12-17T23:58:35.1257736Z",
+      "loserUnchanged": true
+    },
+    "resume": {
+      "status": "state=blocked\nstep=World initialization blocked; see the server log\nsince=2026-12-17T23:59:29.3261543Z",
+      "validated": true,
+      "blocked": [
+        "2026-12-17T23:59:29.3225167Z Initialization blocked: Slot returned to town instead of its recorded dungeon. Preserve the session and check its save. Retry by creating NoahServer.retry in the server profile."
+      ],
+      "premature": []
+    },
+    "validResume": {
+      "map": "ma_0101_A_gol",
+      "pin": "2026-12-17T23:59:58.1753035Z Server Noah pinned in the middle of ma_0101_A_gol at 2.5,0.0 (entered at 2.5,0.0; walls -5.5..5.5, middle 0.0, 4 doorways [door_next00 -1.0±0.5 (width 1.0, side offset 0.0), door_next01 1.0±0.5 (width 1.0, side offset 0.0), point door_0 -5.0±0.5 (width 1.0, side offset 0.0), point door_1 5.0±0.5 (width 1.0, side offset 0.0)], clearance 1.0)",
+      "ready": "2026-12-17T23:59:58.3583824Z Server ready: isolated saves, validated world, town, Noah out of play, no blocking menu and Steam login all verified"
+    }
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "junction-mod.log",
+      "junction-server.log",
+      "race-a-mod.log",
+      "race-a-phase.log",
+      "race-a-server.log",
+      "race-a-trace.log",
+      "session-create-mod.log",
+      "session-create-phase.log",
+      "session-create-server.log",
+      "session-create-trace.log",
+      "session-resume-mod.log",
+      "session-resume-phase.log",
+      "session-resume-server.log",
+      "session-resume-trace.log",
+      "session-valid-mod.log",
+      "session-valid-phase.log",
+      "session-valid-server.log",
+      "session-valid-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

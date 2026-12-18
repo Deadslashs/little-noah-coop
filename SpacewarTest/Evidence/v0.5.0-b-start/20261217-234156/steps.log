@@ -1,0 +1,27 @@
+2026-12-17T23:41:57.1133410Z Evidence 20261217-234156 (StartCommand, step 08). NoahCoop=F881B21CC5F2 TestDriver=3746BD9AA704
+2026-12-17T23:41:57.1686308Z host server started without graphics, pid 60500
+2026-12-17T23:41:58.2510051Z ok: the server runs as normal hosting: runs start only on P1's start command
+2026-12-17T23:41:58.2605279Z ok: a start command left from before the server started is discarded
+2026-12-17T23:42:13.0059461Z ok: once ready, the status says it waits in town for P1's start command
+2026-12-17T23:42:38.0413006Z ok: normal hosting stays in town without a command (25 s past readiness)
+2026-12-17T23:42:38.0706463Z command: tryentry
+2026-12-17T23:42:38.6242025Z driver: 2026-12-17T23:42:38.1623987Z tryentry: asked for d0001 from ; reserved=False
+2026-12-17T23:42:44.6744259Z ok: a dungeon start from the test driver is refused and the server stays in town
+2026-12-17T23:42:45.2337458Z ok: P1's start command starts a run and is used up
+2026-12-17T23:42:54.1994893Z ok: exactly one dungeon entry
+2026-12-17T23:42:54.2246079Z ok: a start command during a run is discarded with the reason
+2026-12-17T23:42:54.2391365Z command: endrun giveup
+2026-12-17T23:42:54.7874388Z driver: 2026-12-17T23:42:54.2822838Z endrun: asked the game to end d0001 (Giveup)
+2026-12-17T23:42:54.8093607Z command: resultclick
+2026-12-17T23:42:57.8771507Z command: resultclick
+2026-12-17T23:43:00.4302228Z command: resultclick
+2026-12-17T23:43:03.5224079Z run end, phase:    55.29 | solo  | request    | Reserve(EndDungeon) together=False /    55.29 | solo  | phase      | state:Main->EndDungeon (pre=Main next=Max) freeplay:True->False /    56.09 | solo  | request    | Reserve(Menu) together=False /    56.09 | solo  | request    | Reserve(MapJump) together=False /    56.09 | solo  | request    | Reserve(Event) together=False /    56.09 | solo  | request    | Reserve(Event) together=False /    56.09 | solo  | phase      | state:EndDungeon->Main (pre=EndDungeon next=Max) reserve:-->Menu freeplay:False->True /    56.10 | solo  | phase      | state:Main->Menu (pre=Main next=Max) reserve:Menu->MapJump freeplay:True->False /    59.08 | solo  | phase      | state:Menu->Main (pre=Menu next=Max) freeplay:False->True /    59.08 | solo  | phase      | state:Main->MapJump (pre=Main next=Max) reserve:MapJump->Event freeplay:True->False /    59.59 | solo  | phase      | state:MapJump->Main (pre=MapJump next=Max) freeplay:False->True /    59.59 | solo  | phase      | state:Main->Event (pre=Main next=Max) event:False->True freeplay:True->False
+2026-12-17T23:43:03.5287404Z ok: after the run ends, the server is back in town
+2026-12-17T23:43:03.5382208Z ok: the same server process and world continue (no reseed, no restart)
+2026-12-17T23:43:43.5676426Z ok: back in town, no run starts without another command (40 s)
+2026-12-17T23:43:44.1100029Z ok: a second command starts the next run
+2026-12-17T23:43:53.1012594Z ok: two runs, two commands
+2026-12-17T23:43:53.1189979Z ok: the second run's first room is checkpointed with its own seed (66364146)
+2026-12-17T23:43:54.2588695Z host mod log errors: 0
+2026-12-17T23:43:55.4911295Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-17T23:43:55.6733534Z RESULT: VERIFIED

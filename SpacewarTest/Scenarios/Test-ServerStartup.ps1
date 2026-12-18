@@ -53,7 +53,7 @@ try {
     # 2. A second server is refused and changes nothing; the first keeps running.
     $prof2 = Join-Path $ctx.WorkDir 'p2'
     $log2 = Join-Path $ctx.WorkDir 'second-unity.log'
-    $args2 = "-batchmode -nographics -logFile `"$log2`" -noah-server `"$prof2`" -noah-test-reference $extra"
+    $args2 = "-batchmode -nographics -logFile `"$log2`" -noah-server `"$prof2`" -noah-test-reference $extra -noah-dev-autostart"
     $second = Start-Process -FilePath (Join-Path $ctx.ServerDir 'LittleNoah.exe') -WorkingDirectory $ctx.ServerDir -WindowStyle Hidden -PassThru -ArgumentList $args2
     $null = $second.Handle
     Step "second server started, pid $($second.Id)"

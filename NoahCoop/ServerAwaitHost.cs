@@ -157,6 +157,7 @@ namespace NoahCoop
             Say($"Save path moved to the slot session, verified={profileVerified}: {path}");
             if (!profileVerified) throw new InvalidDataException("Saves would leave the session profile");
             WriteLockRecord();
+            DiscardStaleStart();
             // The Steam ID file follows the profile (ServerSteam writes it at logon).
             if (ServerSteam.LoggedOn)
             {

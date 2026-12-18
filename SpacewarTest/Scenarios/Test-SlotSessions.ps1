@@ -50,7 +50,7 @@ function Archives($slot) { @(Get-ChildItem -LiteralPath (Join-Path $root "slot-$
 function Start-Run($tag, [string]$arguments) {
     foreach ($prop in $ctx.Paths.PSObject.Properties) { if (Test-Path -LiteralPath $prop.Value -PathType Leaf) { Remove-Item -LiteralPath $prop.Value -Force } }
     $log = Join-Path $ctx.WorkDir "$tag-unity.log"
-    $argString = "-batchmode -nographics -logFile `"$log`" $arguments"
+    $argString = "-batchmode -nographics -logFile `"$log`" $arguments -noah-dev-autostart"   # unattended entry (S10)
     $proc = Start-Process -FilePath (Join-Path $ctx.ServerDir 'LittleNoah.exe') -WorkingDirectory $ctx.ServerDir -WindowStyle Hidden -PassThru -ArgumentList $argString
     $null = $proc.Handle
     $record = [pscustomobject]@{ Tag = $tag; Role = 'server'; Pid = $proc.Id; Process = $proc

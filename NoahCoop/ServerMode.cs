@@ -78,12 +78,15 @@ namespace NoahCoop
             marker = Path.Combine(profile, "NoahServer.txt");
             seedFile = Arg(args, "-noah-seed");
             askedDungeon = Arg(args, "-noah-dungeon");
+            devAutostart = Array.IndexOf(args, "-noah-dev-autostart") >= 0;
             ConfigureWorld(args);
             awaitingRoom = expectExisting && File.Exists(RoomFile);
             if (SessionSlotDir != null) WriteLockRecord();
             Say($"Server mode. Profile {profile}; batch={Application.isBatchMode}; " +
                              (File.Exists(marker) ? "loading its own save" : seedFile != null ? "seeding from P1's world data" : "no seed supplied") +
-                             $"; dungeon {askedDungeon ?? "chosen from the unlocked routes"}");
+                             $"; dungeon {askedDungeon ?? "chosen from the unlocked routes"}; " +
+                             (devAutostart ? "developer test: runs start automatically (S10)" : "runs start only on P1's start command (S02)"));
+            DiscardStaleStart();
             steamPort = ushort.TryParse(Arg(args, "-noah-port"), out var port) ? port : (ushort)27035;
             h.PatchAll(typeof(ServerMode));
             h.PatchAll(typeof(ServerNoah));
@@ -155,6 +158,7 @@ namespace NoahCoop
             ServerSteam.Tick(steamPort);
             { var g0 = ProbeBehaviour.Manager; UpdateReadiness(g0 == null || g0.WasCollected ? null : g0); }
             ServerSteam.Answer();
+            { var g1 = ProbeBehaviour.Manager; ScreenStartCommand(g1 == null || g1.WasCollected ? null : g1); }
             if (!profileVerified || !WorldAvailable()) return;
             PressStory();
             try { ServerNoah.HoldPin(); } catch (Exception e) { Plugin.L.LogWarning("[server] pin: " + e.Message); }
@@ -163,7 +167,7 @@ namespace NoahCoop
             next = now + .5f;
             try
             {
-                if (!entered && now >= reportNext)
+                if (!entered && !Ready && now >= reportNext)
                 {
                     reportNext = now + 15;
                     // Looking up menus that do not exist yet (difficulty, dialog) during the title scene crashed the game, so report only the step reached.
@@ -268,7 +272,8 @@ namespace NoahCoop
             if (!inTown) { townSince = 0; return; }
             if (townSince == 0) { townSince = now; Say($"In town ({stage.GetStageId()}/{stage.GetCurrentMapId()})"); }
             if (!initialized && now - townSince >= 2) { var status = GameMain.GetCurrent()?.GetGameStatus(); if (status != null) InitializeInTown(status); return; }
-            if (!initialized || (entered && now - townSince < 30)) return;
+            if (!initialized) return;
+            if (devAutostart && entered && now - townSince < 30) return;
             if (now - townSince < 4) return;
             if (awaitingRoom)
             {
@@ -279,11 +284,17 @@ namespace NoahCoop
             // Compare route reports after applying server-only window suppression.
 
             if (!worldReported) { worldReported = true; try { ServerWorld.Report(Say); } catch (Exception e) { Say("World report failed: " + e.Message); } }
+            // Step 08 (S02): normal hosting waits here, ready in town, until P1's start command.
+            if (!devAutostart && (!Ready || !TakeStartCommand())) return;
             if (!dungeon.IsValid() && !ChooseRoute()) { entered = true; townSince = now; return; }
             entered = true; townSince = now;
             int seed = UnityEngine.Random.Range(1, 0x3fffffff);
-            Say($"Starting dungeon {dungeon} (seed {seed})");
-            GameUtility.ReserveDungeon(dungeon, seed);
+            runsStarted++;
+            Say($"Starting dungeon {dungeon} (seed {seed}) " + (devAutostart ? "automatically for a developer test" : $"on P1's start command (run {runsStarted} of this server)"));
+            ReserveOwnDungeon(seed);
+            // A new run starts in the same first room as the last one, with a new seed: forget the last run's saved
+            // room, so the new run's first room is checkpointed instead of skipped as already saved.
+            haveSavedRoom = false; roomSince = 0;
         }
 
         // Dungeons and routes. The story is one dungeon (d0001): a run is a list of stages, and at each
@@ -577,7 +588,7 @@ namespace NoahCoop
             if (saves == null || saves.IsSaving()) return;
             // On reload the native save parameters can still point at town. Refresh
             // them as the native suspend action does before re-saving a cleared room.
-            if (expectExisting && !haveSavedRoom && File.Exists(RoomFile) && stage.IsClearContent())
+            if (expectExisting && runsStarted == 0 && !haveSavedRoom && File.Exists(RoomFile) && stage.IsClearContent())
                 gm.UpdateSaveParam(SaveType.Any, false);
             savedRoom = key; savedStage = stage.GetStageId(); haveSavedRoom = true;
             bool ok = saves.SaveGame(slotIndex);
