@@ -144,9 +144,10 @@ function Assert-ServerFailures {
             [void](Require-Match $srv2 'Save path verified=True' 'InterruptedWrite run2 missing isolation check')
             [void](Require-Match $trace1 'FAILAUDIT terminating after SaveGame' 'InterruptedWrite did not terminate between SaveGame and metadata replacement')
 
-            [void](Require-Match $srv2 'Load menu: |No usable save slot|fallback|rotating|restored backup' 'InterruptedWrite run2 recorded no load or recovery decision')
+            # Step 09: the startup check decides before the load menu opens (restore, verified, or a hold for P1).
+            [void](Require-Match $srv2 'Restored |Checkpoint verified at startup|No valid room checkpoint|unusable|Load menu: ' 'InterruptedWrite run2 recorded no load or recovery decision')
             # A save that is not yet on disk when SaveGame returns is a defect only if nothing protects the previous pair.
-            if (![bool]$obs.rotatingCheckpointsPresent -or [bool]$obs.silentlyStartedNewSlot) {
+            if (![bool]$obs.rotatingCheckpointsPresent -or [bool]$obs.silentlyStartedNewSlot -or ($null -ne $obs.restoredNewestCheckpoint -and ![bool]$obs.restoredNewestCheckpoint)) {
                 $verdict = 'KNOWN_DEFECT'
             } else {
                 $verdict = 'VERIFIED'

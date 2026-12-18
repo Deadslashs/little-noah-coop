@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "ServerFailure-InterruptedWrite",
+  "decisions": [
+    "S06",
+    "S10",
+    "S20",
+    "S36"
+  ],
+  "timestampUtc": "2026-12-18T09:27:42.1544627Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "F9020239AF682F07913438EEAD09D2C17C9BD9EE19DC33B533C3B7A5878D8B74",
+    "noahCoopShort": "F9020239AF68",
+    "testDriverSha256": "46617F5445AE12A2C7AE53D4B36941B729BEFC17994EB572183A94150E2B5E57",
+    "testDriverShort": "46617F5445AE",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_FAILURE_AUDIT",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server",
+      "run2:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 30452,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-18T09:27:00.5764638Z",
+        "stoppedUtc": "2026-12-18T09:27:34.6502599Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 788.8,
+        "cpuSeconds": 31.64,
+        "respondingSamples": 61,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run2",
+        "role": "server",
+        "pid": 56428,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run2-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-18T09:27:34.8492487Z",
+        "stoppedUtc": "2026-12-18T09:27:40.9358064Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 602.3,
+        "cpuSeconds": 6.84,
+        "respondingSamples": 6,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261218-092659 (ServerFailure-InterruptedWrite, step 03). NoahCoop=F9020239AF68 TestDriver=46617F5445AE",
+    "run1 server started without graphics, pid 30452",
+    "command: failsave crash-between",
+    "command: nextroom",
+    "wrote 64-byte truncated SaveData00.sav to simulate interrupted async disk flush",
+    "run2 server started without graphics, pid 56428"
+  ],
+  "expectations": [
+    "Maintain two rotating checkpoints and verify save + metadata atomically before retiring the prior valid pair.",
+    "Detect a crash between SaveGame and room metadata update and restore a verified consistent pair.",
+    "Step 09: a slot left short by an interrupted write is replaced by the newest valid checkpoint; no other slot is used."
+  ],
+  "observed": {
+    "room1": "stg_0101_n/ma_0101_A_sta",
+    "saveFlushedSynchronouslyOnReturn": false,
+    "roomMetadataStayedPrevious": true,
+    "rotatingCheckpointsPresent": true,
+    "checkpointManifests": [
+      "A.txt",
+      "stage.txt"
+    ],
+    "restoredNewestCheckpoint": true,
+    "silentlyStartedNewSlot": false,
+    "restartLoadDecision": "Restored A generation 1, room stage 7448725296514162542 29556 map 3472661522058277985 469785063473 seed 966238888: the slot is not a complete save (Unsupported save format). The replaced slot and room record are kept in <work>\\p1\\NoahServer-checkpoints\\replaced-20261218-092736-757"
+  },
+  "failures": [
+    "InterruptedWrite run2 recorded no load or recovery decision"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "run2-mod.log",
+      "run2-phase.log",
+      "run2-server.log",
+      "run2-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

@@ -9,7 +9,7 @@ namespace NoahCoop
 {
     internal static partial class ServerMode
     {
-        static bool prepared, initialized, blocked, reference;
+        static bool prepared, initialized, blocked, reference, checkpointsChecked;
         static string templateHash, systemHash;
         static SaveData candidate;
         static string Slot => Path.Combine(profile, "SaveData00.sav");
@@ -147,6 +147,18 @@ namespace NoahCoop
                 Say("Retry requested for world initialization");
             }
             if (!AwaitHost()) return false;
+            if (!checkpointsChecked)
+            {
+                // Step 09: once the game's tables are loaded and before the title is pressed (the load menu then reads
+                // the slot again), the slot and room record must match their newest valid checkpoint.
+                var tables = GameDataManager.GetCurrent()?.PhaseData?.Rows;
+                if (tables == null || tables.Length == 0) return false;
+                checkpointsChecked = true;
+                try { RecoverCheckpoints(); }
+                catch (Exception e) { holdReason = "Checkpoint recovery failed: " + Plain(e); Say(holdReason + ". Everything is kept"); }
+                awaitingRoom = expectExisting && File.Exists(RoomFile);
+                if (holdReason != null) return false;
+            }
             if (prepared) return true;
             try
             {
@@ -181,7 +193,7 @@ namespace NoahCoop
                 {
                     if (expectExisting) throw new InvalidDataException("Missing existing session marker");
                     if (Hash(slot) != templateHash || Hash(system) != systemHash ||
-                        Directory.GetFiles(profile, "NoahServer-room*").Length != 0 ||
+                        Directory.GetFiles(profile, "NoahServer-room*").Length != 0 || Directory.Exists(CheckpointDir) ||
                         File.Exists(marker + ".pending") || File.Exists(Slot + ".original") || File.Exists(Slot + ".pending"))
                         throw new InvalidDataException("Unmarked existing world or recovery data. Preserve the profile");
                     if (string.IsNullOrWhiteSpace(seedFile)) throw new InvalidDataException("Missing host seed");

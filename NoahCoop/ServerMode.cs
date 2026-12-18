@@ -159,6 +159,7 @@ namespace NoahCoop
             { var g0 = ProbeBehaviour.Manager; UpdateReadiness(g0 == null || g0.WasCollected ? null : g0); }
             ServerSteam.Answer();
             { var g1 = ProbeBehaviour.Manager; ScreenStartCommand(g1 == null || g1.WasCollected ? null : g1); }
+            if (CheckpointChoices()) return;   // Step 09: nothing loads while startup recovery waits for P1
             if (!profileVerified || !WorldAvailable()) return;
             PressStory();
             try { ServerNoah.HoldPin(); } catch (Exception e) { Plugin.L.LogWarning("[server] pin: " + e.Message); }
@@ -585,21 +586,8 @@ namespace NoahCoop
                 }
             }
             if (awaitingRoom) return;
-            var saves = SaveDataManager.GetCurrent();
-            if (saves == null || saves.IsSaving()) return;
-            // On reload the native save parameters can still point at town. Refresh
-            // them as the native suspend action does before re-saving a cleared room.
-            if (expectExisting && runsStarted == 0 && !haveSavedRoom && File.Exists(RoomFile) && stage.IsClearContent())
-                gm.UpdateSaveParam(SaveType.Any, false);
-            savedRoom = key; savedStage = stage.GetStageId(); haveSavedRoom = true;
-            bool ok = saves.SaveGame(slotIndex);
-            var at = me.transform.position;
-            string line = $"{Key(stage.GetDungeonId())} {stage.GetDungeonSeed()} {Key(stage.GetStageId())} {Key(key)} " +
-                          string.Format(inv, "{0} {1} {2} {3}", at.x, at.y, at.z, (int)me.Character.GetCharaWay()) + $" {Key(stage.GetCurrentMapId())}";
-            File.WriteAllText(RoomFile + ".tmp", line);
-            File.Move(RoomFile + ".tmp", RoomFile, true);   // replaced whole, so a crash never leaves half a checkpoint
-            Say($"Room checkpoint: {stage.GetStageId()}/{stage.GetCurrentMapId()} saved to slot {slotIndex + 1}: {ok}; {ServerNoah.Summary}");
-            Say($"Next routes: {NextRoutes(stage)}");
+            // Step 09: the room record advances only after the save is verified (ServerCheckpoints.cs).
+            RoomSave(gm, stage, key, me.transform.position, (int)me.Character.GetCharaWay(), now);
         }
     }
 }

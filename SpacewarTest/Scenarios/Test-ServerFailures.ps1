@@ -399,7 +399,8 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                 $sourceSave = 'early'
                 $expectations = @(
                     'Maintain two rotating checkpoints and verify save + metadata atomically before retiring the prior valid pair.',
-                    'Detect a crash between SaveGame and room metadata update and restore a verified consistent pair.'
+                    'Detect a crash between SaveGame and room metadata update and restore a verified consistent pair.',
+                    'Step 09: a slot left short by an interrupted write is replaced by the newest valid checkpoint; no other slot is used.'
                 )
                 $prof = (New-Item -ItemType Directory -Path (Join-Path $ctx.WorkDir 'p1') -Force).FullName
                 Copy-Item -LiteralPath (Join-Path $ctx.EarlySaves 'SaveData00.sav'), (Join-Path $ctx.EarlySaves 'SystemSave.sav') -Destination $prof -Force
@@ -438,8 +439,10 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                 $metaAfterCrash = [IO.File]::ReadAllText($roomPath).Trim()
                 $saveFlushedAtReturn = ($hashAfterCrash -cne $hashBeforeCrash)
                 $metaStayedPrevious = ($metaAfterCrash -ceq $metaBeforeCrash)
-                $rotatingFiles = @(Get-ChildItem -LiteralPath $prof -File | Where-Object { $_.Name -match 'checkpoint|backup|slot.*(a|b|0|1)' })
-                $rotatingPresent = ($rotatingFiles.Count -ge 2)
+                # Step 09: the rotating checkpoints and the stage backup live in NoahServer-checkpoints.
+                $cpDir = Join-Path $prof 'NoahServer-checkpoints'
+                $rotatingFiles = @(Get-ChildItem -LiteralPath $cpDir -File -Filter '*.txt' -ErrorAction SilentlyContinue)
+                $rotatingPresent = ((Test-Path -LiteralPath (Join-Path $cpDir 'A.txt')) -and (Test-Path -LiteralPath (Join-Path $cpDir 'stage.txt')))
 
                 # Now simulate an interrupted background disk flush that left SaveData00.sav truncated (64 bytes)
                 # while NoahServer-room.txt still points at room 1, and observe restart recovery behavior.
@@ -453,24 +456,31 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                     $run2 = Start-IsolatedServerProcess -Context $ctx -Tag 'run2' -ProfileDir $prof -ExtraArguments $extraArgs
                     [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run2 -Description 'LoadMenu or checkpoint recovery decision after truncated save' -Seconds 90 -Condition {
                         $srv2 = Read-ServerLogLines -Path $ctx.Paths.Server
-                        if ($srv2 -match 'Load menu: (loading|new file in) slot \d+|No usable save slot|fallback|rotating|restored backup') {
+                        if ($srv2 -match 'Restored |Checkpoint verified at startup|No valid room checkpoint|unusable|Load menu: new file in slot \d+') {
                             return ($srv2 | Select-Object -Last 1)
                         }
                         return $null
                     })
                     Start-Sleep -Seconds 3
                     $srv2Lines = Read-ServerLogLines -Path $ctx.Paths.Server
-                    $loadDecision = ($srv2Lines | Where-Object { $_ -match 'Load menu: |No usable save slot|fallback|rotating|restored backup' } | Select-Object -Last 1)
+                    $loadDecision = ($srv2Lines | Where-Object { $_ -match 'Restored |Checkpoint verified at startup|No valid room checkpoint|unusable|Load menu: new file in slot' } | Select-Object -Last 1)
+                    $restoredCheckpoint = [bool]($srv2Lines -match 'Restored (A|B) generation \d+.*slot is not a complete save')
+                    $slotCount = @(Get-ChildItem -LiteralPath $prof -Filter 'SaveData*.sav').Count
                     $silentlyStartedNewSlot = [bool]($srv2Lines -match 'Load menu: new file in slot \d+')
                 } finally {
                     if ($run2) { Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run2 }
                 }
 
-                if (!$saveFlushedAtReturn) {
-                    [void]$failures.Add('SaveDataManager.SaveGame returned true asynchronously before SaveData00.sav flushed to disk; ServerMode replaces NoahServer-room.txt before disk completion is verified (S06/S36).')
+                # Native: SaveGame returns before the write (Probe-NativeSave). Step 09 waits for and verifies the write,
+                # so an unflushed slot at return is recorded, not a failure; the room record must not have moved.
+                if (!$metaStayedPrevious) {
+                    [void]$failures.Add('The room record moved although the server stopped before verifying the save (S06/S36).')
                 }
                 if (!$rotatingPresent) {
                     [void]$failures.Add('No rotating checkpoints or stage backup exist yet in the server profile (S06/S20/S36).')
+                }
+                if (!$restoredCheckpoint -or $slotCount -ne 1) {
+                    [void]$failures.Add("After the slot was left short, the restart did not restore the newest checkpoint into slot 1 ('$($loadDecision -replace '^\S+\s+', '')', $slotCount slot files) (S36).")
                 }
                 if ($silentlyStartedNewSlot) {
                     [void]$failures.Add("When interrupted SaveData00.sav was truncated (IsErrorData on slot 1), ServerMode fell back to empty slot 2 ('$($loadDecision -replace '^\S+\s+', '')') instead of recovering a prior checkpoint or stopping safely (S05/S36).")
@@ -481,6 +491,8 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                     saveFlushedSynchronouslyOnReturn = $saveFlushedAtReturn
                     roomMetadataStayedPrevious       = $metaStayedPrevious
                     rotatingCheckpointsPresent       = $rotatingPresent
+                    checkpointManifests              = @($rotatingFiles | ForEach-Object { $_.Name })
+                    restoredNewestCheckpoint         = $restoredCheckpoint
                     silentlyStartedNewSlot           = $silentlyStartedNewSlot
                     restartLoadDecision              = ($loadDecision -replace '^\S+\s+', '')
                 }

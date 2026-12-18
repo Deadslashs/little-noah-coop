@@ -1,0 +1,243 @@
+# Step 09 (S06, S07, S20, S36, S44): protected checkpoints.
+# One isolated developer-test profile with the failure audit (save refusal and termination controls), restarted
+# several times. Every stop is a hard termination.
+#  1. Rotation: two rotating checkpoints and a stage backup, each paired with the slot and the room record.
+#  2. A refused save is retried in the same room; the room record does not move meanwhile.
+#  3. A real write failure (the slot held open against writing) retries three times, then pauses; P1's retry
+#     saves once the slot is free; a second pause is ended by P1 (NoahServer.end) and the restart resumes.
+#  4. Termination right after SaveGame returns: the restart keeps or restores a matching pair.
+#  5. Interrupted write (simulated: the slot left short, as the native in-place write leaves it while writing):
+#     the newest checkpoint is restored, the damaged slot is kept, and no other slot is used.
+#  6. The newest checkpoint damaged too: the older one is restored.
+#  7. Both rotating checkpoints damaged: restoring the stage backup waits for P1's approval for this request; a
+#     stale approval, a wrong one and a restart do not approve it; the right one restores it.
+#  8. Nothing valid: everything is kept and the server waits; P1 cancels.
+param([string]$BuildDirectory)
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\ServerCommon.ps1"
+
+$ctx = New-ServerTestContext -Step '09' -Scenario 'Checkpoints' -EvidenceCategory 'v0.5.0-b-checkpoints' `
+    -Decisions @('S06', 'S07', 'S20', 'S36', 'S44') -WorkPrefix 'failure' -BuildDirectory $BuildDirectory `
+    -Environment @{ NOAH_FAILURE_AUDIT = '1' }
+$serverFilter = 'checkpoint|Checkpoint|Restored|room record|stage backup|rollback|approval|Paused|retry|P1 |Resuming|blocked|Load menu|Server ready|Initialization|Validated|seed restored|Discarded|Status '
+$failures = New-Object System.Collections.ArrayList
+$observed = [ordered]@{ checks = @() }
+$outcome = 'FAIL'
+$run = $null
+$lock = $null
+$runNo = 0
+function Step($m) { Write-ServerStep -Context $ctx -Message $m }
+function Check($ok, $what) { if ($ok) { Step "ok: $what"; $observed.checks += @($what) } else { throw "FAILED: $what" } }
+function Server { @(Read-ServerLogLines -Path $ctx.Paths.Server) }
+function Since($mark) { @(Server | Select-Object -Skip $mark) }
+function WaitLine($what, $pattern, $seconds, $mark = 0, [switch]$AllowExit) {
+    Wait-ServerCondition -Context $ctx -ProcessRecord $script:run -Description $what -Seconds $seconds -AllowProcessExit:$AllowExit -Condition {
+        Since $mark | Where-Object { $_ -match $pattern } | Select-Object -First 1 }
+}
+function Driver($cmd, $pattern) { Invoke-ServerDriverQuery -Context $ctx -ProcessRecord $script:run -Command $cmd -Pattern $pattern }
+function StatusText { Get-Content -LiteralPath (Join-Path $prof 'NoahServer-status.txt') -Raw -ErrorAction SilentlyContinue }
+function Hash($path) { (Get-FileHash -LiteralPath $path).Hash }
+function Manifest($name) {
+    $p = Join-Path $cp "$name.txt"
+    if (!(Test-Path -LiteralPath $p)) { return $null }
+    $m = @{}; foreach ($l in Get-Content -LiteralPath $p) { if ($l -match '^([a-z]+)=(.*)$') { $m[$Matches[1]] = $Matches[2] } }
+    $m.file = Join-Path $cp "$name.sav"; return $m
+}
+function Newest { @('A', 'B') | ForEach-Object { Manifest $_ } | Where-Object { $_ } | Sort-Object { [long]$_.generation } | Select-Object -Last 1 }
+function Paired {
+    $n = Newest
+    $n -and $n.save -eq (Hash $slotPath) -and $n.room -eq (Get-Content -LiteralPath $roomPath -Raw).Trim() -and $n.save -eq (Hash $n.file)
+}
+# Overwrites a run of bytes with a fixed value: damaging a file twice leaves it damaged.
+function Damage($path) { $b = [IO.File]::ReadAllBytes($path); for ($i = 40; $i -lt [Math]::Min($b.Length, 400); $i++) { $b[$i] = 0xEE }; [IO.File]::WriteAllBytes($path, $b) }
+function Shorten { $b = [IO.File]::ReadAllBytes($slotPath); [IO.File]::WriteAllBytes($slotPath, $b[0..([Math]::Floor($b.Length / 3))]) }
+function StartRun { $script:runNo++; $script:run = Start-IsolatedServerProcess -Context $ctx -Tag "run$script:runNo" -ProfileDir $prof -ExtraArguments '-noah-failure-audit' }
+function StopRun { Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $script:run -ServerFilter $serverFilter }
+function Checkpoints($mark = 0) { @(Since $mark | Where-Object { $_ -match 'Room checkpoint: stg_' }) }
+function WaitCheckpoint($what, $mark, $seconds = 120) { WaitLine $what 'Room checkpoint: stg_' $seconds $mark }
+function NoSecondSlot { @(Get-ChildItem -LiteralPath $prof -Filter 'SaveData*.sav').Count -eq 1 }
+
+try {
+    $prof = (New-Item -ItemType Directory -Path (Join-Path $ctx.WorkDir 'p1') -Force).FullName
+    Copy-Item -LiteralPath (Join-Path $ctx.EarlySaves 'SaveData00.sav'), (Join-Path $ctx.EarlySaves 'SystemSave.sav') -Destination $prof -Force
+    $slotPath = Join-Path $prof 'SaveData00.sav'
+    $roomPath = Join-Path $prof 'NoahServer-room.txt'
+    $cp = Join-Path $prof 'NoahServer-checkpoints'
+
+    # 1. Rotation.
+    StartRun
+    $first = WaitCheckpoint 'the first room checkpoint' 0 200
+    Start-Sleep -Seconds 1
+    Check ($first -match 'verified \d+ bytes, checkpoint A generation 1, stage backup' -and (Paired) -and (Manifest 'stage').generation -eq '1') 'the first checkpoint is verified, kept as A and as the stage backup, and paired with the slot and room record'
+    $m = (Server).Count
+    Send-ServerDriverCommand -Context $ctx -Command 'nextroom'
+    $second = WaitCheckpoint 'the second room' $m
+    $m = (Server).Count
+    Send-ServerDriverCommand -Context $ctx -Command 'nextroom'
+    $third = WaitCheckpoint 'the third room' $m
+    Start-Sleep -Seconds 1
+    Check ($second -match 'checkpoint B generation 2;' -and $third -match 'checkpoint A generation 3;' -and (Manifest 'B').generation -eq '2' -and (Manifest 'stage').generation -eq '1' -and (Paired)) 'later rooms alternate between B and A; the stage backup stays at the stage start'
+
+    # 2. A refused save.
+    $roomBefore = (Get-Content -LiteralPath $roomPath -Raw).Trim()
+    [void](Driver 'failsave refuse 1' 'failsave: armed refuse count=1')
+    $m = (Server).Count
+    Send-ServerDriverCommand -Context $ctx -Command 'nextroom'
+    $failed = WaitLine 'the refused attempt' 'Room checkpoint failed in' 60 $m
+    $roomDuring = (Get-Content -LiteralPath $roomPath -Raw).Trim()
+    $retried = WaitCheckpoint 'the retried checkpoint' $m 30
+    $failedRoom = [regex]::Match($failed, 'failed in (\S+)').Groups[1].Value
+    Check ($failed -match 'attempt 1 of 4\): the game refused the save request' -and $roomDuring -eq $roomBefore -and
+        $retried -match "Room checkpoint: $([regex]::Escape($failedRoom)) saved" -and $retried -match 'after 2 attempts' -and (Paired)) "a refused save is retried in the same room ($failedRoom) and the room record waits for it"
+
+    # 3. A real write failure: the slot held open against writing.
+    $pairBefore = @((Manifest 'A').generation, (Manifest 'B').generation, (Hash $slotPath), (Get-Content -LiteralPath $roomPath -Raw).Trim()) -join '|'
+    $lock = [IO.File]::Open($slotPath, 'Open', 'Read', 'Read')
+    $m = (Server).Count
+    Send-ServerDriverCommand -Context $ctx -Command 'nextroom'
+    $paused = WaitLine 'the pause after four failed attempts' 'failed in \S+ 4 times' 90 $m
+    Start-Sleep -Seconds 2
+    $attempts = @(Since $m | Where-Object { $_ -match 'Room checkpoint failed in' })
+    $pairDuring = @((Manifest 'A').generation, (Manifest 'B').generation, (Hash $slotPath), (Get-Content -LiteralPath $roomPath -Raw).Trim()) -join '|'
+    $observed.writeFailureReasons = @($attempts | ForEach-Object { [regex]::Match($_, '(\): | times: )([^.]*)\.').Groups[2].Value } | Where-Object { $_ } | Select-Object -Unique)
+    Check ($attempts.Count -eq 4 -and (StatusText) -match 'state=paused' -and $pairDuring -eq $pairBefore) "a slot that cannot be written fails 4 times ($($observed.writeFailureReasons -join '; ')), pauses, and keeps the last valid pair"
+    $lock.Dispose(); $lock = $null
+    Start-Sleep -Seconds 4
+    Check (@(Since $m | Where-Object { $_ -match 'Room checkpoint failed in' }).Count -eq 4 -and (StatusText) -match 'state=paused') 'while paused, nothing more is attempted'
+    $m = (Server).Count
+    Set-Content -LiteralPath (Join-Path $prof 'NoahServer.retry') ''
+    $saved = WaitCheckpoint 'the checkpoint after P1 retries' $m 30
+    Start-Sleep -Seconds 2
+    Check ((Since $m) -match 'P1 asked to retry the room checkpoint' -and (Paired) -and (StatusText) -notmatch 'state=paused') 'after the slot is free, P1''s retry saves the room and play resumes'
+
+    $lock = [IO.File]::Open($slotPath, 'Open', 'Read', 'Read')
+    $m = (Server).Count
+    Send-ServerDriverCommand -Context $ctx -Command 'nextroom'
+    [void](WaitLine 'the second pause' 'failed in \S+ 4 times' 90 $m)
+    $pairKept = @((Hash $slotPath), (Get-Content -LiteralPath $roomPath -Raw).Trim()) -join '|'
+    Set-Content -LiteralPath (Join-Path $prof 'NoahServer.end') ''
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the server to quit on P1''s end' -Seconds 60 -AllowProcessExit -Condition { if ($run.Process.HasExited) { $true } })
+    $lock.Dispose(); $lock = $null
+    StopRun
+    Check ((Since $m) -match 'P1 ended hosting at the last valid checkpoint' -and (@((Hash $slotPath), (Get-Content -LiteralPath $roomPath -Raw).Trim()) -join '|') -eq $pairKept -and (Paired)) 'P1 can end hosting during the pause; the last valid pair is what remains'
+
+    StartRun
+    $verified = WaitLine 'the startup check' 'Checkpoint verified at startup|Restored ' 200
+    [void](WaitLine 'the resumed run' 'Server ready' 200)
+    Check ($verified -match 'Checkpoint verified at startup' -and !((Server) -match 'Initialization blocked')) 'after ending in the pause, the restart finds the slot and room record matching their checkpoint and resumes'
+
+    # 4. Termination right after SaveGame returns, before the server checks the write.
+    [void](Driver 'failsave crash-between' 'failsave: armed termination')
+    Send-ServerDriverCommand -Context $ctx -Command 'nextroom'
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the termination after SaveGame' -Seconds 60 -AllowProcessExit -Condition { if ($run.Process.HasExited) { $true } })
+    StopRun
+    $observed.afterCrashBetween = if (Paired) { 'slot and record still paired' } else { 'slot and record no longer paired' }
+    StartRun
+    $decision = WaitLine 'the startup check' 'Checkpoint verified at startup|Restored ' 200
+    [void](WaitLine 'the resumed run' 'Server ready' 200)
+    Check (!((Server) -match 'Initialization blocked') -and (Paired)) "a stop right after SaveGame leaves a usable pair ($($observed.afterCrashBetween); $([regex]::Match($decision, '(Checkpoint verified|Restored [^:]*)').Value))"
+    StopRun
+
+    # 4b. The game saved the next room, and the server stopped before it verified and recorded that save: the slot is
+    #     a later save of the same stage, unpaired. Built from a real save: the newer checkpoint's own files are removed
+    #     and the room record put back, as they would be had the server stopped first.
+    StartRun
+    [void](WaitLine 'the resumed run' 'Server ready' 200)
+    $x = Newest
+    $xName = @('A', 'B') | Where-Object { (Manifest $_).generation -eq $x.generation } | Select-Object -First 1
+    $m = (Server).Count
+    Send-ServerDriverCommand -Context $ctx -Command 'nextroom'
+    [void](WaitCheckpoint 'the next room' $m)
+    StopRun
+    $y = Newest
+    $yName = @('A', 'B') | Where-Object { (Manifest $_).generation -eq $y.generation } | Select-Object -First 1
+    Remove-Item -LiteralPath (Join-Path $cp "$yName.sav"), (Join-Path $cp "$yName.txt")
+    Set-Content -LiteralPath $roomPath $x.room -NoNewline
+    StartRun
+    $restored = WaitLine 'the startup check' 'Restored |Checkpoint verified|It is not replaced' 200
+    [void](WaitLine 'the resumed run' 'Server ready' 200)
+    Check ($restored -match "Restored $xName generation $($x.generation), [^:]*: the slot is a later save of the same stage" -and (Paired)) "a later save of the same stage that was never recorded is replaced by the last verified checkpoint ($xName generation $($x.generation))"
+    # One more room, so both rotating copies exist again for the cases below.
+    $m = (Server).Count
+    Send-ServerDriverCommand -Context $ctx -Command 'nextroom'
+    [void](WaitCheckpoint 'a room after the restore' $m)
+    StopRun
+
+    # 5. Interrupted write, simulated: the slot left short.
+    $newest = Newest
+    Shorten
+    StartRun
+    $restored = WaitLine 'the restore' 'Restored |Checkpoint verified|No valid|unusable' 200
+    [void](WaitLine 'the resumed run' 'Server ready' 200)
+    $kept = @(Get-ChildItem -LiteralPath $cp -Directory -Filter 'replaced-*' | Sort-Object Name)[-1]
+    $newName = @('A', 'B') | Where-Object { (Manifest $_).generation -eq $newest.generation } | Select-Object -First 1
+    Check ($restored -match "Restored $newName generation $($newest.generation)") "a short slot is replaced by the newest checkpoint ($newName generation $($newest.generation))"
+    Check ($restored -match 'slot is not a complete save' -and $kept -and (Get-Item -LiteralPath (Join-Path $kept.FullName 'SaveData00.sav')).Length -lt 10000 -and (NoSecondSlot) -and !((Server) -match 'new file in slot')) 'the short slot is kept aside, and no other slot is used'
+    StopRun
+
+    # 6. The newest checkpoint damaged as well: the older one.
+    $order = @('A', 'B') | Sort-Object { [long](Manifest $_).generation }
+    $older = $order[0]; $newer = $order[1]
+    $olderGen = (Manifest $older).generation
+    Damage (Manifest $newer).file
+    Shorten
+    StartRun
+    $restored = WaitLine 'the restore' 'Restored |Checkpoint verified|No valid|unusable' 200
+    [void](WaitLine 'the resumed run' 'Server ready' 200)
+    Check ($restored -match "Restored $older generation $olderGen" -and ((Server) -match "Checkpoints: .*$newer [^;]*does not match its manifest")) "with the newest checkpoint ($newer) damaged too, the older one ($older generation $olderGen) is restored"
+    StopRun
+
+    # 7. Both rotating checkpoints damaged: the stage backup waits for P1.
+    Damage (Manifest 'A').file; Damage (Manifest 'B').file
+    Shorten
+    Set-Content -LiteralPath (Join-Path $prof 'NoahServer.rollback') 'approved-earlier'
+    StartRun
+    $wait = WaitLine 'the approval request' 'Both room checkpoints are unusable' 200
+    Start-Sleep -Seconds 15
+    $token1 = (Get-Content -LiteralPath (Join-Path $prof 'NoahServer-rollback.txt'))[0]
+    Check ((Server) -match 'Discarded NoahServer.rollback left in the profile' -and (StatusText) -match 'state=blocked\s+step=Waiting for P1''s approval to restore the stage backup' -and
+        !((Server) -match 'Title: start|Load menu: loading') -and (Get-Item -LiteralPath $slotPath).Length -lt 10000) 'with both rotating checkpoints damaged, the stage backup waits for P1; an approval left from before does not count, and the game does not load'
+    $m = (Server).Count
+    Set-Content -LiteralPath (Join-Path $prof 'NoahServer.rollback') 'not-this-request'
+    [void](WaitLine 'the ignored approval' 'Ignored a rollback approval' 20 $m)
+    StopRun
+    StartRun
+    [void](WaitLine 'the approval request again' 'Both room checkpoints are unusable' 200)
+    Start-Sleep -Seconds 5
+    $token2 = (Get-Content -LiteralPath (Join-Path $prof 'NoahServer-rollback.txt'))[0]
+    Check ($token2 -ne $token1 -and !((Server) -match 'Restored ') -and (StatusText) -match 'Waiting for P1''s approval') 'a wrong approval and a restart do not approve it; the restart asks again with a new request'
+    $m = (Server).Count
+    Set-Content -LiteralPath (Join-Path $prof 'NoahServer.rollback') $token2
+    $approved = WaitLine 'the approved restore' 'Restored stage generation' 30 $m
+    $resumed = WaitCheckpoint 'play from the stage backup' $m 200
+    Check ($approved -match 'P1 approved restoring the stage backup' -and (Paired) -and !((Server) -match 'Initialization blocked')) 'P1''s approval for this request restores the stage backup, and play resumes from it'
+    StopRun
+
+    # 8. Nothing valid.
+    Damage (Manifest 'A').file; Damage (Manifest 'B').file; Damage (Manifest 'stage').file
+    Shorten
+    $before = @(Get-ChildItem -LiteralPath $prof -Recurse -File | ForEach-Object { "$($_.FullName.Substring($prof.Length)) $(Hash $_.FullName)" } | Where-Object { $_ -notmatch 'NoahServer-(status|steam|lock)' }) -join ';'
+    StartRun
+    [void](WaitLine 'the hold' 'No valid room checkpoint or stage backup' 200)
+    Start-Sleep -Seconds 8
+    $m = (Server).Count
+    Set-Content -LiteralPath (Join-Path $prof 'NoahServer.end') ''
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the server to quit on P1''s cancel' -Seconds 60 -AllowProcessExit -Condition { if ($run.Process.HasExited) { $true } })
+    StopRun
+    $after = @(Get-ChildItem -LiteralPath $prof -Recurse -File | ForEach-Object { "$($_.FullName.Substring($prof.Length)) $(Hash $_.FullName)" } | Where-Object { $_ -notmatch 'NoahServer-(status|steam|lock)' }) -join ';'
+    Check ((Since $m) -match 'P1 cancelled checkpoint recovery' -and $after -eq $before -and !((Server) -match 'Title: start')) 'with nothing valid, every file is kept unchanged, the game does not load, and P1 can cancel'
+
+    $outcome = if ($failures.Count -eq 0 -and $ctx.ModErrorCount -eq 0) { 'VERIFIED' } else { 'FAIL' }
+} catch {
+    [void]$failures.Add($_.Exception.Message)
+    Step "FAILED: $($_.Exception.Message)"
+    $outcome = 'FAIL'
+    if ($run -and !$run.Stopped) { try { StopRun } catch { Step "log collection failed: $($_.Exception.Message)" } }
+} finally {
+    if ($lock) { $lock.Dispose() }
+    $rec = Complete-ServerTestContext -Context $ctx -Outcome $outcome -ProfileMode 'whole-isolated' -SourceSave 'early' `
+        -AuditModes @('-noah-failure-audit') `
+        -Expectations @('A room checkpoint counts only after its native write is verified; two rotating checkpoints and a stage backup keep the last valid pair; failed saves retry three times then pause for P1''s retry or end; at startup a damaged or unpaired slot is replaced by the newest valid checkpoint; a stage rollback waits for P1''s approval for that request; with nothing valid everything is kept.') `
+        -Observed $observed -Failures ($failures.ToArray())
+    if ($rec.outcome -ne 'VERIFIED') { exit 1 }
+}

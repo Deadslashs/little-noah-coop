@@ -1,0 +1,32 @@
+2026-12-18T10:10:24.1146497Z Evidence 20261218-101023 (Checkpoints, step 09). NoahCoop=792C58E72A96 TestDriver=46617F5445AE
+2026-12-18T10:10:24.1647590Z run1 server started without graphics, pid 45400
+2026-12-18T10:10:52.5949815Z ok: the first checkpoint is verified, kept as A and as the stage backup, and paired with the slot and room record
+2026-12-18T10:10:52.6137211Z command: nextroom
+2026-12-18T10:10:56.8539898Z command: nextroom
+2026-12-18T10:11:03.1544800Z ok: later rooms alternate between B and A; the stage backup stays at the stage start
+2026-12-18T10:11:03.1732252Z command: failsave refuse 1
+2026-12-18T10:11:03.7401676Z command: nextroom
+2026-12-18T10:11:10.1175872Z ok: a refused save is retried in the same room (stg_0101_n/ma_0101_A_cry_3) and the room record waits for it
+2026-12-18T10:11:10.1383472Z command: nextroom
+2026-12-18T10:11:24.7406112Z ok: a slot that cannot be written fails 4 times (the slot on disk did not change), pauses, and keeps the last valid pair
+2026-12-18T10:11:28.7582186Z ok: while paused, nothing more is attempted
+2026-12-18T10:11:31.8702397Z ok: after the slot is free, P1's retry saves the room and play resumes
+2026-12-18T10:11:31.8785249Z command: nextroom
+2026-12-18T10:11:46.6174888Z run1 mod log errors: 0
+2026-12-18T10:11:46.6257619Z ok: P1 can end hosting during the pause; the last valid pair is what remains
+2026-12-18T10:11:46.6413574Z run2 server started without graphics, pid 57620
+2026-12-18T10:12:08.7123505Z ok: after ending in the pause, the restart finds the slot and room record matching their checkpoint and resumes
+2026-12-18T10:12:08.7199229Z command: failsave crash-between
+2026-12-18T10:12:09.2728791Z command: nextroom
+2026-12-18T10:12:15.4452537Z run2 mod log errors: 0
+2026-12-18T10:12:15.4677066Z run3 server started without graphics, pid 59892
+2026-12-18T10:12:37.5561127Z ok: a stop right after SaveGame leaves a usable pair (slot and record still paired; Checkpoint verified)
+2026-12-18T10:12:38.6264197Z run3 mod log errors: 0
+2026-12-18T10:12:38.6505575Z run4 server started without graphics, pid 45424
+2026-12-18T10:13:00.2446540Z command: nextroom
+2026-12-18T10:13:07.0918751Z run4 mod log errors: 0
+2026-12-18T10:13:07.1255630Z run5 server started without graphics, pid 58636
+2026-12-18T10:13:28.6887034Z FAILED: FAILED: a later save of the same stage that was never recorded is replaced by the last verified checkpoint (A generation 5)
+2026-12-18T10:13:29.7337497Z run5 mod log errors: 0
+2026-12-18T10:13:30.8988432Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-18T10:13:31.1044410Z RESULT: FAIL
