@@ -1,0 +1,62 @@
+2026-12-18T22:54:55.5415076Z Evidence 20261218-225454 (StartCommand, step 08). NoahCoop=48F3E5A6BEBE TestDriver=F8276D31B516
+2026-12-18T22:54:55.5933527Z host server started without graphics, pid 63608
+2026-12-18T22:54:56.6748926Z ok: the server runs as normal hosting
+2026-12-18T22:55:05.6910037Z ok: a command during startup is discarded (the server has not reached town yet)
+2026-12-18T22:55:34.6364266Z ok: ready in town, no run starts without a command (20 s)
+2026-12-18T22:55:34.6527424Z command: failsteam network-off
+2026-12-18T22:55:36.2890738Z ok: a command without networking is discarded (the server is not ready (unavailable: Waiting for Steam networking))
+2026-12-18T22:55:36.3032957Z command: failsteam network-on
+2026-12-18T22:55:50.5406100Z ok: after networking returns, no run starts
+2026-12-18T22:55:50.5536106Z command: failmenu unknown
+2026-12-18T22:55:52.4786674Z ok: a command while a blocking menu opens is discarded (the server is not ready (unavailable: Checking a blocking menu))
+2026-12-18T22:55:52.5658445Z ok: a command while a blocking menu holds play is discarded (a menu the server does not know is open)
+2026-12-18T22:55:52.5787836Z command: failmenu close
+2026-12-18T22:56:07.3243385Z ok: after the menu closes, no run starts
+2026-12-18T22:56:07.3376921Z command: tryentry
+2026-12-18T22:56:11.9244453Z ok: a dungeon start from the test driver is refused
+2026-12-18T22:56:25.1650116Z ok: six rapid commands start exactly one run, checkpointed with its seed (902517097)
+2026-12-18T22:56:26.2580999Z ok: a command during a run is discarded (a run is in progress)
+2026-12-18T22:56:26.2723420Z command: endrun giveup
+2026-12-18T22:56:27.2581147Z ok: a command while the run ends is discarded (the server is not ready (unavailable: Checking a blocking menu))
+2026-12-18T22:56:27.2878388Z command: resultclick
+2026-12-18T22:56:30.3532172Z command: resultclick
+2026-12-18T22:56:33.4333095Z ok: back in town in the same process and world
+2026-12-18T22:57:11.1157721Z ok: back in town, no run starts without a new command (35 s)
+2026-12-18T22:57:21.0674811Z ok: run 2 starts on a command and its first room is checkpointed with its own seed (1911992)
+2026-12-18T22:57:21.0841643Z command: endrun giveup
+2026-12-18T22:57:21.6424429Z command: resultclick
+2026-12-18T22:57:24.7163904Z command: resultclick
+2026-12-18T22:57:27.2780273Z command: resultclick
+2026-12-18T22:57:44.0718589Z ok: run 3 starts on a command and its first room is checkpointed with its own seed (637175532)
+2026-12-18T22:57:44.0936994Z ok: three runs from three commands, each with its own seed
+2026-12-18T22:57:44.1033890Z ok: the open routes were checked again before each run
+2026-12-18T22:57:45.4146775Z host mod log errors: 0
+2026-12-18T22:57:45.4505749Z resume server started without graphics, pid 684
+2026-12-18T22:58:10.6834020Z ok: the suspended run resumed with its seed (637175532) while the locked command was refused
+2026-12-18T22:58:10.6934040Z ok: the native load into the dungeon was not refused and no new run started
+2026-12-18T22:58:15.8094828Z ok: once unlocked, the old command is discarded and starts nothing
+2026-12-18T22:58:15.8642830Z ok: a locked command that someone else removes stops blocking
+2026-12-18T22:58:15.8816674Z command: endrun giveup
+2026-12-18T22:58:16.4314202Z command: resultclick
+2026-12-18T22:58:19.5070351Z command: resultclick
+2026-12-18T22:58:22.5998440Z command: resultclick
+2026-12-18T22:58:41.0506790Z ok: run 4 starts on a command and its first room is checkpointed with its own seed (443599890)
+2026-12-18T22:58:44.0830713Z ok: after that, one command starts exactly one run
+2026-12-18T22:58:45.2480552Z resume mod log errors: 0
+2026-12-18T22:58:45.2854078Z hosting server started (hosting path, normal hosting), pid 73684
+2026-12-18T22:58:47.9436118Z ok: a locked command while waiting for P1's save is refused and blocks starts
+2026-12-18T22:59:04.3669406Z ok: after the move to the session the locked command stays unread in the waiting profile and no longer blocks
+2026-12-18T22:59:19.3953173Z ok: on the hosting path, the new session waits in town without a command
+2026-12-18T22:59:29.9750222Z ok: run B starts on a command and its first room is checkpointed with its own seed (798008199)
+2026-12-18T22:59:31.0706223Z hosting mod log errors: 0
+2026-12-18T22:59:31.0979800Z hosting-resume server started (hosting path, normal hosting), pid 58348
+2026-12-18T22:59:56.2359409Z ok: on the hosting path, the suspended dungeon resumes with its seed (798008199) and no new run starts
+2026-12-18T22:59:57.3232571Z hosting-resume mod log errors: 0
+2026-12-18T22:59:57.3541480Z hosting-fresh server started (hosting path, normal hosting), pid 50992
+2026-12-18T23:00:13.6689824Z hosting-fresh mod log errors: 0
+2026-12-18T23:00:13.6775381Z ok: a fresh session archived the session together with its start command
+2026-12-18T23:00:13.6967059Z hosting-restore server started (hosting path, normal hosting), pid 69036
+2026-12-18T23:00:35.0121998Z ok: restoring that archive leaves the command out; the run resumes and nothing starts
+2026-12-18T23:00:36.1078322Z hosting-restore mod log errors: 0
+2026-12-18T23:00:37.3291352Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-18T23:00:37.6124443Z RESULT: VERIFIED

@@ -717,10 +717,49 @@ Test-Checkpoints cases 1b and 7b now let the server press the results. Case 1b a
 
 **Not covered.**
 - **Run end.** It was produced by the game's own end-of-run call, not by the party's defeat: the server's Noah cannot die, and players arrive in v0.5.1-b.
-- **Save & Quit in town** is offered by the game and handled the same way, but was not run.
+- **Save & Quit in town** was not run in these two passes; the review below covers it.
 - **Restore checks.** What a suspended save restores (HP, potions, chests, drops, enemies) is step 02's evidence. Outstanding loot and interactions stay open under S27 (v0.5.2-b–v0.5.3-b), and queued suspension after a fight under S26 (v0.5.3-b).
 - **Step 13.** The launcher's Stop Hosting buttons and its S08 prompt are step 13.
 - **Give Up and a stop.** A Give Up stopped before town is recorded keeps hosting after the restart: the stop request lived in the stopped process.
+
+#### Review: Give Up requests, the way back to town and unverified suspension
+
+A source review found three gaps. All three are fixed and tested.
+- **An old Give Up request could end a new run.** A request now belongs to its run: dungeon, seed and the run's number in this server. It is void once that run ends or another run is in progress, and its request file is removed. A confirmation with no request waiting is ignored.
+- **A stop on the way back to town could leave recovery blocked.** The window lay between the game's town save and the server recording it. When the results show, the server now durably writes `NoahServer-runend.txt`, with the run's room record. At startup, a slot that the newest checkpoint does not explain is kept as the game's town save only when that record names the current room record and the newest checkpoint is that room. The slot must also be a town save (`SaveType` Free) from another stage than the run's, saved later and at the same difficulty. The server then records town and removes the record. Anything else still meets the step 06 guards.
+- **An unverified Save & Quit stopped hosting at once.** Now nothing is recorded from it and the last valid checkpoint stays as it was. The server holds at the title, with its status blocked, until P1 checks the save again (`NoahServer.retry`) or stops hosting at that checkpoint (`NoahServer.end`). A retry never takes the slot from before Save & Quit as the suspension.
+
+The test found two more problems:
+- A server that had just finished Save & Quit in town could still start a developer run in its last update. Nothing else acts once the server is quitting.
+- The session summary now names its room and checkpoint. At startup it follows the checkpoint verified or restored.
+
+[Test-StopRecovery.ps1](../SpacewarTest/Scenarios/Test-StopRecovery.ps1) runs as an isolated slot session from the early save, the way P1 hosts. Only a slot session turns on the startup check for an existing session. Both audits now accept an isolated slot session's sessions root, and the failure audit also accepts the save audit's profile.
+
+**19 December 2026 · VERIFIED twice ([run 1](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261218-214624/steps.log), [run 2](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261218-215613/steps.log)).** NoahCoop 48F3E5A6BEBE, driver F8276D31B516, 16 checks, original saves unchanged.
+
+| Case | Observed |
+| --- | --- |
+| Old Give Up token | The request was void when its run ended by itself, and its file was removed. In the next run the old token was ignored, and the run went on and kept saving its rooms. |
+| Stop on the way back to town | The driver stopped the server after the game's town save, before the server's first checkpoint write. The room record was still the run's. The restart kept the town save, recorded town, removed the run-end record, and hosting went on. |
+| Unverified Save & Quit | The game's save write was refused. Nothing was recorded, the slot and room record were unchanged, and the server held, blocked, instead of quitting. A retry refused the old slot, and P1's end stopped hosting. The restart verified the last valid checkpoint and resumed it, and the summary named it. |
+| Stop while the suspension is published | The restart restored the last published checkpoint of that room, resumed there, and the summary named the checkpoint in use. |
+| Save & Quit deeper in the run | Two and three rooms in: the restart restored the room, seed, position within 1 unit and facing. |
+| Save & Quit in town, then normal hosting | The town save was kept and hosting stopped. The restart in normal hosting was verified in town, the summary still said suspended, and nothing started for 15 s. P1's start command then started the run. |
+
+Earlier passes of that test are kept as evidence of what they found:
+- [211251](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261218-211251/steps.log): the reason for voiding a request.
+- [211421](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261218-211421/steps.log): the audits could not run together.
+- [212001](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261218-212001/steps.log): a check raced the next run.
+- [212252](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261218-212252/steps.log): direct profile. A restored room save loaded with no stage, and the server began a new run without its guard.
+- [213050](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261218-213050/steps.log): the summary check.
+- [213515](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261218-213515/steps.log) and [214045](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261218-214045/steps.log): a run started while quitting.
+
+Same build: [Test-StopHosting](../SpacewarTest/Evidence/v0.5.0-b-stop/20261218-215206/steps.log) (14 checks), [Test-Checkpoints](../SpacewarTest/Evidence/v0.5.0-b-checkpoints/20261218-220202/steps.log) (27), [Test-SlotSessions](../SpacewarTest/Evidence/v0.5.0-b-slots/20261218-221232/steps.log) (68), [Test-ServerStartup](../SpacewarTest/Evidence/v0.5.0-b-startup/20261218-223715/steps.log) (54), and the seven failure cases [RefusedSave](../SpacewarTest/Evidence/v0.5.0-b-failures/RefusedSave/20261218-224055/evidence.json), [InterruptedWrite](../SpacewarTest/Evidence/v0.5.0-b-failures/InterruptedWrite/20261218-224236/evidence.json), [DriverDisabled](../SpacewarTest/Evidence/v0.5.0-b-failures/DriverDisabled/20261218-224348/evidence.json), [SeedFailure](../SpacewarTest/Evidence/v0.5.0-b-failures/SeedFailure/20261218-224452/evidence.json), [UnreadyProbe](../SpacewarTest/Evidence/v0.5.0-b-failures/UnreadyProbe/20261218-225114/evidence.json), [UnknownPrompt](../SpacewarTest/Evidence/v0.5.0-b-failures/UnknownPrompt/20261218-225158/evidence.json) and [StallWatchdog](../SpacewarTest/Evidence/v0.5.0-b-failures/StallWatchdog/20261218-225311/evidence.json) are VERIFIED. [Test-StartCommand](../SpacewarTest/Evidence/v0.5.0-b-start/20261218-225454/steps.log) (31), [Test-StartupGuards](../SpacewarTest/Evidence/v0.5.0-b-startup-guards/20261218-230104/steps.log) (12) and [Test-HostIntroduction](../SpacewarTest/Evidence/v0.5.0-b-introduction/20261218-230314/steps.log) (44) are VERIFIED on a rerun. Their first passes ([222045](../SpacewarTest/Evidence/v0.5.0-b-start/20261218-222045/steps.log), [223136](../SpacewarTest/Evidence/v0.5.0-b-startup-guards/20261218-223136/steps.log), [223440](../SpacewarTest/Evidence/v0.5.0-b-introduction/20261218-223440/steps.log)) timed out because Steam's anonymous game-server login did not answer for about 10 minutes ("no anonymous login after 90 s"). No changed code had run yet.
+
+**Not covered.**
+- **Direct-profile developer tests.** They do not set the existing-session flag, so the guard against loading town instead of the run is off. So is the save-parameter refresh before the first save after a reload. In [212252](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261218-212252/steps.log) a room save made right after a resume later loaded with no stage. Hosting always uses slot sessions, where both apply. Step 15's regression pass should run these recovery cases as slot sessions.
+- **Restarting after a Give Up.** A restart after an interrupted Give Up keeps hosting rather than stopping: a restart is P1's new start.
+- **A real defeat.** It remains v0.5.1-b.
 
 ### Step 15 failure and regression tests
 

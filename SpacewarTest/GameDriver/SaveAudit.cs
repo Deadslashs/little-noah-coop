@@ -21,11 +21,15 @@ internal static class SaveAudit
         if (Environment.GetEnvironmentVariable("NOAH_SAVE_AUDIT") != "1") return false;
         var args = Environment.GetCommandLineArgs();
         int index = Array.IndexOf(args, "-noah-server");
+        // Step 10 review: a slot session (the way P1 hosts) has a sessions root instead: Profiles\save-<stamp>\sessions.
+        int sessions = Array.IndexOf(args, "-noah-sessions");
+        bool slotSession = index < 0 && sessions >= 0;
+        if (slotSession) index = sessions;
         if (index < 0 || index + 1 >= args.Length || Array.IndexOf(args, "-noah-save-audit") < 0) return false;
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(BepInEx.Paths.GameRootPath));
-        var profile = new DirectoryInfo(args[index + 1]);
+        var profile = new DirectoryInfo(Path.GetFullPath(args[index + 1]));
         if (!root.EndsWith(Path.DirectorySeparatorChar + Path.Combine("SpacewarTest", "Dual", "Server"), StringComparison.OrdinalIgnoreCase)
-            || profile.Name != "p1" || profile.Parent == null
+            || profile.Name != (slotSession ? "sessions" : "p1") || profile.Parent == null
             || !profile.Parent.Name.StartsWith("save-", StringComparison.Ordinal)
             || !string.Equals(profile.Parent.Parent?.FullName, Path.Combine(root, "Profiles"), StringComparison.OrdinalIgnoreCase))
             return false;

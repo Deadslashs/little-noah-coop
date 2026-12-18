@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "step": "10",
+  "scenario": "StopRecovery",
+  "decisions": [
+    "S08",
+    "S25",
+    "S26",
+    "S27"
+  ],
+  "timestampUtc": "2026-12-18T21:22:04.0556390Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "564660D0174F3CA0CF438A03C592A88428B08A950D9498AF8210732089D65F8D",
+    "noahCoopShort": "564660D0174F",
+    "testDriverSha256": "96C5DFBB3D1B626F009F870BED0715E9B527EF4B7E3B96DF73F3570EE41DDA0A",
+    "testDriverShort": "96C5DFBB3D1B",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-save-audit",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server",
+      "run2:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 68624,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-save-audit -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-18T21:20:02.7196315Z",
+        "stoppedUtc": "2026-12-18T21:21:43.3003123Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 811.4,
+        "cpuSeconds": 162.58,
+        "respondingSamples": 117,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run2",
+        "role": "server",
+        "pid": 33312,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run2-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-save-audit -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-18T21:21:43.4459020Z",
+        "stoppedUtc": "2026-12-18T21:22:02.7363369Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 755.9,
+        "cpuSeconds": 28.12,
+        "respondingSamples": 19,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261218-212001 (StopRecovery, step 10). NoahCoop=564660D0174F TestDriver=96C5DFBB3D1B",
+    "run1 server started without graphics, pid 68624",
+    "command: endrun giveup",
+    "command: nextroom",
+    "command: endrun giveup",
+    "command: failcheckpoint crash-commit",
+    "run2 server started without graphics, pid 33312"
+  ],
+  "expectations": [
+    "A Give Up request dies with its run; a stop between the game's town save and its record recovers to town; an unverified Save & Quit holds for P1 with the last valid checkpoint; a stop during the suspension's publication restarts consistently; deeper suspension restores room, seed, position and facing; Save & Quit in town restarts in normal hosting without starting a run; the session summary follows the checkpoint in use."
+  ],
+  "observed": {
+    "checks": [
+      "a Give Up request is void once its run ends by itself, and its request file is removed",
+      "the old token is ignored in the next run, which goes on unaffected",
+      "the next run keeps saving its rooms",
+      "the stop came after the game's town save and before the server recorded it (room record still the run's)"
+    ],
+    "runEndRecord": "NoahRunEnd 1\r\nroom=430305194033 0 275743387 7448725296514162542 29556 48 0 0 0.024999946 0 1 6864434917667713073 30787833919778865\r\nresults=74CD3A85EC434A711CBAB8E6FA189FCC9EC4D852B24376C20FDD1A9818B4890D\r\ngiveup=0\r\nat=2026-12-18T21:21:34.5618478Z\r\n"
+  },
+  "failures": [
+    "FAILED: the restart keeps the game's town save after the recorded run end, records town and removes the run-end record"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "run2-mod.log",
+      "run2-phase.log",
+      "run2-server.log",
+      "run2-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

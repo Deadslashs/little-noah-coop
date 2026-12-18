@@ -39,6 +39,12 @@ internal static class FailureAudit
 
     static void WriteGenerationPrefix(string name)
     {
+        if (crashCommit)
+        {
+            crashCommit = false;
+            DriverLoop.Log($"FAILAUDIT terminating before a checkpoint copy is written ({name}): the slot is saved, nothing is recorded {Where()}");
+            Process.GetCurrentProcess().Kill();
+        }
         if (name != "stage" || stageFailRemaining <= 0) return;
         stageFailRemaining--;
         DriverLoop.Log($"FAILAUDIT refusing the stage backup write (remaining={stageFailRemaining}) {Where()}");
@@ -52,6 +58,7 @@ internal static class FailureAudit
         DriverLoop.Log($"FAILAUDIT terminating after a checkpoint save was published, before its manifest ({System.IO.Path.GetFileName(txt)}) {Where()}");
         Process.GetCurrentProcess().Kill();
     }
+    static bool crashCommit;
     static int totalSaveCalls;
     static int refusedSaveCalls;
     static bool suppressNetwork, networkPatched;
@@ -69,6 +76,7 @@ internal static class FailureAudit
         if (Environment.GetEnvironmentVariable("NOAH_FAILURE_AUDIT") != "1") return false;
         var args = Environment.GetCommandLineArgs();
         int index = Array.IndexOf(args, "-noah-server");
+        if (index < 0) index = Array.IndexOf(args, "-noah-sessions");   // a slot session's root, checked the same way below
         if (index < 0 || index + 1 >= args.Length || Array.IndexOf(args, "-noah-failure-audit") < 0) return false;
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(BepInEx.Paths.GameRootPath));
         var profile = new DirectoryInfo(Path.GetFullPath(args[index + 1]));
@@ -81,7 +89,8 @@ internal static class FailureAudit
         bool validProfile = false;
         while (cursor != null && cursor.Parent != null)
         {
-            if (cursor.Name.StartsWith("failure-", StringComparison.Ordinal) &&
+            // Step 10 review: the save audit's isolated profile (save-<stamp>), for tests that need both audits.
+            if ((cursor.Name.StartsWith("failure-", StringComparison.Ordinal) || cursor.Name.StartsWith("save-", StringComparison.Ordinal)) &&
                 string.Equals(cursor.Parent.FullName, expectedProfilesRoot, StringComparison.OrdinalIgnoreCase))
             {
                 validProfile = true;
@@ -387,6 +396,12 @@ internal static class FailureAudit
                 PatchCheckpoints();
                 stageFailRemaining = Math.Max(0, int.Parse(cmd.Substring(26).Trim()));
                 DriverLoop.Log($"failcheckpoint: armed stage backup refusals={stageFailRemaining}; {Where()}");
+            }
+            else if (cmd == "failcheckpoint crash-commit")
+            {
+                PatchCheckpoints();
+                crashCommit = true;
+                DriverLoop.Log($"failcheckpoint: armed termination before the next checkpoint copy; {Where()}");
             }
             else if (cmd == "failcheckpoint crash-publish")
             {

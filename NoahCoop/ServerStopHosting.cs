@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Game;
 using GR;
 using UnityEngine;
@@ -34,7 +35,7 @@ namespace NoahCoop
     {
         enum StopStep { None, Opening, Asking, Confirming, Saving }
         static StopStep stopStep;
-        static string stopKind, giveupToken, endBeforeHash, suspendLine, townLine, lastCommittedLine;
+        static string stopKind, giveupToken, giveupRun, endBeforeHash, suspendLine, townLine, lastCommittedLine, suspendHold;
         static IntKey128 suspendStage;
         static float stopAt;
         static bool runEnding, stopAfterTown, quitting;
@@ -44,10 +45,24 @@ namespace NoahCoop
         static string CancelFile => Path.Combine(profile, "NoahServer.cancel");
         static string GiveupRequest => Path.Combine(profile, "NoahServer-giveup.txt");
         static string SessionFile => Path.Combine(profile, "NoahServer-session.txt");
+        static string RunEndFile => Path.Combine(profile, "NoahServer-runend.txt");
+
+        // A Give Up request belongs to the run it was made in: dungeon, seed and the run's number in this server.
+        static string RunId(GameManager gm) =>
+            gm.GetStageMng() is { } st && st.GetDungeonId().IsValid() ? $"{Key(st.GetDungeonId())}/{st.GetDungeonSeed()}/{runsStarted}" : null;
+
+        static void ExpireGiveup(string why)
+        {
+            if (giveupToken == null) return;
+            giveupToken = null; giveupRun = null;
+            try { File.Delete(GiveupRequest); } catch { }
+            Say($"The Give Up request is void: {why}. A confirmation naming it no longer counts");
+        }
 
         // A room record is a run's room unless it is the town record written at the end of a run.
         static bool RecordedRunRoom()
         {
+            if (runEnding) return false;   // the run has ended; its room is no longer the place to return to
             try { return File.Exists(RoomFile) && !IsTownLine(File.ReadAllText(RoomFile).Trim()); } catch { return File.Exists(RoomFile); }
         }
         static bool IsTownLine(string line) { var p = (line ?? "").Split(' '); return p.Length >= 2 && p[0] == "0" && p[1] == "0"; }
@@ -99,12 +114,13 @@ namespace NoahCoop
         // Called from Tick before prompts are handled. True while the server's own Stop Hosting flow owns the menus.
         static bool StopChoices(GameManager gm, float now)
         {
-            if (!initialized || holdReason != null) return false;
+            if (!initialized || holdReason != null || suspendHold != null) return false;
+            if (giveupToken != null && (runEnding || RunId(gm) != giveupRun)) ExpireGiveup(runEnding || RunId(gm) == null ? "its run has ended" : "its run is no longer the one in progress");
             if (File.Exists(CancelFile) && TakeFile(CancelFile))
             {
                 if (giveupToken != null)
                 {
-                    giveupToken = null;
+                    giveupToken = null; giveupRun = null;
                     try { File.Delete(GiveupRequest); } catch { }
                     Say("P1 cancelled Give Up. Nothing changed; the run continues");
                 }
@@ -124,12 +140,15 @@ namespace NoahCoop
                 if (answer != null && TakeFile(GiveupFile))
                 {
                     string why = stopStep != StopStep.None ? "another Stop Hosting choice is in progress" : NotNow(gm, true);
-                    if (giveupToken == null)
+                    if (giveupToken == null && answer.Length > 0)
+                        Say("Ignored a Give Up confirmation: no Give Up request is waiting (one made in an earlier run ended with it). Nothing changed");
+                    else if (giveupToken == null)
                     {
                         if (why != null) Say($"Give Up refused: {why}. Nothing changed");
                         else
                         {
                             giveupToken = Guid.NewGuid().ToString("N");
+                            giveupRun = RunId(gm);
                             string where = $"{gm.GetStageMng().GetStageId()}/{gm.GetStageMng().GetCurrentMapId()}";
                             File.WriteAllText(GiveupRequest, $"{giveupToken}{Environment.NewLine}Give Up the run in {where}{Environment.NewLine}" +
                                 $"The game ends the run as a defeat: run items (Lilliputs and accessories) are lost, and hosting stops once the server is back in town{Environment.NewLine}");
@@ -141,7 +160,7 @@ namespace NoahCoop
                     else if (why != null) Say($"Give Up confirmation not used yet: {why}. The request stays; confirm again once play is free");
                     else
                     {
-                        giveupToken = null;
+                        giveupToken = null; giveupRun = null;
                         try { File.Delete(GiveupRequest); } catch { }
                         Say("P1 confirmed Give Up");
                         Begin("giveup", now);
@@ -150,7 +169,7 @@ namespace NoahCoop
             }
             if (stopStep == StopStep.None) return false;
             StopStepTick(gm, now);
-            return stopStep != StopStep.None;
+            return stopStep != StopStep.None || quitting;   // quitting: nothing else acts in this update either
         }
 
         static void Begin(string kind, float now)
@@ -232,41 +251,93 @@ namespace NoahCoop
                     string hash = SlotHash();
                     bool written = hash != null && hash != endBeforeHash && saves != null && !saves.IsSaving();
                     if (!written && now - stopAt < 15) return;
-                    string kept;
-                    try { kept = written ? CommitSuspend() : throw new InvalidDataException("the slot on disk did not change in 15 seconds"); }
-                    catch (Exception e)
-                    {
-                        kept = null;
-                        Say($"Save & Quit's save could not be verified ({Plain(e)}). The last valid checkpoint and room record are kept; the startup check decides on the next start");
-                    }
-                    if (kept != null) Say($"Save & Quit: the game's save is verified and kept ({kept}). The run is suspended in {RoomName(suspendLine)}");
                     stopStep = StopStep.None;
-                    SetStatus("stopped", kept != null ? "Suspended by P1 (Save & Quit)" : "Stopped by P1 (Save & Quit); its save was not verified");
-                    Application.Quit();
+                    try { if (!written) throw new InvalidDataException("the slot on disk did not change in 15 seconds"); SuspendVerified(CommitSuspend()); }
+                    catch (Exception e) { HoldSuspend(Plain(e)); }
                     return;
                 }
             }
         }
 
+        static void SuspendVerified(string kept)
+        {
+            suspendHold = null;
+            quitting = true;
+            Say($"Save & Quit: the game's save is verified and kept ({kept}). " +
+                (IsTownLine(suspendLine) ? "The session is suspended in town" : $"The run is suspended in {RoomName(suspendLine)}"));
+            SetStatus("stopped", "Suspended by P1 (Save & Quit)");
+            Application.Quit();
+        }
+
+        // The game has gone to its title, but its save could not be verified. Nothing is committed: the last valid
+        // checkpoint and room record stay as they were (the step 09 startup check repairs the slot from them on the next
+        // start). The server waits for P1, as for a failed room checkpoint: NoahServer.retry checks the slot again (a
+        // late write is kept as the suspension), NoahServer.end stops hosting at the last valid checkpoint.
+        static void HoldSuspend(string why)
+        {
+            var newest = new[] { ReadGeneration("A", out _), ReadGeneration("B", out _) }.Where(g => g != null).OrderByDescending(g => g.Number).FirstOrDefault();
+            string last = newest == null ? "none" : newest.Describe();
+            suspendHold = $"Save & Quit's save was not verified ({why}). Waiting for P1: the last valid checkpoint is kept";
+            Say($"Save & Quit's save could not be verified: {why}. Nothing was recorded from it; the last valid checkpoint ({last}) and its room record are kept, " +
+                "and the next start resumes from them. P1 can check the save again (NoahServer.retry) or stop hosting at that checkpoint (NoahServer.end)");
+        }
+
+        // Called every frame while a Save & Quit is held. True while it holds.
+        static bool SuspendChoices()
+        {
+            if (suspendHold == null) return false;
+            if (File.Exists(RetryFile) && TakeFile(RetryFile))
+            {
+                Say("P1 asked to check Save & Quit's save again");
+                try { SuspendVerified(CommitSuspend()); }
+                catch (Exception e) { HoldSuspend(Plain(e)); }
+            }
+            else if (File.Exists(EndFile) && TakeFile(EndFile))
+            {
+                Say("P1 stopped hosting at the last valid checkpoint after Save & Quit's save was not verified. The server quits; the next start resumes from that checkpoint");
+                SetStatus("stopped", "Stopped by P1 at the last valid checkpoint (Save & Quit not verified)");
+                suspendHold = null;
+                Application.Quit();
+            }
+            return true;
+        }
+
         static string CommitSuspend()
         {
             var bytes = Snapshot(Slot);
+            if (Hash(bytes) == endBeforeHash) throw new InvalidDataException("the slot still holds the save from before Save & Quit");
             var data = Decode(bytes);
             if (data.SaveType != (int)SaveType.Any) throw new InvalidDataException($"the slot holds save type {(SaveType)data.SaveType}, not Save & Quit's");
             if (data.Header.StageId != suspendStage) throw new InvalidDataException($"the slot was saved in {data.Header.StageId}, not {suspendStage}");
             string kept = Commit(bytes, Hash(bytes), suspendLine);
-            WriteSession("suspended", suspendLine, data);
+            WriteSession("suspended", suspendLine, data, kept);
             return kept;
         }
 
+        // At startup the summary follows the checkpoint actually in use: the verified one keeps its state (a suspended
+        // session stays suspended until play moves on), a restored one says so.
+        static void SessionFrom(Generation g, string state)
+        {
+            try
+            {
+                if (state == null)
+                {
+                    string old = File.Exists(SessionFile) ? File.ReadAllText(SessionFile) : "";
+                    state = old.Contains("state=suspended") ? "suspended" : IsTownLine(g.Room) ? "town" : "run";
+                }
+                WriteSession(state, g.Room, Decode(g.Bytes), $"{g.Name} generation {g.Number}");
+            }
+            catch (Exception e) { Say("Could not write the session summary: " + Plain(e)); }
+        }
+
         // The session summary the launcher shows on a manual relaunch (S08): where, difficulty, when, players.
-        static void WriteSession(string state, string line, SaveData data)
+        static void WriteSession(string state, string line, SaveData data, string checkpoint)
         {
             try
             {
                 string where = IsTownLine(line) ? "town" : RoomName(line);
-                string text = $"state={state}{Environment.NewLine}where={where}{Environment.NewLine}difficulty={data.Difficulty}{Environment.NewLine}" +
-                              $"checkpoint={DateTime.UtcNow:O}{Environment.NewLine}players=none yet (players join from v0.5.1-b){Environment.NewLine}";
+                string text = $"state={state}{Environment.NewLine}where={where}{Environment.NewLine}room={line}{Environment.NewLine}difficulty={data.Difficulty}{Environment.NewLine}" +
+                              $"checkpoint={checkpoint}{Environment.NewLine}written={DateTime.UtcNow:O}{Environment.NewLine}players=none yet (players join from v0.5.1-b){Environment.NewLine}";
                 var temp = SessionFile + ".tmp";
                 WriteDurable(temp, System.Text.Encoding.UTF8.GetBytes(text));
                 File.Move(temp, SessionFile, true);
@@ -275,6 +346,52 @@ namespace NoahCoop
         }
 
         // ---- The end of a run ----
+
+        // Written durably when the results show, before the game goes back to town: the run's room record and the
+        // checkpoint it belongs to. If the server stops after the game's town save but before the server records it,
+        // this is what lets the next start keep that town save (StartupRunEnd) instead of blocking it as a town save
+        // under a run's room record (step 06). Removed once town is recorded.
+        static void MarkRunEnd()
+        {
+            try
+            {
+                string room = File.Exists(RoomFile) ? File.ReadAllText(RoomFile).Trim() : "";
+                string text = $"NoahRunEnd 1{Environment.NewLine}room={room}{Environment.NewLine}results={endBeforeHash}{Environment.NewLine}" +
+                              $"giveup={(stopAfterTown ? 1 : 0)}{Environment.NewLine}at={DateTime.UtcNow:O}{Environment.NewLine}";
+                WriteDurable(RunEndFile + ".tmp", System.Text.Encoding.UTF8.GetBytes(text));
+                File.Move(RunEndFile + ".tmp", RunEndFile, true);
+            }
+            catch (Exception e) { Say("Could not record the run's end before town (" + Plain(e) + "); a stop before town is recorded would need P1's check"); }
+        }
+
+        // From the startup check, for a valid slot that the newest checkpoint does not explain. True when it is the game's
+        // own town save after the run that checkpoint belongs to ended: the server recorded that run's end, the room
+        // record is still that run's room (unchanged since), the slot is a later town save (SaveType Free, another stage
+        // than the run's) at the same difficulty. Anything else is left to the step 06 guards.
+        static bool StartupRunEnd(Generation newest, SaveData live, SaveData kept, string room)
+        {
+            if (!File.Exists(RunEndFile)) return false;
+            string marked = null;
+            try
+            {
+                var lines = File.ReadAllLines(RunEndFile);
+                if (lines.Length < 2 || lines[0] != "NoahRunEnd 1") throw new InvalidDataException("not a run-end record");
+                marked = lines.FirstOrDefault(l => l.StartsWith("room="))?.Substring(5);
+            }
+            catch (Exception e) { Say("The run-end record cannot be read (" + Plain(e) + "); it is not used"); return false; }
+            string why =
+                room == null || marked != room ? "the room record changed since the run ended" :
+                newest.Room != room ? "the newest checkpoint is not the run's last room" :
+                live.SaveType != (int)SaveType.Free ? $"the slot's save type is {(SaveType)live.SaveType}, not a town save" :
+                live.Header.StageId == kept.Header.StageId ? "the slot was saved in the run's own stage" :
+                !(live.Header.SaveTime > kept.Header.SaveTime) ? "the slot was saved before the run's last checkpoint" :
+                live.Difficulty != kept.Difficulty ? $"the slot's difficulty {live.Difficulty} is not the run's {kept.Difficulty}" : null;
+            if (why != null) { Say($"The run-end record does not explain the slot: {why}. It is not used"); return false; }
+            runEnding = true;
+            Say($"The slot holds the game's town save after the run ended ({newest.Describe()} was its last room; the run's end was recorded when the results showed). " +
+                "It is kept, and town is recorded as the session's checkpoint");
+            return true;
+        }
 
         // From ClosePrompts: the results screen and the menu the game leaves open after Give Up are known here.
         static bool RunEndMenu(BaseMenu m) =>
@@ -292,6 +409,7 @@ namespace NoahCoop
                         runEnding = true;
                         endBeforeHash = SlotHash();
                         resultPresses = 0;
+                        MarkRunEnd();
                         Say($"The run has ended: the game shows its results{(stopAfterTown ? " after P1's Give Up" : "")}. Pressing through to town");
                     }
                     resultPresses++;
@@ -317,7 +435,7 @@ namespace NoahCoop
         // the game did not save, the server saves (retried and paused as any room checkpoint).
         static void TownRecord(GameManager gm, float now)
         {
-            if (!runEnding) return;
+            if (!runEnding || !initialized) return;
             var saves = SaveDataManager.GetCurrent();
             if (saves == null) return;
             if (saveInFlight) { PollSave(saves, now); Finish(); return; }
@@ -352,6 +470,7 @@ namespace NoahCoop
                 runEnding = false;
                 awaitingRoom = false;
                 haveSavedRoom = false;
+                try { File.Delete(RunEndFile); } catch { }
                 Say("The run's end is recorded: the town save is the session's checkpoint and the room record points to town");
                 if (!stopAfterTown) return;
                 SetStatus("stopped", "Ended by P1 (Give Up)");

@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 1,
+  "step": "10",
+  "scenario": "StopRecovery",
+  "decisions": [
+    "S08",
+    "S25",
+    "S26",
+    "S27"
+  ],
+  "timestampUtc": "2026-12-18T21:51:39.2117092Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "48F3E5A6BEBEEF26CC3A0AD6082271BA905DA2F4246E6CA4B9B8C1E9ABF9C0B4",
+    "noahCoopShort": "48F3E5A6BEBE",
+    "testDriverSha256": "F8276D31B51663D2053D3F86EBEA7E0897587D0984A2845B133D5087B36676CD",
+    "testDriverShort": "F8276D31B516",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "slot-session",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-save-audit",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server",
+      "run2:server",
+      "run3:server",
+      "run4:server",
+      "run5:server",
+      "run6:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 34812,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-18T21:46:25.6086169Z",
+        "stoppedUtc": "2026-12-18T21:48:06.2385501Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 805.9,
+        "cpuSeconds": 164.06,
+        "respondingSamples": 116,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run2",
+        "role": "server",
+        "pid": 56324,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run2-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-18T21:48:06.3951116Z",
+        "stoppedUtc": "2026-12-18T21:48:56.7890596Z",
+        "exitCode": 0,
+        "peakWorkingSetMB": 787.7,
+        "cpuSeconds": 82.7,
+        "respondingSamples": 149,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run3",
+        "role": "server",
+        "pid": 67644,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run3-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-18T21:48:56.8756455Z",
+        "stoppedUtc": "2026-12-18T21:49:29.7885753Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 679.9,
+        "cpuSeconds": 52.34,
+        "respondingSamples": 29,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run4",
+        "role": "server",
+        "pid": 56268,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run4-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-18T21:49:29.8471319Z",
+        "stoppedUtc": "2026-12-18T21:50:19.0425435Z",
+        "exitCode": 0,
+        "peakWorkingSetMB": 679.7,
+        "cpuSeconds": 84.64,
+        "respondingSamples": 47,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run5",
+        "role": "server",
+        "pid": 74160,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run5-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-18T21:50:19.1373353Z",
+        "stoppedUtc": "2026-12-18T21:50:54.9972228Z",
+        "exitCode": 0,
+        "peakWorkingSetMB": 774.0,
+        "cpuSeconds": 55.34,
+        "respondingSamples": 62,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run6",
+        "role": "server",
+        "pid": 676,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run6-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit",
+        "startedUtc": "2026-12-18T21:50:55.0846446Z",
+        "stoppedUtc": "2026-12-18T21:51:37.7530070Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 774.8,
+        "cpuSeconds": 70.92,
+        "respondingSamples": 45,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261218-214624 (StopRecovery, step 10). NoahCoop=48F3E5A6BEBE TestDriver=F8276D31B516",
+    "command: endrun giveup",
+    "command: nextroom",
+    "command: endrun giveup",
+    "command: failcheckpoint crash-commit",
+    "command: savestate",
+    "command: failsave refuse 1",
+    "command: failcheckpoint crash-publish",
+    "command: nextroom",
+    "command: nextroom",
+    "command: savestate",
+    "command: nextroom",
+    "command: savestate",
+    "command: savestate",
+    "command: savewhere",
+    "command: savewhere",
+    "command: endrun giveup"
+  ],
+  "expectations": [
+    "A Give Up request dies with its run; a stop between the game's town save and its record recovers to town; an unverified Save & Quit holds for P1 with the last valid checkpoint; a stop during the suspension's publication restarts consistently; deeper suspension restores room, seed, position and facing; Save & Quit in town restarts in normal hosting without starting a run; the session summary follows the checkpoint in use."
+  ],
+  "observed": {
+    "checks": [
+      "a Give Up request is void once its run ends by itself, and its request file is removed",
+      "the old token is ignored in the next run, which goes on unaffected",
+      "the next run keeps saving its rooms",
+      "the stop came after the game's town save and before the server recorded it (room record still the run's)",
+      "the restart keeps the game's town save after the recorded run end, records town and removes the run-end record",
+      "hosting goes on from town after that recovery",
+      "an unverified Save & Quit records nothing, keeps the last valid checkpoint and holds for P1 instead of quitting",
+      "a retry does not take the save from before Save & Quit as the suspension",
+      "P1's end stops hosting with the last valid checkpoint unchanged",
+      "the restart resumes from the last valid checkpoint, and the session summary names it",
+      "after a stop during the suspension's publication, the restart picks a consistent checkpoint of that room, and the summary names the checkpoint in use",
+      "Save & Quit 3 rooms into the run keeps the verified save",
+      "the restart restores that room, its seed, the position and the facing",
+      "Save & Quit in town keeps the verified town save and stops hosting",
+      "the restart in normal hosting is verified in town and starts nothing by itself",
+      "P1's start command starts the run, and the summary follows it"
+    ],
+    "runEndRecord": "NoahRunEnd 1\r\nroom=430305194033 0 536466004 7448725296514162542 29556 48 0 0 0.024999946 0 1 6864434917634158641 30787833919778865\r\nresults=A0BAD946A3A352A3CE5EF8718ED7E8E98E125D19BA3A3D4496F14CEFA71FD37D\r\ngiveup=0\r\nat=2026-12-18T21:47:57.5202185Z\r\n",
+    "publishStop": "2026-12-18T21:49:27.0971403Z Save & Quit: opening the game's system menu (True) / 2026-12-18T21:49:27.5950170Z Save & Quit: pressed in the game's menu (ma_0101_A_sta) / 2026-12-18T21:49:28.1033470Z Save & Quit: pressed Yes on the game's confirmation \"Save & Quit\": \"Save and quit the game?\"",
+    "publishRestart": "2026-12-18T21:49:31.9300786Z Restored A generation 7, room stage 7448725296514162542 29556 map 3472661522058277985 469785063473 seed 766301981: the slot is a later save of the same stage that was never verified or recorded. The replaced slot and room record are kept in <work>\\sessions\\slot-1\\current\\NoahServer-checkpoints\\replaced-20261218-214931-923",
+    "publishSession": {
+      "difficulty": "1",
+      "where": "stage 7448725296514162542 29556 map 3472661522058277985 469785063473 seed 766301981",
+      "state": "run",
+      "room": "430305194033 0 766301981 7448725296514162542 29556 53 0 0 0.024999946 0 1 3472661522058277985 469785063473",
+      "checkpoint": "checkpoint B generation 8",
+      "written": "2026-12-18T21:49:45.5072309Z",
+      "players": "none yet (players join from v0.5.1-b)"
+    },
+    "deeper": {
+      "before": "2026-12-18T21:50:15.0864321Z savewhere: state=Main room=stg_0101_n/ma_0101_A_cry_3 clear=True free=True pos=(-0.3, 0.0, 0.0) hp=100/100 way=Right",
+      "record": "430305194033 0 766301981 7448725296514162542 29556 49 0 -0.34500027 0.024999946 0 1 6863872187816304435 30787833919778865",
+      "after": "2026-12-18T21:50:41.5555536Z savewhere: state=Main room=stg_0101_n/ma_0101_A_cry_3 clear=True free=True pos=(-0.3, 0.0, 0.0) hp=100/100 way=Right"
+    }
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "run2-mod.log",
+      "run2-phase.log",
+      "run2-server.log",
+      "run2-trace.log",
+      "run3-mod.log",
+      "run3-phase.log",
+      "run3-server.log",
+      "run3-trace.log",
+      "run4-mod.log",
+      "run4-phase.log",
+      "run4-server.log",
+      "run4-trace.log",
+      "run5-mod.log",
+      "run5-phase.log",
+      "run5-server.log",
+      "run5-trace.log",
+      "run6-mod.log",
+      "run6-phase.log",
+      "run6-server.log",
+      "run6-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+2026-12-18T21:35:16.1758114Z Evidence 20261218-213515 (StopRecovery, step 10). NoahCoop=564660D0174F TestDriver=F8276D31B516
+2026-12-18T21:35:16.2409692Z run1 server started (slot session), pid 66864
+2026-12-18T21:35:46.7543773Z command: endrun giveup
+2026-12-18T21:35:57.4383388Z ok: a Give Up request is void once its run ends by itself, and its request file is removed
+2026-12-18T21:36:41.0481988Z ok: the old token is ignored in the next run, which goes on unaffected
+2026-12-18T21:36:41.0570183Z command: nextroom
+2026-12-18T21:36:45.1486234Z ok: the next run keeps saving its rooms
+2026-12-18T21:36:45.1602158Z command: endrun giveup
+2026-12-18T21:36:47.0797665Z command: failcheckpoint crash-commit
+2026-12-18T21:36:55.8177767Z run1 mod log errors: 0
+2026-12-18T21:36:55.8315341Z ok: the stop came after the game's town save and before the server recorded it (room record still the run's)
+2026-12-18T21:36:55.8501510Z run2 server started (slot session), pid 67176
+2026-12-18T21:37:11.2109197Z ok: the restart keeps the game's town save after the recorded run end, records town and removes the run-end record
+2026-12-18T21:37:22.3874910Z ok: hosting goes on from town after that recovery
+2026-12-18T21:37:25.4098499Z command: savestate
+2026-12-18T21:37:25.9494981Z command: failsave refuse 1
+2026-12-18T21:37:44.8010455Z ok: an unverified Save & Quit records nothing, keeps the last valid checkpoint and holds for P1 instead of quitting
+2026-12-18T21:37:44.8350211Z ok: a retry does not take the save from before Save & Quit as the suspension
+2026-12-18T21:37:46.3345489Z run2 mod log errors: 0
+2026-12-18T21:37:46.3423295Z ok: P1's end stops hosting with the last valid checkpoint unchanged
+2026-12-18T21:37:46.3591943Z run3 server started (slot session), pid 24004
+2026-12-18T21:38:14.7402249Z ok: the restart resumes from the last valid checkpoint, and the session summary names it
+2026-12-18T21:38:16.7527204Z command: failcheckpoint crash-publish
+2026-12-18T21:38:20.2864646Z run3 mod log errors: 0
+2026-12-18T21:38:20.3075970Z run4 server started (slot session), pid 68504
+2026-12-18T21:38:42.5940649Z ok: after a stop during the suspension's publication, the restart picks a consistent checkpoint of that room, and the summary names the checkpoint in use
+2026-12-18T21:38:42.6063506Z command: nextroom
+2026-12-18T21:38:49.7059374Z command: nextroom
+2026-12-18T21:38:55.7913830Z command: savestate
+2026-12-18T21:38:56.3277214Z command: savestate
+2026-12-18T21:38:58.8719412Z command: savewhere
+2026-12-18T21:39:02.4525466Z run4 mod log errors: 0
+2026-12-18T21:39:02.4617901Z ok: Save & Quit 2 rooms into the run keeps the verified save
+2026-12-18T21:39:02.4788020Z run5 server started (slot session), pid 52720
+2026-12-18T21:39:24.7589745Z command: savewhere
+2026-12-18T21:39:25.3050911Z ok: the restart restores that room, its seed, the position and the facing
+2026-12-18T21:39:25.3144755Z command: endrun giveup
+2026-12-18T21:39:38.4686445Z run5 mod log errors: 0
+2026-12-18T21:39:38.4777161Z FAILED: FAILED: Save & Quit in town keeps the verified town save and stops hosting
+2026-12-18T21:39:38.4851344Z playthrough store restored: removed
+2026-12-18T21:39:39.7351859Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-18T21:39:39.9277262Z RESULT: FAIL

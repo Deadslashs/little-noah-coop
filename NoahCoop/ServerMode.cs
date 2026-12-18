@@ -160,6 +160,7 @@ namespace NoahCoop
             { var g0 = ProbeBehaviour.Manager; UpdateReadiness(g0 == null || g0.WasCollected ? null : g0); }
             ServerSteam.Answer();
             { var g1 = ProbeBehaviour.Manager; ScreenStartCommand(g1 == null || g1.WasCollected ? null : g1); }
+            if (SuspendChoices()) return;   // Step 10: an unverified Save & Quit waits for P1 at the title
             if (CheckpointChoices()) return;   // Step 09: nothing loads while startup recovery waits for P1
             if (!profileVerified || !WorldAvailable()) return;
             PressStory();
@@ -186,6 +187,7 @@ namespace NoahCoop
                 KeepNoahOut(gm);
                 ServerNoah.Tick(now);
 
+                if (quitting && stopStep == StopStep.None) return;   // Step 10: an intentional stop is under way; nothing else acts
                 if (StopChoices(gm, now)) return;   // Step 10: the server's own Stop Hosting flow owns the menus
                 ClosePrompts(gm, now);
                 if (pausedMenu != null) return;   // S17: nothing else acts while an unknown menu holds play

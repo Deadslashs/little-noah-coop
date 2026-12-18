@@ -121,6 +121,7 @@ namespace NoahCoop
             // Waiting is published only once the save folder is verified; until then the status file cannot be written.
             if (AwaitingHost && profileVerified) { Ready = false; SetStatus("waiting", awaitReason); return; }
             if (holdReason != null && profileVerified) { Ready = false; SetStatus("blocked", holdReason); return; }
+            if (suspendHold != null) { Ready = false; SetStatus("blocked", suspendHold); return; }
             if (savePaused) { Ready = false; SetStatus("paused", "Waiting for P1: saving failed; retry or end at the last valid checkpoint"); return; }
             if (pausedMenu != null) { Ready = false; SetStatus("paused", $"Waiting for P1: a menu the server does not know is open ({pausedMenu})"); return; }
             if (!profileVerified) step = "Checking the isolated save folder";

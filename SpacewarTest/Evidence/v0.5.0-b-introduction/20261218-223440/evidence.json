@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "step": "07",
+  "scenario": "HostIntroduction",
+  "decisions": [
+    "S18",
+    "S19"
+  ],
+  "timestampUtc": "2026-12-18T22:36:47.4200961Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "48F3E5A6BEBEEF26CC3A0AD6082271BA905DA2F4246E6CA4B9B8C1E9ABF9C0B4",
+    "noahCoopShort": "48F3E5A6BEBE",
+    "testDriverSha256": "F8276D31B51663D2053D3F86EBEA7E0897587D0984A2845B133D5087B36676CD",
+    "testDriverShort": "F8276D31B516",
+    "steamProbeSha256": "C298348CF8476BC52809984FFC5B285314590CFF75B96101DD32D18D17406521",
+    "steamProbeShort": "C298348CF847"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "slot-sessions-waiting",
+    "sourceSave": "early+new file",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-sessions",
+      "-noah-playthrough-store"
+    ],
+    "startupOrder": [
+      "wait1:server"
+    ],
+    "processes": [
+      {
+        "tag": "wait1",
+        "role": "server",
+        "pid": 72364,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\wait1-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\036c5e94f6d44c97904bfbb9514188df\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\"",
+        "startedUtc": "2026-12-18T22:34:42.6541423Z",
+        "stoppedUtc": "2026-12-18T22:36:44.0743729Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 620.6,
+        "cpuSeconds": 110.08,
+        "respondingSamples": 228,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261218-223440 (HostIntroduction, step 07). NoahCoop=48F3E5A6BEBE TestDriver=F8276D31B516",
+    "SteamServerTest.exe C298348CF847"
+  ],
+  "expectations": [
+    "Wait without a session while P1's slot has no save, decline hellos, then initialize from P1's first save in the same process once the game's own introduction phase is over; a save in the introduction phase never counts."
+  ],
+  "observed": {
+    "checks": []
+  },
+  "failures": [
+    "Timed out after 120s waiting for the server to wait for P1"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "p1-mod.log",
+      "p1-phase.log",
+      "p1-trace.log",
+      "steps.log",
+      "summary.txt",
+      "wait1-mod.log",
+      "wait1-phase.log",
+      "wait1-server.log",
+      "wait1-trace.log"
+    ]
+  }
+}

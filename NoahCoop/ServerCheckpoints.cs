@@ -212,7 +212,7 @@ namespace NoahCoop
             catch (Exception e) { SaveFailed("the checkpoint copy failed (" + Plain(e) + ")", now); return; }
             savedRoom = pendingRoom; savedStage = pendingStage; haveSavedRoom = true;
             lastCommittedLine = pendingLine;
-            WriteSession(IsTownLine(pendingLine) ? "town" : "run", pendingLine, data);
+            WriteSession(IsTownLine(pendingLine) ? "town" : "run", pendingLine, data, kept);
             int attempts = saveAttempts;
             saveAttempts = 0; saveRetryAt = 0;
             Say($"Room checkpoint: {pendingName} saved to slot {slotIndex + 1}: True; verified {bytes.Length} bytes, {kept}" +
@@ -387,7 +387,7 @@ namespace NoahCoop
             string live = LiveProblem(newest);
             if (newest != null)
             {
-                if (live == null) { Say($"Checkpoint verified at startup: the slot and room record match {newest.Describe()}"); return; }
+                if (live == null) { Say($"Checkpoint verified at startup: the slot and room record match {newest.Describe()}"); SessionFrom(newest, null); return; }
                 if (live == "") return;
                 Restore(newest, "the " + live);
                 return;
@@ -440,6 +440,7 @@ namespace NoahCoop
             }
             if (live.Header.StageId == kept.Header.StageId && live.Header.SaveTime > kept.Header.SaveTime)
                 return "slot is a later save of the same stage that was never verified or recorded";
+            if (StartupRunEnd(newest, live, kept, room)) return "";
             Say($"The slot is a valid save that {newest.Describe()} does not explain (" +
                 (live.Header.StageId != kept.Header.StageId ? $"saved in {live.Header.StageId}, not {kept.Header.StageId}" : "saved before it") +
                 "). It is not replaced; the existing checks decide");
@@ -458,6 +459,7 @@ namespace NoahCoop
             WriteRoomRecord(g.Room);
             slotRestored = true;
             Say($"Restored {g.Describe()}: {reason}. The replaced slot and room record are kept in {keep}");
+            SessionFrom(g, "restored");
         }
     }
 }

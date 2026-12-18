@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "step": "10",
+  "scenario": "StopRecovery",
+  "decisions": [
+    "S08",
+    "S25",
+    "S26",
+    "S27"
+  ],
+  "timestampUtc": "2026-12-18T21:26:18.4633901Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "564660D0174F3CA0CF438A03C592A88428B08A950D9498AF8210732089D65F8D",
+    "noahCoopShort": "564660D0174F",
+    "testDriverSha256": "96C5DFBB3D1B626F009F870BED0715E9B527EF4B7E3B96DF73F3570EE41DDA0A",
+    "testDriverShort": "96C5DFBB3D1B",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-save-audit",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server",
+      "run2:server",
+      "run3:server",
+      "run4:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 64208,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-save-audit -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-18T21:22:53.0470305Z",
+        "stoppedUtc": "2026-12-18T21:24:33.5385728Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 803.4,
+        "cpuSeconds": 154.44,
+        "respondingSamples": 117,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run2",
+        "role": "server",
+        "pid": 68576,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run2-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-save-audit -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-18T21:24:33.6910983Z",
+        "stoppedUtc": "2026-12-18T21:25:23.8838507Z",
+        "exitCode": 0,
+        "peakWorkingSetMB": 788.8,
+        "cpuSeconds": 80.55,
+        "respondingSamples": 151,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run3",
+        "role": "server",
+        "pid": 41740,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run3-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-save-audit -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-18T21:25:23.9742251Z",
+        "stoppedUtc": "2026-12-18T21:25:56.8376629Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 682.3,
+        "cpuSeconds": 52.95,
+        "respondingSamples": 29,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run4",
+        "role": "server",
+        "pid": 64700,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run4-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-save-audit -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-18T21:25:56.8999115Z",
+        "stoppedUtc": "2026-12-18T21:26:17.1226285Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 637.0,
+        "cpuSeconds": 30.44,
+        "respondingSamples": 16,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261218-212252 (StopRecovery, step 10). NoahCoop=564660D0174F TestDriver=96C5DFBB3D1B",
+    "run1 server started without graphics, pid 64208",
+    "command: endrun giveup",
+    "command: nextroom",
+    "command: endrun giveup",
+    "command: failcheckpoint crash-commit",
+    "run2 server started without graphics, pid 68576",
+    "command: savestate",
+    "command: failsave refuse 1",
+    "run3 server started without graphics, pid 41740",
+    "command: failcheckpoint crash-publish",
+    "run4 server started without graphics, pid 64700"
+  ],
+  "expectations": [
+    "A Give Up request dies with its run; a stop between the game's town save and its record recovers to town; an unverified Save & Quit holds for P1 with the last valid checkpoint; a stop during the suspension's publication restarts consistently; deeper suspension restores room, seed, position and facing; Save & Quit in town restarts in normal hosting without starting a run; the session summary follows the checkpoint in use."
+  ],
+  "observed": {
+    "checks": [
+      "a Give Up request is void once its run ends by itself, and its request file is removed",
+      "the old token is ignored in the next run, which goes on unaffected",
+      "the next run keeps saving its rooms",
+      "the stop came after the game's town save and before the server recorded it (room record still the run's)",
+      "the restart keeps the game's town save after the recorded run end, records town and removes the run-end record",
+      "hosting goes on from town after that recovery",
+      "an unverified Save & Quit records nothing, keeps the last valid checkpoint and holds for P1 instead of quitting",
+      "a retry does not take the save from before Save & Quit as the suspension",
+      "P1's end stops hosting with the last valid checkpoint unchanged",
+      "the restart resumes from the last valid checkpoint, and the session summary names it"
+    ],
+    "runEndRecord": "NoahRunEnd 1\r\nroom=430305194033 0 727464363 7448725296514162542 29556 48 0 0 0.024999946 0 1 6864434917667713073 30787833919778865\r\nresults=9E35E5978D8C7A3E2A400EDDCA0970DECB9BD699E9516F6E43AD3761D533CB60\r\ngiveup=0\r\nat=2026-12-18T21:24:24.8627871Z\r\n",
+    "publishStop": "2026-12-18T21:25:54.2243849Z Save & Quit: opening the game's system menu (True) / 2026-12-18T21:25:54.7222918Z Save & Quit: pressed in the game's menu (ma_0101_A_sta) / 2026-12-18T21:25:55.2271777Z Save & Quit: pressed Yes on the game's confirmation \"Save & Quit\": \"Save and quit the game?\"",
+    "publishRestart": "2026-12-18T21:25:58.9725856Z Restored A generation 7, room stage 7448725296514162542 29556 map 3472661522058277985 469785063473 seed 257603359: the slot is a later save of the same stage that was never verified or recorded. The replaced slot and room record are kept in <work>\\p1\\NoahServer-checkpoints\\replaced-20261218-212558-964"
+  },
+  "failures": [
+    "FAILED: after a stop during the suspension's publication, the restart picks a consistent checkpoint of that room and the summary matches it"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "run2-mod.log",
+      "run2-phase.log",
+      "run2-server.log",
+      "run2-trace.log",
+      "run3-mod.log",
+      "run3-phase.log",
+      "run3-server.log",
+      "run3-trace.log",
+      "run4-mod.log",
+      "run4-phase.log",
+      "run4-server.log",
+      "run4-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}
