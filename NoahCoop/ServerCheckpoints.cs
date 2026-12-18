@@ -211,6 +211,8 @@ namespace NoahCoop
             try { kept = Commit(bytes, hash, pendingLine); }
             catch (Exception e) { SaveFailed("the checkpoint copy failed (" + Plain(e) + ")", now); return; }
             savedRoom = pendingRoom; savedStage = pendingStage; haveSavedRoom = true;
+            lastCommittedLine = pendingLine;
+            WriteSession(IsTownLine(pendingLine) ? "town" : "run", pendingLine, data);
             int attempts = saveAttempts;
             saveAttempts = 0; saveRetryAt = 0;
             Say($"Room checkpoint: {pendingName} saved to slot {slotIndex + 1}: True; verified {bytes.Length} bytes, {kept}" +
@@ -337,7 +339,7 @@ namespace NoahCoop
                 holdReason = null;
                 try { RecoverCheckpoints(); }
                 catch (Exception e) { holdReason = "Checkpoint recovery failed: " + Plain(e); Say(holdReason + ". Everything is kept; still waiting for P1"); }
-                if (holdReason == null) { awaitingRoom = expectExisting && File.Exists(RoomFile); Say("Checkpoint recovery succeeded after P1's retry"); }
+                if (holdReason == null) { awaitingRoom = expectExisting && RecordedRunRoom(); Say("Checkpoint recovery succeeded after P1's retry"); }
                 return holdReason != null;
             }
             if (stageBackupWaiting != null && File.Exists(RollbackFile))
@@ -357,7 +359,7 @@ namespace NoahCoop
                 {
                     Restore(backup, "P1 approved restoring the stage backup (major rollback, S44)");
                     try { File.Delete(RollbackRequest); } catch { }
-                    awaitingRoom = expectExisting && File.Exists(RoomFile);
+                    awaitingRoom = expectExisting && RecordedRunRoom();
                 }
                 catch (Exception e) { holdReason = "Restoring the stage backup failed: " + Plain(e); Say(holdReason); }
             }
@@ -428,6 +430,14 @@ namespace NoahCoop
             if (Hash(slot) == newest.SaveHash)
                 return room == newest.Room ? null : room == null ? "room record is missing" : "room record moved without its save";
             var kept = Decode(newest.Bytes);
+            // Step 10: the run ended (the game saved its results) after the last checkpoint. That is the game's own end of
+            // the run, not a lost room save: kept, so the game shows the results and returns to town, which is recorded.
+            if (live.Header.StageId == kept.Header.StageId && live.Header.SaveTime > kept.Header.SaveTime &&
+                live.SaveType is (int)SaveType.ResultDead or (int)SaveType.ResultClear)
+            {
+                Say($"The slot holds the end of the run after {newest.Describe()} (results saved, {(SaveType)live.SaveType}). It is kept: the game shows the results and returns to town");
+                return "";
+            }
             if (live.Header.StageId == kept.Header.StageId && live.Header.SaveTime > kept.Header.SaveTime)
                 return "slot is a later save of the same stage that was never verified or recorded";
             Say($"The slot is a valid save that {newest.Describe()} does not explain (" +

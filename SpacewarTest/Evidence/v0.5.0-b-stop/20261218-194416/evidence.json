@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "step": "10",
+  "scenario": "StopHosting",
+  "decisions": [
+    "S08",
+    "S25",
+    "S26",
+    "S27"
+  ],
+  "timestampUtc": "2026-12-18T19:46:02.8341104Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "9FAA3BE44CDA028E18EA9A8B77C00406F9C735E366C137765381DE0D29B202D1",
+    "noahCoopShort": "9FAA3BE44CDA",
+    "testDriverSha256": "8261FF6C7F201906421B5CFDBBD7E92505A2F8C203494EBC9D86A4EC7507280D",
+    "testDriverShort": "8261FF6C7F20",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-save-audit"
+    ],
+    "startupOrder": [
+      "run1:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 63904,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-save-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-18T19:44:17.5801974Z",
+        "stoppedUtc": "2026-12-18T19:46:01.4332377Z",
+        "exitCode": 0,
+        "peakWorkingSetMB": 805.4,
+        "cpuSeconds": 177.7,
+        "respondingSamples": 182,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261218-194416 (StopHosting, step 10). NoahCoop=9FAA3BE44CDA TestDriver=8261FF6C7F20",
+    "run1 server started without graphics, pid 63904",
+    "command: nextroom",
+    "command: savestate",
+    "command: nextroom",
+    "command: savestate",
+    "command: savestate",
+    "command: endrun giveup"
+  ],
+  "expectations": [
+    "Save & Quit and Give Up go through the game's own menu and confirmation; Save & Quit is refused where the game disables it; Give Up needs P1's confirmation of that request and can be cancelled; any run end is pressed through its results to town and the town save is recorded; Save & Quit and Give Up stop the server; a restart resumes the suspended room or starts in town, and keeps a Give Up saved before a stop."
+  ],
+  "observed": {
+    "checks": [
+      "choices left in the profile before startup are discarded and do nothing",
+      "a cancel with nothing waiting is ignored",
+      "Give Up asks P1 to confirm a new request, and the status says so",
+      "a wrong token is ignored, and a cancel leaves the save and room record unchanged",
+      "the run continues after the cancel",
+      "Save & Quit in an uncleared fight is refused where the game disables it; the menu is closed and nothing changes",
+      "a run that ends by itself is pressed through its results to town, and the town save is recorded with the room record",
+      "hosting goes on after the run end (the developer test starts the next run)"
+    ],
+    "afterCancel": "2026-12-18T19:44:55.8499969Z Room checkpoint: stg_0101_n/ma_0101_A_gol saved to slot 1: True; verified 17975 bytes, checkpoint B generation 2; hits ignored 0, enemy turns skipped 45641, gold refused 0, pickups refused 0, put back at pin 0, coin and mana gathering refused 63138, gets refused 0",
+    "suspendedRoom": "430305194033 0 736228179 7448725296514162542 29556 54 0 0 0.024999946 0 1 3472661522058277985 469785063473"
+  },
+  "failures": [
+    "FAILED: Save & Quit presses the game's own menu, keeps the verified save with the room record, and the server stops by itself"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

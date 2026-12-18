@@ -99,14 +99,14 @@ try {
 
     # 1b. A new run starts a new stage backup. Its write is refused once, after the rotating copy was written: the
     #     retry must still write the stage backup for this stage (not take the new rotating copy as proof of one).
-    [void](Driver 'failcheckpoint stage-fail 1' 'failcheckpoint: armed stage backup refusals=1')
+    #     Since step 10 the server presses the results itself and records the town save (a stage start of its own),
+    #     so the refusal is armed once that is recorded, for the new run's first room.
     $stageBefore = Manifest 'stage'
     $m = (Server).Count
     [void](Driver 'endrun giveup' 'endrun: ')
-    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the return to town' -Seconds 180 -PollMilliseconds 2500 -Condition {
-        $hit = Since $m | Where-Object { $_ -cmatch 'Z In town \(' } | Select-Object -First 1
-        if ($hit) { return $hit }
-        [void](Driver 'resultclick' 'resultclick: '); $null })
+    [void](WaitLine 'the run end recorded in town' 'The run.s end is recorded' 180 $m)
+    $stageBefore = Manifest 'stage'
+    [void](Driver 'failcheckpoint stage-fail 1' 'failcheckpoint: armed stage backup refusals=1')
     $stageFailed = WaitLine 'the refused stage backup' 'Room checkpoint failed in' 120 $m
     $stageSaved = WaitCheckpoint 'the retried first room of the new run' $m 30
     Start-Sleep -Seconds 1
@@ -351,10 +351,7 @@ try {
         (Hash (Join-Path $cp 'stage.sav')) -eq $damaged[0] -and (Hash (Join-Path $cp 'stage.txt')) -eq $damaged[1] -and (Manifest 'stage').generation -eq $stageGen -and (Paired)) 'a stage backup damaged mid-stage is not replaced by a later room; the damaged files stay as they are'
     $m = (Server).Count
     [void](Driver 'endrun giveup' 'endrun: ')
-    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the return to town' -Seconds 180 -PollMilliseconds 2500 -Condition {
-        $hit = Since $m | Where-Object { $_ -cmatch 'Z In town \(' } | Select-Object -First 1
-        if ($hit) { return $hit }
-        [void](Driver 'resultclick' 'resultclick: '); $null })
+    [void](WaitLine 'the run end recorded in town' 'The run.s end is recorded' 180 $m)
     $started = WaitCheckpoint 'the first room of the next stage' $m
     Start-Sleep -Seconds 1
     $aside = @(Get-ChildItem -LiteralPath $cp -Directory -Filter 'unusable-stage-*' | Sort-Object Name)[-1]

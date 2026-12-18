@@ -283,6 +283,43 @@ internal static class SaveAudit
                 }
                 DriverLoop.Log($"savekill: {n} defeated; {Where()}");
             }
+            else if (cmd == "savedialog yes" || cmd == "savedialog no")
+            {
+                // The open confirmation dialog's own controls: its one button (Yes) or Back (No).
+                DialogMenu d = null;
+                foreach (var x in UnityEngine.Object.FindObjectsOfType<DialogMenu>()) if (x != null && x.state == BaseMenu.State.Opened) d = x;
+                if (d == null) { DriverLoop.Log("savedialog: no open dialog"); return true; }
+                string what = $"title \"{d.TitleText?.text}\" message \"{d.MessageText?.text?.Replace('\n', ' ')}\"";
+                string how = cmd.EndsWith("yes") ? "Yes" : "Back";
+                if (cmd.EndsWith("yes")) d.OnClick();
+                else
+                {
+                    try { d.OnCancel(new UnityEngine.EventSystems.BaseEventData(UnityEngine.EventSystems.EventSystem.current)); }
+                    catch (Exception e)
+                    {
+                        // Back with no event system: close the dialog and tell its handler, as Back does.
+                        how = "Back (fallback: close and cancel, " + e.Message.Split('\n')[0] + ")";
+                        var h = d.mHandler; d.Close(); h?.OnCancelDialog();
+                    }
+                }
+                DriverLoop.Log($"savedialog: pressed {how} on {what}; dialog now {d.state}");
+            }
+            else if (cmd == "savecancel")
+            {
+                // The confirmation dialog's own No (Give Up or Save & Quit), as a player declines it.
+                var m = Menu();
+                if (m == null) { DriverLoop.Log("savecancel: no system menu"); return true; }
+                m.Game_IDialogHandler_OnCancelDialog();
+                DriverLoop.Log("savecancel: declined; " + Describe(m));
+            }
+            else if (cmd == "saveclose")
+            {
+                // Close the system menu as the back button does.
+                var m = Menu();
+                if (m == null || m.state != BaseMenu.State.Opened) { DriverLoop.Log("saveclose: system menu not open"); return true; }
+                GameMain.GetCurrent().GetMenuMng().Close(m.MenuId, false);
+                DriverLoop.Log("saveclose: closed; " + Describe(m));
+            }
             else if (cmd == "saveconfirm" || cmd.StartsWith("saveconfirm hurt "))
             {
                 var m = Menu();

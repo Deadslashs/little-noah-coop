@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 1,
+  "step": "10",
+  "scenario": "RunEndProbe",
+  "decisions": [
+    "S25",
+    "S26",
+    "S27"
+  ],
+  "timestampUtc": "2026-12-18T19:19:27.5780588Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "0089253FC1AFDAEC2A4A52D424AD409246CAC98AE2D1BCBDD12DC898821D8FCB",
+    "noahCoopShort": "0089253FC1AF",
+    "testDriverSha256": "659554B75D0E9A9A2C6724739375E53640C175895648060E7B3DCCEDF20931B0",
+    "testDriverShort": "659554B75D0E",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-save-audit"
+    ],
+    "startupOrder": [
+      "run1:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 51168,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-save-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-18T19:15:20.9533968Z",
+        "stoppedUtc": "2026-12-18T19:19:26.1451883Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 807.5,
+        "cpuSeconds": 378.47,
+        "respondingSamples": 250,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261218-191520 (RunEndProbe, step 10). NoahCoop=0089253FC1AF TestDriver=659554B75D0E",
+    "run1 server started without graphics, pid 51168",
+    "command: savemenu",
+    "command: savestate",
+    "command: savegiveup",
+    "command: savestate",
+    "command: savecancel",
+    "command: savestate",
+    "command: saveclose",
+    "command: savestate",
+    "command: nextroom",
+    "command: savestate",
+    "command: nextroom",
+    "command: savestate",
+    "command: savemenu",
+    "command: savestate",
+    "command: savegiveup",
+    "command: saveconfirm",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick"
+  ],
+  "expectations": [
+    "Record what the native menu offers at the start room, in an uncleared fight and in town, a declined and a confirmed Give Up, the results screen and the return to town, and what the current server does on a restart in town (investigation; no pass criteria beyond running)."
+  ],
+  "observed": {
+    "menu start room": "savestate: id=SystemMenu state=Opened sys=None type=Suspend disableSuspend=False disableGiveup=False suspendButton=True/True/submitDisabled=False/disabledView=False giveupButton=True/True/submitDisabled=False/disabledView=False playDisableGiveup=False state=Main room=stg_0101_n/ma_0101_A_sta clear=True free=True",
+    "giveupPress": "savegiveup: pressed; id=SystemMenu state=Opened sys=None type=Giveup disableSuspend=False disableGiveup=False suspendButton=True/True/submitDisabled=False/disabledView=False giveupButton=True/True/submitDisabled=False/disabledView=False playDisableGiveup=False state=Main room=stg_0101_n/ma_0101_A_sta clear=True free=True",
+    "dialogBeforeDecline": "savestate: id=SystemMenu state=Opened sys=None type=Giveup disableSuspend=False disableGiveup=False suspendButton=True/True/submitDisabled=False/disabledView=False giveupButton=True/True/submitDisabled=False/disabledView=False playDisableGiveup=False state=Main room=stg_0101_n/ma_0101_A_sta clear=True free=True",
+    "decline": "savecancel: declined; id=SystemMenu state=Opened sys=None type=Giveup disableSuspend=False disableGiveup=False suspendButton=True/True/submitDisabled=False/disabledView=False giveupButton=True/True/submitDisabled=False/disabledView=False playDisableGiveup=False state=Main room=stg_0101_n/ma_0101_A_sta clear=True free=True",
+    "afterDecline": "savestate: id=SystemMenu state=Opened sys=None type=Giveup disableSuspend=False disableGiveup=False suspendButton=True/True/submitDisabled=False/disabledView=False giveupButton=True/True/submitDisabled=False/disabledView=False playDisableGiveup=False state=Main room=stg_0101_n/ma_0101_A_sta clear=True free=True",
+    "savesDuringDecline": [],
+    "close": "saveclose: closed; id=SystemMenu state=Close sys=None type=Giveup disableSuspend=False disableGiveup=False suspendButton=True/False/submitDisabled=False/disabledView=False giveupButton=True/False/submitDisabled=False/disabledView=False playDisableGiveup=False state=Main room=stg_0101_n/ma_0101_A_sta clear=True free=True",
+    "afterClose": "savestate: id=SystemMenu state=Closed sys=None type=Giveup disableSuspend=False disableGiveup=False suspendButton=True/False/submitDisabled=False/disabledView=False giveupButton=True/False/submitDisabled=False/disabledView=False playDisableGiveup=False state=Main room=stg_0101_n/ma_0101_A_sta clear=True free=True",
+    "serverAfterDecline": [],
+    "fightRoom": "Room checkpoint: stg_0101_n/ma_0101_A_03_01 saved to slot 1: True; verified 19528 bytes, checkpoint A generation 3; hits ignored 0, enemy turns skipped 53362, gold refused 0, pickups refused 0, put back",
+    "menu uncleared fight": "savestate: id=SystemMenu state=Opened sys=None type=Giveup disableSuspend=True disableGiveup=False suspendButton=True/True/submitDisabled=False/disabledView=True giveupButton=True/True/submitDisabled=False/disabledView=False playDisableGiveup=False state=Main room=stg_0101_n/ma_0101_A_03_01 clear=False free=True",
+    "giveupPress2": "savegiveup: pressed; id=SystemMenu state=Opened sys=None type=Giveup disableSuspend=True disableGiveup=False suspendButton=True/True/submitDisabled=False/disabledView=True giveupButton=True/True/submitDisabled=False/disabledView=False playDisableGiveup=False state=Main room=stg_0101_n/ma_0101_A_03_01 clear=False free=True"
+  },
+  "failures": [
+    "Timed out after 180s waiting for the return to town"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

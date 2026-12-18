@@ -66,7 +66,8 @@ namespace NoahCoop
             Ready = false;
             // Startup can fail with profile still pointing at a rejected directory.
             // Finish writing the verified profile before another server can own it.
-            if (profileVerified) SetStatus("stopped", "Server stopped");
+            // An intentional stop (Save & Quit, Give Up, P1's end) already published its reason: keep it for the launcher.
+            if (profileVerified && statusLine?.StartsWith("stopped|") != true) SetStatus("stopped", "Server stopped");
             try { File.Delete(LockFile); } catch { }
             try { hostLock.ReleaseMutex(); } catch { }
             hostLock.Dispose(); hostLock = null;
@@ -145,9 +146,11 @@ namespace NoahCoop
             Ready = true;
             // Step 08 (S02): commands count only in this state; the status says so.
             float now = UnityEngine.Time.realtimeSinceStartup;
-            bool idle = !devAutostart && initialized && !awaitingRoom && pausedMenu == null && InTownIdle(gm);
+            bool idle = !devAutostart && initialized && !awaitingRoom && !runEnding && pausedMenu == null && InTownIdle(gm);
             townIdleSince = !idle ? 0 : idleBefore == 0 ? now : idleBefore;
             AcceptingStart = idle && now - townIdleSince >= 4 && !discardPending;
+            if (runEnding) { SetStatus("ready", "Ending the run: results and the way back to town"); return; }
+            if (giveupToken != null) { SetStatus("ready", "Waiting for P1 to confirm Give Up (NoahServer-giveup.txt)"); return; }
             SetStatus("ready", AcceptingStart ? "Ready: waiting in town for P1's start command" : "Ready for players");
         }
 
@@ -233,10 +236,12 @@ namespace NoahCoop
             // A verified prompt is answered only when nothing unverified is open with it.
             TutorialMenu tutorial = null; AutoSaveDialogMenu notice = null;
             var unknown = new System.Collections.Generic.List<string>();
+            bool runEnd = false;
             foreach (var m in open)
             {
                 if (m.TryCast<TutorialMenu>() is { } t && KnownTutorial(t)) { if (t.state == BaseMenu.State.Opened) tutorial = t; continue; }
                 if (m.TryCast<AutoSaveDialogMenu>() is { } a) { if (a.state == BaseMenu.State.Opened) notice = a; continue; }
+                if (RunEndMenu(m)) { runEnd = true; continue; }
                 unknown.Add(Identity(m));
             }
             if (unknown.Count > 0)
@@ -251,6 +256,8 @@ namespace NoahCoop
                 return;
             }
             if (pausedMenu != null) { Say($"The unknown menu closed; resuming ({pausedMenu})"); pausedMenu = null; }
+            // Step 10: the results screen after any run end, and the menu Give Up leaves open, are pressed through.
+            if (runEnd) { PressRunEnd(open, now); return; }
             if (tutorial == null && notice == null)
             {
                 // Menu state with nothing open yet (a menu opening or closing): look again shortly.

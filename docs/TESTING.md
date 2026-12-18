@@ -675,6 +675,53 @@ Same build: [Test-SlotSessions](../SpacewarTest/Evidence/v0.5.0-b-slots/20261218
 
 **Limit.** The first room is recognized from the rotating copies and the room record, which hold the last rooms reached. Only if both rotating copies and the room record were lost while the server ran mid-stage would the next room be taken as a stage start. Losing them while it is stopped holds the server at startup instead. A resume does not save the recorded room again, so the rotating copies do not fill up with one room.
 
+### Step 10 suspends or ends a run
+
+Step 10 (S08, S25–27) lets P1 suspend or end a run through the game's own system menu. S26 stays provisional and S27 open: this step records the native restrictions and applies them as they are.
+
+**Native findings ([Probe-RunEnd](../SpacewarTest/Scenarios/Probe-RunEnd.ps1), [final probe](../SpacewarTest/Evidence/v0.5.0-b-runend-probe/20261218-192722/steps.log), early save).**
+
+| Where | Save & Quit | Give Up |
+| --- | --- | --- |
+| Start room or cleared room | Offered | Offered |
+| Uncleared fight | Disabled (`bDisableSuspend`, disabled view) | Offered |
+| Town | Offered | Not shown |
+
+- **Confirmation.** Each choice opens the game's one-button dialog. Its button is Yes, and Back is No. A declined Give Up saved nothing and left the menu open.
+- **Give Up.** Yes calls `UpdateSaveParam(ResultDead)` and `SaveGame` in the same frame, then the results screen opens. After its button the system menu stays open in its `Exit` state. Once it is closed, as Back does, the game returns to town and saves again (`UpdateSaveParam(Free)` and `SaveGame`). The room record still pointed into the finished run.
+- **Driver lessons.** Calling the menu's confirm handler directly left the dialog open, and Back with no event object threw. The [first three probes](../SpacewarTest/Evidence/v0.5.0-b-runend-probe/20261218-191520/steps.log) are kept as these failures. The driver now presses the dialog's own controls (`savedialog yes|no`).
+
+**Changes.** P1's choices are files in the server's profile; the launcher's Stop Hosting writes them from step 13.
+- `NoahServer.suspend` is Save & Quit. Where the game disables it, it is refused and the menu is closed with nothing changed. Otherwise the server presses the game's menu and Yes, checks that the save is Save & Quit's own (`SaveType` Any) in the current stage, and keeps it as a checkpoint with the room record. It then stops with the status "Suspended by P1".
+- `NoahServer.giveup` asks for Give Up. The server writes `NoahServer-giveup.txt` with a new token, and the run continues. `NoahServer.giveup` naming that token confirms it, and `NoahServer.cancel` cancels it.
+- **Run end.** After any run end, the server presses the results screen as a known one-button notice (S17) and closes the menu the game leaves open. It then records the town save as the session's checkpoint; the room record becomes a town record. After P1's Give Up, hosting stops with "Ended by P1 (Give Up)".
+- **Restart after a run end.** A Give Up or results save newer than the last checkpoint is kept, not replaced, so a stop never revives a finished run.
+- **Session summary.** Each checkpoint updates `NoahServer-session.txt` with state, place, difficulty, time and players, for the launcher's S08 prompt.
+- **Stale choices.** Choices left in the profile before startup are discarded.
+
+**18 December 2026 · VERIFIED twice ([run 1](../SpacewarTest/Evidence/v0.5.0-b-stop/20261218-194944/steps.log), [run 2](../SpacewarTest/Evidence/v0.5.0-b-stop/20261218-195414/steps.log)).** NoahCoop 969A77AF3D26, driver 8261FF6C7F20, [Test-StopHosting.ps1](../SpacewarTest/Scenarios/Test-StopHosting.ps1) with 14 checks on an isolated early save, original saves unchanged.
+
+| Case | Observed |
+| --- | --- |
+| Stale choices | Suspend, Give Up and cancel files left before startup were discarded and did nothing. A cancel with nothing waiting was ignored. |
+| Give Up not confirmed | The request wrote a token and the status asked for confirmation. A wrong token was ignored. The cancel removed the request, the save and room record were unchanged, and the next room saved normally. |
+| Save & Quit in a fight | Refused: the game had disabled it. The menu was closed, nothing changed, and the server did not pause. |
+| Run ends by itself | The driver ended the run through the game's own end-of-run call. The server pressed the results, reached town, recorded the town save, and the next run started. |
+| Save & Quit | The menu, Yes, a verified save kept as a checkpoint, and the server stopped by itself. The restart verified that save and loaded straight into the same room. |
+| Give Up | Request and confirmation, then the game's Give Up, the results, town recorded, and hosting stopped. The restart started in town, verified, without blocking. |
+| Stop after the Give Up save | The process was killed right after Yes, before the results were pressed. The restart kept the Give Up save, pressed the results and recorded town. |
+
+Two earlier passes on that test are kept. [194416](../SpacewarTest/Evidence/v0.5.0-b-stop/20261218-194416/steps.log): the shutdown handler replaced the stop reason in the status file, which is now kept. [194650](../SpacewarTest/Evidence/v0.5.0-b-stop/20261218-194650/steps.log): a case-insensitive check took "Dungeon seed restored" for a restore.
+
+Test-Checkpoints cases 1b and 7b now let the server press the results. Case 1b arms its refused stage-backup write after town is recorded, because town is a stage start of its own. Same build: [Test-Checkpoints](../SpacewarTest/Evidence/v0.5.0-b-checkpoints/20261218-195808/steps.log) (27 checks), [Test-SlotSessions](../SpacewarTest/Evidence/v0.5.0-b-slots/20261218-200831/steps.log) (68), [Test-StartCommand](../SpacewarTest/Evidence/v0.5.0-b-start/20261218-201631/steps.log) (31), [Test-StartupGuards](../SpacewarTest/Evidence/v0.5.0-b-startup-guards/20261218-202238/steps.log) (12), [Test-HostIntroduction](../SpacewarTest/Evidence/v0.5.0-b-introduction/20261218-202445/steps.log) (44), [Test-ServerStartup](../SpacewarTest/Evidence/v0.5.0-b-startup/20261218-202953/steps.log) (54), [RefusedSave](../SpacewarTest/Evidence/v0.5.0-b-failures/RefusedSave/20261218-203331/evidence.json), [InterruptedWrite](../SpacewarTest/Evidence/v0.5.0-b-failures/InterruptedWrite/20261218-203510/evidence.json), [DriverDisabled](../SpacewarTest/Evidence/v0.5.0-b-failures/DriverDisabled/20261218-203620/evidence.json), [SeedFailure](../SpacewarTest/Evidence/v0.5.0-b-failures/SeedFailure/20261218-203724/evidence.json), [UnreadyProbe](../SpacewarTest/Evidence/v0.5.0-b-failures/UnreadyProbe/20261218-204339/evidence.json), [UnknownPrompt](../SpacewarTest/Evidence/v0.5.0-b-failures/UnknownPrompt/20261218-204423/evidence.json) and [StallWatchdog](../SpacewarTest/Evidence/v0.5.0-b-failures/StallWatchdog/20261218-204535/evidence.json) are VERIFIED.
+
+**Not covered.**
+- **Run end.** It was produced by the game's own end-of-run call, not by the party's defeat: the server's Noah cannot die, and players arrive in v0.5.1-b.
+- **Save & Quit in town** is offered by the game and handled the same way, but was not run.
+- **Restore checks.** What a suspended save restores (HP, potions, chests, drops, enemies) is step 02's evidence. Outstanding loot and interactions stay open under S27 (v0.5.2-b–v0.5.3-b), and queued suspension after a fight under S26 (v0.5.3-b).
+- **Step 13.** The launcher's Stop Hosting buttons and its S08 prompt are step 13.
+- **Give Up and a stop.** A Give Up stopped before town is recorded keeps hosting after the restart: the stop request lived in the stopped process.
+
 ### Step 15 failure and regression tests
 
 On the completed server build, run the eight cases in the [Step 03 evidence table](#step-03-shared-testing-infrastructure) again. Use the isolated server with Steam running and the test builds installed as described above.

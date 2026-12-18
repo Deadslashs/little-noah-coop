@@ -156,7 +156,7 @@ namespace NoahCoop
                 checkpointsChecked = true;
                 try { RecoverCheckpoints(); }
                 catch (Exception e) { holdReason = "Checkpoint recovery failed: " + Plain(e); Say(holdReason + ". Everything is kept"); }
-                awaitingRoom = expectExisting && File.Exists(RoomFile);
+                awaitingRoom = expectExisting && RecordedRunRoom();
                 if (holdReason != null) return false;
             }
             if (prepared) return true;

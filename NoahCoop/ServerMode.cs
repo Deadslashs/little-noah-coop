@@ -80,13 +80,14 @@ namespace NoahCoop
             askedDungeon = Arg(args, "-noah-dungeon");
             devAutostart = Array.IndexOf(args, "-noah-dev-autostart") >= 0;
             ConfigureWorld(args);
-            awaitingRoom = expectExisting && File.Exists(RoomFile);
+            awaitingRoom = expectExisting && RecordedRunRoom();
             if (SessionSlotDir != null) WriteLockRecord();
             Say($"Server mode. Profile {profile}; batch={Application.isBatchMode}; " +
                              (File.Exists(marker) ? "loading its own save" : seedFile != null ? "seeding from P1's world data" : "no seed supplied") +
                              $"; dungeon {askedDungeon ?? "chosen from the unlocked routes"}; " +
                              (devAutostart ? "developer test: runs start automatically (S10)" : "runs start only on P1's start command (S02)"));
             DiscardStaleStart();
+            if (profile != null) DiscardStaleStop();
             steamPort = ushort.TryParse(Arg(args, "-noah-port"), out var port) ? port : (ushort)27035;
             h.PatchAll(typeof(ServerMode));
             h.PatchAll(typeof(ServerNoah));
@@ -185,9 +186,11 @@ namespace NoahCoop
                 KeepNoahOut(gm);
                 ServerNoah.Tick(now);
 
+                if (StopChoices(gm, now)) return;   // Step 10: the server's own Stop Hosting flow owns the menus
                 ClosePrompts(gm, now);
                 if (pausedMenu != null) return;   // S17: nothing else acts while an unknown menu holds play
                 EnterDungeon(gm, now);
+                TownRecord(gm, now);
                 if (!initialized) return;
                 Checkpoint(gm, now);
                 StoryScenes(gm, now);
@@ -199,6 +202,7 @@ namespace NoahCoop
         // Title -> load only the validated server slot -> notices.
         static void Menus()
         {
+            if (quitting) return;   // Step 10: Save & Quit went to the title; the server stops instead of loading again
             float now = Time.realtimeSinceStartup;
             var title = OpenMenu<TitleMenu>();
             // The title screen ignores a click while it is still appearing, so keep pressing start while it stays open.
@@ -283,6 +287,7 @@ namespace NoahCoop
             if (townSince == 0) { townSince = now; Say($"In town ({stage.GetStageId()}/{stage.GetCurrentMapId()})"); }
             if (!initialized && now - townSince >= 2) { var status = GameMain.GetCurrent()?.GetGameStatus(); if (status != null) InitializeInTown(status); return; }
             if (!initialized) return;
+            if (runEnding) return;   // Step 10: the run's end is recorded first (TownRecord)
             if (devAutostart && entered && now - townSince < 30) return;
             if (now - townSince < 4) return;
             if (awaitingRoom)

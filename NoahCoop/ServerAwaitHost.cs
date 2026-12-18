@@ -149,7 +149,7 @@ namespace NoahCoop
             CheckProfileFolder(next);
             profile = next;
             marker = Path.Combine(profile, "NoahServer.txt");
-            awaitingRoom = expectExisting && File.Exists(RoomFile);
+            awaitingRoom = expectExisting && RecordedRunRoom();
             SaveSystemWindows.PersistentDataPath = profile;
             var probe = new SaveDescriptor("NoahServerProbe.sav", 0, false);
             string path = Path.GetFullPath(SaveSystemWindows.GetSaveDataPath(ref probe));
@@ -158,6 +158,7 @@ namespace NoahCoop
             if (!profileVerified) throw new InvalidDataException("Saves would leave the session profile");
             WriteLockRecord();
             DiscardStaleStart();
+            if (profile != null) DiscardStaleStop();
             // The Steam ID file follows the profile (ServerSteam writes it at logon).
             if (ServerSteam.LoggedOn)
             {
