@@ -1,0 +1,291 @@
+{
+  "schemaVersion": 1,
+  "step": "06",
+  "scenario": "ServerStartup",
+  "decisions": [
+    "S09",
+    "S17",
+    "S23",
+    "S37"
+  ],
+  "timestampUtc": "2026-12-18T18:33:15.4937142Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "7DB21292660205F14CA001EFA6820F80D4A632773683337A8E92E185AFB2E52B",
+    "noahCoopShort": "7DB212926602",
+    "testDriverSha256": "38ABB3F03D72E871381865C1D382EAD5094ACE4EB8BDF586BBC39095BF4BE5D7",
+    "testDriverShort": "38ABB3F03D72",
+    "steamProbeSha256": "F71112F25976990FE81253A9BF9C2454A0F20C8387BF16C4ECE0864BCAC71361",
+    "steamProbeShort": "F71112F25976"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server",
+      "menu-probe:steam-probe",
+      "network-off:steam-probe",
+      "network-on:steam-probe",
+      "run2:server",
+      "run3:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 63704,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-18T18:30:09.4891964Z",
+        "stoppedUtc": "2026-12-18T18:32:27.1834363Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 807.3,
+        "cpuSeconds": 175.52,
+        "respondingSamples": 271,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "menu-probe",
+        "role": "steam-probe",
+        "pid": 70060,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 12000 monitor",
+        "startedUtc": "2026-12-18T18:32:09.8057291Z",
+        "stoppedUtc": "2026-12-18T18:32:22.0452130Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "network-off",
+        "role": "steam-probe",
+        "pid": 28964,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 2500 expect-no-answer",
+        "startedUtc": "2026-12-18T18:32:23.2572114Z",
+        "stoppedUtc": "2026-12-18T18:32:25.9266583Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "network-on",
+        "role": "steam-probe",
+        "pid": 54828,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 8000",
+        "startedUtc": "2026-12-18T18:32:26.0020236Z",
+        "stoppedUtc": "2026-12-18T18:32:26.1750912Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "run2",
+        "role": "server",
+        "pid": 64172,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run2-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-18T18:32:27.3600757Z",
+        "stoppedUtc": "2026-12-18T18:32:51.3735287Z",
+        "exitCode": 0,
+        "peakWorkingSetMB": 678.0,
+        "cpuSeconds": 34.02,
+        "respondingSamples": 43,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run3",
+        "role": "server",
+        "pid": 68292,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run3-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-18T18:32:51.4474264Z",
+        "stoppedUtc": "2026-12-18T18:33:14.0648356Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 677.7,
+        "cpuSeconds": 34.12,
+        "respondingSamples": 44,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261218-183008 (ServerStartup, step 06). NoahCoop=7DB212926602 TestDriver=38ABB3F03D72",
+    "run1 server started without graphics, pid 63704",
+    "command: failnoah targets",
+    "command: failnoah status",
+    "command: failnoah hit 50",
+    "command: failnoah gold 50",
+    "command: failnoah nudge 1.5",
+    "command: failnoah status",
+    "command: failnoah home",
+    "command: failnoah status",
+    "command: nextroom",
+    "command: failnoah targets",
+    "command: failnoah status",
+    "command: failnoah nudge 0.5",
+    "command: failnoah status",
+    "command: failnoah goto 0",
+    "command: failnoah status",
+    "command: failnoah home",
+    "command: failnoah status",
+    "command: nextroom",
+    "command: failnoah targets",
+    "command: failnoah status",
+    "command: failnoah nudge 0.5",
+    "command: failnoah status",
+    "command: failnoah goto 0",
+    "command: failnoah status",
+    "command: failnoah goto 1",
+    "command: failnoah status",
+    "command: failnoah home",
+    "command: failnoah status",
+    "command: nextroom",
+    "command: failnoah targets",
+    "command: failnoah status",
+    "command: failnoah nudge 0.5",
+    "command: failnoah status",
+    "command: failnoah goto 0",
+    "command: failnoah status",
+    "command: failnoah goto 1",
+    "command: failnoah status",
+    "command: failnoah goto 2",
+    "command: failnoah status",
+    "command: failnoah home",
+    "command: failnoah status",
+    "command: nextroom",
+    "command: failnoah targets",
+    "command: failnoah status",
+    "command: failnoah nudge 0.5",
+    "command: failnoah status",
+    "command: failnoah goto 0",
+    "command: failnoah status",
+    "command: failnoah home",
+    "command: failnoah status",
+    "command: nextroom",
+    "command: failtutorial open known",
+    "SteamServerTest.exe F71112F25976",
+    "probe menu-probe: started in background, pid 70060",
+    "command: failtutorial open unknown",
+    "command: failtutorial close",
+    "probe menu-probe: exit 0; 2026-12-18T18:32:21.9441273Z PROBE status=ANSWERED server=type 4, ...6952 elapsedMs=11931 hellos=110 where=ma_0101_C_03_01 / 2026-12-18T18:32:22.0223915Z PROBE status=MONITORED hellos=110 replies=78",
+    "command: failsteam network-off",
+    "command: failsteam status",
+    "probe network-off: exit 0; 2026-12-18T18:32:25.9095687Z PROBE status=NO_ANSWER server=type 4, ...6952 elapsedMs=2512 hellos=7 / 2026-12-18T18:32:25.9099624Z Done.",
+    "command: failsteam network-on",
+    "probe network-on: exit 0; 2026-12-18T18:32:26.1592420Z PROBE status=ANSWERED server=type 4, ...6952 elapsedMs=29 hellos=1 where=ma_0101_C_03_01 / 2026-12-18T18:32:26.1596140Z Done.",
+    "run2 server started without graphics, pid 64172",
+    "command: failquit",
+    "run3 server started without graphics, pid 68292"
+  ],
+  "expectations": [
+    "Log startup progress and report ready only when isolation, world, town, Noah and Steam checks pass; refuse a second server without changes; clear a killed server's stale lock and leave none after a normal quit; close only verified prompts and pause by identity on others; the server Noah takes no hits, gold, items, supplies, doors or rooms."
+  ],
+  "observed": {
+    "startupSteps": [
+      "Starting the game",
+      "Opening the server's save slot",
+      "Loading the server's world",
+      "Keeping the server's Noah out of play"
+    ],
+    "statusFileStates": [
+      "state=starting step=Starting the game ",
+      "state=starting step=Opening the server's save slot ",
+      "state=starting step=Loading the server's world ",
+      "state=starting step=Keeping the server's Noah out of play ",
+      "state=ready step=Ready for players "
+    ],
+    "secondServer": {
+      "pid": 68984,
+      "exited": true,
+      "exitCode": 3,
+      "refusal": "2026-12-18T18:30:23.6460152Z Another co-op server is already running on this PC: pid=63704 started=2026-12-18T18:30:10.3785009Z profile=<work>\\p1. This start was refused and changed nothing. Stop that server first."
+    },
+    "noah": {
+      "rooms": [
+        {
+          "targets": "2026-12-18T18:30:37.2186228Z failnoah: targets 0:  state=Main room=stg_0101_n/ma_0101_A_sta free=True",
+          "before": "2026-12-18T18:30:37.7718910Z failnoah: status colliders on 0/2 bodies simulated 0/0 hp 100/100 dead=False gold=0 pos=(0.0, 0.0, 0.0) items 0/0 active doors 0 others alive 0 doorways 1 nearest door 4.5 pin=(0.0, 0.0, 0.0) clear=True keptOut=True ready=True counters [hits ignored 0, enemy turns skipped 19177, gold refused 0, pickups refused 0, put back at pin 0, coin and mana gathering refused 20836, gets refused 0] state=Main room=stg_0101_n/ma_0101_A_sta free=True",
+          "after": "2026-12-18T18:30:49.6057387Z failnoah: status colliders on 0/2 bodies simulated 0/0 hp 100/100 dead=False gold=0 pos=(0.0, 0.0, 0.0) items 0/0 active doors 0 others alive 0 doorways 1 nearest door 4.5 pin=(0.0, 0.0, 0.0) clear=True keptOut=True ready=True counters [hits ignored 1, enemy turns skipped 25663, gold refused 3, pickups refused 0, put back at pin 1, coin and mana gathering refused 33809, gets refused 1] state=Main room=stg_0101_n/ma_0101_A_sta free=True",
+          "reservedWhileTouching": []
+        },
+        {
+          "targets": "2026-12-18T18:30:56.4604801Z failnoah: targets 1: item Pfb_ChrKin0(Clone) [Object/Action/po_01_A_alc_smn] (0.0, 1.3, 0.0) state=Main room=stg_0101_n/ma_0101_alc_smn free=True",
+          "before": "2026-12-18T18:30:57.0763774Z failnoah: status colliders on 0/2 bodies simulated 0/0 hp 100/100 dead=False gold=0 pos=(-0.3, 0.0, 0.0) items 1/1 active doors 0 others alive 0 doorways 2 nearest door 4.2 pin=(-0.3, 0.0, 0.0) clear=True keptOut=True ready=True counters [hits ignored 1, enemy turns skipped 29842, gold refused 3, pickups refused 0, put back at pin 1, coin and mana gathering refused 42167, gets refused 1] state=Main room=stg_0101_n/ma_0101_alc_smn free=True",
+          "after": "2026-12-18T18:31:05.1019399Z failnoah: status colliders on 0/2 bodies simulated 0/0 hp 100/100 dead=False gold=0 pos=(-0.3, 0.0, 0.0) items 1/1 active doors 0 others alive 0 doorways 2 nearest door 4.2 pin=(-0.3, 0.0, 0.0) clear=True keptOut=True ready=True counters [hits ignored 1, enemy turns skipped 34469, gold refused 3, pickups refused 0, put back at pin 2, coin and mana gathering refused 51421, gets refused 1] state=Main room=stg_0101_n/ma_0101_alc_smn free=True",
+          "reservedWhileTouching": []
+        },
+        {
+          "targets": "2026-12-18T18:31:11.9209990Z failnoah: targets 2: item Pfb_ChrSgt0_AM_00(Clone) [Object/Action/] (-1.0, 0.0, 0.0); item Pfb_ChrSgt0_AM_00(Clone) [Object/Action/] (1.0, 0.0, 0.0) state=Main room=stg_0101_n/ma_0101_A_gol free=True",
+          "before": "2026-12-18T18:31:12.5372487Z failnoah: status colliders on 0/2 bodies simulated 0/0 hp 100/100 dead=False gold=0 pos=(2.5, 0.0, 0.0) items 2/2 active doors 2 others alive 0 doorways 4 nearest door 1.0 pin=(2.5, 0.0, 0.0) clear=True keptOut=True ready=True counters [hits ignored 1, enemy turns skipped 38035, gold refused 3, pickups refused 0, put back at pin 2, coin and mana gathering refused 58553, gets refused 1] state=Main room=stg_0101_n/ma_0101_A_gol free=True",
+          "after": "2026-12-18T18:31:22.5786338Z failnoah: status colliders on 0/2 bodies simulated 0/0 hp 100/100 dead=False gold=0 pos=(2.5, 0.0, 0.0) items 2/2 active doors 2 others alive 0 doorways 4 nearest door 1.0 pin=(2.5, 0.0, 0.0) clear=True keptOut=True ready=True counters [hits ignored 1, enemy turns skipped 43092, gold refused 3, pickups refused 0, put back at pin 3, coin and mana gathering refused 68667, gets refused 1] state=Main room=stg_0101_n/ma_0101_A_gol free=True",
+          "reservedWhileTouching": []
+        },
+        {
+          "targets": "2026-12-18T18:31:29.9830981Z failnoah: targets 3: chara Pfb_ChrVgl0_E(Clone) (0.0, 0.0, 0.0); chara Pfb_ChrGag0_E(Clone) (-1.0, 2.0, 0.0); chara Pfb_ChrGag0_E(Clone) (1.0, 2.0, 0.0) state=Main room=stg_0101_n/ma_0101_C_04_01 free=True",
+          "before": "2026-12-18T18:31:30.3867215Z failnoah: status colliders on 0/2 bodies simulated 0/0 hp 100/100 dead=False gold=0 pos=(0.0, 0.0, 0.0) items 2/2 active doors 0 others alive 3 doorways 6 nearest door 8.5 pin=(0.0, 0.0, 0.0) clear=False keptOut=True ready=True counters [hits ignored 1, enemy turns skipped 46759, gold refused 3, pickups refused 0, put back at pin 3, coin and mana gathering refused 76001, gets refused 1] state=Main room=stg_0101_n/ma_0101_C_04_01 free=True",
+          "after": "2026-12-18T18:31:43.6692612Z failnoah: status colliders on 0/2 bodies simulated 0/0 hp 100/100 dead=False gold=0 pos=(0.0, 0.0, 0.0) items 2/2 active doors 0 others alive 3 doorways 6 nearest door 8.5 pin=(0.0, 0.0, 0.0) clear=False keptOut=True ready=True counters [hits ignored 1, enemy turns skipped 53122, gold refused 3, pickups refused 0, put back at pin 4, coin and mana gathering refused 88727, gets refused 1] state=Main room=stg_0101_n/ma_0101_C_04_01 free=True",
+          "reservedWhileTouching": []
+        },
+        {
+          "targets": "2026-12-18T18:31:50.3237735Z failnoah: targets 1: item Pfb_ChrCry0(Clone) [Object/Action/po_01_A_cry] (0.0, 1.3, 0.3) state=Main room=stg_0101_n/ma_0101_A_cry_3 free=True",
+          "before": "2026-12-18T18:31:50.9335944Z failnoah: status colliders on 0/2 bodies simulated 0/0 hp 100/100 dead=False gold=0 pos=(-0.3, 0.0, 0.0) items 1/1 active doors 0 others alive 0 doorways 2 nearest door 4.2 pin=(-0.3, 0.0, 0.0) clear=True keptOut=True ready=True counters [hits ignored 1, enemy turns skipped 57892, gold refused 3, pickups refused 0, put back at pin 4, coin and mana gathering refused 98267, gets refused 1] state=Main room=stg_0101_n/ma_0101_A_cry_3 free=True",
+          "after": "2026-12-18T18:31:58.3484267Z failnoah: status colliders on 0/2 bodies simulated 0/0 hp 100/100 dead=False gold=0 pos=(-0.3, 0.0, 0.0) items 1/1 active doors 0 others alive 0 doorways 2 nearest door 4.2 pin=(-0.3, 0.0, 0.0) clear=True keptOut=True ready=True counters [hits ignored 1, enemy turns skipped 62586, gold refused 3, pickups refused 0, put back at pin 5, coin and mana gathering refused 107655, gets refused 1] state=Main room=stg_0101_n/ma_0101_A_cry_3 free=True",
+          "reservedWhileTouching": []
+        }
+      ],
+      "touched": 7
+    },
+    "startingSupply": "2026-12-18T18:30:45.3586877Z Server Noah refused a get in ma_0101_A_sta: summons [sm_ChrRat0, sm_ChrLut0, sm_ChrJan0] placement , at 1.5. It stays for the players",
+    "tutorials": {
+      "knownClosed": "2026-12-18T18:32:06.7912988Z Closing a verified prompt nobody is there to answer: TutorialMenu id TutorialMenu state Opened, tutorial m_tutorial0140 (ma_0101_C_03_01), try 1, page 1/0, loading False, exit flag False, menu Opened: exit flag",
+      "unknownPaused": "2026-12-18T18:32:15.8052926Z Status paused: Waiting for P1: a menu the server does not know is open (TutorialMenu id TutorialMenu state Opened, tutorial tut_not_in_game)",
+      "pausedStatusFile": "state=paused\r\nstep=Waiting for P1: a menu the server does not know is open (TutorialMenu id TutorialMenu state Opened, tutorial tut_not_in_game)\r\nsince=2026-12-18T18:32:15.8053923Z\r\n",
+      "resumed": "2026-12-18T18:32:17.8018430Z The unknown menu closed; resuming (TutorialMenu id TutorialMenu state Close, tutorial tut_not_in_game)"
+    },
+    "menuProbe": {
+      "replies": 78,
+      "declined": "2026-12-18T18:32:14.3883475Z Steam: hello from a player (type 1, ...3238) declined: the server is not ready (unavailable: Checking a blocking menu)",
+      "closeRequested": "2026-12-18T18:32:17.1147939Z",
+      "unavailable": "2026-12-18T18:32:14.3464821Z Status unavailable: Checking a blocking menu"
+    },
+    "staleLock": "2026-12-18T18:32:28.2687376Z Cleared a stale lock record (pid=63704 started=2026-12-18T18:30:10.3785009Z profile=<work>\\p1): its server is no longer running",
+    "cleanQuit": {
+      "exited": true,
+      "exitCode": 0,
+      "lockRecordLeft": false,
+      "status": "state=stopped\r\nstep=Server stopped\r\nsince=2026-12-18T18:32:49.1827769Z\r\n"
+    },
+    "afterCleanQuit": []
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "menu-probe.err",
+      "menu-probe.log",
+      "network-off.err",
+      "network-off.log",
+      "network-on.err",
+      "network-on.log",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "run2-mod.log",
+      "run2-phase.log",
+      "run2-server.log",
+      "run2-trace.log",
+      "run3-mod.log",
+      "run3-phase.log",
+      "run3-server.log",
+      "run3-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

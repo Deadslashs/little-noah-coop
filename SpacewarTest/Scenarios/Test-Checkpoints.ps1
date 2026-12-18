@@ -15,6 +15,9 @@
 # Review additions: 1b. the stage backup write fails after the rotating copy succeeded, and the retry still writes
 # it; 4c. a stop between a checkpoint's save and its manifest; 5b. startup recovery that keeps failing stays held
 # through P1's retries until it succeeds.
+# Second review: 6b. a room record changed while its save is intact (checksum, then stage named) is not used; 7. a
+# malformed record under a matching checksum is unusable; 7b. a stage backup damaged mid-stage is not replaced by a
+# later room (S20), and the next stage starts a new one after keeping the damaged one aside.
 param([string]$BuildDirectory)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\ServerCommon.ps1"
@@ -59,6 +62,19 @@ function StopRun { Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $scri
 function Checkpoints($mark = 0) { @(Since $mark | Where-Object { $_ -match 'Room checkpoint: stg_' }) }
 function WaitCheckpoint($what, $mark, $seconds = 120) { WaitLine $what 'Room checkpoint: stg_' $seconds $mark }
 function NoSecondSlot { @(Get-ChildItem -LiteralPath $prof -Filter 'SaveData*.sav').Count -eq 1 }
+function NameOf($g) { @('A', 'B') | Where-Object { (Manifest $_).generation -eq $g.generation } | Select-Object -First 1 }
+# Changes fields of a manifest's room record. With -Recheck the manifest's checksum is made to match again, so only the
+# room record's own checks can catch the change.
+function EditRoom($name, [scriptblock]$change, [switch]$Recheck) {
+    $p = Join-Path $cp "$name.txt"; $t = [IO.File]::ReadAllText($p)
+    $at = $t.LastIndexOf("`ncheck="); $body = $t.Substring(0, $at + 1)
+    $room = [regex]::Match($body, '(?m)^room=(.*)$').Groups[1].Value
+    $f = $room -split ' '; & $change $f; $new = $f -join ' '
+    if ($new -eq $room) { throw "EditRoom changed nothing in $name" }
+    $body = $body.Replace("room=$room`n", "room=$new`n")
+    $check = if ($Recheck) { [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($body))) } else { $t.Substring($at + 7).Trim() }
+    [IO.File]::WriteAllText($p, $body + "check=$check`n")
+}
 
 try {
     $prof = (New-Item -ItemType Directory -Path (Join-Path $ctx.WorkDir 'p1') -Force).FullName
@@ -255,14 +271,49 @@ try {
     Check ($restored -match "Restored $older generation $olderGen" -and ((Server) -match "Checkpoints: .*$newer [^;]*does not match its manifest")) "with the newest checkpoint ($newer) damaged too, the older one ($older generation $olderGen) is restored"
     StopRun
 
-    # 7. Both rotating checkpoints damaged: the stage backup waits for P1.
-    Damage (Manifest 'A').file; Damage (Manifest 'B').file
+    # 6b. A room record changed while its save is intact. (a) The manifest's checksum catches it; (b) with the checksum
+    #     made to match, the record must still name the stage its save was made in. Either way the changed copy is
+    #     not used and the other, valid copy is restored instead.
+    foreach ($case in @(
+            @{ label = 'a changed seed'; recheck = $false; change = { param($f) $f[2] = [string]([int]$f[2] + 1) }; reason = 'its manifest does not match its checksum' },
+            @{ label = 'another stage, with a matching checksum'; recheck = $true; change = { param($f) $f[3] = $f[0]; $f[4] = $f[1] }; reason = 'its room record names another stage than its save' })) {
+        StartRun
+        [void](WaitLine 'the resumed run' 'Server ready' 200)
+        $m = (Server).Count
+        Send-ServerDriverCommand -Context $ctx -Command 'nextroom'
+        [void](WaitCheckpoint 'a room that rewrites the unusable copy' $m)
+        StopRun
+        $newest = Newest; $newName = NameOf $newest
+        $older = if ($newName -eq 'A') { 'B' } else { 'A' }
+        $olderGen = (Manifest $older).generation
+        EditRoom $newName $case.change -Recheck:$case.recheck
+        Shorten
+        StartRun
+        $restored = WaitLine 'the restore' 'Restored |Checkpoint verified|No valid|unusable' 200
+        [void](WaitLine 'the resumed run' 'Server ready' 200)
+        $kept = Manifest $older
+        Check ($restored -match "Restored $older generation $olderGen" -and ((Server) -match "Checkpoints: .*$newName $([regex]::Escape($case.reason))") -and
+            (Hash $slotPath) -eq $kept.save -and (Get-Content -LiteralPath $roomPath -Raw).Trim() -eq $kept.room) "a room record with $($case.label) makes its copy ($newName) unusable ($($case.reason)), and the valid one ($older generation $olderGen) is restored"
+        StopRun
+    }
+
+    # 7. Both rotating checkpoints unusable: the stage backup waits for P1. A has a malformed room record under a
+    #    matching checksum; B's save is damaged.
+    StartRun
+    [void](WaitLine 'the resumed run' 'Server ready' 200)
+    $m = (Server).Count
+    Send-ServerDriverCommand -Context $ctx -Command 'nextroom'
+    [void](WaitCheckpoint 'a room that rewrites the unusable copy' $m)
+    StopRun
+    EditRoom 'A' { param($f) $f[7] = 'NaN' } -Recheck
+    Damage (Manifest 'B').file
     Shorten
     Set-Content -LiteralPath (Join-Path $prof 'NoahServer.rollback') 'approved-earlier'
     StartRun
     $wait = WaitLine 'the approval request' 'Both room checkpoints are unusable' 200
     Start-Sleep -Seconds 15
     $token1 = (Get-Content -LiteralPath (Join-Path $prof 'NoahServer-rollback.txt'))[0]
+    Check ($wait -match '\(A: its room record is malformed; B: its save does not match its manifest\)') 'a malformed room record under a matching checksum is unusable, like a damaged save'
     Check ((Server) -match 'Discarded NoahServer.rollback left in the profile' -and (StatusText) -match 'state=blocked\s+step=Waiting for P1''s approval to restore the stage backup' -and
         !((Server) -match 'Title: start|Load menu: loading') -and (Get-Item -LiteralPath $slotPath).Length -lt 10000) 'with both rotating checkpoints damaged, the stage backup waits for P1; an approval left from before does not count, and the game does not load'
     $m = (Server).Count
@@ -279,6 +330,38 @@ try {
     $approved = WaitLine 'the approved restore' 'Restored stage generation' 30 $m
     $resumed = WaitCheckpoint 'play from the stage backup' $m 200
     Check ($approved -match 'P1 approved restoring the stage backup' -and (Paired) -and !((Server) -match 'Initialization blocked')) 'P1''s approval for this request restores the stage backup, and play resumes from it'
+    StopRun
+
+    # 7b. The stage backup damaged in the middle of a stage (S20): a later room does not take its place, and the
+    #     damaged files stay. The next stage starts a new backup, after keeping the unusable one aside.
+    # The restart loads at the stage entrance (the room the backup holds) and saves it once settled; with a new
+    # dungeon seed that is a new stage start. Damage the backup only after that first save.
+    StartRun
+    [void](WaitLine 'the resumed run' 'Server ready' 200)
+    [void](WaitCheckpoint 'the stage entrance saved after the restart' 0)
+    Start-Sleep -Seconds 1
+    $stageGen = (Manifest 'stage').generation
+    Damage (Manifest 'stage').file
+    $damaged = @((Hash (Join-Path $cp 'stage.sav')), (Hash (Join-Path $cp 'stage.txt')))
+    $m = (Server).Count
+    Send-ServerDriverCommand -Context $ctx -Command 'nextroom'
+    $mid = WaitCheckpoint 'a later room of the stage' $m
+    Start-Sleep -Seconds 1
+    Check ($mid -match 'no stage backup for this stage \(it is unusable: its save does not match its manifest\); a stage-start backup cannot be made in the middle of a stage' -and
+        (Hash (Join-Path $cp 'stage.sav')) -eq $damaged[0] -and (Hash (Join-Path $cp 'stage.txt')) -eq $damaged[1] -and (Manifest 'stage').generation -eq $stageGen -and (Paired)) 'a stage backup damaged mid-stage is not replaced by a later room; the damaged files stay as they are'
+    $m = (Server).Count
+    [void](Driver 'endrun giveup' 'endrun: ')
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the return to town' -Seconds 180 -PollMilliseconds 2500 -Condition {
+        $hit = Since $m | Where-Object { $_ -cmatch 'Z In town \(' } | Select-Object -First 1
+        if ($hit) { return $hit }
+        [void](Driver 'resultclick' 'resultclick: '); $null })
+    $started = WaitCheckpoint 'the first room of the next stage' $m
+    Start-Sleep -Seconds 1
+    $aside = @(Get-ChildItem -LiteralPath $cp -Directory -Filter 'unusable-stage-*' | Sort-Object Name)[-1]
+    $stageNow = Manifest 'stage'
+    Check ($started -match ', stage backup' -and $started -notmatch 'no stage backup' -and (Since $m) -match 'The unusable stage backup is kept in' -and $aside -and
+        (Hash (Join-Path $aside.FullName 'stage.sav')) -eq $damaged[0] -and (Hash (Join-Path $aside.FullName 'stage.txt')) -eq $damaged[1] -and
+        $stageNow.room -eq (Get-Content -LiteralPath $roomPath -Raw).Trim() -and $stageNow.save -eq (Hash $stageNow.file) -and (Paired)) 'the next stage starts a new stage backup, and the damaged one is kept aside first'
     StopRun
 
     # 8. Nothing valid.

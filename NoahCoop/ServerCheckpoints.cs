@@ -19,7 +19,9 @@ namespace NoahCoop
     //    decodes as a save and was saved in the current stage;
     //  - only then is the pair (save bytes, room record) copied into the older of two rotating checkpoints (A, B),
     //    each written to a temporary file, read back and replaced whole; the first checkpoint of a stage is also kept
-    //    as the stage backup; and only then does the room record advance.
+    //    as the stage backup (only the first: S20's backup is the stage start); and only then does the room record
+    //    advance. Each manifest carries a checksum over its own lines, and its room record must parse and name the
+    //    stage its save was made in.
     // A failed save is retried in place every 2 seconds, three times. After that the server pauses at the last valid
     // checkpoint until P1 retries (NoahServer.retry) or ends hosting there (NoahServer.end).
     //
@@ -82,16 +84,40 @@ namespace NoahCoop
             try
             {
                 if (!File.Exists(txt) && !File.Exists(sav)) { problem = "absent"; return null; }
-                var fields = File.ReadAllLines(txt).Where(l => l.Contains('=')).ToDictionary(l => l[..l.IndexOf('=')], l => l[(l.IndexOf('=') + 1)..]);
-                if (File.ReadLines(txt).FirstOrDefault() != "NoahCheckpoint 1") throw new InvalidDataException("unknown manifest");
+                var text = File.ReadAllText(txt);
+                var version = text.Split('\n')[0];
+                if (version == "NoahCheckpoint 2")
+                {
+                    // The checksum covers every line before it: the room record, generation and kind as well as the save hash.
+                    int at = text.LastIndexOf("\ncheck=", StringComparison.Ordinal);
+                    if (at < 0) throw new InvalidDataException("its manifest has no checksum");
+                    if (Hash(Encoding.UTF8.GetBytes(text[..(at + 1)])) != text[(at + 7)..].Trim()) throw new InvalidDataException("its manifest does not match its checksum");
+                }
+                else if (version != "NoahCheckpoint 1") throw new InvalidDataException("unknown manifest");
+                var fields = text.Split('\n').Where(l => l.Contains('=')).ToDictionary(l => l[..l.IndexOf('=')], l => l[(l.IndexOf('=') + 1)..]);
                 var g = new Generation { Name = name, Kind = fields["kind"], SaveHash = fields["save"], Room = fields["room"], Number = long.Parse(fields["generation"]) };
-                if (g.Room.Split(' ').Length < 13) throw new InvalidDataException("incomplete room record");
                 g.Bytes = Snapshot(sav);
                 if (Hash(g.Bytes) != g.SaveHash) throw new InvalidDataException("its save does not match its manifest");
-                Decode(g.Bytes);
+                CheckRoom(g.Room, Decode(g.Bytes));
                 return g;
             }
             catch (Exception e) { problem = Plain(e); return null; }
+        }
+
+        // The room record is checked on its own, not only through the manifest: 13 fields of the right kinds (dungeon,
+        // seed, stage, room, position, facing, map), and the stage it names must be the stage its save was made in.
+        static void CheckRoom(string room, SaveData save)
+        {
+            var p = room.Split(' ');
+            if (p.Length != 13) throw new InvalidDataException("its room record is incomplete");
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var whole = System.Globalization.NumberStyles.None;
+            var signed = System.Globalization.NumberStyles.AllowLeadingSign;
+            bool ok = new[] { 0, 1, 3, 4, 5, 6, 11, 12 }.All(i => ulong.TryParse(p[i], whole, inv, out _))
+                && int.TryParse(p[2], signed, inv, out _) && int.TryParse(p[10], signed, inv, out _)
+                && new[] { 7, 8, 9 }.All(i => float.TryParse(p[i], System.Globalization.NumberStyles.Float, inv, out var f) && float.IsFinite(f));
+            if (!ok) throw new InvalidDataException("its room record is malformed");
+            if (Key(save.Header.StageId) != $"{p[3]} {p[4]}") throw new InvalidDataException("its room record names another stage than its save");
         }
 
         static long ManifestNumber(string name)
@@ -110,8 +136,8 @@ namespace NoahCoop
             string sav = Path.Combine(CheckpointDir, name + ".sav"), txt = Path.Combine(CheckpointDir, name + ".txt");
             WriteDurable(sav + ".tmp", bytes);
             if (Hash(Snapshot(sav + ".tmp")) != hash) throw new InvalidDataException($"checkpoint {name} failed readback");
-            WriteDurable(txt + ".tmp", Encoding.UTF8.GetBytes(
-                $"NoahCheckpoint 1\ngeneration={number}\nkind={kind}\nsave={hash}\nbytes={bytes.Length}\nroom={room}\nwritten={DateTime.UtcNow:O}\n"));
+            var body = $"NoahCheckpoint 2\ngeneration={number}\nkind={kind}\nsave={hash}\nbytes={bytes.Length}\nroom={room}\nwritten={DateTime.UtcNow:O}\n";
+            WriteDurable(txt + ".tmp", Encoding.UTF8.GetBytes(body + "check=" + Hash(Encoding.UTF8.GetBytes(body)) + "\n"));
             // Save first, manifest second: a stop between the two leaves this copy invalid and the other one intact.
             File.Move(sav + ".tmp", sav, true);
             PublishManifest(txt);
@@ -207,17 +233,46 @@ namespace NoahCoop
             WriteGeneration(target, number, "room", bytes, hash, line);
             string kept = $"checkpoint {target} generation {number}";
             // The stage backup is checked against itself, not the rotating copies: if writing it failed after the
-            // rotating copy succeeded, the retry still sees no backup for this stage and writes it. A backup lost in
-            // the middle of a stage is replaced by the current room, the earliest still available.
+            // rotating copy succeeded, the retry (the same room) still sees no backup for this stage and writes it.
+            // S20 keeps a stage-start backup: it is written only in the stage's first room. A backup lost or damaged
+            // later in the stage is not replaced by a later room; the damaged files stay, and the next stage starts a
+            // new backup (the unusable files are kept aside first).
             var backup = ReadGeneration("stage", out var backupProblem);
             if (backup == null || StagePart(backup.Room) != StagePart(line))
             {
-                WriteGeneration("stage", number, "stage", bytes, hash, line);
-                kept += backup == null && backupProblem != "absent" && newest != null && StagePart(newest.Room) == StagePart(line)
-                    ? $", stage backup rewritten from this room (it was unusable: {backupProblem})" : ", stage backup";
+                if (StageStart(line, a, b))
+                {
+                    if (backup == null && backupProblem != "absent") KeepUnusableStage();
+                    WriteGeneration("stage", number, "stage", bytes, hash, line);
+                    kept += ", stage backup";
+                }
+                else
+                    kept += ", no stage backup for this stage (" + (backup != null ? "the kept one is from an earlier stage" :
+                        backupProblem == "absent" ? "it is missing" : "it is unusable: " + backupProblem) +
+                        "); a stage-start backup cannot be made in the middle of a stage, so the next stage starts one and the kept files stay as they are";
             }
             WriteRoomRecord(line);
             return kept;
+        }
+
+        // Dungeon, seed, stage and room.
+        static string RoomPart(string line) => string.Join(' ', (line ?? "").Split(' ').Take(7));
+
+        // The stage's first room: no rotating checkpoint and not the room record already holds another room of this stage.
+        static bool StageStart(string line, Generation a, Generation b)
+        {
+            string record = null;
+            try { if (File.Exists(RoomFile)) record = File.ReadAllText(RoomFile).Trim(); } catch { }
+            return !new[] { a?.Room, b?.Room, record }.Any(r => r != null && StagePart(r) == StagePart(line) && RoomPart(r) != RoomPart(line));
+        }
+
+        static void KeepUnusableStage()
+        {
+            var keep = Path.Combine(CheckpointDir, "unusable-stage-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"));
+            Directory.CreateDirectory(keep);
+            foreach (var f in new[] { "stage.sav", "stage.txt" })
+                if (File.Exists(Path.Combine(CheckpointDir, f))) File.Copy(Path.Combine(CheckpointDir, f), Path.Combine(keep, f));
+            Say($"The unusable stage backup is kept in {keep} before the new stage's backup replaces it");
         }
 
         static void SaveFailed(string reason, float now)
