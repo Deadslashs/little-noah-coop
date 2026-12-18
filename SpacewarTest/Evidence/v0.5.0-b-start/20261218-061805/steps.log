@@ -1,0 +1,25 @@
+2026-12-18T06:18:06.5258311Z Evidence 20261218-061805 (StartCommand, step 08). NoahCoop=25F6FDD6110F TestDriver=CC44BDBA7F02
+2026-12-18T06:18:06.6363982Z host server started without graphics, pid 40436
+2026-12-18T06:18:07.7166109Z ok: the server runs as normal hosting
+2026-12-18T06:18:17.1751288Z ok: a command during startup is discarded (the server has not reached town yet)
+2026-12-18T06:18:46.0641183Z ok: ready in town, no run starts without a command (20 s)
+2026-12-18T06:18:46.0762250Z command: failsteam network-off
+2026-12-18T06:18:46.6322060Z ok: a command without networking is discarded (the server is not ready (unavailable: Waiting for Steam networking))
+2026-12-18T06:18:46.6409610Z command: failsteam network-on
+2026-12-18T06:19:01.3219357Z ok: after networking returns, no run starts
+2026-12-18T06:19:01.3337014Z command: failmenu unknown
+2026-12-18T06:19:02.2337577Z ok: a command while a blocking menu opens is discarded (the server is not ready (unavailable: Checking a blocking menu))
+2026-12-18T06:19:03.3282287Z ok: a command while a blocking menu holds play is discarded (a menu the server does not know is open)
+2026-12-18T06:19:03.3400672Z command: failmenu close
+2026-12-18T06:19:18.0640233Z ok: after the menu closes, no run starts
+2026-12-18T06:19:18.0754383Z command: tryentry
+2026-12-18T06:19:22.6498669Z ok: a dungeon start from the test driver is refused
+2026-12-18T06:19:35.1817558Z ok: six rapid commands start exactly one run, checkpointed with its seed (774721640)
+2026-12-18T06:19:35.2159496Z ok: a command during a run is discarded (a run is in progress)
+2026-12-18T06:19:35.2316474Z command: endrun giveup
+2026-12-18T06:19:36.2157628Z ok: a command while the run ends is discarded (the server is not ready (unavailable: Checking a blocking menu))
+2026-12-18T06:19:36.2875675Z ok: back in town in the same process and world
+2026-12-18T06:21:06.6232268Z FAILED: Timed out after 90s waiting for the waiting status
+2026-12-18T06:21:07.8192197Z host mod log errors: 0
+2026-12-18T06:21:08.9702301Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-18T06:21:09.0492937Z RESULT: FAIL

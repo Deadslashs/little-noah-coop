@@ -10,9 +10,12 @@ namespace NoahCoop
     //
     // Normal hosting never starts a dungeon by itself. It waits in town until P1 gives a start command: the file
     // NoahServer.start in the server's profile (the launcher writes it in step 13, as it writes NoahServer.retry).
-    // A command counts only while the ready server waits in town; one given before that, during a run or while the
-    // server waits or is blocked is discarded with a note, so it can never start the next run. One command starts
-    // one run; after the run returns to town the server waits for another.
+    // A command counts only while the status file says "Ready: waiting in town for P1's start command" (AcceptingStart,
+    // set by UpdateReadiness: ready, in town, free, settled for 4 seconds). In every other state (starting, loading,
+    // waiting for P1's save, blocked, a menu open or being identified, Steam or networking down, in a run or on the
+    // way back to town) a command is discarded with the reason, so it can never start a later run. A command that
+    // cannot be discarded (locked) blocks all starts until it is. One command starts one run; after the run returns
+    // to town the server waits for another.
     //
     // Unattended developer tests keep automatic entry (S10) with -noah-dev-autostart, which the launcher never passes.
     //
@@ -22,7 +25,8 @@ namespace NoahCoop
     // but from the title screen, before the game has started in town, so it is never refused.
     internal static partial class ServerMode
     {
-        static bool devAutostart, ownStart;
+        static bool devAutostart, ownStart, discardPending, AcceptingStart;
+        static float townIdleSince, discardNext;
         static string StartFile => Path.Combine(profile, "NoahServer.start");
         static int runsStarted;
 
@@ -30,46 +34,60 @@ namespace NoahCoop
         static void DiscardStaleStart()
         {
             if (devAutostart || profile == null) return;
+            if (File.Exists(StartFile)) Discard("it was left in the profile before this server started");
+        }
+
+        // Delete a command that must not count. Until that succeeds, no command is accepted (a locked file could
+        // otherwise be read as a new command later).
+        static void Discard(string why)
+        {
+            float now = UnityEngine.Time.realtimeSinceStartup;
+            if (discardPending && now < discardNext) return;   // a locked file is retried once a second
+            discardNext = now + 1;
             try
             {
-                if (!File.Exists(StartFile)) return;
                 File.Delete(StartFile);
-                Say("Discarded a start command left in the profile before this server started. Give it again once the server waits in town");
+                if (discardPending) Say("The start command that could not be removed is now discarded");
+                else Say($"Start command ignored: {why}. Give it again once the server waits in town");
+                discardPending = false;
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Say("Could not discard an old start command: " + e.Message); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                if (!discardPending) Say($"Start command ignored ({why}) but it cannot be removed ({e.Message.TrimEnd('.')}). No run starts until it is");
+                discardPending = true;
+            }
         }
 
         static bool InTownIdle(GameManager gm) =>
             gm != null && !gm.WasCollected && gm.GetStageMng() is { } st && !st.GetDungeonId().IsValid() && gm.IsGameStarted() &&
             !gm.IsLoading() && gm.mState.state == GameStateType.Main && gm.IsFreePlay() && !gm.GetStateTarget().IsReserve();
 
-        // Called every tick: a command given while the server cannot start a run is discarded, never kept for later.
+        // Called every frame, after UpdateReadiness: a command given while the server is not waiting in town is
+        // discarded, never kept for later.
         static void ScreenStartCommand(GameManager gm)
         {
-            if (devAutostart || !profileVerified) return;
-            try
-            {
-                if (!File.Exists(StartFile)) return;
-                string why = blocked ? "initialization is blocked"
-                    : AwaitingHost ? "the server is waiting for P1's save"
-                    : pausedMenu != null ? "a menu the server does not know is open"
-                    : gm == null || gm.WasCollected || !gm.IsGameStarted() || !initialized ? "the server has not reached town yet"
-                    : gm.GetStageMng() is { } st && st.GetDungeonId().IsValid() ? "a run is in progress"
-                    : null;
-                if (why == null) return;   // in town: EnterDungeon takes it once the server is ready and settled
-                File.Delete(StartFile);
-                Say($"Start command ignored: {why}. Give it again once the server waits in town");
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Say("Could not read the start command: " + e.Message); }
+            if (devAutostart || !profileVerified || profile == null) return;
+            if (!File.Exists(StartFile)) return;
+            if (AcceptingStart && !discardPending) return;   // EnterDungeon takes it this tick
+            string why = discardPending ? "it is still locked"
+                : blocked ? "initialization is blocked"
+                : AwaitingHost ? "the server is waiting for P1's save"
+                : pausedMenu != null ? "a menu the server does not know is open"
+                : gm == null || !gm.IsGameStarted() || !initialized ? "the server has not reached town yet"
+                : gm.GetStageMng() is { } st && st.GetDungeonId().IsValid() ? "a run is in progress"
+                : !Ready ? "the server is not ready (" + (statusLine ?? "").Replace("|", ": ") + ")"
+                : "the server is not waiting in town yet";
+            Discard(why);
         }
 
         // True once when P1's start command is there; the command is used up.
         static bool TakeStartCommand()
         {
+            if (!AcceptingStart || discardPending) return false;
             try
             {
                 if (!File.Exists(StartFile)) return false;
-                File.Delete(StartFile);
+                File.Delete(StartFile);   // used up before the run starts: a second write is a new command
                 return true;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Say("Could not take the start command: " + e.Message); return false; }

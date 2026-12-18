@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "step": "08",
+  "scenario": "StartCommand",
+  "decisions": [
+    "S02",
+    "S04",
+    "S10"
+  ],
+  "timestampUtc": "2026-12-18T06:17:24.7243193Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "25F6FDD6110FDBCF512873D806782DE51858FBA6FC29520A9659A3B1DACC0C10",
+    "noahCoopShort": "25F6FDD6110F",
+    "testDriverSha256": "CC44BDBA7F027DCC75B12543EDD47CACB85AD3826C368AE38660DEB6F584928C",
+    "testDriverShort": "CC44BDBA7F02",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated+slot-session",
+    "sourceSave": "early+fresh seed",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-failure-audit",
+      "-noah-playthrough-store"
+    ],
+    "startupOrder": [
+      "host:server"
+    ],
+    "processes": [
+      {
+        "tag": "host",
+        "role": "server",
+        "pid": 58868,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\host-unity.log\" -noah-server \"<work>\\p1\" -noah-seed \"<work>\\host\\SaveData00.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-failure-audit",
+        "startedUtc": "2026-12-18T06:16:36.8451528Z",
+        "stoppedUtc": "2026-12-18T06:17:23.4418046Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 766.0,
+        "cpuSeconds": 48.69,
+        "respondingSamples": 57,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261218-061635 (StartCommand, step 08). NoahCoop=25F6FDD6110F TestDriver=CC44BDBA7F02",
+    "host server started without graphics, pid 58868",
+    "command: failsteam network-off"
+  ],
+  "expectations": [
+    "Normal hosting waits in town until P1's start command and counts a command only while its status says so; commands during startup, without networking, during a blocking menu, during a run, while a run ends, while waiting for P1's save, repeated, or left locked are discarded and never start a later run; test automation cannot start a run; three runs need three commands; a suspended dungeon resumes under normal hosting without a command."
+  ],
+  "observed": {
+    "checks": [
+      "the server runs as normal hosting",
+      "a command during startup is discarded (the server has not reached town yet)",
+      "ready in town, no run starts without a command (20 s)"
+    ]
+  },
+  "failures": [
+    "FAILED: a command without networking is discarded ()"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "host-mod.log",
+      "host-phase.log",
+      "host-server.log",
+      "host-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

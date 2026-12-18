@@ -557,6 +557,33 @@ Same build: [DriverDisabled](../SpacewarTest/Evidence/v0.5.0-b-failures/DriverDi
 
 **Not covered.** A run ended only through Give Up, and the results screen was pressed by the driver: the server pauses on it as an unknown menu, and handling the end of a run is step 10. Clearing a stage or the dungeon before returning to town is step 14. Sending the command from the launcher's Host Co-op is step 13; P1's in-game host controls and P2's ready indicator are v0.5.1-b. The command does not choose a dungeon: the server starts the first open story dungeon, d0001.
 
+#### Review fixes: commands outside the waiting state
+
+A review of the first version found four gaps. A command was discarded only in some unavailable states, so one written while Steam networking was down, while a menu was still being checked, while town loaded or while the server was not ready stayed on disk and started a run once readiness returned. A stale command that could not be deleted was only logged, so it could start a later run once unlocked. Resuming a suspended dungeon had only been tested with `-noah-dev-autostart`, which skips the entry guard. And the route was chosen once, then reused for later runs.
+
+**Changes.** A command now counts only in one state, the one the status file names: `Ready: waiting in town for P1's start command`. That is ready, in town, free play, no menu, nothing reserved, and settled for 4 seconds. Every other state discards it with the reason. If it cannot be deleted, no start is accepted, the removal is retried every second, and the log says when it is gone. Open routes are checked again before each run. The slot-session copy leaves `NoahServer.start` out.
+
+**18 December 2026 · VERIFIED twice ([run 1](../SpacewarTest/Evidence/v0.5.0-b-start/20261218-062159/steps.log), [run 2](../SpacewarTest/Evidence/v0.5.0-b-start/20261218-062708/steps.log)).** Test-StartCommand.ps1 rewritten for the review, NoahCoop 25F6FDD6110F, driver CC44BDBA7F02. All 25 checks passed in both runs, original saves unchanged. Part A uses an isolated profile with the failure audit (for its network and menu controls); part B uses the hosting path, a slot session created from P1's ID store, with no developer flag.
+
+| Case | Observed |
+| --- | --- |
+| During startup | Discarded: "the server has not reached town yet". |
+| Networking off | Discarded: "not ready (unavailable: Waiting for Steam networking)". No run after networking returned. |
+| Blocking menu | Discarded while it was checked ("Checking a blocking menu") and while it held play ("a menu the server does not know is open"). No run after it closed. |
+| Test driver | Its dungeon start was refused; the server stayed in town. |
+| Six rapid commands | Exactly one run, one dungeon entry, its first room checkpointed with its seed; the rest were discarded as "a run is in progress". |
+| During the run, and while it ended | Discarded. Back in town, no run started in 35 seconds. |
+| Three runs | Three commands, three different seeds, each first room checkpointed with its own; the open routes checked before each run. |
+| Locked stale command, restart in a dungeon | The file was held open across the restart. The server refused it as left over and could not remove it, then resumed the suspended run with run 3's seed, under normal hosting; the native load was not refused and no run started. Once unlocked it was removed and started nothing. |
+| Waiting for P1's save (part B) | Discarded: "the server is waiting for P1's save". Once the save appeared, the new session waited in town without starting. |
+| Hosting path resume (part B) | One run on a command, the server stopped in the dungeon and restarted the way Host Co-op starts it: the session resumed with that run's seed and no new run started. |
+
+Two earlier attempts on this build failed from test mistakes, kept as evidence: [the first](../SpacewarTest/Evidence/v0.5.0-b-start/20261218-061635/steps.log) wrote the command while the server was already deleting it (the server now retries a locked removal), and [the second](../SpacewarTest/Evidence/v0.5.0-b-start/20261218-061805/steps.log) matched "in town" inside a discard message because PowerShell `-match` ignores case.
+
+Same build: [DriverDisabled](../SpacewarTest/Evidence/v0.5.0-b-failures/DriverDisabled/20261218-063205/evidence.json), [SeedFailure](../SpacewarTest/Evidence/v0.5.0-b-failures/SeedFailure/20261218-063308/evidence.json), [UnreadyProbe](../SpacewarTest/Evidence/v0.5.0-b-failures/UnreadyProbe/20261218-063923/evidence.json), [UnknownPrompt](../SpacewarTest/Evidence/v0.5.0-b-failures/UnknownPrompt/20261218-064008/evidence.json), [StallWatchdog](../SpacewarTest/Evidence/v0.5.0-b-failures/StallWatchdog/20261218-064119/evidence.json), [Test-ServerStartup](../SpacewarTest/Evidence/v0.5.0-b-startup/20261218-064211/steps.log) (54 checks), [Test-StartupGuards](../SpacewarTest/Evidence/v0.5.0-b-startup-guards/20261218-064603/steps.log) (12), [Test-SlotSessions](../SpacewarTest/Evidence/v0.5.0-b-slots/20261218-064813/steps.log) (62) and [Test-HostIntroduction](../SpacewarTest/Evidence/v0.5.0-b-introduction/20261218-065515/steps.log) (44) all VERIFIED.
+
+**Still not covered.** Steam service loss and reconnection (as opposed to networking off) is step 12; the command is screened the same way but that path is tested there. The launcher's repeated clicks are step 13. A route that closes between runs was not produced: the check runs before every run, but the world here never changed which routes were open.
+
 ### Step 15 failure and regression tests
 
 On the completed server build, run the eight cases in the [Step 03 evidence table](#step-03-shared-testing-infrastructure) again. Use the isolated server with Steam running and the test builds installed as described above.

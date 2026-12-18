@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "step": "08",
+  "scenario": "StartCommand",
+  "decisions": [
+    "S02",
+    "S04",
+    "S10"
+  ],
+  "timestampUtc": "2026-12-18T06:21:09.0174514Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "25F6FDD6110FDBCF512873D806782DE51858FBA6FC29520A9659A3B1DACC0C10",
+    "noahCoopShort": "25F6FDD6110F",
+    "testDriverSha256": "CC44BDBA7F027DCC75B12543EDD47CACB85AD3826C368AE38660DEB6F584928C",
+    "testDriverShort": "CC44BDBA7F02",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated+slot-session",
+    "sourceSave": "early+fresh seed",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-failure-audit",
+      "-noah-playthrough-store"
+    ],
+    "startupOrder": [
+      "host:server"
+    ],
+    "processes": [
+      {
+        "tag": "host",
+        "role": "server",
+        "pid": 40436,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\host-unity.log\" -noah-server \"<work>\\p1\" -noah-seed \"<work>\\host\\SaveData00.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-failure-audit",
+        "startedUtc": "2026-12-18T06:18:06.6331894Z",
+        "stoppedUtc": "2026-12-18T06:21:07.6505126Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 797.0,
+        "cpuSeconds": 192.27,
+        "respondingSamples": 281,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261218-061805 (StartCommand, step 08). NoahCoop=25F6FDD6110F TestDriver=CC44BDBA7F02",
+    "host server started without graphics, pid 40436",
+    "command: failsteam network-off",
+    "command: failsteam network-on",
+    "command: failmenu unknown",
+    "command: failmenu close",
+    "command: tryentry",
+    "command: endrun giveup"
+  ],
+  "expectations": [
+    "Normal hosting waits in town until P1's start command and counts a command only while its status says so; commands during startup, without networking, during a blocking menu, during a run, while a run ends, while waiting for P1's save, repeated, or left locked are discarded and never start a later run; test automation cannot start a run; three runs need three commands; a suspended dungeon resumes under normal hosting without a command."
+  ],
+  "observed": {
+    "checks": [
+      "the server runs as normal hosting",
+      "a command during startup is discarded (the server has not reached town yet)",
+      "ready in town, no run starts without a command (20 s)",
+      "a command without networking is discarded (the server is not ready (unavailable: Waiting for Steam networking))",
+      "after networking returns, no run starts",
+      "a command while a blocking menu opens is discarded (the server is not ready (unavailable: Checking a blocking menu))",
+      "a command while a blocking menu holds play is discarded (a menu the server does not know is open)",
+      "after the menu closes, no run starts",
+      "a dungeon start from the test driver is refused",
+      "six rapid commands start exactly one run, checkpointed with its seed (774721640)",
+      "a command during a run is discarded (a run is in progress)",
+      "a command while the run ends is discarded (the server is not ready (unavailable: Checking a blocking menu))",
+      "back in town in the same process and world"
+    ],
+    "network": "2026-12-18T06:18:46.6183334Z Start command ignored: the server is not ready (unavailable: Waiting for Steam networking). Give it again once the server waits in town",
+    "menu": "2026-12-18T06:19:02.2050687Z Start command ignored: the server is not ready (unavailable: Checking a blocking menu). Give it again once the server waits in town",
+    "repeatDiscards": 4,
+    "returning": "2026-12-18T06:19:36.1893435Z Start command ignored: the server is not ready (unavailable: Checking a blocking menu). Give it again once the server waits in town"
+  },
+  "failures": [
+    "Timed out after 90s waiting for the waiting status"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "host-mod.log",
+      "host-phase.log",
+      "host-server.log",
+      "host-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

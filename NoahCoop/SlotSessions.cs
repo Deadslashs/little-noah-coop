@@ -104,7 +104,7 @@ namespace NoahCoop
                 foreach (var entry in new DirectoryInfo(waiting).EnumerateFileSystemInfos())
                     if (entry is DirectoryInfo || !(entry.Name is "SaveData00.sav" or "SystemSave.sav" ||
                         entry.Name.StartsWith("NoahServer-status.txt", StringComparison.Ordinal) ||
-                        entry.Name.StartsWith("NoahServer-steam.txt", StringComparison.Ordinal)))
+                        entry.Name.StartsWith("NoahServer-steam.txt", StringComparison.Ordinal) || entry.Name == "NoahServer.start"))
                         throw new InvalidDataException("Unexpected data in the waiting profile. Preserve it");
                 Directory.Delete(waiting, true);
             }

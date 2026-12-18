@@ -105,6 +105,10 @@ namespace NoahCoop
         static void UpdateReadiness(GameManager gm)
         {
             Ready = false;
+            AcceptingStart = false;
+            // Any state other than ready and idle in town restarts the 4-second settling period (step 08).
+            float idleBefore = townIdleSince;
+            townIdleSince = 0;
             bool inGame = gm != null && !gm.WasCollected;
             bool inTown = inGame && gm.GetStageMng() is { } st && !st.GetDungeonId().IsValid() && gm.IsGameStarted() &&
                           !gm.IsLoading() && gm.mState.state == GameStateType.Main && gm.IsFreePlay();
@@ -137,7 +141,12 @@ namespace NoahCoop
             if (!everReady) Say("Server ready: isolated saves, validated world, town, Noah out of play, no blocking menu and Steam login all verified");
             everReady = true;
             Ready = true;
-            SetStatus("ready", !devAutostart && InTownIdle(gm) && initialized ? "Ready: waiting in town for P1's start command" : "Ready for players");
+            // Step 08 (S02): commands count only in this state; the status says so.
+            float now = UnityEngine.Time.realtimeSinceStartup;
+            bool idle = !devAutostart && initialized && !awaitingRoom && pausedMenu == null && InTownIdle(gm);
+            townIdleSince = !idle ? 0 : idleBefore == 0 ? now : idleBefore;
+            AcceptingStart = idle && now - townIdleSince >= 4 && !discardPending;
+            SetStatus("ready", AcceptingStart ? "Ready: waiting in town for P1's start command" : "Ready for players");
         }
 
         // ---- Prompts (S17) ----

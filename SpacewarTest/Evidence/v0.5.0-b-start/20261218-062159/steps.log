@@ -1,0 +1,48 @@
+2026-12-18T06:22:00.4931061Z Evidence 20261218-062159 (StartCommand, step 08). NoahCoop=25F6FDD6110F TestDriver=CC44BDBA7F02
+2026-12-18T06:22:00.5507573Z host server started without graphics, pid 15824
+2026-12-18T06:22:01.6335073Z ok: the server runs as normal hosting
+2026-12-18T06:22:10.5440908Z ok: a command during startup is discarded (the server has not reached town yet)
+2026-12-18T06:22:39.9637948Z ok: ready in town, no run starts without a command (20 s)
+2026-12-18T06:22:39.9938897Z command: failsteam network-off
+2026-12-18T06:22:40.5778157Z ok: a command without networking is discarded (the server is not ready (unavailable: Waiting for Steam networking))
+2026-12-18T06:22:40.5935607Z command: failsteam network-on
+2026-12-18T06:22:54.7993373Z ok: after networking returns, no run starts
+2026-12-18T06:22:54.8144957Z command: failmenu unknown
+2026-12-18T06:22:56.7517845Z ok: a command while a blocking menu opens is discarded (the server is not ready (unavailable: Checking a blocking menu))
+2026-12-18T06:22:56.8032133Z ok: a command while a blocking menu holds play is discarded (a menu the server does not know is open)
+2026-12-18T06:22:56.8158021Z command: failmenu close
+2026-12-18T06:23:11.5601956Z ok: after the menu closes, no run starts
+2026-12-18T06:23:11.5775649Z command: tryentry
+2026-12-18T06:23:16.1593354Z ok: a dungeon start from the test driver is refused
+2026-12-18T06:23:28.7678914Z ok: six rapid commands start exactly one run, checkpointed with its seed (46580956)
+2026-12-18T06:23:28.8075492Z ok: a command during a run is discarded (a run is in progress)
+2026-12-18T06:23:28.8212126Z command: endrun giveup
+2026-12-18T06:23:29.8002904Z ok: a command while the run ends is discarded (the server is not ready (unavailable: Checking a blocking menu))
+2026-12-18T06:23:29.8450267Z command: resultclick
+2026-12-18T06:23:32.9018015Z command: resultclick
+2026-12-18T06:23:35.9820460Z ok: back in town in the same process and world
+2026-12-18T06:24:14.1806541Z ok: back in town, no run starts without a new command (35 s)
+2026-12-18T06:24:23.6312460Z ok: run 2 starts on a command and its first room is checkpointed with its own seed (643901415)
+2026-12-18T06:24:23.6476747Z command: endrun giveup
+2026-12-18T06:24:24.2310262Z command: resultclick
+2026-12-18T06:24:27.3156395Z command: resultclick
+2026-12-18T06:24:30.3918074Z command: resultclick
+2026-12-18T06:24:45.5047367Z ok: run 3 starts on a command and its first room is checkpointed with its own seed (760736560)
+2026-12-18T06:24:45.5252334Z ok: three runs from three commands, each with its own seed
+2026-12-18T06:24:45.5355686Z ok: the open routes were checked again before each run
+2026-12-18T06:24:46.8482609Z host mod log errors: 0
+2026-12-18T06:24:46.8819463Z resume server started without graphics, pid 25964
+2026-12-18T06:25:11.7984033Z ok: the suspended run resumed with its seed (760736560) while the locked command was refused
+2026-12-18T06:25:11.8165995Z ok: the native load into the dungeon was not refused and no new run started
+2026-12-18T06:25:16.9106204Z ok: once unlocked, the old command is discarded and starts nothing
+2026-12-18T06:25:17.9744371Z resume mod log errors: 0
+2026-12-18T06:25:17.9987198Z hosting server started (hosting path, normal hosting), pid 49240
+2026-12-18T06:25:20.1193117Z ok: a command while waiting for P1's save is discarded (the server is waiting for P1's save)
+2026-12-18T06:25:51.7556867Z ok: on the hosting path, the new session waits in town without a command
+2026-12-18T06:26:01.1772671Z ok: run B starts on a command and its first room is checkpointed with its own seed (74256207)
+2026-12-18T06:26:02.2775549Z hosting mod log errors: 0
+2026-12-18T06:26:02.3021476Z hosting-resume server started (hosting path, normal hosting), pid 47572
+2026-12-18T06:26:27.0960380Z ok: on the hosting path, the suspended dungeon resumes with its seed (74256207) and no new run starts
+2026-12-18T06:26:28.1664585Z hosting-resume mod log errors: 0
+2026-12-18T06:26:29.3779284Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-18T06:26:29.5285136Z RESULT: VERIFIED

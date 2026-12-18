@@ -285,8 +285,9 @@ namespace NoahCoop
 
             if (!worldReported) { worldReported = true; try { ServerWorld.Report(Say); } catch (Exception e) { Say("World report failed: " + e.Message); } }
             // Step 08 (S02): normal hosting waits here, ready in town, until P1's start command.
-            if (!devAutostart && (!Ready || !TakeStartCommand())) return;
-            if (!dungeon.IsValid() && !ChooseRoute()) { entered = true; townSince = now; return; }
+            if (!devAutostart && !TakeStartCommand()) return;
+            // Routes are checked again before every run: the world can change between runs.
+            if (!ChooseRoute()) { entered = true; townSince = now; return; }
             entered = true; townSince = now;
             int seed = UnityEngine.Random.Range(1, 0x3fffffff);
             runsStarted++;

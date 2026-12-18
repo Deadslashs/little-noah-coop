@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 1,
+  "step": "08",
+  "scenario": "StartCommand",
+  "decisions": [
+    "S02",
+    "S04",
+    "S10"
+  ],
+  "timestampUtc": "2026-12-18T06:26:29.4426794Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "25F6FDD6110FDBCF512873D806782DE51858FBA6FC29520A9659A3B1DACC0C10",
+    "noahCoopShort": "25F6FDD6110F",
+    "testDriverSha256": "CC44BDBA7F027DCC75B12543EDD47CACB85AD3826C368AE38660DEB6F584928C",
+    "testDriverShort": "CC44BDBA7F02",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated+slot-session",
+    "sourceSave": "early+fresh seed",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-failure-audit",
+      "-noah-playthrough-store"
+    ],
+    "startupOrder": [
+      "host:server",
+      "resume:server",
+      "hosting:server",
+      "hosting-resume:server"
+    ],
+    "processes": [
+      {
+        "tag": "host",
+        "role": "server",
+        "pid": 15824,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\host-unity.log\" -noah-server \"<work>\\p1\" -noah-seed \"<work>\\host\\SaveData00.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-failure-audit",
+        "startedUtc": "2026-12-18T06:22:00.5476237Z",
+        "stoppedUtc": "2026-12-18T06:24:46.5489970Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 794.2,
+        "cpuSeconds": 161.78,
+        "respondingSamples": 177,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "resume",
+        "role": "server",
+        "pid": 25964,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\resume-unity.log\" -noah-server \"<work>\\p1\" -noah-seed \"<work>\\host\\SaveData00.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-failure-audit",
+        "startedUtc": "2026-12-18T06:24:46.8813508Z",
+        "stoppedUtc": "2026-12-18T06:25:17.9124965Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 666.1,
+        "cpuSeconds": 29.45,
+        "respondingSamples": 47,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "hosting",
+        "role": "server",
+        "pid": 49240,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\hosting-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-seed \"<work>\\p1-saves\\SaveData00.sav\" -noah-playthrough-store \"<work>\\p1-playthroughs.txt\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD",
+        "startedUtc": "2026-12-18T06:25:17.9983553Z",
+        "stoppedUtc": "2026-12-18T06:26:02.1874888Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 772.7,
+        "cpuSeconds": 45.23,
+        "respondingSamples": 61,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "hosting-resume",
+        "role": "server",
+        "pid": 47572,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\hosting-resume-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-seed \"<work>\\p1-saves\\SaveData00.sav\" -noah-playthrough-store \"<work>\\p1-playthroughs.txt\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD",
+        "startedUtc": "2026-12-18T06:26:02.3017550Z",
+        "stoppedUtc": "2026-12-18T06:26:28.0937458Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 662.8,
+        "cpuSeconds": 26.69,
+        "respondingSamples": 42,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261218-062159 (StartCommand, step 08). NoahCoop=25F6FDD6110F TestDriver=CC44BDBA7F02",
+    "host server started without graphics, pid 15824",
+    "command: failsteam network-off",
+    "command: failsteam network-on",
+    "command: failmenu unknown",
+    "command: failmenu close",
+    "command: tryentry",
+    "command: endrun giveup",
+    "command: resultclick",
+    "command: resultclick",
+    "command: endrun giveup",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "resume server started without graphics, pid 25964"
+  ],
+  "expectations": [
+    "Normal hosting waits in town until P1's start command and counts a command only while its status says so; commands during startup, without networking, during a blocking menu, during a run, while a run ends, while waiting for P1's save, repeated, or left locked are discarded and never start a later run; test automation cannot start a run; three runs need three commands; a suspended dungeon resumes under normal hosting without a command."
+  ],
+  "observed": {
+    "checks": [
+      "the server runs as normal hosting",
+      "a command during startup is discarded (the server has not reached town yet)",
+      "ready in town, no run starts without a command (20 s)",
+      "a command without networking is discarded (the server is not ready (unavailable: Waiting for Steam networking))",
+      "after networking returns, no run starts",
+      "a command while a blocking menu opens is discarded (the server is not ready (unavailable: Checking a blocking menu))",
+      "a command while a blocking menu holds play is discarded (a menu the server does not know is open)",
+      "after the menu closes, no run starts",
+      "a dungeon start from the test driver is refused",
+      "six rapid commands start exactly one run, checkpointed with its seed (46580956)",
+      "a command during a run is discarded (a run is in progress)",
+      "a command while the run ends is discarded (the server is not ready (unavailable: Checking a blocking menu))",
+      "back in town in the same process and world",
+      "back in town, no run starts without a new command (35 s)",
+      "run 2 starts on a command and its first room is checkpointed with its own seed (643901415)",
+      "run 3 starts on a command and its first room is checkpointed with its own seed (760736560)",
+      "three runs from three commands, each with its own seed",
+      "the open routes were checked again before each run",
+      "the suspended run resumed with its seed (760736560) while the locked command was refused",
+      "the native load into the dungeon was not refused and no new run started",
+      "once unlocked, the old command is discarded and starts nothing",
+      "a command while waiting for P1's save is discarded (the server is waiting for P1's save)",
+      "on the hosting path, the new session waits in town without a command",
+      "run B starts on a command and its first room is checkpointed with its own seed (74256207)",
+      "on the hosting path, the suspended dungeon resumes with its seed (74256207) and no new run starts"
+    ],
+    "network": "2026-12-18T06:22:40.5538696Z Start command ignored: the server is not ready (unavailable: Waiting for Steam networking). Give it again once the server waits in town",
+    "menu": "2026-12-18T06:22:55.6908116Z Start command ignored (the server is not ready (unavailable: Checking a blocking menu)) but it cannot be removed (The process cannot access the file '<work>\\p1\\NoahServer.start' because it is being used by another process). No run starts until it is",
+    "repeatDiscards": 5,
+    "returning": "2026-12-18T06:23:29.7719565Z Start command ignored: the server is not ready (unavailable: Checking a blocking menu). Give it again once the server waits in town"
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "host-mod.log",
+      "host-phase.log",
+      "host-server.log",
+      "host-trace.log",
+      "hosting-mod.log",
+      "hosting-phase.log",
+      "hosting-resume-mod.log",
+      "hosting-resume-phase.log",
+      "hosting-resume-server.log",
+      "hosting-resume-trace.log",
+      "hosting-server.log",
+      "hosting-trace.log",
+      "resume-mod.log",
+      "resume-phase.log",
+      "resume-server.log",
+      "resume-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}
