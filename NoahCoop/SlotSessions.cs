@@ -160,7 +160,11 @@ namespace NoahCoop
         {
             Directory.CreateDirectory(destination);
             foreach (var file in Directory.GetFiles(source))
+            {
+                // Step 08 (S02): a start command kept in an archive is never restored into a session.
+                if (Path.GetFileName(file) == "NoahServer.start") { Say("Left out a start command found in the archive. It is not restored"); continue; }
                 File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), false);
+            }
             foreach (var dir in Directory.GetDirectories(source))
                 CopyProfile(dir, Path.Combine(destination, Path.GetFileName(dir)));
         }

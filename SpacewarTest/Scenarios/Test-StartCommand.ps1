@@ -15,7 +15,7 @@ $ctx = New-ServerTestContext -Step '08' -Scenario 'StartCommand' -EvidenceCatego
     -Decisions @('S02', 'S04', 'S10') -WorkPrefix 'failure' -BuildDirectory $BuildDirectory `
     -Environment @{ NOAH_FAILURE_AUDIT = '1' }
 
-$serverFilter = 'Server mode|start command|Start command|Refused a dungeon|Starting dungeon|Status |Server ready|In town|Room checkpoint: |Seeded|Validated|Initialization|Dungeon chosen|seed restored|Resuming|session|waiting'
+$serverFilter = 'Server mode|start command|Start command|Refused a dungeon|Starting dungeon|Status |Server ready|In town|Room checkpoint: |Seeded|Validated|Initialization|Dungeon chosen|seed restored|Resuming|session|waiting|Left out|archiv|removed|locked'
 $failures = New-Object System.Collections.ArrayList
 $observed = [ordered]@{ checks = @() }
 $outcome = 'FAIL'
@@ -179,6 +179,20 @@ try {
     $gone = WaitLine 'the unlocked command to be discarded' 'could not be removed is now discarded' 20
     Start-Sleep -Seconds 4
     Check ($gone -and !(Test-Path -LiteralPath $startFile) -and !((Server) -match 'Starting dungeon')) 'once unlocked, the old command is discarded and starts nothing'
+
+    # A10. A locked command that someone else removes stops blocking: the next command starts exactly one run.
+    $mark = (Server).Count
+    $lock = [IO.File]::Open($startFile, 'CreateNew', 'ReadWrite', 'None')
+    $held = WaitLine 'the locked command during the run' 'cannot be removed' 20 $mark
+    $lock.Dispose(); $lock = $null; [IO.File]::Delete($startFile)
+    $cleared = WaitLine 'the removed command to stop blocking' 'could not be removed is gone' 20 $mark
+    Check ($held -match 'a run is in progress' -and !((Since (Server) $mark) -match 'now discarded')) 'a locked command that someone else removes stops blocking'
+    EndRun
+    WaitWaiting
+    $before = Entries
+    $seed4 = RunOnce 4
+    Start-Sleep -Seconds 3
+    Check ((Entries) -eq $before + 1) 'after that, one command starts exactly one run'
     Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run -ServerFilter $serverFilter
 
     # ================= Part B: the hosting path (slot session from P1's ID store) =================
@@ -190,10 +204,10 @@ try {
     $store = Join-Path $ctx.WorkDir 'p1-playthroughs.txt'
     $hostArgs = "-noah-sessions `"$root`" -noah-slot 1 -noah-seed `"$p1Seed`" -noah-playthrough-store `"$store`" -noah-session-template `"$template`" " +
         "-noah-template $((Get-FileHash (Join-Path $template 'SaveData00.sav')).Hash) -noah-system-template $((Get-FileHash (Join-Path $template 'SystemSave.sav')).Hash)"
-    function StartHosting($tag) {
+    function StartHosting($tag, [string]$extra = '') {
         foreach ($p in $ctx.Paths.PSObject.Properties) { if (Test-Path -LiteralPath $p.Value -PathType Leaf) { Remove-Item -LiteralPath $p.Value -Force } }
         $log = Join-Path $ctx.WorkDir "$tag-unity.log"
-        $a = "-batchmode -nographics -logFile `"$log`" $hostArgs"
+        $a = "-batchmode -nographics -logFile `"$log`" $hostArgs $extra"
         $proc = Start-Process -FilePath (Join-Path $ctx.ServerDir 'LittleNoah.exe') -WorkingDirectory $ctx.ServerDir -WindowStyle Hidden -PassThru -ArgumentList $a
         $null = $proc.Handle
         $rec = [pscustomobject]@{ Tag = $tag; Role = 'server'; Pid = $proc.Id; Process = $proc; Arguments = (Format-ServerEvidenceText -Context $ctx -Text $a)
@@ -206,19 +220,23 @@ try {
     $waiting = Join-Path $root 'slot-1\waiting'
     $current = Join-Path $root 'slot-1\current'
 
-    # B1. A command while the server waits for P1's save.
+    # B1. A command while the server waits for P1's save, held locked across the move to the session.
     $run = StartHosting 'hosting'
     [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'waiting for P1' -Seconds 120 -Condition { (Get-Content (Join-Path $waiting 'NoahServer-status.txt') -Raw -ErrorAction SilentlyContinue) -match 'state=waiting' })
     $status = Join-Path $waiting 'NoahServer-status.txt'; $startFile = Join-Path $waiting 'NoahServer.start'
-    Command
-    [void](Ignored 'while waiting for P1''s save' 0 'waiting for P1''s save')
+    $lock = [IO.File]::Open($startFile, 'CreateNew', 'ReadWrite', 'None')
+    $held = WaitLine 'the locked command while waiting' 'cannot be removed' 20
+    Check ($held -match 'waiting for P1''s save') 'a locked command while waiting for P1''s save is refused and blocks starts'
 
     # B2. P1's save and ID appear; the session is created; it waits for a command.
     Copy-Item -LiteralPath (Join-Path $ctx.Root 'SpacewarTest\FreshSave\SaveData00.sav') -Destination $p1Seed
     $dirKey = ([IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($p1Dir))).ToUpperInvariant()
     Set-Content -LiteralPath $store "$dirKey|1`t$([guid]::NewGuid().ToString('N'))`t$([DateTimeOffset]::UtcNow.ToString('O'))"
+    $moved = WaitLine 'the move to the session' 'stays in the waiting profile' 240
     $status = Join-Path $current 'NoahServer-status.txt'; $startFile = Join-Path $current 'NoahServer.start'; $prof = $current
     WaitWaiting 240
+    Check ($moved -and (Test-Path -LiteralPath (Join-Path $waiting 'NoahServer.start'))) 'after the move to the session the locked command stays unread in the waiting profile and no longer blocks'
+    $lock.Dispose(); $lock = $null
     Start-Sleep -Seconds 15
     Check ((Entries) -eq 0 -and (Server) -match 'New slot 1 session') 'on the hosting path, the new session waits in town without a command'
     $seedB = RunOnce 'B'
@@ -230,6 +248,22 @@ try {
     Start-Sleep -Seconds 4
     $l = Server
     Check ($l -match 'Resuming slot 1 session' -and ($l -match "Dungeon seed restored from the room checkpoint: $seedB") -and !($l -match 'Refused a dungeon start|Starting dungeon')) "on the hosting path, the suspended dungeon resumes with its seed ($seedB) and no new run starts"
+    Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run -ServerFilter $serverFilter
+
+    # B4. A session archived with a start command in it, then restored: the command is left out.
+    Set-Content -LiteralPath (Join-Path $current 'NoahServer.start') 'archived'
+    $run = StartHosting 'hosting-fresh' '-noah-fresh-session'
+    [void](WaitLine 'the fresh session' 'Server ready' 300)
+    Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run -ServerFilter $serverFilter
+    $arch = Get-ChildItem -LiteralPath (Join-Path $root 'slot-1\archive') -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'current\NoahServer.start') } | Select-Object -First 1
+    Check ($arch) 'a fresh session archived the session together with its start command'
+    $run = StartHosting 'hosting-restore' "-noah-restore-archive $($arch.Name)"
+    [void](WaitLine 'the restored session' 'Server ready' 300)
+    Start-Sleep -Seconds 6
+    $l = Server
+    Check ($l -match 'Left out a start command found in the archive' -and $l -match 'Restoring matching archived playthrough' -and
+        $l -match "Dungeon seed restored from the room checkpoint: $seedB" -and !($l -match 'Starting dungeon|Refused a dungeon start|Start command ignored') -and
+        !(Test-Path -LiteralPath (Join-Path $current 'NoahServer.start')) -and (Test-Path -LiteralPath (Join-Path $arch.FullName 'current\NoahServer.start'))) 'restoring that archive leaves the command out; the run resumes and nothing starts'
     Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run -ServerFilter $serverFilter
 
     $outcome = if ($failures.Count -eq 0 -and $ctx.ModErrorCount -eq 0) { 'VERIFIED' } else { 'FAIL' }

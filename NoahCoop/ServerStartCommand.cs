@@ -25,15 +25,22 @@ namespace NoahCoop
     // but from the title screen, before the game has started in town, so it is never refused.
     internal static partial class ServerMode
     {
-        static bool devAutostart, ownStart, discardPending, AcceptingStart;
+        static bool devAutostart, ownStart, discardPending, AcceptingStart, takeWarned;
         static float townIdleSince, discardNext;
         static string StartFile => Path.Combine(profile, "NoahServer.start");
         static int runsStarted;
 
-        // A start command left from before this server reached its profile is never used.
+        // A start command left from before this server reached its profile is never used. Called at startup and when
+        // the server moves from the waiting profile to the slot session; a locked command in the waiting profile stays
+        // there, unread, and no longer blocks starts.
         static void DiscardStaleStart()
         {
             if (devAutostart || profile == null) return;
+            if (discardPending)
+            {
+                Say("The locked start command stays in the waiting profile, which the server no longer reads");
+                discardPending = false;
+            }
             if (File.Exists(StartFile)) Discard("it was left in the profile before this server started");
         }
 
@@ -67,7 +74,13 @@ namespace NoahCoop
         static void ScreenStartCommand(GameManager gm)
         {
             if (devAutostart || !profileVerified || profile == null) return;
-            if (!File.Exists(StartFile)) return;
+            if (!File.Exists(StartFile))
+            {
+                // A command the server could not remove that has since gone (removed by someone else) no longer blocks.
+                if (discardPending) Say("The start command that could not be removed is gone. A new command counts once the server waits in town");
+                discardPending = false;
+                return;
+            }
             if (AcceptingStart && !discardPending) return;   // EnterDungeon takes it this tick
             string why = discardPending ? "it is still locked"
                 : blocked ? "initialization is blocked"
@@ -88,9 +101,17 @@ namespace NoahCoop
             {
                 if (!File.Exists(StartFile)) return false;
                 File.Delete(StartFile);   // used up before the run starts: a second write is a new command
+                takeWarned = false;
                 return true;
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Say("Could not take the start command: " + e.Message); return false; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Given while waiting, so still valid: tried again next frame. If the server stops waiting first, the
+                // screen discards it like any other.
+                if (!takeWarned) Say("The start command is still being written or is locked; trying again: " + e.Message);
+                takeWarned = true;
+                return false;
+            }
         }
 
         static void ReserveOwnDungeon(int seed)
