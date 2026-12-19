@@ -1,0 +1,453 @@
+{
+  "schemaVersion": 1,
+  "step": "04",
+  "scenario": "ServerFailure-SeedFailure",
+  "decisions": [
+    "S04",
+    "S05",
+    "S10",
+    "S18"
+  ],
+  "timestampUtc": "2026-12-19T11:23:46.4888122Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "0BB2238C039B2C7BAC504CE1A1741DA63EE8A01EA29962E63441D68619EB8355",
+    "noahCoopShort": "0BB2238C039B",
+    "testDriverSha256": "5103257D3606CE0AA4F2CA3F160EFFF9C64E125B190AF8CABB4B577C77204A2D",
+    "testDriverShort": "5103257D3606",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "seeded-invalid",
+    "sourceSave": "p1+early",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "destination-locked:server",
+      "destination-locked-restart:server",
+      "invalid-phase:server",
+      "invalid-phase-restart:server",
+      "missing:server",
+      "missing-restart:server",
+      "unmarked-world:server",
+      "marker-blocked:server",
+      "marker-blocked-restart:server",
+      "corrupt:server",
+      "corrupt-restart:server",
+      "locked:server",
+      "locked-restart:server"
+    ],
+    "processes": [
+      {
+        "tag": "destination-locked",
+        "role": "server",
+        "pid": 79016,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\destination-locked-unity.log\" -noah-server \"<work>\\prof-destination-locked\" -noah-seed \"<work>\\seed-destination-locked.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-19T11:17:52.4093571Z",
+        "stoppedUtc": "2026-12-19T11:18:25.2960347Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 788.5,
+        "cpuSeconds": 41.36,
+        "respondingSamples": 40,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "destination-locked-restart",
+        "role": "server",
+        "pid": 52468,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\destination-locked-restart-unity.log\" -noah-server \"<work>\\prof-destination-locked\" -noah-seed \"<work>\\seed-destination-locked.sav-unavailable\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-19T11:18:25.4779628Z",
+        "stoppedUtc": "2026-12-19T11:18:47.7020460Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 665.8,
+        "cpuSeconds": 27.31,
+        "respondingSamples": 42,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "invalid-phase",
+        "role": "server",
+        "pid": 64484,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\invalid-phase-unity.log\" -noah-server \"<work>\\prof-invalid-phase\" -noah-seed \"<work>\\seed-invalid-phase.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-19T11:18:47.9041751Z",
+        "stoppedUtc": "2026-12-19T11:19:20.0335080Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 777.4,
+        "cpuSeconds": 40.95,
+        "respondingSamples": 39,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "invalid-phase-restart",
+        "role": "server",
+        "pid": 62748,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\invalid-phase-restart-unity.log\" -noah-server \"<work>\\prof-invalid-phase\" -noah-seed \"<work>\\seed-invalid-phase.sav-unavailable\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-19T11:19:20.2005370Z",
+        "stoppedUtc": "2026-12-19T11:19:42.4025874Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 659.4,
+        "cpuSeconds": 27.64,
+        "respondingSamples": 42,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "missing",
+        "role": "server",
+        "pid": 43356,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\missing-unity.log\" -noah-server \"<work>\\prof-missing\" -noah-seed \"<work>\\seed-missing.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-19T11:19:42.5123519Z",
+        "stoppedUtc": "2026-12-19T11:20:14.6542040Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 776.9,
+        "cpuSeconds": 40.11,
+        "respondingSamples": 39,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "missing-restart",
+        "role": "server",
+        "pid": 69924,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\missing-restart-unity.log\" -noah-server \"<work>\\prof-missing\" -noah-seed \"<work>\\seed-missing.sav-unavailable\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-19T11:20:14.7868030Z",
+        "stoppedUtc": "2026-12-19T11:20:36.9270885Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 659.0,
+        "cpuSeconds": 27.92,
+        "respondingSamples": 42,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "unmarked-world",
+        "role": "server",
+        "pid": 25628,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\unmarked-world-unity.log\" -noah-server \"<work>\\prof-missing\" -noah-seed \"<work>\\seed-missing.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-19T11:20:37.0321295Z",
+        "stoppedUtc": "2026-12-19T11:20:52.2032911Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 603.2,
+        "cpuSeconds": 18.45,
+        "respondingSamples": 6,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "marker-blocked",
+        "role": "server",
+        "pid": 66260,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\marker-blocked-unity.log\" -noah-server \"<work>\\prof-marker-blocked\" -noah-seed \"<work>\\seed-marker-blocked.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-19T11:20:52.2800091Z",
+        "stoppedUtc": "2026-12-19T11:21:31.3316732Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 776.0,
+        "cpuSeconds": 42.83,
+        "respondingSamples": 52,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "marker-blocked-restart",
+        "role": "server",
+        "pid": 35968,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\marker-blocked-restart-unity.log\" -noah-server \"<work>\\prof-marker-blocked\" -noah-seed \"<work>\\seed-marker-blocked.sav-unavailable\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-19T11:21:31.4780646Z",
+        "stoppedUtc": "2026-12-19T11:21:54.1399631Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 661.1,
+        "cpuSeconds": 26.59,
+        "respondingSamples": 43,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "corrupt",
+        "role": "server",
+        "pid": 79976,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\corrupt-unity.log\" -noah-server \"<work>\\prof-corrupt\" -noah-seed \"<work>\\seed-corrupt.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-19T11:21:54.2558051Z",
+        "stoppedUtc": "2026-12-19T11:22:26.4568846Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 774.2,
+        "cpuSeconds": 34.77,
+        "respondingSamples": 39,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "corrupt-restart",
+        "role": "server",
+        "pid": 59584,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\corrupt-restart-unity.log\" -noah-server \"<work>\\prof-corrupt\" -noah-seed \"<work>\\seed-corrupt.sav-unavailable\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-19T11:22:26.6087720Z",
+        "stoppedUtc": "2026-12-19T11:22:48.8169615Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 666.3,
+        "cpuSeconds": 21.78,
+        "respondingSamples": 42,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "locked",
+        "role": "server",
+        "pid": 69684,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\locked-unity.log\" -noah-server \"<work>\\prof-locked\" -noah-seed \"<work>\\seed-locked.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-19T11:22:48.9421139Z",
+        "stoppedUtc": "2026-12-19T11:23:21.6623549Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 775.4,
+        "cpuSeconds": 35.42,
+        "respondingSamples": 40,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "locked-restart",
+        "role": "server",
+        "pid": 76248,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\locked-restart-unity.log\" -noah-server \"<work>\\prof-locked\" -noah-seed \"<work>\\seed-locked.sav-unavailable\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-19T11:23:21.7853747Z",
+        "stoppedUtc": "2026-12-19T11:23:44.5031796Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 664.9,
+        "cpuSeconds": 29.92,
+        "respondingSamples": 43,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261219-111751 (ServerFailure-SeedFailure, step 04). NoahCoop=0BB2238C039B TestDriver=5103257D3606",
+    "destination-locked server started without graphics, pid 79016",
+    "destination-locked requested Retry after restoring access to valid data",
+    "destination-locked-restart server started without graphics, pid 52468",
+    "invalid-phase server started without graphics, pid 64484",
+    "invalid-phase requested Retry after restoring access to valid data",
+    "invalid-phase-restart server started without graphics, pid 62748",
+    "missing server started without graphics, pid 43356",
+    "missing requested Retry after restoring access to valid data",
+    "missing-restart server started without graphics, pid 69924",
+    "unmarked-world server started without graphics, pid 25628",
+    "marker-blocked server started without graphics, pid 66260",
+    "marker-blocked requested Retry after restoring access to valid data",
+    "marker-blocked-restart server started without graphics, pid 35968",
+    "corrupt server started without graphics, pid 79976",
+    "corrupt requested Retry after restoring access to valid data",
+    "corrupt-restart server started without graphics, pid 59584",
+    "locked server started without graphics, pid 69684",
+    "locked requested Retry after restoring access to valid data",
+    "locked-restart server started without graphics, pid 76248"
+  ],
+  "expectations": [
+    "Reject missing, corrupt and unreadable (exclusively locked) -noah-seed files before entering any dungeon.",
+    "Reject an unreadable isolated slot without writing the success marker or changing recovery data.",
+    "Reject a readable native save with an invalid phase and preserve a valid existing world if its marker is missing.",
+    "Keep the same server alive for explicit Retry. Create the marker only after validating the isolated save.",
+    "Restart from that world with the seed path unavailable without reseeding. Preserve all original saves."
+  ],
+  "observed": {
+    "expectedModErrors": false,
+    "initializationRetest": true,
+    "subcases": [
+      {
+        "kind": "destination-locked",
+        "failureLogged": true,
+        "enteredDungeon": false,
+        "markerWritten": false,
+        "profileBeforeFailure": [
+          "SaveData00.sav 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+          "SystemSave.sav 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+        ],
+        "profileAfterFailure": [
+          "SaveData00.sav 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+          "SystemSave.sav 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+        ],
+        "retrySucceeded": true,
+        "retryMarker": "38DBC90A458110A865147716F9CCDD7B149697394A3E060A158536A12635074F",
+        "retryRoom": "stg_0101_n/ma_0101_A_sta",
+        "restartMarker": "38DBC90A458110A865147716F9CCDD7B149697394A3E060A158536A12635074F"
+      },
+      {
+        "kind": "invalid-phase",
+        "failureLogged": true,
+        "enteredDungeon": false,
+        "markerWritten": false,
+        "profileBeforeFailure": [
+          "SaveData00.sav 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+          "SystemSave.sav 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+        ],
+        "profileAfterFailure": [
+          "SaveData00.sav 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+          "SystemSave.sav 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+        ],
+        "retrySucceeded": true,
+        "retryMarker": "868AACFB2EBEE7D7E5618DCD332A84586D3ADD188C2E40750915EF5CD37D78C1",
+        "retryRoom": "stg_0101_n/ma_0101_A_sta",
+        "restartMarker": "868AACFB2EBEE7D7E5618DCD332A84586D3ADD188C2E40750915EF5CD37D78C1"
+      },
+      {
+        "kind": "missing",
+        "failureLogged": true,
+        "enteredDungeon": false,
+        "markerWritten": false,
+        "profileBeforeFailure": [
+          "SaveData00.sav 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+          "SystemSave.sav 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+        ],
+        "profileAfterFailure": [
+          "SaveData00.sav 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+          "SystemSave.sav 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+        ],
+        "retrySucceeded": true,
+        "retryMarker": "F191CE753DFD5F4CABBAE14092F72462AEAD257C5E60AD7840EF2F46D47AAF81",
+        "retryRoom": "stg_0101_n/ma_0101_A_sta",
+        "restartMarker": "F191CE753DFD5F4CABBAE14092F72462AEAD257C5E60AD7840EF2F46D47AAF81"
+      },
+      {
+        "kind": "marker-blocked",
+        "failureLogged": true,
+        "enteredDungeon": false,
+        "markerWritten": false,
+        "profileBeforeFailure": [
+          "SaveData00.sav 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+          "SystemSave.sav 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+        ],
+        "profileAfterFailure": [
+          "SaveData00.sav 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+          "SystemSave.sav 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+        ],
+        "retrySucceeded": true,
+        "retryMarker": "7096BA8A37484653541A3191F35D51E747DE10F814BD5B358D127696A6E84435",
+        "retryRoom": "stg_0101_n/ma_0101_A_sta",
+        "restartMarker": "7096BA8A37484653541A3191F35D51E747DE10F814BD5B358D127696A6E84435"
+      },
+      {
+        "kind": "corrupt",
+        "failureLogged": true,
+        "enteredDungeon": false,
+        "markerWritten": false,
+        "profileBeforeFailure": [
+          "SaveData00.sav 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+          "SystemSave.sav 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+        ],
+        "profileAfterFailure": [
+          "SaveData00.sav 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+          "SystemSave.sav 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+        ],
+        "retrySucceeded": true,
+        "retryMarker": "93CCAFF65C61E7D2DE8011F0317DB232C66F293E8C9C003CBEA01EDE0EC90D3A",
+        "retryRoom": "stg_0101_n/ma_0101_A_sta",
+        "restartMarker": "93CCAFF65C61E7D2DE8011F0317DB232C66F293E8C9C003CBEA01EDE0EC90D3A"
+      },
+      {
+        "kind": "locked",
+        "failureLogged": true,
+        "enteredDungeon": false,
+        "markerWritten": false,
+        "profileBeforeFailure": [
+          "SaveData00.sav 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+          "SystemSave.sav 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+        ],
+        "profileAfterFailure": [
+          "SaveData00.sav 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+          "SystemSave.sav 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+        ],
+        "retrySucceeded": true,
+        "retryMarker": "327C18F3D1224CF75F13C770BA11E45BBB5ABEDBBB4B1173208FF8D8910C8E7D",
+        "retryRoom": "stg_0101_n/ma_0101_A_sta",
+        "restartMarker": "327C18F3D1224CF75F13C770BA11E45BBB5ABEDBBB4B1173208FF8D8910C8E7D"
+      }
+    ],
+    "unmarkedWorld": {
+      "before": [
+        "NoahServer-room.txt 5B9ABCCC172BE2FFEBFDD00BEC3B0BC06B10558A5A3521B6E3AA21CB4177B8A7",
+        "SaveData00.sav 676DB76E0493703933BC1828839CF2E1D78B919037DF688C6C304B37954B1D4C",
+        "SystemSave.sav 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+      ],
+      "after": [
+        "NoahServer-room.txt 5B9ABCCC172BE2FFEBFDD00BEC3B0BC06B10558A5A3521B6E3AA21CB4177B8A7",
+        "SaveData00.sav 676DB76E0493703933BC1828839CF2E1D78B919037DF688C6C304B37954B1D4C",
+        "SystemSave.sav 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+      ]
+    }
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "corrupt-before-retry-phase.log",
+      "corrupt-before-retry-server.log",
+      "corrupt-mod.log",
+      "corrupt-phase.log",
+      "corrupt-restart-mod.log",
+      "corrupt-restart-phase.log",
+      "corrupt-restart-server.log",
+      "corrupt-restart-trace.log",
+      "corrupt-server.log",
+      "corrupt-trace.log",
+      "destination-locked-before-retry-phase.log",
+      "destination-locked-before-retry-server.log",
+      "destination-locked-mod.log",
+      "destination-locked-phase.log",
+      "destination-locked-restart-mod.log",
+      "destination-locked-restart-phase.log",
+      "destination-locked-restart-server.log",
+      "destination-locked-restart-trace.log",
+      "destination-locked-server.log",
+      "destination-locked-trace.log",
+      "evidence.json",
+      "invalid-phase-before-retry-phase.log",
+      "invalid-phase-before-retry-server.log",
+      "invalid-phase-mod.log",
+      "invalid-phase-phase.log",
+      "invalid-phase-restart-mod.log",
+      "invalid-phase-restart-phase.log",
+      "invalid-phase-restart-server.log",
+      "invalid-phase-restart-trace.log",
+      "invalid-phase-server.log",
+      "invalid-phase-trace.log",
+      "locked-before-retry-phase.log",
+      "locked-before-retry-server.log",
+      "locked-mod.log",
+      "locked-phase.log",
+      "locked-restart-mod.log",
+      "locked-restart-phase.log",
+      "locked-restart-server.log",
+      "locked-restart-trace.log",
+      "locked-server.log",
+      "locked-trace.log",
+      "marker-blocked-before-retry-phase.log",
+      "marker-blocked-before-retry-server.log",
+      "marker-blocked-mod.log",
+      "marker-blocked-phase.log",
+      "marker-blocked-restart-mod.log",
+      "marker-blocked-restart-phase.log",
+      "marker-blocked-restart-server.log",
+      "marker-blocked-restart-trace.log",
+      "marker-blocked-server.log",
+      "marker-blocked-trace.log",
+      "missing-before-retry-phase.log",
+      "missing-before-retry-server.log",
+      "missing-mod.log",
+      "missing-phase.log",
+      "missing-restart-mod.log",
+      "missing-restart-phase.log",
+      "missing-restart-server.log",
+      "missing-restart-trace.log",
+      "missing-server.log",
+      "missing-trace.log",
+      "steps.log",
+      "summary.txt",
+      "unmarked-world-before-retry-phase.log",
+      "unmarked-world-before-retry-server.log",
+      "unmarked-world-mod.log",
+      "unmarked-world-phase.log",
+      "unmarked-world-server.log",
+      "unmarked-world-trace.log"
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+2026-12-19T09:09:14.1097404Z Evidence 20261219-090913 (Watchdog, step 11). NoahCoop=0BB2238C039B TestDriver=5103257D3606
+2026-12-19T09:09:14.3427782Z dog1 watchdog started, pid 78684
+2026-12-19T09:09:45.0112055Z ok: the watchdog starts the server, and its heartbeat advances from the main thread
+2026-12-19T09:09:45.0522480Z command: failstall 15000
+2026-12-19T09:10:17.2026845Z ok: a frozen main thread is stopped after 10 s without a heartbeat, verified ended and restarted from its last checkpoint (the frozen run's logs kept)
+2026-12-19T09:10:33.7299085Z ok: a crash is restarted, and as it came soon after the last restart, that restart counts as failed
+2026-12-19T09:11:33.9127508Z ok: after 60 s stable, the failed-restart count is reset
+2026-12-19T09:11:33.9596781Z command: failmenu unknown
+2026-12-19T09:11:36.5332923Z command: faildialog open UNVERIFIED_TEST_PROMPT
+2026-12-19T09:11:57.1371215Z command: faildialog close
+2026-12-19T09:11:57.7052760Z command: failmenu close
+2026-12-19T09:11:58.2814989Z ok: an unknown blocking menu held the server paused for 20 s with its heartbeat going: no restart
+2026-12-19T09:11:58.2990744Z command: failstory hold
+2026-12-19T09:11:58.8645207Z command: endrun giveup
+2026-12-19T09:12:25.4048868Z ok: a story scene that stood still and allows skipping ends with its own skip, with no restart
+2026-12-19T09:12:25.4281387Z command: failstory off
+2026-12-19T09:12:39.2426410Z command: failstory hold noskip
+2026-12-19T09:12:39.2778508Z command: endrun giveup
+2026-12-19T09:13:23.4403646Z ok: a scene whose own skipping is disabled is never skipped: the server reports itself stuck and the watchdog restarts it
+2026-12-19T09:13:28.9973267Z ok: Save & Quit is a deliberate exit: the watchdog ends without a restart
+2026-12-19T09:13:29.0039407Z ok: over these runs, their room loads and town arrivals, only the 3 injected failures restarted the server
+2026-12-19T09:13:29.0303902Z ok: every heartbeat gap of these runs, through startup, room loads and town, stayed under the freeze limit (longest 1.3 s of 10 s)
+2026-12-19T09:13:29.1569754Z dog1-kept-run1-LogOutput.log mod log errors: 0
+2026-12-19T09:13:29.2308086Z dog1-kept-run2-LogOutput.log mod log errors: 0
+2026-12-19T09:13:29.4166640Z dog1-kept-run3-LogOutput.log mod log errors: 0
+2026-12-19T09:13:30.6585153Z dog1-last mod log errors: 0
+2026-12-19T09:13:30.6893631Z dog2 watchdog started, pid 39716
+2026-12-19T09:15:31.3277380Z FAILED: Timed out after 120s waiting for the fresh session
+2026-12-19T09:15:32.5132981Z dog2-last mod log errors: 0
+2026-12-19T09:15:33.7267129Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-19T09:15:33.8804410Z RESULT: FAIL

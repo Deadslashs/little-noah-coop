@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "step": "10",
+  "scenario": "StopHosting",
+  "decisions": [
+    "S08",
+    "S25",
+    "S26",
+    "S27"
+  ],
+  "timestampUtc": "2026-12-19T10:37:04.2330370Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "0BB2238C039B2C7BAC504CE1A1741DA63EE8A01EA29962E63441D68619EB8355",
+    "noahCoopShort": "0BB2238C039B",
+    "testDriverSha256": "5103257D3606CE0AA4F2CA3F160EFFF9C64E125B190AF8CABB4B577C77204A2D",
+    "testDriverShort": "5103257D3606",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-save-audit"
+    ],
+    "startupOrder": [
+      "run1:server",
+      "run2:server",
+      "run3:server",
+      "run4:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 78620,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-save-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-19T10:33:21.4627315Z",
+        "stoppedUtc": "2026-12-19T10:35:13.4635811Z",
+        "exitCode": 0,
+        "peakWorkingSetMB": 794.9,
+        "cpuSeconds": 100.22,
+        "respondingSamples": 177,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run2",
+        "role": "server",
+        "pid": 73356,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run2-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-save-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-19T10:35:13.7074507Z",
+        "stoppedUtc": "2026-12-19T10:36:03.2595752Z",
+        "exitCode": 0,
+        "peakWorkingSetMB": 770.8,
+        "cpuSeconds": 43.98,
+        "respondingSamples": 62,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run3",
+        "role": "server",
+        "pid": 65296,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run3-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-save-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-19T10:36:03.3825137Z",
+        "stoppedUtc": "2026-12-19T10:36:38.5533974Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 771.5,
+        "cpuSeconds": 30.66,
+        "respondingSamples": 38,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run4",
+        "role": "server",
+        "pid": 79332,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run4-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-save-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-19T10:36:38.6982953Z",
+        "stoppedUtc": "2026-12-19T10:37:02.9480069Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 743.1,
+        "cpuSeconds": 21.58,
+        "respondingSamples": 171,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261219-103320 (StopHosting, step 10). NoahCoop=0BB2238C039B TestDriver=5103257D3606",
+    "run1 server started without graphics, pid 78620",
+    "command: nextroom",
+    "command: savestate",
+    "command: nextroom",
+    "command: savestate",
+    "command: savestate",
+    "command: endrun giveup",
+    "run2 server started without graphics, pid 73356",
+    "run3 server started without graphics, pid 65296",
+    "run4 server started without graphics, pid 79332"
+  ],
+  "expectations": [
+    "Save & Quit and Give Up go through the game's own menu and confirmation; Save & Quit is refused where the game disables it; Give Up needs P1's confirmation of that request and can be cancelled; any run end is pressed through its results to town and the town save is recorded; Save & Quit and Give Up stop the server; a restart resumes the suspended room or starts in town, and keeps a Give Up saved before a stop."
+  ],
+  "observed": {
+    "checks": [
+      "choices left in the profile before startup are discarded and do nothing",
+      "a cancel with nothing waiting is ignored",
+      "Give Up asks P1 to confirm a new request, and the status says so",
+      "a wrong token is ignored, and a cancel leaves the save and room record unchanged",
+      "the run continues after the cancel",
+      "Save & Quit in an uncleared fight is refused where the game disables it; the menu is closed and nothing changes",
+      "a run that ends by itself is pressed through its results to town, and the town save is recorded with the room record",
+      "hosting goes on after the run end (the developer test starts the next run)",
+      "Save & Quit presses the game's own menu, keeps the verified save with the room record, and the server stops by itself",
+      "the restart verifies the suspended save and resumes the run where it stopped",
+      "a confirmed Give Up runs the game's own Give Up and results, records the town save, and stops hosting",
+      "the restart after Give Up starts in town, verified, without blocking",
+      "the stop came before town was recorded (before the results were pressed)",
+      "after a stop right after the Give Up save, the restart keeps it (no run revived), shows the results and records town"
+    ],
+    "afterCancel": "2026-12-19T10:34:03.8545867Z Room checkpoint: stg_0101_n/ma_0101_A_gol saved to slot 1: True; verified 18260 bytes, checkpoint B generation 2; hits ignored 0, enemy turns skipped 27242, gold refused 0, pickups refused 0, put back at pin 0, coin and mana gathering refused 35024, gets refused 0",
+    "suspendedRoom": "430305194033 0 269121713 7448725296514162542 29556 55 0 0 0.024999946 0 1 3472661522058277985 469785063473",
+    "stoppedAt": "before the results were pressed"
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "run2-mod.log",
+      "run2-phase.log",
+      "run2-server.log",
+      "run2-trace.log",
+      "run3-mod.log",
+      "run3-phase.log",
+      "run3-server.log",
+      "run3-trace.log",
+      "run4-mod.log",
+      "run4-phase.log",
+      "run4-server.log",
+      "run4-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

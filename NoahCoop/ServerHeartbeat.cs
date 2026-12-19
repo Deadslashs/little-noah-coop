@@ -11,8 +11,11 @@ namespace NoahCoop
     // only before a deliberate exit (Save & Quit, Give Up, P1's end), so the watchdog never restarts one (S22).
     internal static partial class ServerMode
     {
-        static string HeartbeatFile => Path.Combine(profile, "NoahServer-heartbeat.txt");
-        static string ExitFile => Path.Combine(profile, "NoahServer-exit.txt");
+        // Under the watchdog both files go to its own folder (-noah-watch), which stays put while the profile moves
+        // from the waiting copy to the slot session (step 07). Without it they sit in the profile.
+        static string watchDir;
+        static string HeartbeatFile => Path.Combine(watchDir ?? profile, "NoahServer-heartbeat.txt");
+        static string ExitFile => Path.Combine(watchDir ?? profile, "NoahServer-exit.txt");
         static float heartbeatNext;
         static long heartbeatFrames;
         static int myPid;
@@ -24,6 +27,12 @@ namespace NoahCoop
         static void ConfigureHeartbeat(string[] args)
         {
             using (var me = Process.GetCurrentProcess()) myPid = me.Id;
+            var watch = Arg(args, "-noah-watch");
+            if (!string.IsNullOrEmpty(watch))
+            {
+                watchDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(watch));
+                Directory.CreateDirectory(watchDir);
+            }
             if (float.TryParse(Arg(args, "-noah-scene-timeout"), System.Globalization.NumberStyles.Float,
                     System.Globalization.CultureInfo.InvariantCulture, out var s) && s >= 5) sceneTimeout = s;
             // An exit record belongs to the process that wrote it; a new start never inherits one.
@@ -41,7 +50,7 @@ namespace NoahCoop
             string state = "starting";
             if (statusLine != null) { int bar = statusLine.IndexOf('|'); state = bar < 0 ? statusLine : statusLine.Substring(0, bar); }
             string text = $"pid={myPid}{Environment.NewLine}frame={heartbeatFrames}{Environment.NewLine}at={DateTime.UtcNow:O}{Environment.NewLine}" +
-                          $"state={state}{Environment.NewLine}stuck={stuck ?? "none"}{Environment.NewLine}";
+                          $"state={state}{Environment.NewLine}stuck={stuck ?? "none"}{Environment.NewLine}profile={profile}{Environment.NewLine}";
             try
             {
                 var temp = HeartbeatFile + "." + Guid.NewGuid().ToString("N") + ".tmp";

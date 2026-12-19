@@ -1,0 +1,44 @@
+2026-12-19T09:27:26.3343328Z Evidence 20261219-092725 (Watchdog, step 11). NoahCoop=0BB2238C039B TestDriver=5103257D3606
+2026-12-19T09:27:26.4262528Z dog1 watchdog started, pid 17308
+2026-12-19T09:27:57.0975827Z ok: the watchdog starts the server, and its heartbeat advances from the main thread
+2026-12-19T09:27:57.1220056Z command: failstall 15000
+2026-12-19T09:28:28.8791093Z ok: a frozen main thread is stopped after 10 s without a heartbeat, verified ended and restarted from its last checkpoint (the frozen run's logs kept)
+2026-12-19T09:28:45.1608306Z ok: a crash is restarted, and as it came soon after the last restart, that restart counts as failed
+2026-12-19T09:29:45.2998570Z ok: after 60 s stable, the failed-restart count is reset
+2026-12-19T09:29:45.3470329Z command: failmenu unknown
+2026-12-19T09:29:47.9235081Z command: faildialog open UNVERIFIED_TEST_PROMPT
+2026-12-19T09:30:08.5279175Z command: faildialog close
+2026-12-19T09:30:09.0969905Z command: failmenu close
+2026-12-19T09:30:09.6564605Z ok: an unknown blocking menu held the server paused for 20 s with its heartbeat going: no restart
+2026-12-19T09:30:09.6776373Z command: failstory hold
+2026-12-19T09:30:10.2525408Z command: endrun giveup
+2026-12-19T09:30:36.7735439Z ok: a story scene that stood still and allows skipping ends with its own skip, with no restart
+2026-12-19T09:30:36.7891539Z command: failstory off
+2026-12-19T09:30:50.6334870Z command: failstory hold noskip
+2026-12-19T09:30:51.2038374Z command: endrun giveup
+2026-12-19T09:31:35.3536167Z ok: a scene whose own skipping is disabled is never skipped: the server reports itself stuck and the watchdog restarts it
+2026-12-19T09:31:40.9340297Z ok: Save & Quit is a deliberate exit: the watchdog ends without a restart
+2026-12-19T09:31:40.9394809Z ok: over these runs, their room loads and town arrivals, only the 3 injected failures restarted the server
+2026-12-19T09:31:40.9494300Z ok: every heartbeat gap of these runs, through startup, room loads and town, stayed under the freeze limit (longest 1.3 s of 10 s)
+2026-12-19T09:31:41.0231156Z dog1-kept-run1-LogOutput.log mod log errors: 0
+2026-12-19T09:31:41.1042510Z dog1-kept-run2-LogOutput.log mod log errors: 0
+2026-12-19T09:31:41.2831824Z dog1-kept-run3-LogOutput.log mod log errors: 0
+2026-12-19T09:31:42.5521089Z dog1-last mod log errors: 0
+2026-12-19T09:31:42.5982364Z dog2 watchdog started, pid 78604
+2026-12-19T09:32:35.0292810Z ok: after a confirmed fresh session, a crash resumes that session: the restart leaves the fresh-session choice out and archives nothing
+2026-12-19T09:32:35.0463630Z command: failstall 30000
+2026-12-19T09:34:03.3996330Z ok: with both rotating checkpoints damaged, the restart waits for P1's rollback approval; waiting 75 s does not count as a stable restart (failed restarts stay 1)
+2026-12-19T09:35:16.4107920Z ok: after P1 approves the rollback, play resumes and only then does stable time reset the count
+2026-12-19T09:35:41.8435242Z ok: a confirmed Give Up is a deliberate exit: hosting stops for good, with no restart
+2026-12-19T09:35:41.9416560Z dog2-kept-run1-LogOutput.log mod log errors: 0
+2026-12-19T09:35:42.0461929Z dog2-kept-run2-LogOutput.log mod log errors: 0
+2026-12-19T09:35:43.1258735Z dog2-last mod log errors: 0
+2026-12-19T09:35:43.1607450Z dog3 watchdog started, pid 79360
+2026-12-19T09:36:18.5292604Z ok: after an archive restoration, a crash resumes the restored session: the archive is not restored again
+2026-12-19T09:36:21.5778406Z command: nextroom
+2026-12-19T09:36:54.8777224Z save pause: beat state paused, watchdog exit 0, status finished, starts 2 of 2, restarts since 1, deliberate 1
+2026-12-19T09:36:54.8847165Z FAILED: FAILED: saves that keep failing pause for P1 (20 s without a restart); P1 ending hosting there is never restarted
+2026-12-19T09:36:54.9600502Z dog3-kept-run1-LogOutput.log mod log errors: 0
+2026-12-19T09:36:55.9916415Z dog3-last mod log errors: 0
+2026-12-19T09:36:57.1853777Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-19T09:36:57.4523489Z RESULT: FAIL

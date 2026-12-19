@@ -17,23 +17,40 @@ internal static class ServerWatchdog
 {
     const int MaxFailedRestarts = 3;   // S21
     static readonly string[] Holds = { "ready", "waiting", "paused", "blocked" };
+    // Only these count toward a stable recovery. Paused and blocked are protected waits for P1 (S44): never
+    // restarted, but a server held there has not shown that its restart succeeded.
+    static readonly string[] Healthy = { "ready", "waiting" };
+    // One-time choices of P1's launch: a restart resumes the session they produced and never repeats them.
+    static readonly string[] OneTimeFlags = { "-noah-fresh-session" };
+    static readonly string[] OneTimeValues = { "-noah-restore-archive" };
 
     class Settings
     {
-        public string Exe, Dir, Args, Profile, Log, Status, Keep;
+        public string Exe, Dir, Args, RestartArgs, Profile, Log, Status, Keep, Watch;
         public string[] Logs = new string[0];
         public double Freeze = 60, Startup = 300, Stable = 600;
     }
 
     static Settings settings;
     static readonly object logLock = new object();
+    // Lines and status the watchdog could not write yet (a locked or briefly unavailable file): kept and retried,
+    // so a file problem never ends the supervision of a running server.
+    static readonly List<string> unwritten = new List<string>();
+    static string pendingStatus;
+    static bool fileTrouble;
+    // The profile the server reports in its heartbeat: it moves from the waiting copy to the slot session (step 07).
+    static string liveProfile;
 
     internal static int Run(string file)
     {
         settings = Read(file);
         Directory.CreateDirectory(Path.GetDirectoryName(settings.Status));
+        Directory.CreateDirectory(settings.Watch);
+        liveProfile = settings.Profile;
         Log("Watchdog started for " + settings.Exe + " (profile " + settings.Profile + "); freeze " + settings.Freeze +
-            " s, startup " + settings.Startup + " s, stable " + settings.Stable + " s, at most " + MaxFailedRestarts + " failed restarts in a row");
+            " s, startup " + settings.Startup + " s, stable " + settings.Stable + " s, at most " + MaxFailedRestarts + " failed restarts in a row; heartbeat in " + settings.Watch);
+        if (settings.RestartArgs != settings.Args)
+            Log("Restarts leave out P1's one-time choices (" + Removed(settings.Args, settings.RestartArgs) + "): a restart resumes the session they produced");
         string stopFile = Path.Combine(Path.GetDirectoryName(settings.Status), "NoahWatchdog.stop");
         if (File.Exists(stopFile)) File.Delete(stopFile);
         int restarts = 0, failed = 0, run = 0;
@@ -41,16 +58,38 @@ internal static class ServerWatchdog
         while (true)
         {
             run++;
-            Process server = Start(run);
+            Process server = Start(run, restarted);
+            if (server == null)
+            {
+                if (!restarted)
+                {
+                    Status("startup-failed", 0, restarts, failed, "the server could not be started");
+                    return 1;
+                }
+                failed++;
+                if (failed >= MaxFailedRestarts)
+                {
+                    Log(MaxFailedRestarts + " restarts in a row failed: hosting stops and waits for P1 (S21-22). Last: the server could not be started");
+                    Status("gave-up", 0, restarts, failed, "the server could not be started");
+                    return 3;
+                }
+                restarts++;
+                Log("Restart " + restarts + " (failed restarts in a row: " + failed + "): the server could not be started, trying again");
+                Status("restarting", 0, restarts, failed, "the server could not be started");
+                Thread.Sleep(5000);
+                continue;
+            }
             DateTime started = DateTime.UtcNow, lastBeat = started;
-            DateTime? holdSince = null;
+            DateTime? holdSince = null, healthySince = null;
             long lastFrame = -1;
+            double longestGap = 0;
             string state = "starting", reason = null;
-            bool reset = false;
+            bool stableRun = false;
             Status("watching", server.Id, restarts, failed, restarted ? "restarted" : "started");
             while (reason == null)
             {
                 Thread.Sleep(250);
+                Flush();
                 if (File.Exists(stopFile))
                 {
                     Log("Stop requested: watching ends; the server (pid " + server.Id + ") is left as it is");
@@ -74,9 +113,15 @@ internal static class ServerWatchdog
                 if (beat != null)
                 {
                     long frame;
-                    if (long.TryParse(Value(beat, "frame"), out frame) && frame != lastFrame) { lastFrame = frame; lastBeat = now; }
+                    if (long.TryParse(Value(beat, "frame"), out frame) && frame != lastFrame)
+                    {
+                        if (lastFrame >= 0) longestGap = Math.Max(longestGap, (now - lastBeat).TotalSeconds);
+                        lastFrame = frame; lastBeat = now;
+                    }
+                    string where = Value(beat, "profile");
+                    if (!string.IsNullOrEmpty(where) && where != liveProfile) { Log("Server profile: " + where); liveProfile = where; }
                     string s = Value(beat, "state") ?? state;
-                    if (s != state) { Log("Server state: " + s); state = s; }
+                    if (s != state) { Log("Server state: " + s + " (longest heartbeat gap so far " + longestGap.ToString("0.0", CultureInfo.InvariantCulture) + " s)"); state = s; }
                     string stuck = Value(beat, "stuck");
                     if (!string.IsNullOrEmpty(stuck) && stuck != "none") { reason = "reported itself stuck: " + stuck; break; }
                 }
@@ -85,12 +130,18 @@ internal static class ServerWatchdog
                     holdSince = now;
                     Log("Server reached " + state + " " + (now - started).TotalSeconds.ToString("0") + " s after its start");
                 }
-                if (!reset && holdSince != null && failed > 0 && (now - holdSince.Value).TotalSeconds >= settings.Stable)
+                // Stability is continuous healthy time; leaving it (a pause, a block, a stall) starts it again.
+                if (Array.IndexOf(Healthy, state) >= 0) { if (healthySince == null) healthySince = now; }
+                else healthySince = null;
+                if (!stableRun && healthySince != null && (now - healthySince.Value).TotalSeconds >= settings.Stable)
                 {
-                    reset = true;
-                    Log("Stable for " + settings.Stable + " s since the restart: the failed-restart count (" + failed + ") is reset");
-                    failed = 0;
-                    Status("watching", server.Id, restarts, failed, "stable");
+                    stableRun = true;
+                    if (failed > 0)
+                    {
+                        Log("Stable for " + settings.Stable + " s since the restart: the failed-restart count (" + failed + ") is reset");
+                        failed = 0;
+                        Status("watching", server.Id, restarts, failed, "stable");
+                    }
                 }
                 if (lastFrame >= 0 && (now - lastBeat).TotalSeconds > settings.Freeze)
                     reason = "froze: no heartbeat for " + (now - lastBeat).TotalSeconds.ToString("0") + " s (last state " + state + ")";
@@ -100,7 +151,7 @@ internal static class ServerWatchdog
                     reason = "did not become ready within " + settings.Startup + " s of its restart (state " + state + ")";
             }
 
-            Log("The server (pid " + server.Id + ") " + reason);
+            Log("The server (pid " + server.Id + ") " + reason + "; longest heartbeat gap before that " + longestGap.ToString("0.0", CultureInfo.InvariantCulture) + " s");
             if (!Terminate(server))
             {
                 Log("The server process did not end: no restart while it may still run (S23). Hosting needs P1");
@@ -114,7 +165,6 @@ internal static class ServerWatchdog
                 Status("startup-failed", server.Id, restarts, failed, reason);
                 return 1;
             }
-            bool stableRun = holdSince != null && (DateTime.UtcNow - holdSince.Value).TotalSeconds >= settings.Stable;
             if (restarted && !stableRun) failed++;
             if (failed >= MaxFailedRestarts)
             {
@@ -129,13 +179,62 @@ internal static class ServerWatchdog
         }
     }
 
-    static Process Start(int run)
+    static Process Start(int run, bool restart)
     {
-        var info = new ProcessStartInfo(settings.Exe, settings.Args)
-        { WorkingDirectory = settings.Dir, UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden }; // hidden: no game or BepInEx console window
-        var p = Process.Start(info);
-        Log("Run " + run + ": server started, pid " + p.Id);
-        return p;
+        // A restart never repeats P1's one-time choices; every start names the watchdog's folder, which stays put
+        // while the server's profile moves.
+        string args = (restart ? settings.RestartArgs : settings.Args) + " -noah-watch \"" + settings.Watch + "\"";
+        try
+        {
+            var stale = Path.Combine(settings.Watch, "NoahServer-exit.txt");
+            if (File.Exists(stale)) File.Delete(stale);
+            var info = new ProcessStartInfo(settings.Exe, args)
+            { WorkingDirectory = settings.Dir, UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden }; // hidden: no game or BepInEx console window
+            var p = Process.Start(info);
+            Log("Run " + run + ": server started, pid " + p.Id + (restart ? " (restart arguments)" : ""));
+            return p;
+        }
+        catch (Exception e)
+        {
+            Log("Run " + run + ": the server could not be started: " + e.Message);
+            return null;
+        }
+    }
+
+    // The arguments without the one-time choices. Quoted values stay whole.
+    internal static string WithoutOneTime(string args)
+    {
+        var kept = new List<string>();
+        var tokens = Tokens(args);
+        for (int i = 0; i < tokens.Count; i++)
+        {
+            if (Array.IndexOf(OneTimeFlags, tokens[i]) >= 0) continue;
+            if (Array.IndexOf(OneTimeValues, tokens[i]) >= 0) { i++; continue; }
+            kept.Add(tokens[i]);
+        }
+        return string.Join(" ", kept.ToArray());
+    }
+
+    static List<string> Tokens(string args)
+    {
+        var list = new List<string>();
+        int i = 0;
+        while (i < args.Length)
+        {
+            while (i < args.Length && char.IsWhiteSpace(args[i])) i++;
+            if (i >= args.Length) break;
+            int start = i; bool quoted = false;
+            while (i < args.Length && (quoted || !char.IsWhiteSpace(args[i]))) { if (args[i] == '"') quoted = !quoted; i++; }
+            list.Add(args.Substring(start, i - start));
+        }
+        return list;
+    }
+
+    static string Removed(string all, string kept)
+    {
+        var k = Tokens(kept); var gone = new List<string>();
+        foreach (var t in Tokens(all)) if (!k.Remove(t)) gone.Add(t);
+        return string.Join(" ", gone.ToArray());
     }
 
     // Verify the old server is gone before any restart (S23). Its host lock is a system mutex that Windows
@@ -151,11 +250,11 @@ internal static class ServerWatchdog
 
     static string Deliberate(int pid, DateTime started)
     {
-        var exit = ReadFields(Path.Combine(settings.Profile, "NoahServer-exit.txt"));
+        var exit = ReadFields(Path.Combine(settings.Watch, "NoahServer-exit.txt"));
         if (exit != null && Value(exit, "pid") == pid.ToString(CultureInfo.InvariantCulture))
             return Value(exit, "kind") + ": " + Value(exit, "why");
         // If the record could not be written, the published status of this run still names P1's choice.
-        var status = ReadFields(Path.Combine(settings.Profile, "NoahServer-status.txt"));
+        var status = ReadFields(Path.Combine(liveProfile, "NoahServer-status.txt"));
         DateTime since;
         if (status != null && Value(status, "state") == "stopped" && (Value(status, "step") ?? "").Contains(" by P1") &&
             DateTime.TryParse(Value(status, "since"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out since) &&
@@ -166,7 +265,7 @@ internal static class ServerWatchdog
 
     static Dictionary<string, string> Heartbeat(int pid)
     {
-        var beat = ReadFields(Path.Combine(settings.Profile, "NoahServer-heartbeat.txt"));
+        var beat = ReadFields(Path.Combine(settings.Watch, "NoahServer-heartbeat.txt"));
         return beat != null && Value(beat, "pid") == pid.ToString(CultureInfo.InvariantCulture) ? beat : null;
     }
 
@@ -214,6 +313,9 @@ internal static class ServerWatchdog
             Log = Value(d, "log"), Status = Value(d, "status"), Keep = Value(d, "keep")
         };
         if (!string.IsNullOrEmpty(Value(d, "logs"))) s.Logs = Value(d, "logs").Split(';');
+        s.RestartArgs = WithoutOneTime(s.Args);
+        if (s.Args.IndexOf("-noah-watch", StringComparison.Ordinal) >= 0)
+            throw new IOException("The watchdog names its own heartbeat folder (-noah-watch)");
         double x;
         if (double.TryParse(Value(d, "freeze"), NumberStyles.Float, CultureInfo.InvariantCulture, out x) && x >= 5) s.Freeze = x;
         if (double.TryParse(Value(d, "startup"), NumberStyles.Float, CultureInfo.InvariantCulture, out x) && x >= 30) s.Startup = x;
@@ -227,21 +329,62 @@ internal static class ServerWatchdog
         if (string.IsNullOrEmpty(s.Profile) || string.IsNullOrEmpty(s.Log) || string.IsNullOrEmpty(s.Status))
             throw new IOException("Watchdog settings need profile, log and status");
         if (string.IsNullOrEmpty(s.Dir)) s.Dir = Path.GetDirectoryName(s.Exe);
+        s.Watch = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(s.Status)), "server");
         return s;
     }
 
     static void Log(string line)
     {
         lock (logLock)
-            File.AppendAllText(settings.Log, DateTime.UtcNow.ToString("O") + " " + line + Environment.NewLine);
+        {
+            unwritten.Add(DateTime.UtcNow.ToString("O") + " " + line);
+            Flush();
+        }
     }
 
     static void Status(string state, int pid, int restarts, int failed, string why)
     {
-        string text = "state=" + state + Environment.NewLine + "pid=" + pid + Environment.NewLine + "restarts=" + restarts + Environment.NewLine +
-                      "failed=" + failed + Environment.NewLine + "why=" + why + Environment.NewLine + "at=" + DateTime.UtcNow.ToString("O") + Environment.NewLine;
-        string temp = settings.Status + ".tmp";
-        File.WriteAllText(temp, text);
-        if (File.Exists(settings.Status)) File.Replace(temp, settings.Status, null); else File.Move(temp, settings.Status);
+        pendingStatus = "state=" + state + Environment.NewLine + "pid=" + pid + Environment.NewLine + "restarts=" + restarts + Environment.NewLine +
+                        "failed=" + failed + Environment.NewLine + "why=" + why + Environment.NewLine + "at=" + DateTime.UtcNow.ToString("O") + Environment.NewLine;
+        Flush();
+    }
+
+    // Writes what is waiting; on failure keeps it for the next try, and notes the trouble once it is written.
+    static void Flush()
+    {
+        lock (logLock)
+        {
+            string error = null;
+            if (unwritten.Count > 0)
+            {
+                try
+                {
+                    File.AppendAllText(settings.Log, string.Join(Environment.NewLine, unwritten.ToArray()) + Environment.NewLine);
+                    unwritten.Clear();
+                }
+                catch (Exception e) { error = "log: " + e.Message; }
+            }
+            if (pendingStatus != null)
+            {
+                try
+                {
+                    string temp = settings.Status + ".tmp";
+                    File.WriteAllText(temp, pendingStatus);
+                    if (File.Exists(settings.Status)) File.Replace(temp, settings.Status, null); else File.Move(temp, settings.Status);
+                    pendingStatus = null;
+                }
+                catch (Exception e) { error = (error == null ? "" : error + "; ") + "status: " + e.Message; }
+            }
+            if (error != null && !fileTrouble)
+            {
+                fileTrouble = true;
+                unwritten.Add(DateTime.UtcNow.ToString("O") + " Could not write the watchdog's files (" + error + "): kept and retried; watching continues");
+            }
+            else if (error == null && fileTrouble)
+            {
+                fileTrouble = false;
+                try { File.AppendAllText(settings.Log, DateTime.UtcNow.ToString("O") + " The watchdog's files are written again; nothing was lost" + Environment.NewLine); } catch { fileTrouble = true; }
+            }
+        }
     }
 }

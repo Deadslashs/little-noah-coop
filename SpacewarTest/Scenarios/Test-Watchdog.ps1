@@ -9,7 +9,17 @@
 #     nothing restarts. Room loads during the runs never restart either.
 #  5. A story scene that stands still: the server uses the scene's own skip only where the scene allows it. With the
 #     scene's own skipping disabled, the server reports itself stuck and the watchdog restarts it.
-#  6. A deliberate exit (Save & Quit) is never restarted.
+#  6. A deliberate exit (Save & Quit) is never restarted. Every heartbeat gap of these runs (startup, room loads,
+#     town) stays under the freeze limit.
+#  8. P1's one-time choices are never repeated: after a confirmed fresh session, a crash resumes that session
+#     without archiving it again. Both rotating checkpoints damaged by the crash: the restart waits for P1's
+#     rollback approval, and that wait, longer than the stable limit, does not reset the failed-restart count.
+#     A confirmed Give Up stops hosting for good.
+#  9. After an archive restoration, a crash resumes the restored session without restoring the archive again.
+#     Saves that keep failing pause for P1; P1 ending hosting there is never restarted.
+# 10. The introduction: hosting starts in the waiting profile while P1's game has no playthrough ID; the watchdog
+#     follows the move to the slot session and recovers a crash there. With the watchdog's own files locked
+#     during a crash, watching continues and nothing is lost.
 #  7. Three restarts in a row that fail (another server holds the host lock) stop the watchdog, which waits for P1.
 #     A first start that fails is not restarted at all.
 param([string]$BuildDirectory, [string]$Launcher)
@@ -35,7 +45,23 @@ function Dog { @(Read-ServerLogLines -Path $dogLog) }
 function DogSince($mark) { @(Dog | Select-Object -Skip $mark) }
 function Fields($path) { $s = @{}; foreach ($l in Get-Content -LiteralPath $path -ErrorAction SilentlyContinue) { if ($l -match '^([a-z]+)=(.*)$') { $s[$Matches[1]] = $Matches[2] } }; $s }
 function DogStatus { Fields $dogStatus }
-function Beat { Fields (Join-Path $prof 'NoahServer-heartbeat.txt') }
+function Beat { Fields (Join-Path (Split-Path $dogLog) 'server\NoahServer-heartbeat.txt') }
+# Session selection is logged before the server log opens: it is in the current start's mod log (LogOutput.log).
+function Mod { @(Read-ServerLogLines -Path $ctx.Paths.Mod) }
+function WaitMod($what, $pattern, $seconds) {
+    Wait-ServerCondition -Context $ctx -ProcessRecord $script:run -Description $what -Seconds $seconds -Condition { Mod | Where-Object { $_ -match $pattern } | Select-Object -First 1 }
+}
+function Archives { @(Get-ChildItem -LiteralPath (Join-Path $root 'slot-1\archive') -Directory -ErrorAction SilentlyContinue) }
+function Damage($path) { $b = [IO.File]::ReadAllBytes($path); for ($i = 40; $i -lt [Math]::Min($b.Length, 400); $i++) { $b[$i] = 0xEE }; [IO.File]::WriteAllBytes($path, $b) }
+function Gaps { @(Dog | ForEach-Object { if ($_ -match 'longest heartbeat gap (so far|before that) ([0-9.]+) s') { [double]$Matches[2] } }) }
+function Crash($what) {
+    $p = ServerPid; $d = (Dog).Count
+    Stop-Process -Id $p -Force
+    [void](WaitDog "$what to be noticed" 'exited unexpectedly' 30 $d)
+    [void](WaitDog "$what restart" 'Restart \d+ ' 30 $d)
+    Track
+    return $d
+}
 function ServerPid { [int](DogStatus).pid }
 function WaitDog($what, $pattern, $seconds, $mark = 0, [switch]$AllowExit) {
     Wait-ServerCondition -Context $ctx -ProcessRecord $script:run -Description $what -Seconds $seconds -PollMilliseconds 250 -AllowProcessExit:$AllowExit -Condition {
@@ -53,7 +79,7 @@ function Track {
     $id = ServerPid
     if ($id -and !($ctx.ActiveProcesses | Where-Object { $_.Id -eq $id })) { $p = Get-Process -Id $id -ErrorAction SilentlyContinue; if ($p) { $null = $p.Handle; [void]$ctx.ActiveProcesses.Add($p) } }
 }
-function StartDog([string]$Extra = '') {
+function StartDog([string]$Extra = '', [string]$Arguments, [string]$Profile = $prof) {
     $script:dogNo++
     $tag = "dog$script:dogNo"
     foreach ($prop in $ctx.Paths.PSObject.Properties) { if (Test-Path -LiteralPath $prop.Value -PathType Leaf) { Remove-Item -LiteralPath $prop.Value -Force } }
@@ -62,8 +88,9 @@ function StartDog([string]$Extra = '') {
     $log = Join-Path $ctx.WorkDir "$tag-unity.log"
     $argString = "-batchmode -nographics -logFile `"$log`" -noah-sessions `"$root`" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed `"$seed`" " +
         "-noah-session-template `"$template`" -noah-template $slotHash -noah-system-template $systemHash -noah-failure-audit -noah-dev-autostart -noah-scene-timeout 15 $Extra"
+    if ($Arguments) { $argString = "-batchmode -nographics -logFile `"$log`" $Arguments" }
     $settings = Join-Path $dir 'watchdog.txt'
-    @("exe=$(Join-Path $ctx.ServerDir 'LittleNoah.exe')", "dir=$($ctx.ServerDir)", "args=$argString", "profile=$prof",
+    @("exe=$(Join-Path $ctx.ServerDir 'LittleNoah.exe')", "dir=$($ctx.ServerDir)", "args=$argString", "profile=$Profile",
       "log=$script:dogLog", "status=$script:dogStatus", "keep=$(Join-Path $dir 'kept')", "logs=$($ctx.Paths.Server);$($ctx.Paths.Mod);$($ctx.Paths.Hang)",
       "freeze=$freeze", "startup=300", "stable=$stable") | Set-Content -LiteralPath $settings -Encoding UTF8
     $proc = Start-Process -FilePath $Launcher -ArgumentList '--watchdog', "`"$settings`"" -WindowStyle Hidden -PassThru
@@ -210,11 +237,150 @@ try {
     $expected = if ($allowed) { 3 } else { 4 }
     Check (@($all -match 'Restart \d+ ').Count -eq $expected -and @($all -match ' froze: ').Count -eq 1 -and @($all -match 'exited unexpectedly').Count -eq 1 -and
         @($all -match 'reported itself stuck').Count -eq $expected - 2) "over these runs, their room loads and town arrivals, only the $expected injected failures restarted the server"
+    $gaps = Gaps; $observed.longestGaps = $gaps
+    $maxGap = ($gaps | Measure-Object -Maximum).Maximum
+    Check ($gaps.Count -ge 5 -and $maxGap -lt $freeze) "every heartbeat gap of these runs, through startup, room loads and town, stayed under the freeze limit (longest $maxGap s of $freeze s)"
     Collect
+
+    # 8. A confirmed fresh session, then a crash: the restart resumes that session and never repeats the choice.
+    $a0 = (Archives).Count
+    StartDog -Extra '-noah-fresh-session'
+    [void](WaitMod 'the fresh session' 'Session archived to .*fresh session confirmed' 120)
+    [void](WaitLine 'its first room checkpoint' 'Room checkpoint: stg_' 240)
+    $a1 = (Archives).Count
+    Start-Sleep -Seconds 3
+    $m = (Server).Count
+    $d = Crash 'the crash after the fresh session'
+    [void](WaitMod 'the restarted session' 'Resuming slot 1 session' 240)
+    [void](WaitDog 'the restarted server ready' 'Server reached ' 240 $d)
+    Check ($a1 -eq $a0 + 1 -and (Archives).Count -eq $a1 -and !((Mod) -match 'Session archived|New slot 1 session') -and
+        (Dog) -match 'Restarts leave out P1.s one-time choices \(-noah-fresh-session\)' -and (DogSince $d) -match 'server started, pid \d+ \(restart arguments\)') 'after a confirmed fresh session, a crash resumes that session: the restart leaves the fresh-session choice out and archives nothing'
+
+    # Both rotating checkpoints damaged by a freeze soon after that restart (so the restart counts as failed): the
+    # next restart waits for P1's rollback approval.
+    $m = (Server).Count; $d = (Dog).Count
+    $cp = Join-Path $prof 'NoahServer-checkpoints'
+    Send-ServerDriverCommand -Context $ctx -Command 'failstall 30000'
+    Start-Sleep -Seconds 2
+    Damage (Join-Path $cp 'A.sav'); Damage (Join-Path $cp 'B.sav')
+    $slotPath = Join-Path $prof 'SaveData00.sav'
+    $b = [IO.File]::ReadAllBytes($slotPath); [IO.File]::WriteAllBytes($slotPath, $b[0..([Math]::Floor($b.Length / 3))])
+    [void](WaitDog 'the freeze restart' 'Restart \d+ \(failed restarts in a row: 1\)' 60 $d)
+    Track
+    [void](WaitLine 'the rollback request' 'Both room checkpoints are unusable' 240 $m)
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the blocked state' -Seconds 30 -Condition { if ((Beat).state -eq 'blocked') { $true } })
+    $p = ServerPid; $d = (Dog).Count
+    Start-Sleep -Seconds ($stable + 15)
+    Check ((ServerPid) -eq $p -and (DogStatus).failed -eq '1' -and !((DogSince $d) -match 'Stable for|Restart |froze') -and (Beat).state -eq 'blocked' -and
+        !((Since $m) -match 'Restored stage')) "with both rotating checkpoints damaged, the restart waits for P1's rollback approval; waiting $($stable + 15) s does not count as a stable restart (failed restarts stay 1)"
+    $token = (Get-Content -LiteralPath (Join-Path $prof 'NoahServer-rollback.txt'))[0]
+    Put 'NoahServer.rollback' $token
+    [void](WaitLine 'the approved restore' 'Restored stage generation' 30 $m)
+    $m = (Server).Count
+    [void](WaitDog 'the count reset after the approval' 'Stable for .* failed-restart count \(1\) is reset' ($stable + 120) $d)
+    Check ((ServerPid) -eq $p -and (DogStatus).failed -eq '0') 'after P1 approves the rollback, play resumes and only then does stable time reset the count'
+
+    # A confirmed Give Up under the watchdog: hosting stops for good.
+    [void](WaitLine 'a room checkpoint' 'Room checkpoint: stg_' 240 $m)
+    Start-Sleep -Seconds 3
+    $d = (Dog).Count; $p = ServerPid; $n = Starts; $m = (Server).Count
+    Put 'NoahServer.giveup'
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the Give Up request' -Seconds 30 -Condition { Test-Path -LiteralPath (Join-Path $prof 'NoahServer-giveup.txt') })
+    Put 'NoahServer.giveup' ((Get-Content -LiteralPath (Join-Path $prof 'NoahServer-giveup.txt'))[0])
+    [void](WaitDog 'the Give Up exit' 'ended deliberately' 180 $d -AllowExit)
+    [void]$run.Process.WaitForExit(10000)
+    Check ($run.Process.HasExited -and $run.Process.ExitCode -eq 0 -and (DogStatus).state -eq 'finished' -and (DogSince $d) -match 'ended deliberately \(abandoned: Give Up by P1\): no restart' -and
+        (Starts) -eq $n -and !(Get-Process -Id $p -ErrorAction SilentlyContinue)) 'a confirmed Give Up is a deliberate exit: hosting stops for good, with no restart'
+    Collect
+
+    # 9. An archive restoration, then a crash: the restart resumes the restored session.
+    $restore = (Archives | Sort-Object CreationTimeUtc | Select-Object -Last 1)
+    $a0 = (Archives).Count
+    StartDog -Extra "-noah-restore-archive $($restore.Name)"
+    [void](WaitMod 'the restoration' 'Restoring matching archived playthrough' 120)
+    [void](WaitLine 'its room checkpoint' 'Room checkpoint: stg_' 240)
+    $a1 = (Archives).Count
+    Start-Sleep -Seconds 3
+    $m = (Server).Count
+    $d = Crash 'the crash after the restoration'
+    [void](WaitMod 'the restarted session' 'Resuming slot 1 session' 240)
+    [void](WaitDog 'the restarted server ready' 'Server reached ' 240 $d)
+    Check ($a1 -eq $a0 + 1 -and (Archives).Count -eq $a1 -and !((Mod) -match 'Restoring matching|Session archived') -and
+        (Dog) -match 'Restarts leave out P1.s one-time choices \(-noah-restore-archive \S+\)') 'after an archive restoration, a crash resumes the restored session: the archive is not restored again'
+
+    # Saves that keep failing pause for P1; P1 ending hosting there is never restarted.
+    [void](WaitLine 'a room checkpoint' 'Room checkpoint: stg_' 240 $m)
+    Start-Sleep -Seconds 3
+    $m = (Server).Count; $d = (Dog).Count; $p = ServerPid; $n = Starts
+    $held = [IO.File]::Open($slotPath, 'Open', 'Read', 'Read')
+    try {
+        Send-ServerDriverCommand -Context $ctx -Command 'nextroom'
+        [void](WaitLine 'the save pause' 'failed in \S+ 4 times' 120 $m)
+        Start-Sleep -Seconds ($freeze * 2)
+        $pausedBeat = Beat
+        Put 'NoahServer.end'
+        [void](WaitDog 'the end' 'ended deliberately' 60 $d -AllowExit)
+    } finally { $held.Dispose() }
+    [void]$run.Process.WaitForExit(10000)
+    Step "save pause: beat state $($pausedBeat.state), watchdog exit $($run.Process.ExitCode), status $((DogStatus).state), starts $(Starts) of $n, restarts since $(@((DogSince $d) -cmatch 'Restart \d+ ').Count), deliberate $(@((DogSince $d) -match 'ended deliberately').Count)"
+    Check ($pausedBeat.state -eq 'paused' -and $run.Process.ExitCode -eq 0 -and (DogStatus).state -eq 'finished' -and (DogSince $d) -match 'ended deliberately \(stopped: P1 ended hosting while recovery waited\)' -and
+        (Starts) -eq $n -and !((DogSince $d) -cmatch 'Restart \d+ ')) "saves that keep failing pause for P1 ($($freeze * 2) s without a restart); P1 ending hosting there is never restarted"
+    Collect
+
+    # 10. The introduction: the server waits in slot 2's waiting profile until P1's game records a playthrough ID.
+    $p1Dir = New-Item -ItemType Directory (Join-Path $ctx.WorkDir 'p1-intro')
+    $introSeed = Join-Path $p1Dir 'SaveData01.sav'
+    Copy-Item (Join-Path $ctx.EarlySaves 'SaveData00.sav') $introSeed
+    $introStore = Join-Path $ctx.WorkDir 'intro-playthroughs.txt'
+    [IO.File]::WriteAllText($introStore, '')
+    $waiting = Join-Path $root 'slot-2\waiting'; $current2 = Join-Path $root 'slot-2\current'
+    $m = 0
+    StartDog -Profile $waiting -Arguments ("-noah-sessions `"$root`" -noah-slot 2 -noah-seed `"$introSeed`" -noah-session-template `"$template`" " +
+        "-noah-template $slotHash -noah-system-template $systemHash -noah-playthrough-store `"$introStore`" -noah-failure-audit")
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the wait for the ID' -Seconds 180 -Condition {
+        if ((Get-Content -LiteralPath (Join-Path $waiting 'NoahServer-status.txt') -Raw -ErrorAction SilentlyContinue) -match "Waiting for P1's game to record a playthrough ID") { $true } })
+    $d = (Dog).Count; $p = ServerPid
+    Start-Sleep -Seconds ($freeze * 2)
+    Check ((Beat).state -eq 'waiting' -and (Beat).profile -eq $waiting -and (ServerPid) -eq $p -and !((DogSince $d) -match 'Restart |froze') -and !(Test-Path $current2)) "while P1 is in the introduction the server waits in the waiting profile for $($freeze * 2) s with its heartbeat going: no restart"
+    $line = "$(([IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($p1Dir))).ToUpperInvariant())|2`t$([guid]::NewGuid().ToString('N'))`t$([DateTimeOffset]::UtcNow.ToString('O'))"
+    Add-Content -LiteralPath $introStore -Value $line
+    [void](WaitLine 'the move to the session' 'Continuing in .* without restarting' 180 $m)
+    [void](WaitDog 'the watchdog to follow' ('Server profile: ' + [regex]::Escape($current2)) 30 $d)
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the moved session ready' -Seconds 240 -Condition { if ((Beat).state -eq 'ready') { $true } })
+    Start-Sleep -Seconds $freeze
+    Check ((ServerPid) -eq $p -and !((DogSince $d) -match 'Restart |froze|exited') -and (Beat).profile -eq $current2 -and (Beat).state -eq 'ready') "the watchdog follows the move from the waiting profile to the slot session without a restart, $($freeze * 2) s after it"
+    $prof = $current2
+    $m = (Server).Count
+    $d = Crash 'the crash in the moved session'
+    # The restart checks P1's save in the waiting profile again, then resumes the session it already has.
+    [void](WaitMod 'the resumed slot 2 session' 'Resuming slot 2 session' 240)
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the resumed session ready' -Seconds 240 -Condition { $b = Beat; if ($b.profile -eq $current2 -and $b.state -eq 'ready') { $true } })
+    Check (!((Mod) -match 'New slot 2 session|Session archived') -and @((DogSince $d) -match ('Server profile: ' + [regex]::Escape($current2))).Count -ge 1) 'a crash after the move resumes the slot 2 session: the restart checks P1''s save in the waiting profile again and moves back to the same session, followed by the watchdog'
+    $d = (Dog).Count
+
+    # The watchdog's own files locked during a crash: watching continues and nothing is lost.
+    $p = ServerPid; $before = (Dog).Count
+    $locks = @([IO.File]::Open($dogLog, 'Open', 'ReadWrite', 'None'), [IO.File]::Open($dogStatus, 'Open', 'ReadWrite', 'None'))
+    try {
+        Stop-Process -Id $p -Force
+        $until = (Get-Date).AddSeconds(60); $next = $null
+        while (!$next -and (Get-Date) -lt $until) { $next = Get-Process -Name LittleNoah -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $p -and $_.StartTime -gt (Get-Date).AddSeconds(-60) } | Select-Object -First 1; Start-Sleep -Milliseconds 500 }
+        Start-Sleep -Seconds 5
+        $dogAlive = !$run.Process.HasExited
+    } finally { foreach ($l in $locks) { $l.Dispose() } }
+    if ($next) { $null = $next.Handle; [void]$ctx.ActiveProcesses.Add($next) }
+    [void](WaitDog 'the watchdog''s files again' 'files are written again' 30 $before)
+    Start-Sleep -Seconds 2
+    $after = DogSince $before
+    Check ($next -and $dogAlive -and !$run.Process.HasExited -and (DogStatus).pid -eq "$($next.Id)" -and ($after -match 'Could not write the watchdog.s files') -and ($after -match 'exited unexpectedly') -and
+        ($after -match "server started, pid $($next.Id)")) 'with the watchdog''s log and status locked, a crash is still restarted; the lines kept meanwhile are written afterwards and watching continues'
+    Collect
+    $prof = Join-Path $root 'slot-1\current'
 
     # 7. Three restarts in a row that fail: another server holds the host lock.
     StartDog
     [void](WaitDog 'the server ready' 'Server reached ' 240)
+    $slotPath = Join-Path $prof 'SaveData00.sav'
     [void](WaitLine 'a room checkpoint' 'Room checkpoint: stg_' 240)
     $d = (Dog).Count; $p = ServerPid
     $lock = New-Object System.Threading.Mutex($false, 'Global\NoahCoopServer')
@@ -247,7 +413,7 @@ try {
     if ($storeExisted) { Copy-Item -LiteralPath $storeBackup -Destination $store -Force } elseif (Test-Path $store) { Remove-Item -LiteralPath $store -Force }
     $rec = Complete-ServerTestContext -Context $ctx -Outcome $outcome -ProfileMode 'slot-session' -SourceSave 'early' `
         -AuditModes @('-noah-failure-audit') `
-        -Expectations @('The watchdog restarts a frozen or crashed server and one that reports itself stuck, from its last checkpoint, after verifying the old process ended; intended holds are not restarted; a story scene is skipped only where the scene allows it; deliberate exits are never restarted; three failed restarts in a row stop it; a failed first start is not restarted.') `
+        -Expectations @('The watchdog restarts a frozen or crashed server and one that reports itself stuck, from its last checkpoint, after verifying the old process ended; intended holds are not restarted; a story scene is skipped only where the scene allows it; deliberate exits (Save & Quit, Give Up, P1''s end) are never restarted; a restart never repeats a fresh session or an archive restoration; a wait for P1 does not count as a stable restart; the watchdog follows the move from the waiting profile; its own file errors do not end watching; three failed restarts in a row stop it; a failed first start is not restarted.') `
         -Observed $observed -Failures ($failures.ToArray())
     if ($rec.outcome -ne 'VERIFIED') { exit 1 }
 }

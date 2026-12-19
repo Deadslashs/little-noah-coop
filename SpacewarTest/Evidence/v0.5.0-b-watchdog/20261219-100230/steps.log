@@ -1,0 +1,65 @@
+2026-12-19T10:02:31.5633576Z Evidence 20261219-100230 (Watchdog, step 11). NoahCoop=0BB2238C039B TestDriver=5103257D3606
+2026-12-19T10:02:31.6404769Z dog1 watchdog started, pid 44096
+2026-12-19T10:03:01.1864566Z ok: the watchdog starts the server, and its heartbeat advances from the main thread
+2026-12-19T10:03:01.2208736Z command: failstall 15000
+2026-12-19T10:03:32.9658192Z ok: a frozen main thread is stopped after 10 s without a heartbeat, verified ended and restarted from its last checkpoint (the frozen run's logs kept)
+2026-12-19T10:03:48.9686655Z ok: a crash is restarted, and as it came soon after the last restart, that restart counts as failed
+2026-12-19T10:04:49.1875345Z ok: after 60 s stable, the failed-restart count is reset
+2026-12-19T10:04:49.2414554Z command: failmenu unknown
+2026-12-19T10:04:51.8248426Z command: faildialog open UNVERIFIED_TEST_PROMPT
+2026-12-19T10:05:12.4085335Z command: faildialog close
+2026-12-19T10:05:12.9939715Z command: failmenu close
+2026-12-19T10:05:13.5556285Z ok: an unknown blocking menu held the server paused for 20 s with its heartbeat going: no restart
+2026-12-19T10:05:13.5740332Z command: failstory hold
+2026-12-19T10:05:14.1339983Z command: endrun giveup
+2026-12-19T10:05:40.6892107Z ok: a story scene that stood still and allows skipping ends with its own skip, with no restart
+2026-12-19T10:05:40.7029374Z command: failstory off
+2026-12-19T10:05:54.5029089Z command: failstory hold noskip
+2026-12-19T10:05:55.0784760Z command: endrun giveup
+2026-12-19T10:06:38.6616215Z ok: a scene whose own skipping is disabled is never skipped: the server reports itself stuck and the watchdog restarts it
+2026-12-19T10:06:44.1879871Z ok: Save & Quit is a deliberate exit: the watchdog ends without a restart
+2026-12-19T10:06:44.1933427Z ok: over these runs, their room loads and town arrivals, only the 3 injected failures restarted the server
+2026-12-19T10:06:44.2071007Z ok: every heartbeat gap of these runs, through startup, room loads and town, stayed under the freeze limit (longest 1.3 s of 10 s)
+2026-12-19T10:06:44.2609345Z dog1-kept-run1-LogOutput.log mod log errors: 0
+2026-12-19T10:06:44.3385627Z dog1-kept-run2-LogOutput.log mod log errors: 0
+2026-12-19T10:06:44.4541934Z dog1-kept-run3-LogOutput.log mod log errors: 0
+2026-12-19T10:06:45.6984756Z dog1-last mod log errors: 0
+2026-12-19T10:06:45.7260900Z dog2 watchdog started, pid 16152
+2026-12-19T10:07:38.4854088Z ok: after a confirmed fresh session, a crash resumes that session: the restart leaves the fresh-session choice out and archives nothing
+2026-12-19T10:07:38.5016811Z command: failstall 30000
+2026-12-19T10:09:06.3292253Z ok: with both rotating checkpoints damaged, the restart waits for P1's rollback approval; waiting 75 s does not count as a stable restart (failed restarts stay 1)
+2026-12-19T10:10:18.7662240Z ok: after P1 approves the rollback, play resumes and only then does stable time reset the count
+2026-12-19T10:10:43.8643096Z ok: a confirmed Give Up is a deliberate exit: hosting stops for good, with no restart
+2026-12-19T10:10:43.9599813Z dog2-kept-run1-LogOutput.log mod log errors: 0
+2026-12-19T10:10:44.0673923Z dog2-kept-run2-LogOutput.log mod log errors: 0
+2026-12-19T10:10:45.1779628Z dog2-last mod log errors: 0
+2026-12-19T10:10:45.2092541Z dog3 watchdog started, pid 78768
+2026-12-19T10:11:20.4620239Z ok: after an archive restoration, a crash resumes the restored session: the archive is not restored again
+2026-12-19T10:11:23.5126409Z command: nextroom
+2026-12-19T10:11:56.8447276Z save pause: beat state paused, watchdog exit 0, status finished, starts 2 of 2, restarts since 0, deliberate 1
+2026-12-19T10:11:56.8503056Z ok: saves that keep failing pause for P1 (20 s without a restart); P1 ending hosting there is never restarted
+2026-12-19T10:11:56.9007783Z dog3-kept-run1-LogOutput.log mod log errors: 0
+2026-12-19T10:11:57.9517943Z dog3-last mod log errors: 0
+2026-12-19T10:11:57.9782741Z dog4 watchdog started, pid 65180
+2026-12-19T10:12:25.9170166Z ok: while P1 is in the introduction the server waits in the waiting profile for 20 s with its heartbeat going: no restart
+2026-12-19T10:12:44.2365846Z ok: the watchdog follows the move from the waiting profile to the slot session without a restart, 20 s after it
+2026-12-19T10:12:57.2776562Z ok: a crash after the move resumes the slot 2 session: the restart checks P1's save in the waiting profile again and moves back to the same session, followed by the watchdog
+2026-12-19T10:13:05.6479213Z ok: with the watchdog's log and status locked, a crash is still restarted; the lines kept meanwhile are written afterwards and watching continues
+2026-12-19T10:13:05.9747658Z dog4-kept-run1-LogOutput.log mod log errors: 0
+2026-12-19T10:13:06.1252199Z dog4-kept-run2-LogOutput.log mod log errors: 0
+2026-12-19T10:13:07.2868707Z dog4-last mod log errors: 0
+2026-12-19T10:13:07.3148081Z dog5 watchdog started, pid 60356
+2026-12-19T10:13:23.4639238Z the test holds the host lock, as another server would
+2026-12-19T10:13:26.9950389Z ok: three restarts in a row that fail (the host lock is taken) stop the watchdog, which waits for P1, after exactly three
+2026-12-19T10:13:27.0400513Z dog5-kept-run1-LogOutput.log mod log errors: 0
+2026-12-19T10:13:27.0599692Z dog5-kept-run2-LogOutput.log mod log errors: 0
+2026-12-19T10:13:27.0785162Z dog5-kept-run3-LogOutput.log mod log errors: 0
+2026-12-19T10:13:27.1194303Z dog5-kept-run4-LogOutput.log mod log errors: 0
+2026-12-19T10:13:28.0760356Z dog5-last mod log errors: 0
+2026-12-19T10:13:28.0949093Z dog6 watchdog started, pid 22312
+2026-12-19T10:13:29.6900815Z ok: a first start that fails is not restarted
+2026-12-19T10:13:29.6998716Z dog6-kept-run1-LogOutput.log mod log errors: 0
+2026-12-19T10:13:30.6193240Z dog6-last mod log errors: 0
+2026-12-19T10:13:30.6273422Z the test released the host lock
+2026-12-19T10:13:31.8225302Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-19T10:13:32.3837836Z RESULT: VERIFIED

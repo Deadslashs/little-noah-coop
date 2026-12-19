@@ -1,0 +1,213 @@
+{
+  "schemaVersion": 1,
+  "step": "11",
+  "scenario": "Watchdog",
+  "decisions": [
+    "S17",
+    "S21",
+    "S22",
+    "S23",
+    "S44"
+  ],
+  "timestampUtc": "2026-12-19T09:50:17.2875571Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "0BB2238C039B2C7BAC504CE1A1741DA63EE8A01EA29962E63441D68619EB8355",
+    "noahCoopShort": "0BB2238C039B",
+    "testDriverSha256": "5103257D3606CE0AA4F2CA3F160EFFF9C64E125B190AF8CABB4B577C77204A2D",
+    "testDriverShort": "5103257D3606",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "slot-session",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "dog1:watchdog",
+      "dog2:watchdog",
+      "dog3:watchdog",
+      "dog4:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "dog1",
+        "role": "watchdog",
+        "pid": 68152,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\dog1-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-failure-audit -noah-dev-autostart -noah-scene-timeout 15 ",
+        "startedUtc": "2026-12-19T09:37:46.6396040Z",
+        "stoppedUtc": null,
+        "exitCode": null,
+        "peakWorkingSetMB": 35.4,
+        "cpuSeconds": 0.45,
+        "respondingSamples": 677,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "dog2",
+        "role": "watchdog",
+        "pid": 73592,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\dog2-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-failure-audit -noah-dev-autostart -noah-scene-timeout 15 -noah-fresh-session",
+        "startedUtc": "2026-12-19T09:42:02.6142774Z",
+        "stoppedUtc": null,
+        "exitCode": null,
+        "peakWorkingSetMB": 35.2,
+        "cpuSeconds": 0.23,
+        "respondingSamples": 511,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "dog3",
+        "role": "watchdog",
+        "pid": 64780,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\dog3-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-failure-audit -noah-dev-autostart -noah-scene-timeout 15 -noah-restore-archive 74bfc94bd1d84e018a58a87c12f298c0",
+        "startedUtc": "2026-12-19T09:46:02.0687558Z",
+        "stoppedUtc": null,
+        "exitCode": null,
+        "peakWorkingSetMB": 32.1,
+        "cpuSeconds": 0.16,
+        "respondingSamples": 117,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "dog4",
+        "role": "watchdog",
+        "pid": 75564,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\dog4-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 2 -noah-seed \"<work>\\p1-intro\\SaveData01.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-playthrough-store \"<work>\\intro-playthroughs.txt\" -noah-failure-audit",
+        "startedUtc": "2026-12-19T09:47:13.9107815Z",
+        "stoppedUtc": null,
+        "exitCode": null,
+        "peakWorkingSetMB": 34.8,
+        "cpuSeconds": 0.25,
+        "respondingSamples": 342,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261219-093745 (Watchdog, step 11). NoahCoop=0BB2238C039B TestDriver=5103257D3606",
+    "command: failstall 15000",
+    "command: failmenu unknown",
+    "command: faildialog open UNVERIFIED_TEST_PROMPT",
+    "command: faildialog close",
+    "command: failmenu close",
+    "command: failstory hold",
+    "command: endrun giveup",
+    "command: failstory off",
+    "command: failstory hold noskip",
+    "command: endrun giveup",
+    "command: failstall 30000",
+    "command: nextroom"
+  ],
+  "expectations": [
+    "The watchdog restarts a frozen or crashed server and one that reports itself stuck, from its last checkpoint, after verifying the old process ended; intended holds are not restarted; a story scene is skipped only where the scene allows it; deliberate exits (Save & Quit, Give Up, P1's end) are never restarted; a restart never repeats a fresh session or an archive restoration; a wait for P1 does not count as a stable restart; the watchdog follows the move from the waiting profile; its own file errors do not end watching; three failed restarts in a row stop it; a failed first start is not restarted."
+  ],
+  "observed": {
+    "checks": [
+      "the watchdog starts the server, and its heartbeat advances from the main thread",
+      "a frozen main thread is stopped after 10 s without a heartbeat, verified ended and restarted from its last checkpoint (the frozen run's logs kept)",
+      "a crash is restarted, and as it came soon after the last restart, that restart counts as failed",
+      "after 60 s stable, the failed-restart count is reset",
+      "an unknown blocking menu held the server paused for 20 s with its heartbeat going: no restart",
+      "a story scene that stood still and allows skipping ends with its own skip, with no restart",
+      "a scene whose own skipping is disabled is never skipped: the server reports itself stuck and the watchdog restarts it",
+      "Save & Quit is a deliberate exit: the watchdog ends without a restart",
+      "over these runs, their room loads and town arrivals, only the 3 injected failures restarted the server",
+      "every heartbeat gap of these runs, through startup, room loads and town, stayed under the freeze limit (longest 1.3 s of 10 s)",
+      "after a confirmed fresh session, a crash resumes that session: the restart leaves the fresh-session choice out and archives nothing",
+      "with both rotating checkpoints damaged, the restart waits for P1's rollback approval; waiting 75 s does not count as a stable restart (failed restarts stay 1)",
+      "after P1 approves the rollback, play resumes and only then does stable time reset the count",
+      "a confirmed Give Up is a deliberate exit: hosting stops for good, with no restart",
+      "after an archive restoration, a crash resumes the restored session: the archive is not restored again",
+      "saves that keep failing pause for P1 (20 s without a restart); P1 ending hosting there is never restarted"
+    ],
+    "freeze": {
+      "noticed": "2026-12-19T09:38:27.3140034Z The server (pid 60436) froze: no heartbeat for 10 s (last state ready); longest heartbeat gap before that 1.3 s",
+      "roomBefore": "430305194033 0 559743741 7448725296514162542 29556 53 0 0 0.024999946 0 1 3472661522058277985 469785063473"
+    },
+    "sceneSkipFlags": "2026-12-19T09:40:52.8898295Z Story scene in /Town0001 stood still 15s (, 6 pages; at page -1, went back to an earlier page 0 times; 0 presses, 0 text-finished signals, state ShowMessage, message Idle; skip flags: disabled False, enabled True, temporarily disabled False, button input True, button shown True; steps ); using its own skip, as a player holding Skip",
+    "noSkip": "2026-12-19T09:41:33.2427974Z Story scene in /Town0001 stood still 15s (, 5 pages; at page -1, went back to an earlier page 0 times; 0 presses, 0 text-finished signals, state ShowMessage, message Idle; skip flags: disabled False, enabled True, temporarily disabled True, button input True, button shown False; steps ); the scene does not allow skipping",
+    "longestGaps": [
+      1.1,
+      1.3,
+      1.1,
+      1.1,
+      1.1,
+      1.1,
+      1.1,
+      1.1,
+      1.1,
+      1.1,
+      1.1,
+      1.1,
+      1.1,
+      1.1
+    ]
+  },
+  "failures": [
+    "Timed out after 180s waiting for the wait for the ID"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "dog1-kept-run1-LogOutput.log",
+      "dog1-kept-run1-NoahCoop-hang.log",
+      "dog1-kept-run1-NoahCoop-server.log",
+      "dog1-kept-run2-LogOutput.log",
+      "dog1-kept-run2-NoahCoop-hang.log",
+      "dog1-kept-run2-NoahCoop-server.log",
+      "dog1-kept-run3-LogOutput.log",
+      "dog1-kept-run3-NoahCoop-hang.log",
+      "dog1-kept-run3-NoahCoop-server.log",
+      "dog1-last-mod.log",
+      "dog1-last-phase.log",
+      "dog1-last-server.log",
+      "dog1-last-trace.log",
+      "dog1-watchdog-status.txt",
+      "dog1-watchdog.log",
+      "dog2-kept-run1-LogOutput.log",
+      "dog2-kept-run1-NoahCoop-hang.log",
+      "dog2-kept-run1-NoahCoop-server.log",
+      "dog2-kept-run2-LogOutput.log",
+      "dog2-kept-run2-NoahCoop-hang.log",
+      "dog2-kept-run2-NoahCoop-server.log",
+      "dog2-last-mod.log",
+      "dog2-last-phase.log",
+      "dog2-last-server.log",
+      "dog2-last-trace.log",
+      "dog2-watchdog-status.txt",
+      "dog2-watchdog.log",
+      "dog3-kept-run1-LogOutput.log",
+      "dog3-kept-run1-NoahCoop-hang.log",
+      "dog3-kept-run1-NoahCoop-server.log",
+      "dog3-last-mod.log",
+      "dog3-last-phase.log",
+      "dog3-last-server.log",
+      "dog3-last-trace.log",
+      "dog3-watchdog-status.txt",
+      "dog3-watchdog.log",
+      "dog4-last-mod.log",
+      "dog4-last-phase.log",
+      "dog4-last-server.log",
+      "dog4-last-trace.log",
+      "dog4-watchdog-status.txt",
+      "dog4-watchdog.log",
+      "evidence.json",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

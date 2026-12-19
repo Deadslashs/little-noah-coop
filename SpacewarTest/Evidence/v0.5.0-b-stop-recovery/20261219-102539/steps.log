@@ -1,0 +1,60 @@
+2026-12-19T10:25:40.3505179Z Evidence 20261219-102539 (StopRecovery, step 10). NoahCoop=0BB2238C039B TestDriver=5103257D3606
+2026-12-19T10:25:40.4257352Z run1 server started (slot 1 session), pid 75340
+2026-12-19T10:26:12.3958801Z command: endrun giveup
+2026-12-19T10:26:23.2473569Z ok: a Give Up request is void once its run ends by itself, and its request file is removed
+2026-12-19T10:27:07.4327331Z ok: the old token is ignored in the next run, which goes on unaffected
+2026-12-19T10:27:07.4496415Z command: nextroom
+2026-12-19T10:27:11.6509285Z ok: the next run keeps saving its rooms
+2026-12-19T10:27:11.6651013Z command: endrun giveup
+2026-12-19T10:27:14.1678832Z command: failcheckpoint crash-commit
+2026-12-19T10:27:23.3042931Z run1 mod log errors: 0
+2026-12-19T10:27:23.3142798Z ok: the stop came after the game's town save and before the server recorded it (room record still the run's; the run-end record keeps the run's last save)
+2026-12-19T10:27:23.3336341Z run2 server started (slot 2 session), pid 58664
+2026-12-19T10:27:51.1292075Z command: endrun giveup
+2026-12-19T10:28:02.6473554Z run2 mod log errors: 0
+2026-12-19T10:28:02.6843045Z run3 server started (slot 1 session), pid 43564
+2026-12-19T10:28:22.5411569Z ok: a newer town save from another session at the same difficulty is not taken for the run's return to town: nothing is recorded and the server blocks
+2026-12-19T10:28:23.6145594Z run3 mod log errors: 0
+2026-12-19T10:28:23.6410443Z run4 server started (slot 1 session), pid 44524
+2026-12-19T10:28:39.6432079Z ok: the restart keeps the game's town save after the recorded run end, records town and removes the run-end record
+2026-12-19T10:28:50.9779521Z ok: hosting goes on from town after that recovery
+2026-12-19T10:28:54.0024088Z command: savestate
+2026-12-19T10:28:54.5711142Z command: failsave refuse 1
+2026-12-19T10:29:13.6203097Z ok: an unverified Save & Quit records nothing, keeps the last valid checkpoint and holds for P1 instead of quitting
+2026-12-19T10:29:13.6864951Z ok: a retry does not take the save from before Save & Quit as the suspension
+2026-12-19T10:29:15.2573463Z run4 mod log errors: 0
+2026-12-19T10:29:15.2719979Z ok: P1's end stops hosting with the last valid checkpoint unchanged, and the summary gives that checkpoint's own time
+2026-12-19T10:29:15.2922999Z run5 server started (slot 1 session), pid 75192
+2026-12-19T10:29:17.6265269Z ok: the restart keeps the checkpoint's own time in the summary (2026-12-19T10:28:50.5818781Z), not the time of the restart
+2026-12-19T10:29:43.1731083Z ok: the restart resumes from the last valid checkpoint, and the session summary names it
+2026-12-19T10:29:45.2067946Z command: failsave delay-write 30
+2026-12-19T10:30:02.2682856Z ok: a Save & Quit save that has not landed yet is not verified: the server holds with the last valid checkpoint
+2026-12-19T10:30:20.1719718Z run5 mod log errors: 0
+2026-12-19T10:30:20.1897622Z ok: once the late save is there, P1's retry verifies it, keeps it as the suspension and stops hosting
+2026-12-19T10:30:20.2098245Z run6 server started (slot 1 session), pid 53100
+2026-12-19T10:30:42.6624221Z ok: the restart resumes the late-saved suspension in its room
+2026-12-19T10:30:44.6942102Z command: failcheckpoint crash-publish
+2026-12-19T10:30:47.8164281Z run6 mod log errors: 0
+2026-12-19T10:30:47.8518813Z run7 server started (slot 1 session), pid 77488
+2026-12-19T10:30:50.1993445Z ok: at that restart the summary names the checkpoint in use with its own time, and says when it was restored
+2026-12-19T10:31:10.6415770Z ok: after a stop during the suspension's publication, the restart picks a consistent checkpoint of that room, and the summary names the checkpoint in use
+2026-12-19T10:31:10.6656576Z command: nextroom
+2026-12-19T10:31:17.8681429Z command: nextroom
+2026-12-19T10:31:24.0407854Z command: savestate
+2026-12-19T10:31:24.0772462Z command: savestate
+2026-12-19T10:31:26.6594306Z command: savewhere
+2026-12-19T10:31:30.3356915Z run7 mod log errors: 0
+2026-12-19T10:31:30.3468101Z ok: Save & Quit 2 rooms into the run keeps the verified save
+2026-12-19T10:31:30.3705872Z run8 server started (slot 1 session), pid 79648
+2026-12-19T10:31:52.8446247Z command: savewhere
+2026-12-19T10:31:53.4170405Z ok: the restart restores that room, its seed, the position and the facing
+2026-12-19T10:31:53.4346650Z command: endrun giveup
+2026-12-19T10:32:08.3137472Z run8 mod log errors: 0
+2026-12-19T10:32:08.3281921Z ok: Save & Quit in town keeps the verified town save and stops hosting
+2026-12-19T10:32:08.3446829Z run9 server started (slot 1 session, normal hosting), pid 68800
+2026-12-19T10:32:40.2522724Z ok: the restart in normal hosting is verified in town and starts nothing by itself
+2026-12-19T10:32:50.5937390Z ok: P1's start command starts the run, and the summary follows it
+2026-12-19T10:32:51.6945869Z run9 mod log errors: 0
+2026-12-19T10:32:51.7011625Z playthrough store restored: removed
+2026-12-19T10:32:52.8741172Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-19T10:32:53.3712420Z RESULT: VERIFIED
