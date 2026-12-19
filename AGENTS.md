@@ -22,6 +22,12 @@ The [published Little Noah co-op roadmap](https://deadslashs.github.io/little-no
 - **Save integrity.** Use isolated profiles for the server and tests. Never let the server write to personal saves, invent tutorial completion, silently substitute a save, discard valid recovery data or award unearned progress. Only the relevant playable client commits eligible personal progress. P1 earns story and boss credit only while participating. Preserve earned but undelivered credit.
 - **Evidence before claims.** Check existing implementations and test records first. Record build, setup, actions, expected and observed results, save integrity and failures. Distinguish planned, implemented, sandbox verified and two-PC verified. Keep native timing and measure resource use before optimizing.
 
+## Regression testing
+
+- Each `-b` version is a milestone. After each numbered step, run its acceptance checks and targeted regression tests for the changed behavior, affected dependencies and earlier features that could regress. Record what ran and why.
+- After a fix, rerun the affected checks and reuse passing evidence that remains valid. If only an evidence checker changed, re-evaluate the recorded evidence offline when it contains everything needed to verify the result.
+- Run the full regression suite only during final verification before closing each `-b` version. For v0.5.0-b, Step 15 is the scheduled full regression pass. Retest any areas affected by later changes before closing the version.
+
 ## Current milestone boundary
 
 - v0.5.0-b covers one independent headless game on P1's PC, launcher controls and server test tools. Follow the 17 published steps. Inspect native menu save-parameter updates before relying on direct saves. Investigate S26–27 and native S48 timing only. Normal hosting waits for an explicit command for every run (S02). Preserve unattended entry for developer tests only (S10). Keep isolated server tutorial window suppression separate from personal eligibility (S18–19). Record the two save risks as unverified failure paths until reproduced.
