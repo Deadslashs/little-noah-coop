@@ -1,0 +1,24 @@
+2026-12-19T13:28:18.9909090Z Evidence 20261219-132818 (ServerFailure-SteamDrop, step 03). NoahCoop=6903B9765913 TestDriver=D417F6531C33
+2026-12-19T13:28:19.6253869Z SteamServerTest.exe A1AFCD98F836
+2026-12-19T13:28:19.6787055Z run1 server started without graphics, pid 81656
+2026-12-19T13:28:37.0207520Z probe probe-before: exit 0; 2026-12-19T13:28:36.9779249Z PROBE status=ANSWERED server=type 4, ...5576 elapsedMs=4148 hellos=12 where=Town0001 / 2026-12-19T13:28:36.9786774Z Done.
+2026-12-19T13:28:37.0357476Z command: failsteam logoff
+2026-12-19T13:28:44.7416139Z probe probe-old-id: exit 2; 2026-12-19T13:28:44.7203259Z PROBE status=NO_ANSWER server=type 4, ...5576 elapsedMs=7007 hellos=20 / 2026-12-19T13:28:44.7207181Z Done.
+2026-12-19T13:28:49.0398224Z probe probe-after: exit 0; 2026-12-19T13:28:49.0194062Z PROBE status=ANSWERED server=type 4, ...5576 elapsedMs=3 hellos=1 where=ma_0101_A_sta / 2026-12-19T13:28:49.0196739Z Done.
+2026-12-19T13:28:49.0492153Z command: failsteam refuse 2
+2026-12-19T13:28:49.5857390Z command: failsteam logoff
+2026-12-19T13:29:31.6159694Z probe probe-after-kept-away: exit 0; 2026-12-19T13:29:31.5949362Z PROBE status=ANSWERED server=type 4, ...5576 elapsedMs=29 hellos=1 where=ma_0101_A_sta / 2026-12-19T13:29:31.5953728Z Done.
+2026-12-19T13:29:31.6226436Z command: failsteam status
+2026-12-19T13:29:33.2488683Z run1 mod log errors: 0
+2026-12-19T13:29:33.2599458Z ok: the first probe answered through the server ID
+2026-12-19T13:29:33.2661038Z ok: while the login is lost the old ID file is removed
+2026-12-19T13:29:33.2713324Z ok: while the login is lost the server reports itself unavailable
+2026-12-19T13:29:33.2770293Z ok: while the login is lost the server's ID does not answer
+2026-12-19T13:29:33.2838878Z ok: the current server ID is written again and answers
+2026-12-19T13:29:33.2910544Z ok: with Steam kept away, two attempts were refused and the third logged on
+2026-12-19T13:29:33.2965436Z ok: the attempts waited 10, 20 and 40 s
+2026-12-19T13:29:33.3010048Z ok: the status named each attempt
+2026-12-19T13:29:33.3062436Z ok: after Steam returned, the current ID is written again and answers
+2026-12-19T13:29:33.3105049Z ok: the same server process ran throughout (no restart)
+2026-12-19T13:29:34.5573126Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-19T13:29:34.7076603Z RESULT: KNOWN_DEFECT

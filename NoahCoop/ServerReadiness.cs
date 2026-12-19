@@ -131,7 +131,7 @@ namespace NoahCoop
             // Do not wait for ClosePrompts' grace period or its first identity check.
             else if (gm.mState.state == GameStateType.Menu) step = "Checking a blocking menu";
             else if (!ServerNoah.KeptOut) step = "Keeping the server's Noah out of play";
-            else if (!ServerSteam.LoggedOn) step = everReady ? "Steam login lost" : "Logging in to Steam";
+            else if (!ServerSteam.LoggedOn) step = everReady ? ServerSteam.LossStep : "Logging in to Steam";
             else if (!ServerSteam.NetworkAvailable) step = "Waiting for Steam networking";
             else step = null;
             if (step != null)

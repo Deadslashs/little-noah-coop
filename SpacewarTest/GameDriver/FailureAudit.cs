@@ -141,6 +141,16 @@ internal static class FailureAudit
     static int totalSaveCalls;
     static int refusedSaveCalls;
     static bool suppressNetwork, networkPatched;
+    // Step 12: the server's next logon attempts that are refused (Steam kept away while the process runs).
+    static int refuseLogons; static bool logonPatched;
+    static bool LogOnPrefix(ref bool __result)
+    {
+        if (refuseLogons <= 0) return true;
+        refuseLogons--;
+        DriverLoop.Log($"failsteam: logon attempt refused ({refuseLogons} more to refuse)");
+        __result = false;
+        return false;
+    }
     static bool PollNetworkPrefix(ref bool __result)
     {
         if (!suppressNetwork) return true;
@@ -614,6 +624,18 @@ internal static class FailureAudit
                 }
                 suppressNetwork = cmd.EndsWith("-off", StringComparison.Ordinal);
                 DriverLoop.Log($"failsteam: network suppressed={suppressNetwork}");
+            }
+            else if (cmd.StartsWith("failsteam refuse ", StringComparison.Ordinal))
+            {
+                if (!logonPatched)
+                {
+                    var type = Type.GetType("NoahCoop.ServerSteam, NoahCoop", true);
+                    new Harmony("noah.test.logon").Patch(AccessTools.Method(type, "LogOn"),
+                        prefix: new HarmonyMethod(typeof(FailureAudit), nameof(LogOnPrefix)));
+                    logonPatched = true;
+                }
+                refuseLogons = int.Parse(cmd.Substring(17).Trim());
+                DriverLoop.Log($"failsteam: refusing the next {refuseLogons} logon attempt(s)");
             }
             else if (cmd == "failsteam status")
             {

@@ -189,14 +189,30 @@ function Assert-ServerFailures {
         'SteamDrop' {
             $trace1 = Read-CaseFile 'run1-trace.log'
             $srv1 = Read-CaseFile 'run1-server.log'
-            $beforeProbe = Read-CaseFile 'probe-before.log'
-            $afterProbe = Read-CaseFile 'probe-after.log'
+            # A probe's second try (step 12) is kept as <tag>-retry.log; either try may hold the answer.
+            function Read-Probe([string]$tag) { $l = @(Read-CaseFile "$tag.log"); $r = Join-Path $Evidence "$tag-retry.log"; if (Test-Path -LiteralPath $r) { $l += @(Get-Content -LiteralPath $r) }; $l }
+            $beforeProbe = Read-Probe 'probe-before'
+            $afterProbe = Read-Probe 'probe-after'
             [void](Require-Match $srv1 'Save path verified=True' 'SteamDrop missing isolation check')
             [void](Require-Match $beforeProbe 'PROBE status=ANSWERED ' 'SteamDrop initial Steam probe did not succeed')
             [void](Require-Match $trace1 'failsteam: LogOff requested \(wasLoggedOn=True' 'SteamDrop did not drop an active anonymous Steam login')
             [void](Require-Match $srv1 'Steam: game server lost its login' 'SteamDrop server did not detect loss of Steam login')
 
-            $reconnected = [bool]$obs.reconnectedAutomatically -and [bool]$obs.newSteamIdReported -and ($afterProbe -cmatch 'PROBE status=ANSWERED ')
+            # Step 12 found that an in-process reconnection keeps the same ID; its records require the current ID.
+            $idReported = if ($null -ne $obs.currentSteamIdReported) { [bool]$obs.currentSteamIdReported } else { [bool]$obs.newSteamIdReported }
+            $reconnected = [bool]$obs.reconnectedAutomatically -and $idReported -and ($afterProbe -cmatch 'PROBE status=ANSWERED ')
+            # Step 12 records also cover the old ID, Steam kept away and the same process throughout.
+            if ($reconnected -and $obs.keptAway) {
+                $oldProbe = Read-CaseFile 'probe-old-id.log'
+                $keptProbe = Read-Probe 'probe-after-kept-away'
+                [void](Require-Match $oldProbe 'PROBE status=NO_ANSWER ' 'SteamDrop: the ID still answered while the login was lost')
+                [void](Require-Match $srv1 'NoahServer-steam\.txt removed until the server logs on again' 'SteamDrop: the ID file was not removed')
+                [void](Require-Match $srv1 'Steam: reconnected .*\(after 1 logon attempt\(s\)\)' 'SteamDrop: no reconnection after the first loss')
+                [void](Require-Match $srv1 'Steam: reconnected .*\(after 3 logon attempt\(s\)\)' 'SteamDrop: no reconnection after Steam stayed away')
+                [void](Require-Match $keptProbe 'PROBE status=ANSWERED ' 'SteamDrop: the current ID did not answer after Steam returned')
+                if (@($trace1 -cmatch 'failsteam: logon attempt refused').Count -ne 2) { throw 'SteamDrop: expected two refused logon attempts' }
+                if (![bool]$obs.sameProcess) { $reconnected = $false }
+            }
             if (!$reconnected) {
                 $verdict = 'KNOWN_DEFECT'
             } else {

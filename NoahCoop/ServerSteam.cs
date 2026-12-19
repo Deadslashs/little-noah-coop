@@ -14,8 +14,13 @@ namespace NoahCoop
     // That gives it its own Steam ID (account type 4), which a lobby can name without the server taking a
     // player slot. The calls are the ones that passed in SpacewarTest/SteamServerTest (Test-SteamServer.ps1).
     // Once logged on it writes that ID to NoahServer-steam.txt in its profile, where P1's game (later the
-    // launcher) reads it to point the lobby at the server. The ID is new at every logon, so the lobby must
-    // be pointed again after a server restart.
+    // launcher) reads it to point the lobby at the server. The ID is new at every process start, so the lobby
+    // must be pointed again after a server restart. A reconnection within the same process kept the same ID
+    // (2026-12-19, SteamDrop); the server still writes whatever ID it has at each logon.
+    // Step 12 (S32): if the game server loses its Steam login while the process runs, it first waits for Steam's
+    // own reconnection, then logs on again itself with growing intervals (10, 20, 40, then every 60 s) for as long
+    // as the process runs; no restart. While the login is lost the ID file is removed, since that ID no longer
+    // reaches the server, and the server reports itself unavailable. On logon it writes the new ID.
     // Players reach it through that ID: it accepts their Steam connection requests and answers a hello on
     // channel 90 with the current map (the lobby check, Test-LobbyServer.ps1). For now it accepts any
     // player; v0.5.1-b limits it to the lobby's members.
@@ -48,6 +53,9 @@ namespace NoahCoop
         [DllImport(Dll)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SteamAPI_ISteamNetworking_AcceptP2PSessionWithUser(IntPtr n, ulong user);
         [StructLayout(LayoutKind.Sequential)] struct CallbackMsg { public int User; public int Callback; public IntPtr Param; public int Size; }
         const int SessionRequest = 1202, SessionFailed = 1203, Channel = 90;
+        // The game server's Steam connection callbacks (k_iSteamGameServerCallbacks 100 +): connected, connect failure, disconnected.
+        const int ServersConnected = 101, ServerConnectFailure = 102, ServersDisconnected = 103;
+        const float Grace = 10, FirstLogonLimit = 90, LongestRetry = 60;
         static IntPtr net;
         static bool manualFailed;
         static readonly byte[] packet = new byte[96];
@@ -63,6 +71,13 @@ namespace NoahCoop
         static IntPtr server;
         static float started, nextReport, waitingSince;
         static bool tried, reportedTimeout, pumpFailed;
+        // Step 12: when the login was lost (0 = not lost), the next logon attempt, attempts so far, the lost ID.
+        static float lostSince, nextLogon;
+        static int attempts;
+        static ulong lostId;
+
+        // The status step while the login is lost (ServerReadiness).
+        internal static string LossStep => attempts == 0 ? "Steam login lost: waiting for Steam to reconnect" : $"Steam login lost: logging on again (attempt {attempts})";
 
         // Starts once the game's own Steam login is up (steam_api64 is loaded by then).
         internal static void Tick(ushort gamePort)
@@ -85,6 +100,13 @@ namespace NoahCoop
             try { NetworkAvailable = PollNetwork(); }
             catch (Exception e) { if (!pumpFailed) { pumpFailed = true; ServerMode.Log("Steam: game server callbacks failed: " + e.Message); } }
             bool on = SteamAPI_ISteamGameServer_BLoggedOn(server);
+            if (!on && LoggedOn)
+            {
+                lostSince = now; lostId = Id; attempts = 0; nextLogon = now + Grace;
+                ServerMode.Log($"Steam: game server lost its login (id ...{Id % 10000:D4}); the process keeps running. Waiting {Grace:F0} s for Steam's own reconnection, then logging on again");
+                DropId();
+            }
+            if (!on && now >= nextLogon) Retry(now);
             if (on && !LoggedOn)
             {
                 Id = SteamAPI_ISteamGameServer_GetSteamID(server);
@@ -94,12 +116,43 @@ namespace NoahCoop
                 ServerMode.Log($"Steam: logged on anonymously after {now - started:F1}s; account type {(Id >> 52) & 0xF} " +
                                $"(4 = anonymous game server), id ...{Id % 10000:D4}; differs from the game's player login: {Id != player}. " +
                                $"The game's own player login is up: {player != 0}, account type {(player >> 52) & 0xF} (the desktop Steam user; never used by server mode)");
+                if (lostSince > 0)
+                    ServerMode.Log($"Steam: reconnected {now - lostSince:F1} s after the login was lost, without a restart ({(attempts == 0 ? "by Steam itself" : $"after {attempts} logon attempt(s)")}); new server ID: {Id != lostId}");
+                lostSince = 0; attempts = 0;
                 WriteId();
             }
-            if (!on && LoggedOn) ServerMode.Log("Steam: game server lost its login");
             LoggedOn = on;
             if (!on && !reportedTimeout && now - started > 90) { reportedTimeout = true; ServerMode.Log("Steam: no anonymous login after 90 s"); }
             if (on && now >= nextReport) { nextReport = now + 60; ServerMode.Log($"Steam: still logged on as the anonymous game server; answered {answered} hello(s) from {players.Count} player(s), declined {declined} before readiness"); }
+        }
+
+        // Logs on again while the login is missing: after a loss once Steam's own reconnection had its grace
+        // period, at startup once the first logon took too long. Intervals grow to a minute and never stop.
+        static void Retry(float now)
+        {
+            attempts++;
+            float wait = Math.Min(LongestRetry, Grace * (1 << Math.Min(attempts - 1, 4)));
+            nextLogon = now + wait;
+            bool asked = LogOn();
+            ServerMode.Log($"Steam: logging on again as the anonymous game server (attempt {attempts}{(lostSince > 0 ? $", {now - lostSince:F0} s after the loss" : ", the first logon is taking too long")}); requested: {asked}; next attempt in {wait:F0} s if it does not log on");
+        }
+
+        // The single logon call (the test driver can refuse it to keep Steam away).
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        internal static bool LogOn()
+        {
+            SteamAPI_ISteamGameServer_LogOnAnonymous(server);
+            return true;
+        }
+
+        static void DropId()
+        {
+            try
+            {
+                string file = Path.Combine(ServerMode.Profile, "NoahServer-steam.txt");
+                if (File.Exists(file)) { File.Delete(file); ServerMode.Log("Steam: NoahServer-steam.txt removed until the server logs on again (the old ID no longer reaches it)"); }
+            }
+            catch (Exception e) { ServerMode.Log("Steam: could not remove the old Steam ID: " + e.Message); }
         }
 
         // A Steam login can survive a missing networking interface or failed callback pump.
@@ -128,6 +181,11 @@ namespace NoahCoop
             {
                 try
                 {
+                    if (msg.Callback == ServersConnected) ServerMode.Log("Steam: callback: game server connected to Steam");
+                    else if (msg.Callback == ServerConnectFailure && msg.Param != IntPtr.Zero && msg.Size >= 5)
+                        ServerMode.Log($"Steam: callback: game server could not connect to Steam, result {Marshal.ReadInt32(msg.Param)}, Steam still retrying: {Marshal.ReadByte(msg.Param, 4) != 0}");
+                    else if (msg.Callback == ServersDisconnected && msg.Param != IntPtr.Zero && msg.Size >= 4)
+                        ServerMode.Log($"Steam: callback: game server disconnected from Steam, result {Marshal.ReadInt32(msg.Param)}");
                     if ((msg.Callback == SessionRequest || msg.Callback == SessionFailed) && msg.Param != IntPtr.Zero && msg.Size >= 8)
                     {
                         ulong from = (ulong)Marshal.ReadInt64(msg.Param);
@@ -194,8 +252,9 @@ namespace NoahCoop
                 SteamAPI_ISteamGameServer_SetProduct(server, app.ToString());
                 SteamAPI_ISteamGameServer_SetModDir(server, "littlenoah");
                 SteamAPI_ISteamGameServer_SetGameDescription(server, "Little Noah co-op server");
-                SteamAPI_ISteamGameServer_LogOnAnonymous(server);
+                LogOn();
                 started = now;
+                nextLogon = now + FirstLogonLimit;
                 ServerMode.Log($"Steam: game server started next to the game's own login, App ID {app}, ports {gamePort}/{queryPort}; logging on anonymously");
             }
             catch (Exception e) { Up = false; ServerMode.Log("Steam: game server could not start: " + e.Message); }

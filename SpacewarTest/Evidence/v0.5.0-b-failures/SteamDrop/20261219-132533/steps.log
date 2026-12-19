@@ -1,0 +1,22 @@
+2026-12-19T13:25:35.1204789Z Evidence 20261219-132533 (ServerFailure-SteamDrop, step 03). NoahCoop=EEAA70144970 TestDriver=D417F6531C33
+2026-12-19T13:25:36.5316190Z SteamServerTest.exe A1AFCD98F836
+2026-12-19T13:25:36.6387791Z run1 server started without graphics, pid 80944
+2026-12-19T13:26:02.5024788Z probe probe-before: exit 0; 2026-12-19T13:26:02.4441419Z PROBE status=ANSWERED server=type 4, ...8632 elapsedMs=4303 hellos=13 where=Town0001 / 2026-12-19T13:26:02.4445748Z Done.
+2026-12-19T13:26:02.5229680Z command: failsteam logoff
+2026-12-19T13:26:10.2631349Z probe probe-old-id: exit 2; 2026-12-19T13:26:10.2425292Z PROBE status=NO_ANSWER server=type 4, ...8632 elapsedMs=7012 hellos=20 / 2026-12-19T13:26:10.2428835Z Done.
+2026-12-19T13:26:14.5766495Z probe probe-after: exit 0; 2026-12-19T13:26:14.5557424Z PROBE status=ANSWERED server=type 4, ...8632 elapsedMs=3 hellos=1 where=ma_0101_A_sta / 2026-12-19T13:26:14.5560422Z Done.
+2026-12-19T13:26:14.5856102Z command: failsteam refuse 2
+2026-12-19T13:26:15.1210948Z command: failsteam logoff
+2026-12-19T13:26:57.4891213Z probe probe-after-kept-away: exit 0; 2026-12-19T13:26:57.4641684Z PROBE status=ANSWERED server=type 4, ...8632 elapsedMs=29 hellos=1 where=ma_0101_A_sta / 2026-12-19T13:26:57.4645295Z Done.
+2026-12-19T13:26:57.5020269Z command: failsteam status
+2026-12-19T13:26:58.7450073Z run1 mod log errors: 0
+2026-12-19T13:26:58.7702440Z ok: the first probe answered through the server ID
+2026-12-19T13:26:58.7771973Z ok: while the login is lost the old ID file is removed
+2026-12-19T13:26:58.7825710Z ok: while the login is lost the server reports itself unavailable
+2026-12-19T13:26:58.7896881Z ok: the old ID no longer answers
+2026-12-19T13:26:58.7976240Z ok: with Steam kept away, two attempts were refused and the third logged on
+2026-12-19T13:26:58.8023496Z ok: the attempts waited 10, 20 and 40 s
+2026-12-19T13:26:58.8076552Z ok: the status named each attempt
+2026-12-19T13:26:58.8139148Z ok: the same server process ran throughout (no restart)
+2026-12-19T13:27:00.1042956Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-19T13:27:00.3675635Z RESULT: KNOWN_DEFECT
