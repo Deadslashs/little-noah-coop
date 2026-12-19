@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "ServerFailure-InterruptedWrite",
+  "decisions": [
+    "S06",
+    "S10",
+    "S20",
+    "S36"
+  ],
+  "timestampUtc": "2026-12-19T05:14:40.3103865Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "2EE0404B091A35FCFA13B43BA3486C295B956380929371844A0CC6E27B8D12BC",
+    "noahCoopShort": "2EE0404B091A",
+    "testDriverSha256": "75769726A656DDB42949578BD57B1F0F81F7F44501EE7EDFDE195146EE3E9F48",
+    "testDriverShort": "75769726A656",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_FAILURE_AUDIT",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server",
+      "run2:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 42464,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-19T05:13:58.4928593Z",
+        "stoppedUtc": "2026-12-19T05:14:32.6773590Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 789.2,
+        "cpuSeconds": 32.67,
+        "respondingSamples": 61,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run2",
+        "role": "server",
+        "pid": 63344,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run2-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-19T05:14:32.8503081Z",
+        "stoppedUtc": "2026-12-19T05:14:38.9804695Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 601.1,
+        "cpuSeconds": 5.69,
+        "respondingSamples": 6,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261219-051357 (ServerFailure-InterruptedWrite, step 03). NoahCoop=2EE0404B091A TestDriver=75769726A656",
+    "run1 server started without graphics, pid 42464",
+    "command: failsave crash-between",
+    "command: nextroom",
+    "wrote 64-byte truncated SaveData00.sav to simulate interrupted async disk flush",
+    "run2 server started without graphics, pid 63344"
+  ],
+  "expectations": [
+    "Maintain two rotating checkpoints and verify save + metadata atomically before retiring the prior valid pair.",
+    "Detect a crash between SaveGame and room metadata update and restore a verified consistent pair.",
+    "Step 09: a slot left short by an interrupted write is replaced by the newest valid checkpoint; no other slot is used."
+  ],
+  "observed": {
+    "room1": "stg_0101_n/ma_0101_A_sta",
+    "saveFlushedSynchronouslyOnReturn": false,
+    "roomMetadataStayedPrevious": true,
+    "rotatingCheckpointsPresent": true,
+    "checkpointManifests": [
+      "A.txt",
+      "stage.txt"
+    ],
+    "restoredNewestCheckpoint": true,
+    "silentlyStartedNewSlot": false,
+    "restartLoadDecision": "Restored A generation 1, room stage 7448725296514162542 29556 map 3472661522058277985 469785063473 seed 853400338: the slot is not a complete save (Unsupported save format). The replaced slot and room record are kept in <work>\\p1\\NoahServer-checkpoints\\replaced-20261219-051434-792"
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "run2-mod.log",
+      "run2-phase.log",
+      "run2-server.log",
+      "run2-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

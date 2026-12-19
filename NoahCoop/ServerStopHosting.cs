@@ -46,6 +46,7 @@ namespace NoahCoop
         static string GiveupRequest => Path.Combine(profile, "NoahServer-giveup.txt");
         static string SessionFile => Path.Combine(profile, "NoahServer-session.txt");
         static string RunEndFile => Path.Combine(profile, "NoahServer-runend.txt");
+        static string RunEndSave => Path.Combine(profile, "NoahServer-runend.sav");   // the results save it names
 
         // A Give Up request belongs to the run it was made in: dungeon, seed and the run's number in this server.
         static string RunId(GameManager gm) =>
@@ -310,7 +311,7 @@ namespace NoahCoop
             if (data.SaveType != (int)SaveType.Any) throw new InvalidDataException($"the slot holds save type {(SaveType)data.SaveType}, not Save & Quit's");
             if (data.Header.StageId != suspendStage) throw new InvalidDataException($"the slot was saved in {data.Header.StageId}, not {suspendStage}");
             string kept = Commit(bytes, Hash(bytes), suspendLine);
-            WriteSession("suspended", suspendLine, data, kept);
+            WriteSession("suspended", suspendLine, data, kept, lastCheckpointAt);
             return kept;
         }
 
@@ -325,19 +326,20 @@ namespace NoahCoop
                     string old = File.Exists(SessionFile) ? File.ReadAllText(SessionFile) : "";
                     state = old.Contains("state=suspended") ? "suspended" : IsTownLine(g.Room) ? "town" : "run";
                 }
-                WriteSession(state, g.Room, Decode(g.Bytes), $"{g.Name} generation {g.Number}");
+                WriteSession(state, g.Room, Decode(g.Bytes), $"{g.Name} generation {g.Number}", g.Written);
             }
             catch (Exception e) { Say("Could not write the session summary: " + Plain(e)); }
         }
 
         // The session summary the launcher shows on a manual relaunch (S08): where, difficulty, when, players.
-        static void WriteSession(string state, string line, SaveData data, string checkpoint)
+        // saved: when that checkpoint was made, from its manifest; never the time of a later restart or restore.
+        static void WriteSession(string state, string line, SaveData data, string checkpoint, string saved)
         {
             try
             {
                 string where = IsTownLine(line) ? "town" : RoomName(line);
                 string text = $"state={state}{Environment.NewLine}where={where}{Environment.NewLine}room={line}{Environment.NewLine}difficulty={data.Difficulty}{Environment.NewLine}" +
-                              $"checkpoint={checkpoint}{Environment.NewLine}written={DateTime.UtcNow:O}{Environment.NewLine}players=none yet (players join from v0.5.1-b){Environment.NewLine}";
+                              $"checkpoint={checkpoint}{Environment.NewLine}saved={saved ?? "unknown"}{Environment.NewLine}players=none yet (players join from v0.5.1-b){Environment.NewLine}";
                 var temp = SessionFile + ".tmp";
                 WriteDurable(temp, System.Text.Encoding.UTF8.GetBytes(text));
                 File.Move(temp, SessionFile, true);
@@ -356,8 +358,15 @@ namespace NoahCoop
             try
             {
                 string room = File.Exists(RoomFile) ? File.ReadAllText(RoomFile).Trim() : "";
-                string text = $"NoahRunEnd 1{Environment.NewLine}room={room}{Environment.NewLine}results={endBeforeHash}{Environment.NewLine}" +
-                              $"giveup={(stopAfterTown ? 1 : 0)}{Environment.NewLine}at={DateTime.UtcNow:O}{Environment.NewLine}";
+                // The last save of the run, as the results show: the game's results save after its own Give Up
+                // (ResultDead, step 10 probe), or the last room checkpoint when the run ended without one. Kept, so the
+                // town save found after a stop can be checked against the very save it must follow.
+                var results = Snapshot(Slot);
+                var data = Decode(results);
+                WriteDurable(RunEndSave + ".tmp", results);
+                File.Move(RunEndSave + ".tmp", RunEndSave, true);
+                string text = $"NoahRunEnd 2{Environment.NewLine}room={room}{Environment.NewLine}results={Hash(results)}{Environment.NewLine}" +
+                              $"type={(SaveType)data.SaveType}{Environment.NewLine}giveup={(stopAfterTown ? 1 : 0)}{Environment.NewLine}at={DateTime.UtcNow:O}{Environment.NewLine}";
                 WriteDurable(RunEndFile + ".tmp", System.Text.Encoding.UTF8.GetBytes(text));
                 File.Move(RunEndFile + ".tmp", RunEndFile, true);
             }
@@ -372,20 +381,32 @@ namespace NoahCoop
         {
             if (!File.Exists(RunEndFile)) return false;
             string marked = null;
+            SaveData results;
+            bool resultsIsCheckpoint;
             try
             {
                 var lines = File.ReadAllLines(RunEndFile);
-                if (lines.Length < 2 || lines[0] != "NoahRunEnd 1") throw new InvalidDataException("not a run-end record");
+                if (lines.Length < 3 || lines[0] != "NoahRunEnd 2") throw new InvalidDataException("not a run-end record");
                 marked = lines.FirstOrDefault(l => l.StartsWith("room="))?.Substring(5);
+                string resultsHash = lines.FirstOrDefault(l => l.StartsWith("results="))?.Substring(8);
+                var bytes = Snapshot(RunEndSave);
+                if (Hash(bytes) != resultsHash) throw new InvalidDataException("its results save does not match it");
+                results = Decode(bytes);
+                resultsIsCheckpoint = resultsHash == newest.SaveHash;
             }
             catch (Exception e) { Say("The run-end record cannot be read (" + Plain(e) + "); it is not used"); return false; }
+            // The town save must follow that results save in the same playthrough: saved after it, at the same difficulty,
+            // with play time continuing from it. The way from the results to town takes seconds; 10 minutes is generous.
+            float played = live.PlayTime - results.PlayTime;
             string why =
                 room == null || marked != room ? "the room record changed since the run ended" :
                 newest.Room != room ? "the newest checkpoint is not the run's last room" :
+                !resultsIsCheckpoint && (results.Header.StageId != kept.Header.StageId || !(results.Header.SaveTime > kept.Header.SaveTime)) ? "the save it kept is neither the run's last checkpoint nor a later save of its stage" :
                 live.SaveType != (int)SaveType.Free ? $"the slot's save type is {(SaveType)live.SaveType}, not a town save" :
                 live.Header.StageId == kept.Header.StageId ? "the slot was saved in the run's own stage" :
-                !(live.Header.SaveTime > kept.Header.SaveTime) ? "the slot was saved before the run's last checkpoint" :
-                live.Difficulty != kept.Difficulty ? $"the slot's difficulty {live.Difficulty} is not the run's {kept.Difficulty}" : null;
+                !(live.Header.SaveTime > results.Header.SaveTime) ? "the slot was saved before the run ended" :
+                live.Difficulty != results.Difficulty ? $"the slot's difficulty {live.Difficulty} is not the run's {results.Difficulty}" :
+                !(played >= 0 && played <= 600) ? $"the slot's play time ({live.PlayTime:F1} s) does not continue from the run's end ({results.PlayTime:F1} s)" : null;
             if (why != null) { Say($"The run-end record does not explain the slot: {why}. It is not used"); return false; }
             runEnding = true;
             Say($"The slot holds the game's town save after the run ended ({newest.Describe()} was its last room; the run's end was recorded when the results showed). " +
@@ -470,7 +491,7 @@ namespace NoahCoop
                 runEnding = false;
                 awaitingRoom = false;
                 haveSavedRoom = false;
-                try { File.Delete(RunEndFile); } catch { }
+                try { File.Delete(RunEndFile); File.Delete(RunEndSave); } catch { }
                 Say("The run's end is recorded: the town save is the session's checkpoint and the room record points to town");
                 if (!stopAfterTown) return;
                 SetStatus("stopped", "Ended by P1 (Give Up)");

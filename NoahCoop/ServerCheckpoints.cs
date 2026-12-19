@@ -39,7 +39,7 @@ namespace NoahCoop
 
         sealed class Generation
         {
-            public string Name, Kind, SaveHash, Room;
+            public string Name, Kind, SaveHash, Room, Written;   // Written: when the checkpoint was made (its manifest)
             public long Number;
             public byte[] Bytes;
             public string Describe() => $"{Name} generation {Number}, room {RoomName(Room)}";
@@ -53,7 +53,7 @@ namespace NoahCoop
         static string pendingLine, pendingName, beforeHash;
         static IntPtr pendingRequest;
         // Startup recovery hold: a reason while the server waits for P1 (approval, retry or cancel).
-        static string holdReason, rollbackToken;
+        static string holdReason, rollbackToken, lastCheckpointAt;
         static Generation stageBackupWaiting;
         // Set by a restore: the load menu reads the slot's header again before loading it.
         static bool slotRestored;
@@ -95,7 +95,8 @@ namespace NoahCoop
                 }
                 else if (version != "NoahCheckpoint 1") throw new InvalidDataException("unknown manifest");
                 var fields = text.Split('\n').Where(l => l.Contains('=')).ToDictionary(l => l[..l.IndexOf('=')], l => l[(l.IndexOf('=') + 1)..]);
-                var g = new Generation { Name = name, Kind = fields["kind"], SaveHash = fields["save"], Room = fields["room"], Number = long.Parse(fields["generation"]) };
+                var g = new Generation { Name = name, Kind = fields["kind"], SaveHash = fields["save"], Room = fields["room"], Number = long.Parse(fields["generation"]),
+                                            Written = fields.TryGetValue("written", out var w) ? w.Trim() : null };
                 g.Bytes = Snapshot(sav);
                 if (Hash(g.Bytes) != g.SaveHash) throw new InvalidDataException("its save does not match its manifest");
                 CheckRoom(g.Room, Decode(g.Bytes));
@@ -136,7 +137,9 @@ namespace NoahCoop
             string sav = Path.Combine(CheckpointDir, name + ".sav"), txt = Path.Combine(CheckpointDir, name + ".txt");
             WriteDurable(sav + ".tmp", bytes);
             if (Hash(Snapshot(sav + ".tmp")) != hash) throw new InvalidDataException($"checkpoint {name} failed readback");
-            var body = $"NoahCheckpoint 2\ngeneration={number}\nkind={kind}\nsave={hash}\nbytes={bytes.Length}\nroom={room}\nwritten={DateTime.UtcNow:O}\n";
+            string at = DateTime.UtcNow.ToString("O");
+            if (name != "stage") lastCheckpointAt = at;   // the room checkpoint's own time, for the session summary
+            var body = $"NoahCheckpoint 2\ngeneration={number}\nkind={kind}\nsave={hash}\nbytes={bytes.Length}\nroom={room}\nwritten={at}\n";
             WriteDurable(txt + ".tmp", Encoding.UTF8.GetBytes(body + "check=" + Hash(Encoding.UTF8.GetBytes(body)) + "\n"));
             // Save first, manifest second: a stop between the two leaves this copy invalid and the other one intact.
             File.Move(sav + ".tmp", sav, true);
@@ -212,7 +215,7 @@ namespace NoahCoop
             catch (Exception e) { SaveFailed("the checkpoint copy failed (" + Plain(e) + ")", now); return; }
             savedRoom = pendingRoom; savedStage = pendingStage; haveSavedRoom = true;
             lastCommittedLine = pendingLine;
-            WriteSession(IsTownLine(pendingLine) ? "town" : "run", pendingLine, data, kept);
+            WriteSession(IsTownLine(pendingLine) ? "town" : "run", pendingLine, data, kept, lastCheckpointAt);
             int attempts = saveAttempts;
             saveAttempts = 0; saveRetryAt = 0;
             Say($"Room checkpoint: {pendingName} saved to slot {slotIndex + 1}: True; verified {bytes.Length} bytes, {kept}" +

@@ -27,8 +27,8 @@ function Step($m) { Write-ServerStep -Context $ctx -Message $m }
 function Check($ok, $what) { if ($ok) { Step "ok: $what"; $observed.checks += @($what) } else { throw "FAILED: $what" } }
 function Server { @(Read-ServerLogLines -Path $ctx.Paths.Server) }
 function Since($mark) { @(Server | Select-Object -Skip $mark) }
-function WaitLine($what, $pattern, $seconds, $mark = 0, [switch]$AllowExit) {
-    Wait-ServerCondition -Context $ctx -ProcessRecord $script:run -Description $what -Seconds $seconds -AllowProcessExit:$AllowExit -Condition {
+function WaitLine($what, $pattern, $seconds, $mark = 0, [switch]$AllowExit, $poll = 1000) {
+    Wait-ServerCondition -Context $ctx -ProcessRecord $script:run -Description $what -Seconds $seconds -PollMilliseconds $poll -AllowProcessExit:$AllowExit -Condition {
         Since $mark | Where-Object { $_ -match $pattern } | Select-Object -First 1 }
 }
 function Ask([string]$text, [string]$pattern) { Invoke-ServerDriverQuery -Context $ctx -ProcessRecord $script:run -Command $text -Pattern $pattern }
@@ -51,7 +51,7 @@ function StopRun { Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $scri
 function WaitExit($what, $seconds = 90) { [void](Wait-ServerCondition -Context $ctx -ProcessRecord $script:run -Description $what -Seconds $seconds -AllowProcessExit -Condition { if ($script:run.Process.HasExited) { $true } }) }
 function NextRoom { $m = (Server).Count; Send-ServerDriverCommand -Context $ctx -Command 'nextroom'; WaitLine 'the next room' 'Room checkpoint: stg_' 90 $m }
 function ToTown($m) {
-    WaitLine 'the run end recorded in town' 'The run.s end is recorded' 180 $m -AllowExit
+    WaitLine 'the run end recorded in town' 'The run.s end is recorded' 180 $m -AllowExit -poll 100
 }
 
 try {
@@ -161,8 +161,12 @@ try {
     [void](WaitLine 'the Give Up request' 'P1 asked to Give Up' 20 $m)
     Start-Sleep -Seconds 1
     Put 'NoahServer.giveup' ((Get-Content -LiteralPath (Join-Path $prof 'NoahServer-giveup.txt'))[0])
+    $runSave = Hash $slotPath
     [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the Give Up confirmation' -Seconds 30 -PollMilliseconds 100 -Condition {
         Since $m | Where-Object { $_ -match 'Give Up: pressed Yes' } | Select-Object -First 1 })
+    # The game writes its Give Up save after Yes; stop once it is on disk (a stop before it lands leaves the run as saved).
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the Give Up save on disk' -Seconds 15 -PollMilliseconds 20 -Condition {
+        $h = try { Hash $slotPath } catch { $null }; if ($h -and $h -ne $runSave) { $true } })
     Stop-Process -Id $run.Process.Id -Force
     StopRun
     $observed.stoppedAt = if ((Since $m) -match 'Results screen: pressed') { 'after the results were pressed' } else { 'before the results were pressed' }
@@ -171,7 +175,6 @@ try {
     $kept = WaitLine 'the startup check' 'slot holds the end of the run|Restored |Checkpoint verified' 200
     $m = 0
     [void](ToTown $m)
-    Start-Sleep -Seconds 2
     Check ($kept -match 'The slot holds the end of the run .*ResultDead.*It is kept' -and !((Server) -cmatch 'Restored |blocked') -and (Server) -match 'Results screen: pressed' -and (IsTown (Room)) -and (Paired)) 'after a stop right after the Give Up save, the restart keeps it (no run revived), shows the results and records town'
     StopRun
 

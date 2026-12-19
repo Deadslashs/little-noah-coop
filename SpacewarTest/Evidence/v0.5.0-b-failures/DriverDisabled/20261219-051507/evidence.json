@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "ServerFailure-DriverDisabled",
+  "decisions": [
+    "S02",
+    "S10"
+  ],
+  "timestampUtc": "2026-12-19T05:15:42.8609120Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "2EE0404B091A35FCFA13B43BA3486C295B956380929371844A0CC6E27B8D12BC",
+    "noahCoopShort": "2EE0404B091A",
+    "testDriverSha256": "not-loaded",
+    "testDriverShort": "not-loaded",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated-nodriver",
+    "sourceSave": "early",
+    "testDriverLoaded": false,
+    "auditModes": [],
+    "startupOrder": [
+      "run1:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 39848,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference",
+        "startedUtc": "2026-12-19T05:15:08.2701934Z",
+        "stoppedUtc": "2026-12-19T05:15:41.7653476Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 736.1,
+        "cpuSeconds": 49.84,
+        "respondingSamples": 26,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261219-051507 (ServerFailure-DriverDisabled, step 03). NoahCoop=2EE0404B091A TestDriver=not-loaded",
+    "run1 server started without graphics, pid 39848",
+    "command: nextroom"
+  ],
+  "expectations": [
+    "Ignore developer command.txt files when NoahTestDriver is absent from normal server hosting (S10).",
+    "Keep normal hosting waiting in town until an explicit start command is issued (S02)."
+  ],
+  "observed": {
+    "commandIgnored": true,
+    "enteredDungeonWithoutCommand": false
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

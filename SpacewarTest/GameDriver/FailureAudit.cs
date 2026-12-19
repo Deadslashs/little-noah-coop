@@ -59,6 +59,47 @@ internal static class FailureAudit
         Process.GetCurrentProcess().Kill();
     }
     static bool crashCommit;
+    static int delayWrite;
+
+    // Step 10 review: a save that lands late. The game writes the slot as usual; the moment the file changes, the
+    // previous bytes are put back, as if the write had not reached the disk yet, and the new save is put in place
+    // after the given seconds. Runs on its own thread so the game's frames are not held.
+    static void DelayWrite(int slot, int seconds)
+    {
+        delayWrite = 0;
+        string path = Path.Combine(SaveSystemWindows.PersistentDataPath, $"SaveData0{slot}.sav");
+        byte[] old = File.Exists(path) ? File.ReadAllBytes(path) : null;
+        if (old == null) { DriverLoop.Log("FAILAUDIT delay-write: no slot file to hold back " + path); return; }
+        new System.Threading.Thread(() =>
+        {
+            string note;
+            try
+            {
+                byte[] now = null;
+                var until = DateTime.UtcNow.AddSeconds(15);
+                while (DateTime.UtcNow < until)
+                {
+                    try { now = File.ReadAllBytes(path); } catch (IOException) { now = null; }
+                    if (now != null && !now.AsSpan().SequenceEqual(old)) break;
+                    now = null;
+                    System.Threading.Thread.Sleep(2);
+                }
+                if (now == null) { Note("FAILAUDIT delay-write: the slot did not change in 15 s"); return; }
+                System.Threading.Thread.Sleep(20);   // the write is complete once it stops changing
+                now = File.ReadAllBytes(path);
+                File.WriteAllBytes(path, old);
+                Note($"FAILAUDIT delay-write: held back the new save ({now.Length} bytes); the slot shows the previous one for {seconds} s");
+                System.Threading.Thread.Sleep(seconds * 1000);
+                File.WriteAllBytes(path, now);
+                note = "FAILAUDIT delay-write: the held-back save is now in the slot";
+            }
+            catch (Exception e) { note = "FAILAUDIT delay-write failed: " + e.Message; }
+            Note(note);
+        }) { IsBackground = true }.Start();
+    }
+
+    static readonly object noteGate = new();
+    static void Note(string s) { lock (noteGate) { for (int i = 0; i < 5; i++) { try { DriverLoop.Log(s); return; } catch (IOException) { System.Threading.Thread.Sleep(10); } } } }
     static int totalSaveCalls;
     static int refusedSaveCalls;
     static bool suppressNetwork, networkPatched;
@@ -128,6 +169,7 @@ internal static class FailureAudit
             return false;
         }
         DriverLoop.Log($"FAILAUDIT SaveGame(slot {slot + 1}) allowed (call={totalSaveCalls}, crashBetween={crashBetween}) {Where()}");
+        if (delayWrite > 0) DelayWrite(slot, delayWrite);
         return true;
     }
 
@@ -396,6 +438,11 @@ internal static class FailureAudit
                 PatchCheckpoints();
                 stageFailRemaining = Math.Max(0, int.Parse(cmd.Substring(26).Trim()));
                 DriverLoop.Log($"failcheckpoint: armed stage backup refusals={stageFailRemaining}; {Where()}");
+            }
+            else if (cmd.StartsWith("failsave delay-write ", StringComparison.Ordinal))
+            {
+                delayWrite = Math.Max(1, int.Parse(cmd.Substring(21).Trim()));
+                DriverLoop.Log($"failsave: armed a late write of the next save ({delayWrite} s); {Where()}");
             }
             else if (cmd == "failcheckpoint crash-commit")
             {

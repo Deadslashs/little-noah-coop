@@ -3,10 +3,12 @@
 # startup checks for an existing session apply) with the save and failure audits, restarted several times.
 #  1. A Give Up request made in a run that then ends by itself is void: its token cannot end the next run.
 #  2. A stop after the game's town save but before the server records it: the restart keeps that town save (the run's
-#     end was recorded when the results showed) instead of blocking it, and records town.
+#     end was recorded when the results showed) instead of blocking it, and records town. A newer town save from
+#     another slot session, at the same difficulty, put in its place is refused (2b).
 #  3. Save & Quit whose save the game does not write: nothing is recorded from it, the server holds for P1 with the last
 #     valid checkpoint, a retry does not take the old save, and P1's end stops hosting. The restart resumes from that
-#     checkpoint, and the session summary matches it.
+#     checkpoint, and the session summary keeps that checkpoint's own time. A Save & Quit save that lands late is held,
+#     then kept on P1's retry (3b).
 #  4. A stop while the suspension's checkpoint is being published: the restart picks a consistent checkpoint, and the
 #     session summary matches it.
 #  5. Save & Quit deeper in a run: the restart restores the room, seed, position and facing.
@@ -48,12 +50,12 @@ function Paired { $n = Newest; $n -and $n.save -eq (Hash $slotPath) -and $n.room
 function IsTown($line) { ($line -split ' ')[0..1] -join ' ' -eq '0 0' }
 function Session { $s = @{}; foreach ($l in Get-Content -LiteralPath (Join-Path $prof 'NoahServer-session.txt') -ErrorAction SilentlyContinue) { if ($l -match '^([a-z]+)=(.*)$') { $s[$Matches[1]] = $Matches[2] } }; $s }
 function Put($name, $text = '') { Set-Content -LiteralPath (Join-Path $prof $name) $text -NoNewline }
-function StartRun([switch]$Normal) {
+function StartRun([switch]$Normal, [int]$Slot = 1, [string]$Id = 'eeee5555') {
     $script:runNo++
     $tag = "run$script:runNo"
     foreach ($prop in $ctx.Paths.PSObject.Properties) { if (Test-Path -LiteralPath $prop.Value -PathType Leaf) { Remove-Item -LiteralPath $prop.Value -Force } }
     $log = Join-Path $ctx.WorkDir "$tag-unity.log"
-    $argString = "-batchmode -nographics -logFile `"$log`" -noah-sessions `"$root`" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed `"$seed`" " +
+    $argString = "-batchmode -nographics -logFile `"$log`" -noah-sessions `"$root`" -noah-slot $Slot -noah-playthrough $Id -noah-seed `"$seed`" " +
         "-noah-session-template `"$template`" -noah-template $slotHash -noah-system-template $systemHash -noah-save-audit -noah-failure-audit"
     if (!$Normal) { $argString += ' -noah-dev-autostart' }   # unattended entry (S10)
     $proc = Start-Process -FilePath (Join-Path $ctx.ServerDir 'LittleNoah.exe') -WorkingDirectory $ctx.ServerDir -WindowStyle Hidden -PassThru -ArgumentList $argString
@@ -63,7 +65,7 @@ function StartRun([switch]$Normal) {
         StartedUtc = [DateTime]::UtcNow.ToString('O'); StoppedUtc = $null; ExitCode = $null; PeakWorkingSetMB = 0.0
         CpuSeconds = 0.0; RespondingSamples = 0; UnresponsiveSamples = 0; Stopped = $false }
     [void]$ctx.StartupOrder.Add("$tag`:server"); [void]$ctx.Processes.Add($script:run); [void]$ctx.ActiveProcesses.Add($proc)
-    Step "$tag server started (slot session$(if ($Normal) { ', normal hosting' })), pid $($proc.Id)"
+    Step "$tag server started (slot $Slot session$(if ($Normal) { ', normal hosting' })), pid $($proc.Id)"
 }
 function StopRun { Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $script:run -ServerFilter $serverFilter }
 function WaitExit($what, $seconds = 90) { [void](Wait-ServerCondition -Context $ctx -ProcessRecord $script:run -Description $what -Seconds $seconds -AllowProcessExit -Condition { if ($script:run.Process.HasExited) { $true } }) }
@@ -129,7 +131,31 @@ try {
     StopRun
     $marker = Get-Content -LiteralPath $runEnd -Raw -ErrorAction SilentlyContinue
     $observed.runEndRecord = $marker
-    Check ((Room) -eq $runRoom -and $marker -match "room=$([regex]::Escape($runRoom))" -and (Hash $slotPath) -ne (Newest).save -and !((Since $m) -match 'Room checkpoint: town')) 'the stop came after the game''s town save and before the server recorded it (room record still the run''s)'
+    Check ((Room) -eq $runRoom -and $marker -match "room=$([regex]::Escape($runRoom))" -and (Test-Path -LiteralPath (Join-Path $prof 'NoahServer-runend.sav')) -and $marker -match 'type=' -and (Hash $slotPath) -ne (Newest).save -and
+        !((Since $m) -match 'Room checkpoint: town')) 'the stop came after the game''s town save and before the server recorded it (room record still the run''s; the run-end record keeps the run''s last save)'
+
+    # 2b. A newer, unrelated town save at the same difficulty, put in its place while that run-end record exists:
+    #     a separate slot 2 session from the same template ends a run and records its own town save.
+    $legit = [IO.File]::ReadAllBytes($slotPath)
+    StartRun -Slot 2 -Id 'ffff6666'
+    [void](WaitLine 'slot 2''s first room' 'Room checkpoint: stg_' 200)
+    $m2 = (Server).Count
+    [void](Ask 'endrun giveup' 'endrun: ')
+    [void](WaitLine 'slot 2''s town recorded' 'The run.s end is recorded' 180 $m2 -poll 100)
+    StopRun
+    $other = Join-Path $root 'slot-2\current\SaveData00.sav'
+    Copy-Item -LiteralPath $other -Destination $slotPath -Force
+    $substituted = Hash $slotPath
+    StartRun
+    $refused = WaitLine 'the startup check of the substituted save' 'run-end record does not explain the slot|slot holds the game.s town save|Restored ' 200
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the block' -Seconds 120 -AllowProcessExit -Condition {
+        if ((StatusText) -match 'state=blocked' -or $script:run.Process.HasExited) { $true } })
+    Start-Sleep -Seconds 2
+    $observed.substituted = [ordered]@{ refused = $refused; status = (StatusText) }
+    Check ($refused -match 'run-end record does not explain the slot: the slot.s play time' -and !((Server) -match 'The run.s end is recorded|slot holds the game.s town save') -and
+        (Room) -eq $runRoom -and (Hash $slotPath) -eq $substituted -and (Test-Path -LiteralPath $runEnd) -and (StatusText) -match 'state=blocked') 'a newer town save from another session at the same difficulty is not taken for the run''s return to town: nothing is recorded and the server blocks'
+    StopRun
+    [IO.File]::WriteAllBytes($slotPath, $legit)
     StartRun
     $kept = WaitLine 'the startup check' 'slot holds the game.s town save|blocked|Restored ' 200
     [void](WaitLine 'town recorded' 'The run.s end is recorded' 120 -poll 100)
@@ -159,13 +185,41 @@ try {
     Put 'NoahServer.end'
     WaitExit 'the stop at the last valid checkpoint' 30
     StopRun
-    Check ((StatusText) -match 'step=Stopped by P1 at the last valid checkpoint' -and (@((Hash $slotPath), (Room)) -join '|') -eq $pair) 'P1''s end stops hosting with the last valid checkpoint unchanged'
+    $savedBefore = (Session).saved
+    Check ((StatusText) -match 'step=Stopped by P1 at the last valid checkpoint' -and (@((Hash $slotPath), (Room)) -join '|') -eq $pair -and $savedBefore -eq (Newest).written) 'P1''s end stops hosting with the last valid checkpoint unchanged, and the summary gives that checkpoint''s own time'
     StartRun
-    $verified = WaitLine 'the startup check' 'Checkpoint verified at startup|Restored |blocked' 200
+    $verified = WaitLine 'the startup check' 'Checkpoint verified at startup|Restored |blocked' 200 -poll 100
+    Start-Sleep -Milliseconds 300
+    $s = Session
+    Check ($s.saved -eq $savedBefore -and $s.saved -eq (Newest).written) "the restart keeps the checkpoint's own time in the summary ($savedBefore), not the time of the restart"
     [void](WaitLine 'the resumed run' 'Server ready' 200)
     Start-Sleep -Seconds 6
     $s = Session
     Check ($verified -match 'Checkpoint verified at startup' -and (Part (Room)) -eq (Part $lastRoom) -and (Paired) -and $s.room -eq (Room) -and $s.state -eq 'run') 'the restart resumes from the last valid checkpoint, and the session summary names it'
+
+    # 3b. A Save & Quit save that lands late: held, then a retry once it is there.
+    Start-Sleep -Seconds 2
+    $pair = @((Hash $slotPath), (Room)) -join '|'
+    $lateRoom = Room
+    [void](Ask 'failsave delay-write 30' 'failsave: armed a late write')
+    $m = (Server).Count
+    Put 'NoahServer.suspend'
+    $held = WaitLine 'the unverified late Save & Quit' 'Save & Quit.s save could not be verified' 60 $m
+    Check ($held -match 'did not change' -and !$run.Process.HasExited -and (StatusText) -match 'state=blocked' -and (@((Hash $slotPath), (Room)) -join '|') -eq $pair) 'a Save & Quit save that has not landed yet is not verified: the server holds with the last valid checkpoint'
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the late save to land' -Seconds 60 -Condition { if ((Hash $slotPath) -ne ($pair -split '\|')[0]) { $true } })
+    Start-Sleep -Seconds 1
+    $m = (Server).Count
+    Put 'NoahServer.retry'
+    WaitExit 'the stop after the retried Save & Quit' 30
+    StopRun
+    $s = Session
+    Check ((Since $m) -match 'P1 asked to check Save & Quit' -and (Since $m) -match 'Save & Quit: the game.s save is verified and kept' -and (StatusText) -match 'step=Suspended by P1' -and
+        (Paired) -and $s.state -eq 'suspended' -and $s.saved -eq (Newest).written -and (Part (Room)) -eq (Part $lateRoom)) 'once the late save is there, P1''s retry verifies it, keeps it as the suspension and stops hosting'
+    StartRun
+    [void](WaitLine 'the startup check' 'Checkpoint verified at startup|Restored |blocked' 200)
+    [void](WaitLine 'the resumed run' 'Server ready' 200)
+    Start-Sleep -Seconds 6
+    Check ((Server) -match 'Checkpoint verified at startup' -and !((Server) -cmatch 'Restored |blocked|Starting dungeon') -and (Part (Room)) -eq (Part $lateRoom)) 'the restart resumes the late-saved suspension in its room'
 
     # 4. A stop while the suspension's checkpoint is being published.
     Start-Sleep -Seconds 2
@@ -177,7 +231,11 @@ try {
     StopRun
     $observed.publishStop = @(Since $m | Where-Object { $_ -match 'Save & Quit' }) -join ' / '
     StartRun
-    $pick = WaitLine 'the startup check' 'Checkpoint verified at startup|Restored |blocked' 200
+    $pick = WaitLine 'the startup check' 'Checkpoint verified at startup|Restored |blocked' 200 -poll 100
+    Start-Sleep -Milliseconds 300
+    $s0 = Session; $n0 = Newest
+    $observed.publishAtStartup = $s0
+    Check ($s0.saved -eq $n0.written -and $s0.checkpoint -match "\b$($n0.name) generation $($n0.generation)\b" -and ($pick -notmatch 'Restored ' -or $s0.state -eq 'restored')) 'at that restart the summary names the checkpoint in use with its own time, and says when it was restored'
     [void](WaitLine 'the resumed run' 'Server ready' 200)
     Start-Sleep -Seconds 6
     $s = Session

@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "step": "10",
+  "scenario": "StopRecovery",
+  "decisions": [
+    "S08",
+    "S25",
+    "S26",
+    "S27"
+  ],
+  "timestampUtc": "2026-12-19T04:14:35.5600305Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "AF1F8B1210FBDD8B4B356EF0321D513A9E1BF2622A4AD00E4C1E9F7DDC2FF7B6",
+    "noahCoopShort": "AF1F8B1210FB",
+    "testDriverSha256": "75769726A656DDB42949578BD57B1F0F81F7F44501EE7EDFDE195146EE3E9F48",
+    "testDriverShort": "75769726A656",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "slot-session",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-save-audit",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 58216,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-19T04:12:52.6190222Z",
+        "stoppedUtc": "2026-12-19T04:14:33.9750700Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 813.4,
+        "cpuSeconds": 120.89,
+        "respondingSamples": 119,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261219-041251 (StopRecovery, step 10). NoahCoop=AF1F8B1210FB TestDriver=75769726A656",
+    "command: endrun giveup",
+    "command: nextroom",
+    "command: endrun giveup",
+    "command: failcheckpoint crash-commit"
+  ],
+  "expectations": [
+    "A Give Up request dies with its run; a stop between the game's town save and its record recovers to town; an unverified Save & Quit holds for P1 with the last valid checkpoint; a stop during the suspension's publication restarts consistently; deeper suspension restores room, seed, position and facing; Save & Quit in town restarts in normal hosting without starting a run; the session summary follows the checkpoint in use."
+  ],
+  "observed": {
+    "checks": [
+      "a Give Up request is void once its run ends by itself, and its request file is removed",
+      "the old token is ignored in the next run, which goes on unaffected",
+      "the next run keeps saving its rooms"
+    ],
+    "runEndRecord": null
+  },
+  "failures": [
+    "FAILED: the stop came after the game's town save and before the server recorded it (room record still the run's; the run-end record keeps the results save)"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

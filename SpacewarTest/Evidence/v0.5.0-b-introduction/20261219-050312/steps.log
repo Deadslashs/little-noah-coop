@@ -1,0 +1,74 @@
+2026-12-19T05:03:13.6761647Z Evidence 20261219-050312 (HostIntroduction, step 07). NoahCoop=2EE0404B091A TestDriver=75769726A656
+2026-12-19T05:03:15.2391715Z SteamServerTest.exe 714EAD6C1781
+2026-12-19T05:03:15.2823094Z wait1 server started, pid 66716
+2026-12-19T05:03:25.0320991Z ok: the server explains that P1's slot has no save yet
+2026-12-19T05:03:25.0475143Z ok: its status says it is waiting for P1 to finish the introduction
+2026-12-19T05:03:25.0950992Z ok: no slot session, record or archive is created while waiting
+2026-12-19T05:03:25.1081100Z ok: the server does not load a world while waiting
+2026-12-19T05:03:31.4920133Z probe probe-waiting: exit 0; 2026-12-19T05:03:31.3937958Z PROBE status=NO_ANSWER server=type 4, ...4168 elapsedMs=6005 hellos=17 / 2026-12-19T05:03:31.3943840Z Done.
+2026-12-19T05:03:31.5559735Z ok: a hello while waiting is declined
+2026-12-19T05:03:32.0980135Z P1's game started on a new file, pid 74948, save folder TestSaves\061006f4
+2026-12-19T05:04:47.2268665Z P1 is playing the introduction (free play in ma_tutorial_01)
+2026-12-19T05:04:55.2543882Z ok: while P1 plays the introduction there is no save and the server keeps waiting
+2026-12-19T05:04:55.2679237Z ok: the waiting server is still running
+2026-12-19T05:05:25.4050310Z ok: P1's game wrote its first save in town at phase 10020, after the introduction
+2026-12-19T05:05:25.4342658Z ok: P1's game wrote no save during the introduction phase
+2026-12-19T05:05:25.4700506Z ok: P1's game recorded a playthrough ID for its new save
+2026-12-19T05:05:32.3999842Z ok: the server recognized the finished introduction from P1's save
+2026-12-19T05:05:32.4147686Z ok: the slot session takes P1's new playthrough ID
+2026-12-19T05:05:32.4252895Z ok: the save path moved to the session profile without a restart
+2026-12-19T05:05:32.4360547Z ok: the world was initialized from P1's updated save
+2026-12-19T05:05:32.4618604Z ok: one server process from waiting to ready
+2026-12-19T05:05:32.4708242Z ok: status moved from the waiting profile to the ready session
+2026-12-19T05:05:32.4809700Z ok: the session record names P1's playthrough
+2026-12-19T05:05:36.7776997Z probe probe-ready: exit 0; 2026-12-19T05:05:36.7443800Z PROBE status=ANSWERED server=type 4, ...4168 elapsedMs=4111 hellos=12 where=Town0001 / 2026-12-19T05:05:36.7449184Z Done.
+2026-12-19T05:05:36.7890317Z ok: a hello is answered once ready, through the Steam ID file in the session profile
+2026-12-19T05:05:36.7990302Z ok: P1's new save was only read
+2026-12-19T05:05:37.9362963Z wait1 mod log errors: 0
+2026-12-19T05:05:44.9446682Z 2026-12-19T05:05:38.0050975Z Command introunfinished <repo>\SpacewarTest\Dual\Host\TestSaves\061006f429d948e0b7efc3a7739a96b8\SaveData00.sav|<work>\unfinished\unfinished-both.sav|both | 2026-12-19T05:05:38.0147572Z introunfinished: wrote unfinished-both.sav at phase 10010 (both) with sev0030 cleared (1) from SaveData00.sav | 2026-12-19T05:05:40.4234111Z Command introunfinished <repo>\SpacewarTest\Dual\Host\TestSaves\061006f429d948e0b7efc3a7739a96b8\SaveData00.sav|<work>\unfinished\unfinished-phase.sav|phase | 2026-12-19T05:05:40.4245026Z introunfinished: wrote unfinished-phase.sav at phase 10010 (phase) with sev0030 cleared (0) from SaveData00.sav | 2026-12-19T05:05:42.6273863Z Command introunfinished <repo>\SpacewarTest\Dual\Host\TestSaves\061006f429d948e0b7efc3a7739a96b8\SaveData00.sav|<work>\unfinished\unfinished-flag.sav|flag | 2026-12-19T05:05:42.6285218Z introunfinished: wrote unfinished-flag.sav at phase 10020 (flag) with sev0030 cleared (1) from SaveData00.sav
+2026-12-19T05:05:50.3001737Z P1's game closed before the remaining servers start
+2026-12-19T05:05:50.3236535Z wait2 server started, pid 55440
+2026-12-19T05:05:58.3214667Z ok: a save still in the introduction phase keeps the server waiting even with the end scene seen
+2026-12-19T05:06:04.1926804Z ok: a later phase without the introduction end seen keeps the server waiting
+2026-12-19T05:06:10.0682569Z ok: a save failing both conditions keeps it waiting, and no session is created
+2026-12-19T05:06:12.2377348Z ok: a save that disappears is reported as missing again
+2026-12-19T05:06:14.3928219Z ok: a locked save is reported and waited on
+2026-12-19T05:06:20.2505171Z ok: after the lock, a finished save without P1's recorded ID still waits
+2026-12-19T05:06:26.1275959Z ok: a truncated save stops with a reason and Retry, without a session
+2026-12-19T05:06:32.5373960Z ok: after Retry, a corrupt save stops again with its reason
+2026-12-19T05:06:32.5694300Z ok: after a valid save and Retry, waiting resumes
+2026-12-19T05:06:46.7358039Z ok: a save that keeps changing is not selected
+2026-12-19T05:06:55.7811275Z ok: once stable, slot 2 initializes from the settled save in the same process
+2026-12-19T05:06:56.8684346Z wait2 mod log errors: 0
+2026-12-19T05:06:56.8927160Z late3 server started, pid 64692
+2026-12-19T05:07:04.8250012Z ok: a save present at startup without an ID waits instead of failing
+2026-12-19T05:07:12.2837856Z ok: once P1's game records the ID, slot 3 initializes
+2026-12-19T05:07:13.3493745Z late3 mod log errors: 0
+2026-12-19T05:07:13.3798216Z mismatch2 server started, pid 52648
+2026-12-19T05:07:17.0877188Z ok: a save file that is not the game's file for the requested slot is refused
+2026-12-19T05:07:18.1025939Z mismatch2 mod log errors: 0
+2026-12-19T05:07:18.1117259Z ok: the refused mismatch left slot 2's session unchanged
+2026-12-19T05:07:18.1365986Z resume1 server started, pid 74684
+2026-12-19T05:07:31.0299192Z ok: with a suspended session, an introduction-phase save resumes, archives and replaces nothing
+2026-12-19T05:07:31.0436519Z ok: the suspended session's record, world and marker are unchanged while waiting
+2026-12-19T05:07:39.0022420Z ok: with P1's valid save back, the same process resumes the suspended session
+2026-12-19T05:07:40.0594820Z resume1 mod log errors: 0
+2026-12-19T05:07:40.0909362Z direct1 server started, pid 6536
+2026-12-19T05:07:42.1970035Z ok: given directly, resuming from an introduction-phase save is refused
+2026-12-19T05:07:43.1823488Z direct1 mod log errors: 0
+2026-12-19T05:07:43.1932958Z ok: the refused resume left the session's record, world and marker unchanged
+2026-12-19T05:07:43.2301347Z swap1 server started, pid 40324
+2026-12-19T05:07:44.2945775Z swapped a different finished save in after the session was selected
+2026-12-19T05:07:45.3705756Z ok: a save swapped in during a resume is refused
+2026-12-19T05:07:46.3599105Z swap1 mod log errors: 0
+2026-12-19T05:07:46.3709185Z ok: the refused resume left the session unchanged
+2026-12-19T05:07:46.3983301Z direct3 server started, pid 60508
+2026-12-19T05:07:48.5098050Z ok: given directly, a save in the introduction phase seeds no world
+2026-12-19T05:07:48.5207916Z ok: nothing is seeded or committed from it
+2026-12-19T05:07:49.5054335Z direct3 mod log errors: 0
+2026-12-19T05:07:49.5330400Z swap2 server started, pid 64632
+2026-12-19T05:07:51.6528653Z ok: a save swapped in before a fresh world is seeded is refused
+2026-12-19T05:07:52.6391996Z swap2 mod log errors: 0
+2026-12-19T05:07:54.6756094Z P1's test game stopped; its plugins, ID store and save folder restored
+2026-12-19T05:07:55.8813860Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-19T05:07:56.2507672Z RESULT: VERIFIED
