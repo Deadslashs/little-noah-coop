@@ -9,6 +9,8 @@
 #     restart still counts as failed.
 #  4. Intended holds are not stalls: an unknown blocking menu pauses the server longer than the freeze limit, and
 #     nothing restarts. Room loads during the runs never restart either.
+#  4b. A Steam outage (step 12 review): the heartbeat says unavailable, the server logs on again by itself and the
+#     watchdog does not restart it.
 #  5. A story scene that stands still: the server uses the scene's own skip only where the scene allows it. With the
 #     scene's own skipping disabled, the server reports itself stuck and the watchdog restarts it.
 #  6. A deliberate exit (Save & Quit) is never restarted. Every heartbeat gap of these runs (startup, room loads,
@@ -222,6 +224,17 @@ try {
     [void](Ask 'faildialog close' 'faildialog close: ')
     [void](Ask 'failmenu close' 'failmenu close: ')
     Check ((ServerPid) -eq $p -and !((DogSince $d) -match 'Restart |froze|stuck') -and $pausedBeat.state -eq 'paused' -and (DogSince $d) -match 'Server state: paused') "an unknown blocking menu held the server paused for $($freeze * 2) s with its heartbeat going: no restart"
+
+    # 4b. A Steam outage (step 12 review): the server stays up and logs on again by itself; the watchdog does not restart it.
+    $m = (Server).Count; $d = (Dog).Count; $p = ServerPid
+    [void](Ask 'failsteam refuse 1' 'failsteam: refusing the next 1')
+    [void](Ask 'failsteam logoff' 'failsteam: LogOff requested')
+    $script:lostBeat = $null
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the outage in the heartbeat' -Seconds 30 -Condition { $b = Beat; if ($b.state -eq 'unavailable') { $script:lostBeat = $b; $true } })
+    $reconnected = WaitLine 'the reconnection' 'Steam: reconnected .* without a restart' 90 $m
+    [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'ready again' -Seconds 30 -Condition { if ((Beat).state -eq 'ready') { $true } })
+    $observed.steamOutage = $reconnected
+    Check ((ServerPid) -eq $p -and !((DogSince $d) -match 'Restart |froze|stuck') -and $script:lostBeat.state -eq 'unavailable' -and $reconnected -match 'after 2 logon attempt') "a Steam outage with one refused logon (about 20 s) under the watchdog: the heartbeat reported unavailable, the server logged on again by itself and was not restarted"
 
     # 5. A story scene that stands still. First as the game's scene is: its own skip is used only if the scene allows it.
     $m = (Server).Count; $d = (Dog).Count; $p = ServerPid

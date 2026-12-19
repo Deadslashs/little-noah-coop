@@ -208,10 +208,26 @@ function Assert-ServerFailures {
                 [void](Require-Match $oldProbe 'PROBE status=NO_ANSWER ' 'SteamDrop: the ID still answered while the login was lost')
                 [void](Require-Match $srv1 'NoahServer-steam\.txt removed until the server logs on again' 'SteamDrop: the ID file was not removed')
                 [void](Require-Match $srv1 'Steam: reconnected .*\(after 1 logon attempt\(s\)\)' 'SteamDrop: no reconnection after the first loss')
-                [void](Require-Match $srv1 'Steam: reconnected .*\(after 3 logon attempt\(s\)\)' 'SteamDrop: no reconnection after Steam stayed away')
+                # Step 12 records kept Steam away for two refusals; review records for four (past the 60 s cap), plus one more in outage 3.
+                $keptAttempts = [int]$obs.keptAway.attempts
+                [void](Require-Match $srv1 "Steam: reconnected .*\(after $keptAttempts logon attempt\(s\)\)" 'SteamDrop: no reconnection after Steam stayed away')
                 [void](Require-Match $keptProbe 'PROBE status=ANSWERED ' 'SteamDrop: the current ID did not answer after Steam returned')
-                if (@($trace1 -cmatch 'failsteam: logon attempt refused').Count -ne 2) { throw 'SteamDrop: expected two refused logon attempts' }
+                $refusedExpected = [int]$obs.keptAway.refusedAttempts + $(if ($obs.review) { 1 } else { 0 })
+                if (@($trace1 -cmatch 'failsteam: logon attempt refused').Count -ne $refusedExpected) { throw "SteamDrop: expected $refusedExpected refused logon attempts" }
                 if (![bool]$obs.sameProcess) { $reconnected = $false }
+                # Step 12 review records: locked ID file at the loss and at the logon, no stray first-logon timeout, a killed process's ID removed.
+                if ($obs.review) {
+                    $srv2 = Read-CaseFile 'run2-server.log'
+                    [void](Require-Match $srv1 'could not remove the old Steam ID from NoahServer-steam\.txt' 'SteamDrop review: the locked removal was not reported')
+                    [void](Require-Match $srv1 'removed until the server logs on again .* after \d+ tries' 'SteamDrop review: the removal was not retried')
+                    [void](Require-Match $srv1 'could not write the server.s Steam ID to NoahServer-steam\.txt' 'SteamDrop review: the locked write was not reported')
+                    [void](Require-Match $srv1 'Steam ID is written to NoahServer-steam\.txt.* after \d+ tries' 'SteamDrop review: the write was not retried')
+                    [void](Require-Match (Read-Probe 'probe-after-locked-write') 'PROBE status=ANSWERED ' 'SteamDrop review: the ID did not answer after the locked write')
+                    if (@($srv1 -cmatch 'no anonymous login after').Count -ne 0) { throw 'SteamDrop review: a first-logon timeout was reported after an outage' }
+                    [void](Require-Match $srv2 'old NoahServer-steam\.txt from an earlier server process was removed' 'SteamDrop review: the killed process''s ID was not removed')
+                    [void](Require-Match (Read-Probe 'probe-run2') 'PROBE status=ANSWERED ' 'SteamDrop review: the new process''s ID did not answer')
+                    if (@($obs.checks).Count -ne 16) { throw "SteamDrop review: $(@($obs.checks).Count) of 16 checks passed" }
+                }
             }
             if (!$reconnected) {
                 $verdict = 'KNOWN_DEFECT'

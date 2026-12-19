@@ -159,12 +159,10 @@ namespace NoahCoop
             WriteLockRecord();
             DiscardStaleStart();
             if (profile != null) DiscardStaleStop();
-            // The Steam ID file follows the profile (ServerSteam writes it at logon).
-            if (ServerSteam.LoggedOn)
-            {
-                try { File.Delete(Path.Combine(waiting, "NoahServer-steam.txt")); } catch { }
-                ServerSteam.WriteId();
-            }
+            // The Steam ID file follows the profile: the slot session gets the current ID, or loses one left there
+            // by a killed process if the server is not logged on (ServerSteam retries until the file is right).
+            try { File.Delete(Path.Combine(waiting, "NoahServer-steam.txt")); } catch { }
+            ServerSteam.WriteId();
             try
             {
                 File.WriteAllText(Path.Combine(waiting, "NoahServer-status.txt"),

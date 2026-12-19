@@ -133,6 +133,7 @@ namespace NoahCoop
             else if (!ServerNoah.KeptOut) step = "Keeping the server's Noah out of play";
             else if (!ServerSteam.LoggedOn) step = everReady ? ServerSteam.LossStep : "Logging in to Steam";
             else if (!ServerSteam.NetworkAvailable) step = "Waiting for Steam networking";
+            else if (!ServerSteam.IdPublished) step = "Publishing the server's Steam ID for the lobby";
             else step = null;
             if (step != null)
             {

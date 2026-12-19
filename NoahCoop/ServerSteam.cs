@@ -21,6 +21,9 @@ namespace NoahCoop
     // own reconnection, then logs on again itself with growing intervals (10, 20, 40, then every 60 s) for as long
     // as the process runs; no restart. While the login is lost the ID file is removed, since that ID no longer
     // reaches the server, and the server reports itself unavailable. On logon it writes the new ID.
+    // Step 12 review: the ID file is kept in step with the login. A removal or write that fails (a locked file) is
+    // tried again every 2 s, and a written file is read back; the server is not ready until the file holds its
+    // current ID. A new process removes any ID left by one that was killed before it logs on itself.
     // Players reach it through that ID: it accepts their Steam connection requests and answers a hello on
     // channel 90 with the current map (the lobby check, Test-LobbyServer.ps1). For now it accepts any
     // player; v0.5.1-b limits it to the lobby's members.
@@ -75,6 +78,12 @@ namespace NoahCoop
         static float lostSince, nextLogon;
         static int attempts;
         static ulong lostId;
+        // The ID file: in step with the login (holds Id while logged on, absent otherwise), the next try, failed tries.
+        static bool idSynced = true, everOn;
+        static float nextIdTry;
+        static int idFailures;
+        internal static bool IdPublished => idSynced && LoggedOn;
+        static string IdFile => Path.Combine(ServerMode.Profile, "NoahServer-steam.txt");
 
         // The status step while the login is lost (ServerReadiness).
         internal static string LossStep => attempts == 0 ? "Steam login lost: waiting for Steam to reconnect" : $"Steam login lost: logging on again (attempt {attempts})";
@@ -104,7 +113,7 @@ namespace NoahCoop
             {
                 lostSince = now; lostId = Id; attempts = 0; nextLogon = now + Grace;
                 ServerMode.Log($"Steam: game server lost its login (id ...{Id % 10000:D4}); the process keeps running. Waiting {Grace:F0} s for Steam's own reconnection, then logging on again");
-                DropId();
+                idSynced = false; nextIdTry = 0;
             }
             if (!on && now >= nextLogon) Retry(now);
             if (on && !LoggedOn)
@@ -113,16 +122,18 @@ namespace NoahCoop
                 var user = SteamAPI_SteamUser_v020();
                 ulong player = user != IntPtr.Zero ? SteamAPI_ISteamUser_GetSteamID(user) : 0;
                 // Account type is bits 52-55 of a Steam ID: 1 = a player's account, 4 = anonymous game server.
-                ServerMode.Log($"Steam: logged on anonymously after {now - started:F1}s; account type {(Id >> 52) & 0xF} " +
+                ServerMode.Log($"Steam: logged on anonymously after {(lostSince > 0 ? now - lostSince : now - started):F1}s{(lostSince > 0 ? " of the outage" : "")}; account type {(Id >> 52) & 0xF} " +
                                $"(4 = anonymous game server), id ...{Id % 10000:D4}; differs from the game's player login: {Id != player}. " +
                                $"The game's own player login is up: {player != 0}, account type {(player >> 52) & 0xF} (the desktop Steam user; never used by server mode)");
                 if (lostSince > 0)
                     ServerMode.Log($"Steam: reconnected {now - lostSince:F1} s after the login was lost, without a restart ({(attempts == 0 ? "by Steam itself" : $"after {attempts} logon attempt(s)")}); new server ID: {Id != lostId}");
-                lostSince = 0; attempts = 0;
-                WriteId();
+                lostSince = 0; attempts = 0; everOn = true;
+                idSynced = false; nextIdTry = 0;
             }
             LoggedOn = on;
-            if (!on && !reportedTimeout && now - started > 90) { reportedTimeout = true; ServerMode.Log("Steam: no anonymous login after 90 s"); }
+            if (!idSynced && now >= nextIdTry) SyncId(now);
+            // Only the first logon has this limit; a later loss is reported as a loss, with its own timing.
+            if (!on && !everOn && !reportedTimeout && now - started > FirstLogonLimit) { reportedTimeout = true; ServerMode.Log($"Steam: no anonymous login after {FirstLogonLimit:F0} s"); }
             if (on && now >= nextReport) { nextReport = now + 60; ServerMode.Log($"Steam: still logged on as the anonymous game server; answered {answered} hello(s) from {players.Count} player(s), declined {declined} before readiness"); }
         }
 
@@ -145,15 +156,46 @@ namespace NoahCoop
             return true;
         }
 
-        static void DropId()
+        // Brings the ID file in step with the login: the current ID while logged on, no file otherwise.
+        static void SyncId(float now)
         {
+            bool want = LoggedOn;
+            string file = IdFile, tmp = file + ".tmp";
             try
             {
-                string file = Path.Combine(ServerMode.Profile, "NoahServer-steam.txt");
-                if (File.Exists(file)) { File.Delete(file); ServerMode.Log("Steam: NoahServer-steam.txt removed until the server logs on again (the old ID no longer reaches it)"); }
+                if (!want)
+                {
+                    if (File.Exists(file))
+                    {
+                        File.Delete(file);
+                        ServerMode.Log(lostSince > 0
+                            ? "Steam: NoahServer-steam.txt removed until the server logs on again (the old ID no longer reaches it)" + Tries()
+                            : "Steam: an old NoahServer-steam.txt from an earlier server process was removed before this one logs on" + Tries());
+                    }
+                }
+                else
+                {
+                    string have = File.Exists(file) ? File.ReadAllText(file).Trim() : null;
+                    if (have != Id.ToString())
+                    {
+                        File.WriteAllText(tmp, Id + "\n");
+                        File.Move(tmp, file, true);
+                        if (File.ReadAllText(file).Trim() != Id.ToString()) throw new IOException("the file does not hold the current ID after writing");
+                    }
+                    ServerMode.Log("Steam: the server's Steam ID is written to NoahServer-steam.txt in its profile, for the lobby" + (have == Id.ToString() ? " (it already held the current ID)" : "") + Tries());
+                }
+                idSynced = true; idFailures = 0;
             }
-            catch (Exception e) { ServerMode.Log("Steam: could not remove the old Steam ID: " + e.Message); }
+            catch (Exception e)
+            {
+                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+                idFailures++;
+                nextIdTry = now + 2;
+                if (idFailures == 1 || idFailures % 30 == 0)
+                    ServerMode.Log($"Steam: could not {(want ? "write the server's Steam ID to" : "remove the old Steam ID from")} NoahServer-steam.txt (try {idFailures}; trying again every 2 s): {e.Message}");
+            }
         }
+        static string Tries() => idFailures > 0 ? $" after {idFailures + 1} tries" : "";
 
         // A Steam login can survive a missing networking interface or failed callback pump.
         static bool PollNetwork()
@@ -227,17 +269,12 @@ namespace NoahCoop
             }
         }
 
-        // For P1's game (later the launcher) on the same PC: the ID the lobby must point to.
+        // For P1's game (later the launcher) on the same PC: the ID the lobby must point to. Written at once and
+        // retried until it holds (also when the profile moves to a slot session).
         internal static void WriteId()
         {
-            try
-            {
-                string file = Path.Combine(ServerMode.Profile, "NoahServer-steam.txt"), tmp = file + ".tmp";
-                File.WriteAllText(tmp, Id + "\n");
-                File.Move(tmp, file, true);
-                ServerMode.Log("Steam: the server's Steam ID is written to NoahServer-steam.txt in its profile, for the lobby");
-            }
-            catch (Exception e) { ServerMode.Log("Steam: could not write the server's Steam ID: " + e.Message); }
+            idSynced = false; nextIdTry = 0;
+            SyncId(UnityEngine.Time.realtimeSinceStartup);
         }
 
         static void Start(ushort gamePort, ushort queryPort, float now)
@@ -252,6 +289,9 @@ namespace NoahCoop
                 SteamAPI_ISteamGameServer_SetProduct(server, app.ToString());
                 SteamAPI_ISteamGameServer_SetModDir(server, "littlenoah");
                 SteamAPI_ISteamGameServer_SetGameDescription(server, "Little Noah co-op server");
+                // An ID left by a server process that was killed belongs to that process: remove it before logging on.
+                idSynced = false; nextIdTry = 0;
+                SyncId(now);
                 LogOn();
                 started = now;
                 nextLogon = now + FirstLogonLimit;

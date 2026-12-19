@@ -191,6 +191,9 @@ internal static class FailureAudit
 
         Enabled = true;
         DriverLoop.Log("FAILAUDIT enabled");
+        // Step 12 review: refuse the server's first logon attempts from its start (a restart while Steam stays away).
+        int refuseAt = Array.IndexOf(args, "-noah-fail-steam-refuse");
+        if (refuseAt >= 0 && refuseAt + 1 < args.Length) Handle("failsteam refuse " + int.Parse(args[refuseAt + 1]));
         return true;
     }
 
@@ -636,6 +639,23 @@ internal static class FailureAudit
                 }
                 refuseLogons = int.Parse(cmd.Substring(17).Trim());
                 DriverLoop.Log($"failsteam: refusing the next {refuseLogons} logon attempt(s)");
+            }
+            else if (cmd.StartsWith("failsteam lockid ", StringComparison.Ordinal))
+            {
+                // Holds the server's Steam ID file open with no sharing, so the server can neither remove nor replace it.
+                int seconds = Math.Clamp(int.Parse(cmd.Substring(17).Trim()), 1, 120);
+                var type = Type.GetType("NoahCoop.ServerMode, NoahCoop", true);
+                string file = Path.Combine((string)AccessTools.Property(type, "Profile").GetValue(null), "NoahServer-steam.txt");
+                bool existed = File.Exists(file);
+                var fs = new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+                if (!existed) { var b = System.Text.Encoding.ASCII.GetBytes("locked-by-test\n"); fs.Write(b, 0, b.Length); fs.Flush(); }
+                DriverLoop.Log($"failsteam: NoahServer-steam.txt locked for {seconds} s (it existed: {existed}) {Where()}");
+                new Thread(() =>
+                {
+                    Thread.Sleep(seconds * 1000);
+                    fs.Dispose();
+                    Note($"failsteam: NoahServer-steam.txt unlocked after {seconds} s");
+                }) { IsBackground = true }.Start();
             }
             else if (cmd == "failsteam status")
             {

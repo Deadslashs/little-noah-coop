@@ -1,4 +1,4 @@
-﻿# Step 03 (S10) repeatable server failure probes for v0.5.0-b acceptance checks.
+# Step 03 (S10) repeatable server failure probes for v0.5.0-b acceptance checks.
 # Exercises initialization risks (S04-05), refused saves and split writes (S06-07, S36),
 # pre-readiness Steam probes (S09), unknown menus and unverified dialogs (S17), watchdog stall
 # detection (S21), in-process Steam login loss (S32), and disabled test controls / town wait (S02, S10).
@@ -659,6 +659,9 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                     return $null
                 })
                 $serverPid = $run1.Process.Id
+                # Step 12 review: the outages start more than 90 s after the server's Steam start, past the first-logon limit.
+                $sinceStart = ([DateTime]::UtcNow - [DateTime]::Parse($run1.StartedUtc).ToUniversalTime()).TotalSeconds
+                if ($sinceStart -lt 115) { Write-ServerStep -Context $ctx -Message "waiting $([int](115 - $sinceStart)) s so the outages begin past the 90 s first-logon limit"; Start-Sleep -Seconds ([int](115 - $sinceStart)) }
                 $idBeforeRaw = [IO.File]::ReadAllText($idFile).Trim()
                 $idBeforeMasked = Format-ServerEvidenceText -Context $ctx -Text $idBeforeRaw
                 $probeBefore = Probe-Answer 'probe-before'
@@ -685,12 +688,14 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                 $currentIdReported = (![string]::IsNullOrWhiteSpace($idAfterRaw) -and $idAfterRaw -eq (Last-LoggedId))
                 $probeAfter = Probe-Answer 'probe-after'
 
-                # Outage 2: Steam kept away for two logon attempts.
+                $outage1Logon = @(Srv | Where-Object { $_ -match 'Steam: logged on anonymously after' }) | Select-Object -Last 1
+
+                # Outage 2: Steam kept away for four logon attempts, past the 60 s cap.
                 $mark = (Srv).Count
-                [void](Invoke-ServerDriverQuery -Context $ctx -ProcessRecord $run1 -Command 'failsteam refuse 2' -Pattern 'failsteam: refusing the next 2')
+                [void](Invoke-ServerDriverQuery -Context $ctx -ProcessRecord $run1 -Command 'failsteam refuse 4' -Pattern 'failsteam: refusing the next 4')
                 [void](Invoke-ServerDriverQuery -Context $ctx -ProcessRecord $run1 -Command 'failsteam logoff' -Pattern 'failsteam: LogOff requested')
                 $steps = New-Object System.Collections.Generic.List[string]
-                [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'reconnection after Steam stayed away' -Seconds 120 -Condition {
+                [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'reconnection after Steam stayed away' -Seconds 260 -Condition {
                     $st = StatusOf
                     if ($st.step -and !$steps.Contains($st.step)) { $steps.Add($st.step) }
                     if ((Reconnects).Count -ge 2 -and (Test-Path -LiteralPath $idFile) -and (StatusOf).state -eq 'ready') { return $true }
@@ -703,9 +708,102 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                 $idKeptAwayRaw = [IO.File]::ReadAllText($idFile).Trim()
                 $probeKeptAway = Probe-Answer 'probe-after-kept-away'
                 [void](Invoke-ServerDriverQuery -Context $ctx -ProcessRecord $run1 -Command 'failsteam status' -Pattern 'failsteam: gs=')
-                $sameProcess = !$run1.Process.HasExited -and $run1.Process.Id -eq $serverPid
                 $refused = @(Read-ServerLogLines -Path $ctx.Paths.Trace | Where-Object { $_ -match 'failsteam: logon attempt refused' }).Count
+
+                # Outage 3 (step 12 review): the ID file is locked when the login is lost; the removal is retried.
+                $mark3 = (Srv).Count
+                [void](Invoke-ServerDriverQuery -Context $ctx -ProcessRecord $run1 -Command 'failsteam lockid 15' -Pattern 'failsteam: NoahServer-steam.txt locked for 15 s')
+                [void](Invoke-ServerDriverQuery -Context $ctx -ProcessRecord $run1 -Command 'failsteam refuse 1' -Pattern 'failsteam: refusing the next 1')
+                [void](Invoke-ServerDriverQuery -Context $ctx -ProcessRecord $run1 -Command 'failsteam logoff' -Pattern 'failsteam: LogOff requested')
+                $script:removedWhileLost = $null
+                [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'the removal once the ID file is unlocked' -Seconds 45 -Condition {
+                    $s3 = @(Srv | Select-Object -Skip $mark3)
+                    if ($s3 -match 'NoahServer-steam\.txt removed until the server logs on again.* after \d+ tries') {
+                        $script:removedWhileLost = !(Test-Path -LiteralPath $idFile) -and !($s3 -match 'Steam: reconnected') -and (StatusOf).state -eq 'unavailable'
+                        return $true
+                    }
+                    return $null
+                })
+                [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'the reconnection after the locked removal' -Seconds 60 -Condition {
+                    if ((Reconnects).Count -ge 3 -and (Test-Path -LiteralPath $idFile) -and (StatusOf).state -eq 'ready') { return $true }
+                    return $null
+                })
+                $third = @(Srv | Select-Object -Skip $mark3)
+                $lockedRemoval = [ordered]@{
+                    failed    = (Format-ServerEvidenceText -Context $ctx -Text (@($third | Where-Object { $_ -match 'could not remove the old Steam ID from' }) | Select-Object -First 1))
+                    removed   = (Format-ServerEvidenceText -Context $ctx -Text (@($third | Where-Object { $_ -match 'removed until the server logs on again' }) | Select-Object -First 1))
+                    removedWhileLoginLost = [bool]$script:removedWhileLost
+                    reconnect = (Format-ServerEvidenceText -Context $ctx -Text (@(Reconnects)[2]))
+                    currentId = ([IO.File]::ReadAllText($idFile).Trim() -eq (Last-LoggedId))
+                }
+
+                # Outage 4 (step 12 review): the ID file is locked when the server logs on again; publication is retried.
+                $mark4 = (Srv).Count
+                [void](Invoke-ServerDriverQuery -Context $ctx -ProcessRecord $run1 -Command 'failsteam logoff' -Pattern 'failsteam: LogOff requested')
+                [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'the ID file removed' -Seconds 30 -Condition {
+                    if (@(Srv | Select-Object -Skip $mark4) -match 'removed until the server logs on again') { return $true }
+                    return $null
+                })
+                [void](Invoke-ServerDriverQuery -Context $ctx -ProcessRecord $run1 -Command 'failsteam lockid 25' -Pattern 'failsteam: NoahServer-steam.txt locked for 25 s')
+                $script:heldStatus = $null; $script:heldContent = $null
+                [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'the logon with the ID file locked' -Seconds 40 -Condition {
+                    $s4 = @(Srv | Select-Object -Skip $mark4)
+                    if (($s4 -match 'Steam: reconnected') -and ($s4 -match 'could not write the server.s Steam ID to')) {
+                        Start-Sleep -Seconds 1
+                        $script:heldStatus = StatusOf
+                        try { $script:heldContent = [IO.File]::ReadAllText($idFile).Trim() } catch { $script:heldContent = '<locked>' }
+                        return $true
+                    }
+                    return $null
+                })
+                [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'the ID published once the file is unlocked' -Seconds 45 -Condition {
+                    if ((@(Srv | Select-Object -Skip $mark4) -match 'Steam ID is written to NoahServer-steam\.txt.* after \d+ tries') -and (StatusOf).state -eq 'ready') { return $true }
+                    return $null
+                })
+                $fourth = @(Srv | Select-Object -Skip $mark4)
+                $idPublishedRaw = [IO.File]::ReadAllText($idFile).Trim()
+                $probePublished = Probe-Answer 'probe-after-locked-write'
+                $lockedWrite = [ordered]@{
+                    failed       = (Format-ServerEvidenceText -Context $ctx -Text (@($fourth | Where-Object { $_ -match 'could not write the server.s Steam ID to' }) | Select-Object -First 1))
+                    statusWhileHeld = "$($script:heldStatus.state): $($script:heldStatus.step)"
+                    fileWhileHeld = $script:heldContent
+                    written      = (Format-ServerEvidenceText -Context $ctx -Text (@($fourth | Where-Object { $_ -match 'Steam ID is written to NoahServer-steam\.txt' }) | Select-Object -Last 1))
+                    currentId    = ($idPublishedRaw -eq (Last-LoggedId))
+                    probeStatus  = ($probePublished.Lines | Where-Object { $_ -match 'PROBE status=' } | Select-Object -Last 1)
+                }
+                $timeoutLines = @(Srv | Where-Object { $_ -match 'no anonymous login after' }).Count
+                $sameProcess = !$run1.Process.HasExited -and $run1.Process.Id -eq $serverPid
+                $run1LastId = $idPublishedRaw
+                # The test stops servers by killing them, as a crash would: the ID file stays behind.
                 Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run1
+                $staleLeft = (Test-Path -LiteralPath $idFile) -and ([IO.File]::ReadAllText($idFile).Trim() -eq $run1LastId)
+
+                # A new process after that crash, with Steam refusing its first logon: the old ID is removed first.
+                $run2 = Start-IsolatedServerProcess -Context $ctx -Tag 'run2' -ProfileDir $prof -ExtraArguments "$extraArgs -noah-fail-steam-refuse 1"
+                $script:staleGone = $null
+                [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run2 -Description 'the old ID removed by the new process' -Seconds 90 -Condition {
+                    if ((Srv) -match 'old NoahServer-steam\.txt from an earlier server process was removed') {
+                        $script:staleGone = !(Test-Path -LiteralPath $idFile) -and !((Srv) -match 'Steam: logged on anonymously')
+                        return $true
+                    }
+                    return $null
+                })
+                [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run2 -Description 'the new process logged on and ready' -Seconds 240 -Condition {
+                    if (((Srv) -match 'Steam ID is written') -and (StatusOf).state -eq 'ready') { return $true }
+                    return $null
+                })
+                $run2IdRaw = [IO.File]::ReadAllText($idFile).Trim()
+                $probeRun2 = Probe-Answer 'probe-run2'
+                $restart = [ordered]@{
+                    staleIdLeftByKill = $staleLeft
+                    removedBeforeLogon = [bool]$script:staleGone
+                    refusedAtStart = @(Read-ServerLogLines -Path $ctx.Paths.Trace | Where-Object { $_ -match 'failsteam: logon attempt refused' }).Count
+                    firstLogonTimeout = @(Srv | Where-Object { $_ -match 'no anonymous login after 90 s' }).Count
+                    newId = ($run2IdRaw -ne $run1LastId -and $run2IdRaw -eq (Last-LoggedId))
+                    steamId = (Format-ServerEvidenceText -Context $ctx -Text $run2IdRaw)
+                    probeStatus = ($probeRun2.Lines | Where-Object { $_ -match 'PROBE status=' } | Select-Object -Last 1)
+                }
+                Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run2
 
                 $checks = [ordered]@{
                     'the first probe answered through the server ID' = ($probeBefore.ExitCode -eq 0)
@@ -714,17 +812,22 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                     'while the login is lost the server''s ID does not answer' = ($probeOld.ExitCode -ne 0 -and ($probeOld.Lines -match 'PROBE status=NO_ANSWER'))
                     'the server logged on again by itself after one attempt' = ($reconnect1 -match 'after 1 logon attempt')
                     'the current server ID is written again and answers' = ($currentIdReported -and $probeAfter.ExitCode -eq 0)
-                    'with Steam kept away, two attempts were refused and the third logged on' = ($refused -eq 2 -and $attemptLines.Count -eq 3 -and $reconnect2 -match 'after 3 logon attempt')
-                    'the attempts waited 10, 20 and 40 s' = (($waits -join ',') -eq '10,20,40')
-                    'the status named each attempt' = ($steps -contains 'Steam login lost: logging on again (attempt 1)' -and $steps -contains 'Steam login lost: logging on again (attempt 2)')
-                    'after Steam returned, the current ID is written again and answers' = (![string]::IsNullOrWhiteSpace($idKeptAwayRaw) -and $idKeptAwayRaw -eq (Last-LoggedId) -and $probeKeptAway.ExitCode -eq 0)
+                    'with Steam kept away, four attempts were refused and the fifth logged on' = ($refused -eq 4 -and $attemptLines.Count -eq 5 -and $reconnect2 -match 'after 5 logon attempt')
+                    'the attempts waited 10, 20, 40, then 60 s at the cap' = (($waits -join ',') -eq '10,20,40,60,60')
+                    'the status named each attempt' = ((1..4 | Where-Object { $steps -contains "Steam login lost: logging on again (attempt $_)" }).Count -eq 4)
+                    'after Steam returned, the current ID is written again and answers' = (![string]::IsNullOrWhiteSpace($idKeptAwayRaw) -and $idKeptAwayRaw -eq $idAfterRaw -and $probeKeptAway.ExitCode -eq 0)
+                    'with the ID file locked at the loss, the removal failed, was retried and succeeded while the login was still lost' = ($lockedRemoval.failed -and $lockedRemoval.removed -and $lockedRemoval.removedWhileLoginLost -and $lockedRemoval.reconnect -match 'after 2 logon attempt' -and $lockedRemoval.currentId)
+                    'with the ID file locked at the logon, the server stayed unavailable until the current ID was written, then it answered' = ($lockedWrite.failed -and $lockedWrite.statusWhileHeld -eq "unavailable: Publishing the server's Steam ID for the lobby" -and $lockedWrite.written -match 'after \d+ tries' -and $lockedWrite.currentId -and $probePublished.ExitCode -eq 0)
+                    'an outage after the first 90 s does not report a first-logon timeout, and the logon names the outage time' = ($timeoutLines -eq 0 -and $outage1Logon -match 'after \d+\.\d+s of the outage')
                     'the same server process ran throughout (no restart)' = $sameProcess
+                    'a killed server leaves its ID file; the next process removes it before its own logon' = ($restart.staleIdLeftByKill -and $restart.removedBeforeLogon -and $restart.refusedAtStart -eq 1)
+                    'the next process logs on after its first-logon limit and writes its own new ID, which answers' = ($restart.firstLogonTimeout -eq 1 -and $restart.newId -and $probeRun2.ExitCode -eq 0)
                 }
                 foreach ($k in $checks.Keys) {
                     if ($checks[$k]) { Write-ServerStep -Context $ctx -Message "ok: $k" }
                     else { [void]$failures.Add("SteamDrop: $k (S32, step 12).") }
                 }
-                $reconnected = $checks['the server logged on again by itself after one attempt'] -and $checks['with Steam kept away, two attempts were refused and the third logged on']
+                $reconnected = $checks['the server logged on again by itself after one attempt'] -and $checks['with Steam kept away, four attempts were refused and the fifth logged on']
 
                 $observed = [ordered]@{
                     steamIdBefore            = $idBeforeMasked
@@ -747,6 +850,13 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                         probeStatus     = ($probeKeptAway.Lines | Where-Object { $_ -match 'PROBE status=' } | Select-Object -Last 1)
                     }
                     sameProcess              = $sameProcess
+                    review                   = [ordered]@{
+                        outage1Logon  = (Format-ServerEvidenceText -Context $ctx -Text $outage1Logon)
+                        timeoutLinesInRun1 = $timeoutLines
+                        lockedRemoval = $lockedRemoval
+                        lockedWrite   = $lockedWrite
+                        restart       = $restart
+                    }
                     probeRetries             = @($probeRetries)
                     checks                   = @($checks.Keys | Where-Object { $checks[$_] })
                 }
