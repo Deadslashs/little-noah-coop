@@ -1,0 +1,31 @@
+2026-12-19T12:04:31.5382344Z Evidence 20261219-120430 (Watchdog, step 11). NoahCoop=1D581E2FAE68 TestDriver=F3A2C842321E
+2026-12-19T12:04:31.5836521Z ok: restart arguments leave out the fresh-session and archive choices, quoted or not, and keep every other argument (6 cases)
+2026-12-19T12:04:31.8302055Z dog1 watchdog started, pid 61328
+2026-12-19T12:05:01.2242068Z ok: the watchdog starts the server, and its heartbeat advances from the main thread
+2026-12-19T12:05:01.2404448Z command: failstall 15000
+2026-12-19T12:05:33.6635811Z ok: a frozen main thread is stopped after 10 s without a heartbeat, verified ended and restarted from its last checkpoint (the frozen run's logs kept)
+2026-12-19T12:05:49.9168146Z ok: a crash is restarted, and as it came soon after the last restart, that restart counts as failed
+2026-12-19T12:06:44.9435756Z command: failstall 30000
+2026-12-19T12:06:55.0510497Z ok: a freeze 55 s into a restart, noticed 65 s after it was ready, is not counted as stable time: the restart counts as failed (failed restarts 2)
+2026-12-19T12:08:12.1099279Z ok: after 60 s stable, the failed-restart count is reset
+2026-12-19T12:08:12.1435360Z command: failmenu unknown
+2026-12-19T12:08:14.6955593Z command: faildialog open UNVERIFIED_TEST_PROMPT
+2026-12-19T12:08:35.2655647Z command: faildialog close
+2026-12-19T12:08:35.8077583Z command: failmenu close
+2026-12-19T12:08:36.3384648Z ok: an unknown blocking menu held the server paused for 20 s with its heartbeat going: no restart
+2026-12-19T12:08:36.3482523Z command: failstory hold
+2026-12-19T12:08:36.8839182Z command: endrun giveup
+2026-12-19T12:09:01.1957833Z ok: a story scene that stood still and allows skipping ends with its own skip, with no restart
+2026-12-19T12:09:01.2049618Z command: failstory off
+2026-12-19T12:09:15.1687928Z command: failstory hold noskip
+2026-12-19T12:09:15.6992953Z command: endrun giveup
+2026-12-19T12:09:58.7147822Z ok: a scene whose own skipping is disabled is never skipped: the server reports itself stuck and the watchdog restarts it
+2026-12-19T12:10:03.8795098Z ok: Save & Quit is a deliberate exit: the watchdog ends without a restart
+2026-12-19T12:10:03.8880773Z FAILED: FAILED: over these runs, their room loads and town arrivals, only the 3 injected failures restarted the server
+2026-12-19T12:10:03.9640545Z dog1-kept-run1-LogOutput.log mod log errors: 0
+2026-12-19T12:10:04.0230015Z dog1-kept-run2-LogOutput.log mod log errors: 0
+2026-12-19T12:10:04.0930833Z dog1-kept-run3-LogOutput.log mod log errors: 0
+2026-12-19T12:10:04.2002362Z dog1-kept-run4-LogOutput.log mod log errors: 0
+2026-12-19T12:10:05.2865747Z dog1-last mod log errors: 0
+2026-12-19T12:10:06.5222085Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-19T12:10:06.6869016Z RESULT: FAIL

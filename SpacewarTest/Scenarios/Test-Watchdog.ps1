@@ -1,10 +1,12 @@
-# Step 11 (S17, S21-23, S44): the server watchdog (NoahCoopLauncher.exe --watchdog) on one isolated slot session
+﻿# Step 11 (S17, S21-23, S44): the server watchdog (NoahCoopLauncher.exe --watchdog) on one isolated slot session
 # (slot 1 of a disposable sessions root, from the early save, with the failure audit).
+#  0. Restart arguments, quoted or not, leave out P1's one-time choices and keep the rest.
 #  1. The watchdog starts the server, which writes a heartbeat from its main thread.
 #  2. A frozen main thread: no heartbeat for the freeze limit, so the watchdog stops it, verifies it has ended and
 #     restarts it. The restart resumes from the last checkpoint.
 #  3. A crash: restarted again. That restart failed soon after the last one, so it counts; once the server stays
-#     stable for the stable limit, the count is reset.
+#     stable for the stable limit, the count is reset. A freeze just before that limit is not stable time: the
+#     restart still counts as failed.
 #  4. Intended holds are not stalls: an unknown blocking menu pauses the server longer than the freeze limit, and
 #     nothing restarts. Room loads during the runs never restart either.
 #  5. A story scene that stands still: the server uses the scene's own skip only where the scene allows it. With the
@@ -148,6 +150,19 @@ $prof = Join-Path $root 'slot-1\current'
 $lock = $null
 
 try {
+    # 0. The restart arguments, read as the game reads them: quoted or not, P1's one-time choices are left out and
+    #    every other argument is kept whole.
+    $wd = [Reflection.Assembly]::LoadFile($Launcher).GetType('ServerWatchdog').GetMethod('WithoutOneTime', [Reflection.BindingFlags]'Static,NonPublic,Public')
+    $cases = [ordered]@{
+        '-a -noah-fresh-session -b' = '-a -b'
+        '-a "-noah-fresh-session" -b' = '-a -b'
+        '-a -noah-restore-archive 20261219-1 -b' = '-a -b'
+        '-a "-noah-restore-archive" "20261219 1" -b' = '-a -b'
+        '-a -noah-"fresh"-session -logFile "C:\x y\u.log"' = '-a -logFile "C:\x y\u.log"'
+        '-noah-fresh-session-extra "-noah-fresh-sessions"' = '-noah-fresh-session-extra "-noah-fresh-sessions"' }
+    $bad = @($cases.Keys | Where-Object { $wd.Invoke($null, @([string]$_)) -cne $cases[$_] })
+    Check ($bad.Count -eq 0) "restart arguments leave out the fresh-session and archive choices, quoted or not, and keep every other argument ($($cases.Count) cases$(if ($bad) { '; wrong: ' + ($bad -join ' | ') }))"
+
     # 1. The watchdog starts the server, which writes a heartbeat from its main thread.
     StartDog
     [void](WaitLine 'the first room checkpoint' 'Room checkpoint: stg_' 240)
@@ -178,8 +193,21 @@ try {
     Track
     [void](WaitDog 'the server ready again' 'Server reached ' 240 $d)
     Check ((ServerPid) -ne $second -and (DogStatus).failed -eq '1') 'a crash is restarted, and as it came soon after the last restart, that restart counts as failed'
+
+    # A freeze shortly before the stable limit: the time without a heartbeat never counts as stable, so the freeze
+    # is noticed after the limit has passed on the clock and the restart still counts as failed.
+    $readyAt = [DateTime]::UtcNow; $d = (Dog).Count; $third = ServerPid
+    Start-Sleep -Seconds ($stable - 5)
+    Send-ServerDriverCommand -Context $ctx -Command 'failstall 30000'
+    $froze = WaitDog 'the freeze before the stable limit' 'froze: no heartbeat for' 60 $d
+    $noticed = ([DateTime]::UtcNow - $readyAt).TotalSeconds
+    [void](WaitDog 'the restart after it' 'Restart 3 \(failed restarts in a row: 2\)' 30 $d)
+    Track
+    $before = @(DogSince $d | ForEach-Object -Begin { $go = $true } -Process { if ($go) { $_ }; if ($_ -match 'froze: no heartbeat') { $go = $false } })
+    Check ($noticed -gt $stable -and !($before -match 'Stable for|Server state:') -and !((DogSince $d) -match 'Stable for') -and (ServerPid) -ne $third -and (DogStatus).failed -eq '2') "a freeze $($stable - 5) s into a restart, noticed $([Math]::Round($noticed)) s after it was ready, is not counted as stable time: the restart counts as failed (failed restarts 2)"
+    [void](WaitDog 'the server ready again' 'Server reached ' 240 $d)
     $d2 = (Dog).Count
-    [void](WaitDog 'the count reset' 'Stable for .* failed-restart count \(1\) is reset' ($stable + 60) $d2)
+    [void](WaitDog 'the count reset' 'Stable for .* failed-restart count \(2\) is reset' ($stable + 60) $d2)
     Check ((DogStatus).failed -eq '0') "after $stable s stable, the failed-restart count is reset"
 
     # 4. An unknown blocking menu is an intended hold: no restart however long it lasts.
@@ -234,9 +262,10 @@ try {
     Check ($run.Process.HasExited -and $run.Process.ExitCode -eq 0 -and (DogStatus).state -eq 'finished' -and (DogSince $d) -match 'ended deliberately \(suspended: Save & Quit by P1\): no restart' -and
         (Starts) -eq $n -and !(Get-Process -Id $p -ErrorAction SilentlyContinue)) 'Save & Quit is a deliberate exit: the watchdog ends without a restart'
     $all = Dog
-    $expected = if ($allowed) { 3 } else { 4 }
-    Check (@($all -match 'Restart \d+ ').Count -eq $expected -and @($all -match ' froze: ').Count -eq 1 -and @($all -match 'exited unexpectedly').Count -eq 1 -and
-        @($all -match 'reported itself stuck').Count -eq $expected - 2) "over these runs, their room loads and town arrivals, only the $expected injected failures restarted the server"
+    # Two freezes (section 2 and the one before the stable limit), one crash, and a stuck scene where skipping is off.
+    $expected = if ($allowed) { 4 } else { 5 }
+    Check (@($all -match 'Restart \d+ ').Count -eq $expected -and @($all -match ' froze: ').Count -eq 2 -and @($all -match 'exited unexpectedly').Count -eq 1 -and
+        @($all -match 'reported itself stuck').Count -eq $expected - 3) "over these runs, their room loads and town arrivals, only the $expected injected failures restarted the server"
     $gaps = Gaps; $observed.longestGaps = $gaps
     $maxGap = ($gaps | Measure-Object -Maximum).Maximum
     Check ($gaps.Count -ge 5 -and $maxGap -lt $freeze) "every heartbeat gap of these runs, through startup, room loads and town, stayed under the freeze limit (longest $maxGap s of $freeze s)"
@@ -244,7 +273,7 @@ try {
 
     # 8. A confirmed fresh session, then a crash: the restart resumes that session and never repeats the choice.
     $a0 = (Archives).Count
-    StartDog -Extra '-noah-fresh-session'
+    StartDog -Extra '"-noah-fresh-session"'
     [void](WaitMod 'the fresh session' 'Session archived to .*fresh session confirmed' 120)
     [void](WaitLine 'its first room checkpoint' 'Room checkpoint: stg_' 240)
     $a1 = (Archives).Count
@@ -254,7 +283,7 @@ try {
     [void](WaitMod 'the restarted session' 'Resuming slot 1 session' 240)
     [void](WaitDog 'the restarted server ready' 'Server reached ' 240 $d)
     Check ($a1 -eq $a0 + 1 -and (Archives).Count -eq $a1 -and !((Mod) -match 'Session archived|New slot 1 session') -and
-        (Dog) -match 'Restarts leave out P1.s one-time choices \(-noah-fresh-session\)' -and (DogSince $d) -match 'server started, pid \d+ \(restart arguments\)') 'after a confirmed fresh session, a crash resumes that session: the restart leaves the fresh-session choice out and archives nothing'
+        (Dog) -match 'Restarts leave out P1.s one-time choices \("-noah-fresh-session"\)' -and (DogSince $d) -match 'server started, pid \d+ \(restart arguments\)') 'after a confirmed fresh session (given quoted), a crash resumes that session: the restart leaves the fresh-session choice out and archives nothing'
 
     # Both rotating checkpoints damaged by a freeze soon after that restart (so the restart counts as failed): the
     # next restart waits for P1's rollback approval.
@@ -296,7 +325,7 @@ try {
     # 9. An archive restoration, then a crash: the restart resumes the restored session.
     $restore = (Archives | Sort-Object CreationTimeUtc | Select-Object -Last 1)
     $a0 = (Archives).Count
-    StartDog -Extra "-noah-restore-archive $($restore.Name)"
+    StartDog -Extra "`"-noah-restore-archive`" `"$($restore.Name)`""
     [void](WaitMod 'the restoration' 'Restoring matching archived playthrough' 120)
     [void](WaitLine 'its room checkpoint' 'Room checkpoint: stg_' 240)
     $a1 = (Archives).Count
@@ -306,7 +335,7 @@ try {
     [void](WaitMod 'the restarted session' 'Resuming slot 1 session' 240)
     [void](WaitDog 'the restarted server ready' 'Server reached ' 240 $d)
     Check ($a1 -eq $a0 + 1 -and (Archives).Count -eq $a1 -and !((Mod) -match 'Restoring matching|Session archived') -and
-        (Dog) -match 'Restarts leave out P1.s one-time choices \(-noah-restore-archive \S+\)') 'after an archive restoration, a crash resumes the restored session: the archive is not restored again'
+        (Dog) -match 'Restarts leave out P1.s one-time choices \("-noah-restore-archive" "\S+"\)') 'after an archive restoration (given quoted), a crash resumes the restored session: the archive is not restored again'
 
     # Saves that keep failing pause for P1; P1 ending hosting there is never restarted.
     [void](WaitLine 'a room checkpoint' 'Room checkpoint: stg_' 240 $m)

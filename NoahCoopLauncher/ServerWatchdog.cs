@@ -131,9 +131,11 @@ internal static class ServerWatchdog
                     Log("Server reached " + state + " " + (now - started).TotalSeconds.ToString("0") + " s after its start");
                 }
                 // Stability is continuous healthy time; leaving it (a pause, a block, a stall) starts it again.
-                if (Array.IndexOf(Healthy, state) >= 0) { if (healthySince == null) healthySince = now; }
+                // It is measured up to the last heartbeat, not the clock: a freeze keeps the last state but proves
+                // nothing, so time without a heartbeat never counts toward a stable restart.
+                if (Array.IndexOf(Healthy, state) >= 0) { if (healthySince == null) healthySince = lastBeat; }
                 else healthySince = null;
-                if (!stableRun && healthySince != null && (now - healthySince.Value).TotalSeconds >= settings.Stable)
+                if (!stableRun && healthySince != null && (lastBeat - healthySince.Value).TotalSeconds >= settings.Stable)
                 {
                     stableRun = true;
                     if (failed > 0)
@@ -201,15 +203,17 @@ internal static class ServerWatchdog
         }
     }
 
-    // The arguments without the one-time choices. Quoted values stay whole.
+    // The arguments without the one-time choices. Quoted values stay whole. Names are compared as the game
+    // receives them: Windows removes the quote marks, so "-noah-fresh-session" is the same choice.
     internal static string WithoutOneTime(string args)
     {
         var kept = new List<string>();
         var tokens = Tokens(args);
         for (int i = 0; i < tokens.Count; i++)
         {
-            if (Array.IndexOf(OneTimeFlags, tokens[i]) >= 0) continue;
-            if (Array.IndexOf(OneTimeValues, tokens[i]) >= 0) { i++; continue; }
+            string name = tokens[i].Replace("\"", "");
+            if (Array.IndexOf(OneTimeFlags, name) >= 0) continue;
+            if (Array.IndexOf(OneTimeValues, name) >= 0) { i++; continue; }
             kept.Add(tokens[i]);
         }
         return string.Join(" ", kept.ToArray());
