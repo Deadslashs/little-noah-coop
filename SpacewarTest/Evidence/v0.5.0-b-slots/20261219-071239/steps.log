@@ -1,0 +1,150 @@
+2026-12-19T07:12:40.2623405Z Evidence 20261219-071239 (SlotSessions, step 05). NoahCoop=012987987F94 TestDriver=745CA335129F
+2026-12-19T07:12:40.3296214Z r1 server started, pid 32752
+2026-12-19T07:13:06.6969588Z r1 reached stg_0101_n/ma_0101_A_sta
+2026-12-19T07:13:10.7778604Z r1 mod log errors: 0
+2026-12-19T07:13:10.7844367Z ok: r1 commits the record after validation
+2026-12-19T07:13:10.7927504Z ok: r1 creates the slot 1 session
+2026-12-19T07:13:10.8251313Z r2 server started, pid 73968
+2026-12-19T07:13:37.1577080Z r2 reached stg_0101_n/ma_0101_A_sta
+2026-12-19T07:13:41.2090544Z r2 mod log errors: 0
+2026-12-19T07:13:41.2179032Z ok: r2 commits the record after validation
+2026-12-19T07:13:41.2236015Z ok: r2 creates a separate slot 2 session
+2026-12-19T07:13:41.2312234Z ok: slot 1 files unchanged while slot 2 ran
+2026-12-19T07:13:41.2542889Z r2b server started, pid 68020
+2026-12-19T07:14:07.5610537Z r2b reached stg_0101_n/ma_0101_A_sta
+2026-12-19T07:14:11.6151203Z r2b mod log errors: 0
+2026-12-19T07:14:11.6216911Z ok: r2b commits the record after validation
+2026-12-19T07:14:11.6306686Z ok: slot 3 leaves both suspended slots unchanged
+2026-12-19T07:14:11.6497253Z r3 server started, pid 70072
+2026-12-19T07:14:32.7531128Z r3 reached stg_0101_n/ma_0101_A_sta
+2026-12-19T07:14:36.7783897Z r3 mod log errors: 0
+2026-12-19T07:14:36.7844645Z ok: r3 commits the record after validation
+2026-12-19T07:14:36.7886531Z ok: r3 resumes the suspended slot 1 session
+2026-12-19T07:14:36.7969972Z ok: r3 loads its own checkpoint, not a fresh seed
+2026-12-19T07:14:36.8027179Z ok: r3 restored the original dungeon seed
+2026-12-19T07:14:36.8096553Z ok: slot 2 files unchanged while slot 1 ran
+2026-12-19T07:14:36.8331479Z r4 server started, pid 79564
+2026-12-19T07:15:03.1328465Z r4 reached stg_0101_n/ma_0101_A_sta
+2026-12-19T07:15:07.1829950Z r4 mod log errors: 0
+2026-12-19T07:15:07.1883654Z ok: r4 commits the record after validation
+2026-12-19T07:15:07.1969078Z ok: r4 archives slot 1 on a new playthrough ID
+2026-12-19T07:15:07.2048204Z ok: r4 archive holds the replaced session unchanged
+2026-12-19T07:15:07.2100265Z ok: r4 starts a fresh slot 1 session
+2026-12-19T07:15:07.2274242Z r5 server started, pid 75692
+2026-12-19T07:15:33.5114600Z r5 reached stg_0101_n/ma_0101_A_sta
+2026-12-19T07:15:37.5472421Z r5 mod log errors: 0
+2026-12-19T07:15:37.5524584Z ok: r5 commits the record after validation
+2026-12-19T07:15:37.5577303Z ok: r5 archives slot 1 when P1's play time goes down
+2026-12-19T07:15:37.6012018Z r6 server started, pid 60088
+2026-12-19T07:15:39.5410755Z r6 mod log errors: 0
+2026-12-19T07:15:39.5519990Z ok: r6 preserves all session files and stops before loading
+2026-12-19T07:15:39.5590897Z ok: r6 explains the game version mismatch
+2026-12-19T07:15:39.5698221Z ok: r6 leaves the session unchanged apart from its notice
+2026-12-19T07:15:39.5932400Z r6b server started, pid 45792
+2026-12-19T07:15:41.5299988Z r6b mod log errors: 0
+2026-12-19T07:15:41.5394787Z ok: r6b preserves all session files and stops before loading
+2026-12-19T07:15:41.5443738Z ok: r6b blocks on save format 18 -> 19
+2026-12-19T07:15:41.5635680Z r6c server started, pid 54296
+2026-12-19T07:15:43.5052956Z r6c mod log errors: 0
+2026-12-19T07:15:43.5131495Z ok: r6c preserves all session files and stops before loading
+2026-12-19T07:15:43.5181531Z ok: r6c blocks on server record format NoahServer v1 -> NoahServer v2
+2026-12-19T07:15:43.5488684Z r6d server started, pid 57536
+2026-12-19T07:15:45.4817479Z r6d mod log errors: 0
+2026-12-19T07:15:45.4909329Z ok: r6d preserves all session files and stops before loading
+2026-12-19T07:15:45.4964985Z ok: r6d blocks on a checkpoint file in another format
+2026-12-19T07:15:45.5142051Z r7 server started, pid 20728
+2026-12-19T07:16:11.7985905Z r7 reached stg_0101_n/ma_0101_A_sta
+2026-12-19T07:16:15.8434089Z r7 mod log errors: 0
+2026-12-19T07:16:15.8484400Z ok: r7 commits the record after validation
+2026-12-19T07:16:15.8550166Z ok: r7 archives it and starts fresh on confirmation
+2026-12-19T07:16:15.8696853Z r8 server started, pid 67284
+2026-12-19T07:16:37.0224270Z r8 reached stg_0101_n/ma_0101_A_sta
+2026-12-19T07:16:41.0514623Z r8 mod log errors: 0
+2026-12-19T07:16:41.0585667Z ok: r8 commits the record after validation
+2026-12-19T07:16:41.0623342Z ok: r8 resumes when only the mod version changed
+2026-12-19T07:16:41.0842927Z r8b server started, pid 76832
+2026-12-19T07:16:56.5696494Z r8b reached stg_0101_n/ma_0101_A_sta
+2026-12-19T07:17:00.6118653Z r8b mod log errors: 0
+2026-12-19T07:17:00.6190408Z ok: r8b commits the record after validation
+2026-12-19T07:17:00.6256132Z ok: r8b: a missing slot resumes through checkpoint recovery
+2026-12-19T07:17:00.6522719Z r8c server started, pid 73008
+2026-12-19T07:17:16.1077182Z r8c reached stg_0101_n/ma_0101_A_sta
+2026-12-19T07:17:20.1350515Z r8c mod log errors: 0
+2026-12-19T07:17:20.1419391Z ok: r8c commits the record after validation
+2026-12-19T07:17:20.1482177Z ok: r8c: a empty slot resumes through checkpoint recovery
+2026-12-19T07:17:20.1848683Z r8d server started, pid 36296
+2026-12-19T07:17:35.6670724Z r8d reached stg_0101_n/ma_0101_A_sta
+2026-12-19T07:17:39.6978627Z r8d mod log errors: 0
+2026-12-19T07:17:39.7051407Z ok: r8d commits the record after validation
+2026-12-19T07:17:39.7112418Z ok: r8d: a cut to 3 bytes slot resumes through checkpoint recovery
+2026-12-19T07:17:39.7212662Z ok: slot 3 stayed unchanged during all slot 1 runs
+2026-12-19T07:17:39.7605075Z bad-slot server started, pid 73576
+2026-12-19T07:17:41.7097022Z bad-slot mod log errors: 0
+2026-12-19T07:17:41.7222166Z ok: bad-slot preserves all session files and stops before loading
+2026-12-19T07:17:41.7302791Z ok: invalid slot blocks before any replacement
+2026-12-19T07:17:41.7553481Z bad-playTime server started, pid 75780
+2026-12-19T07:17:43.6998707Z bad-playTime mod log errors: 0
+2026-12-19T07:17:43.7100051Z ok: bad-playTime preserves all session files and stops before loading
+2026-12-19T07:17:43.7155136Z ok: invalid playTime blocks before any replacement
+2026-12-19T07:17:43.7385714Z bad-challenges server started, pid 77648
+2026-12-19T07:17:45.6607553Z bad-challenges mod log errors: 0
+2026-12-19T07:17:45.6725457Z ok: bad-challenges preserves all session files and stops before loading
+2026-12-19T07:17:45.6776704Z ok: invalid challenges blocks before any replacement
+2026-12-19T07:17:45.7029496Z bad-playthrough server started, pid 68756
+2026-12-19T07:17:47.6482883Z bad-playthrough mod log errors: 0
+2026-12-19T07:17:47.6584712Z ok: bad-playthrough preserves all session files and stops before loading
+2026-12-19T07:17:47.6673146Z ok: invalid playthrough blocks before any replacement
+2026-12-19T07:17:47.6839256Z runs-down server started, pid 65928
+2026-12-19T07:18:13.9733797Z runs-down reached stg_0101_n/ma_0101_A_sta
+2026-12-19T07:18:18.0067560Z runs-down mod log errors: 0
+2026-12-19T07:18:18.0131431Z ok: runs-down commits the record after validation
+2026-12-19T07:18:18.0172242Z ok: falling run count alone archives the session
+2026-12-19T07:18:18.0411915Z wrong-id server started, pid 37068
+2026-12-19T07:18:19.9614370Z wrong-id mod log errors: 0
+2026-12-19T07:18:19.9737626Z ok: wrong-id preserves all session files and stops before loading
+2026-12-19T07:18:19.9818489Z ok: cannot restore an unrelated archive
+2026-12-19T07:18:20.0126381Z older-id server started, pid 77496
+2026-12-19T07:18:21.9474652Z older-id mod log errors: 0
+2026-12-19T07:18:21.9590326Z ok: older-id preserves all session files and stops before loading
+2026-12-19T07:18:21.9673946Z ok: an older backup cannot attach to a later archive
+2026-12-19T07:18:21.9832408Z restore server started, pid 61960
+2026-12-19T07:18:37.4234425Z restore reached stg_0101_n/ma_0101_A_sta
+2026-12-19T07:18:41.4624880Z restore mod log errors: 0
+2026-12-19T07:18:41.4693176Z ok: restore commits the record after validation
+2026-12-19T07:18:41.4764060Z ok: matching archive restores its seed and keeps the archive intact
+2026-12-19T07:18:41.5076803Z interrupted server started, pid 74304
+2026-12-19T07:18:56.4430263Z interrupted reached stg_0101_n/ma_0101_A_sta
+2026-12-19T07:19:00.4613885Z interrupted mod log errors: 0
+2026-12-19T07:19:00.4692885Z ok: interrupted commits the record after validation
+2026-12-19T07:19:00.4752107Z ok: interrupted replacement preserves partial files and recovers the old checkpoint
+2026-12-19T07:19:00.4942626Z bad-world server started, pid 70340
+2026-12-19T07:19:03.5514935Z bad-world mod log errors: 0
+2026-12-19T07:19:03.5565248Z ok: invalid existing world cannot update the session record
+2026-12-19T07:19:03.5760027Z linked server started, pid 61936
+2026-12-19T07:19:05.5209154Z linked mod log errors: 0
+2026-12-19T07:19:05.5295758Z ok: redirected root rejected before writing
+2026-12-19T07:19:05.5575043Z r9 server started, pid 77188
+2026-12-19T07:19:34.9494259Z ok: r9 keeps one ID across repeated saves
+2026-12-19T07:19:34.9664414Z command: saveidrefuse save
+2026-12-19T07:19:35.5151152Z ok: native slot 2 save refusal injected
+2026-12-19T07:19:35.5240203Z command: saveidstatus
+2026-12-19T07:19:36.0558552Z ok: refused save creates neither file nor ID
+2026-12-19T07:19:36.0645160Z command: saveidrefuse delete
+2026-12-19T07:19:36.5898413Z ok: native slot 1 deletion refusal injected
+2026-12-19T07:19:36.5992018Z command: saveidstatus
+2026-12-19T07:19:37.1364061Z ok: refused deletion preserves slot and ID
+2026-12-19T07:19:37.1457934Z command: saveslotdelete
+2026-12-19T07:19:37.6723759Z ok: native deletion accepted
+2026-12-19T07:19:37.7053764Z ok: r9 retires the ID when the game deletes the slot
+2026-12-19T07:19:37.7157598Z command: saveidstatus
+2026-12-19T07:19:38.2491657Z ok: deletion completed on disk
+2026-12-19T07:19:41.2613384Z command: nextroom
+2026-12-19T07:19:44.3860778Z ok: r9 creates a new ID on the next save after deletion
+2026-12-19T07:19:45.4379756Z r9 mod log errors: 0
+2026-12-19T07:19:45.4582835Z r10 server started, pid 76932
+2026-12-19T07:20:06.5879821Z command: saveidstatus
+2026-12-19T07:20:07.1281617Z ok: new ID survives process restart
+2026-12-19T07:20:08.1397574Z r10 mod log errors: 0
+2026-12-19T07:20:08.1514423Z playthrough store restored: removed
+2026-12-19T07:20:09.3434436Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-19T07:20:09.8799184Z RESULT: VERIFIED

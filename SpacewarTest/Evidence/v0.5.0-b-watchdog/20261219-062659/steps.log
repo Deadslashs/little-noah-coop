@@ -1,0 +1,21 @@
+2026-12-19T06:26:59.7924538Z Evidence 20261219-062659 (Watchdog, step 11). NoahCoop=12226789443B TestDriver=20748EB67BB0
+2026-12-19T06:26:59.9968827Z dog1 watchdog started, pid 70828
+2026-12-19T06:27:30.5884433Z ok: the watchdog starts the server, and its heartbeat advances from the main thread
+2026-12-19T06:27:30.6289344Z command: failstall 15000
+2026-12-19T06:28:02.6044426Z ok: a frozen main thread is stopped after 10 s without a heartbeat, verified ended and restarted from its last checkpoint (the frozen run's logs kept)
+2026-12-19T06:28:18.7695691Z ok: a crash is restarted, and as it came soon after the last restart, that restart counts as failed
+2026-12-19T06:29:18.8569579Z ok: after 60 s stable, the failed-restart count is reset
+2026-12-19T06:29:18.8991726Z command: failmenu unknown
+2026-12-19T06:29:21.4528060Z command: faildialog open UNVERIFIED_TEST_PROMPT
+2026-12-19T06:29:42.0637074Z command: faildialog close
+2026-12-19T06:29:42.6376239Z command: failmenu close
+2026-12-19T06:29:42.6658258Z ok: an unknown blocking menu held the server paused for 20 s with its heartbeat going: no restart
+2026-12-19T06:29:42.6813059Z command: failstory hold
+2026-12-19T06:29:43.2489640Z command: endrun giveup
+2026-12-19T06:30:50.9359166Z FAILED: Timed out after 45s waiting for the scene to end
+2026-12-19T06:30:51.2742448Z dog1-kept-run1-LogOutput.log mod log errors: 0
+2026-12-19T06:30:51.4220569Z dog1-kept-run2-LogOutput.log mod log errors: 0
+2026-12-19T06:30:51.6342700Z dog1-kept-run3-LogOutput.log mod log errors: 0
+2026-12-19T06:30:52.9400059Z dog1-last mod log errors: 0
+2026-12-19T06:30:54.1446764Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-19T06:30:54.2684417Z RESULT: FAIL

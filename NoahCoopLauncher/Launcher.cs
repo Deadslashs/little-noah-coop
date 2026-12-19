@@ -26,6 +26,16 @@ internal static class Launcher
         int parent;
         if (args.Length == 2 && (args[0] == "--apply" || args[0] == "--recover") && int.TryParse(args[1], out parent))
         { Updates.RunHelper(args[0], parent); return; }
+        if (args.Length == 2 && args[0] == "--watchdog")
+        {
+            // Step 11: the server watchdog runs on its own, without the launcher window.
+            try { Environment.Exit(ServerWatchdog.Run(Path.GetFullPath(args[1]))); }
+            catch (Exception ex)
+            {
+                try { File.AppendAllText(Path.GetFullPath(args[1]) + ".error.txt", DateTime.UtcNow.ToString("O") + " " + ex + Environment.NewLine); } catch { }
+                Environment.Exit(4);
+            }
+        }
         bool development = args.Length == 1 && args[0] == "--dev";
         if (!development && args.Length != 0)
         { MessageBox.Show("Run without arguments for release mode or use --dev for development."); return; }

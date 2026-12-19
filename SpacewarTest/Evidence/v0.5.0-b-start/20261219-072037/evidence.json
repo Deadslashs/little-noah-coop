@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "step": "08",
+  "scenario": "StartCommand",
+  "decisions": [
+    "S02",
+    "S04",
+    "S10"
+  ],
+  "timestampUtc": "2026-12-19T07:25:16.0690693Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "012987987F94E20F74F24B445F53662FAACF232DD7176ABA39E52D96183EBB3B",
+    "noahCoopShort": "012987987F94",
+    "testDriverSha256": "745CA335129F55319B8BFBF1C7F60417F9DB8E1DAC71D5FD466CA3C67DC45070",
+    "testDriverShort": "745CA335129F",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated+slot-session",
+    "sourceSave": "early+fresh seed",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-failure-audit",
+      "-noah-playthrough-store"
+    ],
+    "startupOrder": [
+      "host:server",
+      "resume:server",
+      "hosting:server",
+      "hosting-resume:server"
+    ],
+    "processes": [
+      {
+        "tag": "host",
+        "role": "server",
+        "pid": 61992,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\host-unity.log\" -noah-server \"<work>\\p1\" -noah-seed \"<work>\\host\\SaveData00.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-failure-audit",
+        "startedUtc": "2026-12-19T07:20:38.3023520Z",
+        "stoppedUtc": "2026-12-19T07:23:30.0056882Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 784.5,
+        "cpuSeconds": 288.88,
+        "respondingSamples": 190,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "resume",
+        "role": "server",
+        "pid": 6776,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\resume-unity.log\" -noah-server \"<work>\\p1\" -noah-seed \"<work>\\host\\SaveData00.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-failure-audit",
+        "startedUtc": "2026-12-19T07:23:30.1656820Z",
+        "stoppedUtc": "2026-12-19T07:24:28.1536503Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 778.7,
+        "cpuSeconds": 98.05,
+        "respondingSamples": 92,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "hosting",
+        "role": "server",
+        "pid": 78592,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\hosting-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-seed \"<work>\\p1-saves\\SaveData00.sav\" -noah-playthrough-store \"<work>\\p1-playthroughs.txt\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD ",
+        "startedUtc": "2026-12-19T07:24:28.2528459Z",
+        "stoppedUtc": "2026-12-19T07:25:12.7145078Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 769.2,
+        "cpuSeconds": 72.22,
+        "respondingSamples": 62,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "hosting-resume",
+        "role": "server",
+        "pid": 75876,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\hosting-resume-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-seed \"<work>\\p1-saves\\SaveData00.sav\" -noah-playthrough-store \"<work>\\p1-playthroughs.txt\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD ",
+        "startedUtc": "2026-12-19T07:25:12.7834127Z",
+        "stoppedUtc": "2026-12-19T07:25:14.7364405Z",
+        "exitCode": 3,
+        "peakWorkingSetMB": 121.7,
+        "cpuSeconds": 0.44,
+        "respondingSamples": 2,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261219-072037 (StartCommand, step 08). NoahCoop=012987987F94 TestDriver=745CA335129F",
+    "host server started without graphics, pid 61992",
+    "command: failsteam network-off",
+    "command: failsteam network-on",
+    "command: failmenu unknown",
+    "command: failmenu close",
+    "command: tryentry",
+    "command: endrun giveup",
+    "command: resultclick",
+    "command: resultclick",
+    "command: endrun giveup",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick",
+    "resume server started without graphics, pid 6776",
+    "command: endrun giveup",
+    "command: resultclick",
+    "command: resultclick",
+    "command: resultclick"
+  ],
+  "expectations": [
+    "Normal hosting waits in town until P1's start command and counts a command only while its status says so; commands during startup, without networking, during a blocking menu, during a run, while a run ends, while waiting for P1's save, repeated, or left locked are discarded and never start a later run; test automation cannot start a run; three runs need three commands; a suspended dungeon resumes under normal hosting without a command."
+  ],
+  "observed": {
+    "checks": [
+      "the server runs as normal hosting",
+      "a command during startup is discarded (the server has not reached town yet)",
+      "ready in town, no run starts without a command (20 s)",
+      "a command without networking is discarded (the server is not ready (unavailable: Waiting for Steam networking))",
+      "after networking returns, no run starts",
+      "a command while a blocking menu opens is discarded (the server is not ready (unavailable: Checking a blocking menu))",
+      "a command while a blocking menu holds play is discarded (a menu the server does not know is open)",
+      "after the menu closes, no run starts",
+      "a dungeon start from the test driver is refused",
+      "six rapid commands start exactly one run, checkpointed with its seed (938199149)",
+      "a command during a run is discarded (a run is in progress)",
+      "a command while the run ends is discarded (the server is not ready (unavailable: Checking a blocking menu))",
+      "back in town in the same process and world",
+      "back in town, no run starts without a new command (35 s)",
+      "run 2 starts on a command and its first room is checkpointed with its own seed (670669324)",
+      "run 3 starts on a command and its first room is checkpointed with its own seed (1025981804)",
+      "three runs from three commands, each with its own seed",
+      "the open routes were checked again before each run",
+      "the suspended run resumed with its seed (1025981804) while the locked command was refused",
+      "the native load into the dungeon was not refused and no new run started",
+      "once unlocked, the old command is discarded and starts nothing",
+      "a locked command that someone else removes stops blocking",
+      "run 4 starts on a command and its first room is checkpointed with its own seed (804859137)",
+      "after that, one command starts exactly one run",
+      "a locked command while waiting for P1's save is refused and blocks starts",
+      "after the move to the session the locked command stays unread in the waiting profile and no longer blocks",
+      "on the hosting path, the new session waits in town without a command",
+      "run B starts on a command and its first room is checkpointed with its own seed (235671939)"
+    ],
+    "network": "2026-12-19T07:21:18.1380670Z Start command ignored: the server is not ready (unavailable: Waiting for Steam networking). Give it again once the server waits in town",
+    "menu": "2026-12-19T07:21:33.1904255Z Start command ignored (the server is not ready (unavailable: Checking a blocking menu)) but it cannot be removed (The process cannot access the file '<work>\\p1\\NoahServer.start' because it is being used by another process). No run starts until it is",
+    "repeatDiscards": 5,
+    "returning": "2026-12-19T07:22:07.5461355Z Start command ignored (the server is not ready (unavailable: Checking a blocking menu)) but it cannot be removed (The process cannot access the file '<work>\\p1\\NoahServer.start' because it is being used by another process). No run starts until it is"
+  },
+  "failures": [
+    "Server process 75876 exited (code 3) while waiting for the resumed session to be ready"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "host-mod.log",
+      "host-phase.log",
+      "host-server.log",
+      "host-trace.log",
+      "hosting-mod.log",
+      "hosting-phase.log",
+      "hosting-resume-mod.log",
+      "hosting-resume-server.log",
+      "hosting-server.log",
+      "hosting-trace.log",
+      "resume-mod.log",
+      "resume-phase.log",
+      "resume-server.log",
+      "resume-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "ServerFailure-UnknownPrompt",
+  "decisions": [
+    "S10",
+    "S17"
+  ],
+  "timestampUtc": "2026-12-19T07:47:53.8423587Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "012987987F94E20F74F24B445F53662FAACF232DD7176ABA39E52D96183EBB3B",
+    "noahCoopShort": "012987987F94",
+    "testDriverSha256": "745CA335129F55319B8BFBF1C7F60417F9DB8E1DAC71D5FD466CA3C67DC45070",
+    "testDriverShort": "745CA335129F",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_FAILURE_AUDIT",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 72520,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-19T07:47:10.7782696Z",
+        "stoppedUtc": "2026-12-19T07:47:52.4290284Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 791.7,
+        "cpuSeconds": 64.94,
+        "respondingSamples": 63,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261219-074709 (ServerFailure-UnknownPrompt, step 03). NoahCoop=012987987F94 TestDriver=745CA335129F",
+    "run1 server started without graphics, pid 72520",
+    "command: failmenu unknown",
+    "command: failmenu status",
+    "command: faildialog open UNVERIFIED_TEST_PROMPT",
+    "command: faildialog close",
+    "command: failmenu close"
+  ],
+  "expectations": [
+    "Pause safely on an unknown blocking menu and log the menu class/ID rather than only the room (S17).",
+    "Verify prompt identity and handler before clicking DialogMenu; never auto-click an unverified prompt (S17)."
+  ],
+  "observed": {
+    "unknownMenuLogLine": "2026-12-19T07:47:42.9130253Z Status paused: Waiting for P1: a menu the server does not know is open (DialogMenu id CautionAccDialog state Opened, title \"タイトル\", message \"UNVERIFIED_TEST_PROMPT\", handler none; SystemMenu id SystemMenu state Opened)",
+    "unknownMenuIdentifiesClass": true,
+    "dialogAutoClickLogLine": null,
+    "unverifiedDialogAutoClicked": false,
+    "pausedStatusFile": "state=paused\r\nstep=Waiting for P1: a menu the server does not know is open (DialogMenu id CautionAccDialog state Opened, title \"タイトル\", message \"UNVERIFIED_TEST_PROMPT\", handler none; SystemMenu id SystemMenu state Opened)\r\nsince=2026-12-19T07:47:42.9131360Z\r\n",
+    "resumedLogLine": "2026-12-19T07:47:49.4135317Z The unknown menu closed; resuming (SystemMenu id SystemMenu state Opened)",
+    "resumedStatusFile": "state=ready\r\nstep=Ready for players\r\nsince=2026-12-19T07:47:49.4157124Z\r\n"
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

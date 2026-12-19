@@ -320,6 +320,7 @@ namespace NoahCoop
                     Say(savePaused ? "P1 ended hosting at the last valid checkpoint after the failed saves. The server quits without saving"
                                    : "P1 cancelled checkpoint recovery. Everything is kept as it was; the server quits");
                     SetStatus("stopped", "Ended by P1 at the last valid checkpoint");
+                    MarkExit("stopped", "P1 ended hosting while recovery waited");
                     Application.Quit();
                     return true;
                 }

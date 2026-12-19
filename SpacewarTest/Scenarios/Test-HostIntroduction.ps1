@@ -113,7 +113,7 @@ try {
         NOAH_NATIVE_INTRO = '1'; NOAH_BRIDGE = '0'; NOAH_GOD = '0'; NOAH_DUAL = 'Host'; SteamAppId = '1883260'; SteamGameId = '1883260' }
     # Set only for P1's game; the servers keep the values the test context gave them (SteamAppId among them).
     $saved = @{}; foreach ($k in $envs.Keys) { $saved[$k] = [Environment]::GetEnvironmentVariable($k); Set-Item "Env:$k" $envs[$k] }
-    try { $p1 = Start-Process (Join-Path $hostDir 'LittleNoah.exe') -WorkingDirectory $hostDir -PassThru -ArgumentList "-batchmode -nographics -logFile `"$(Join-Path $ctx.WorkDir 'p1-unity.log')`"" }
+    try { $p1 = Start-Process (Join-Path $hostDir 'LittleNoah.exe') -WorkingDirectory $hostDir -WindowStyle Hidden -PassThru -ArgumentList "-batchmode -nographics -logFile `"$(Join-Path $ctx.WorkDir 'p1-unity.log')`"" }
     finally { foreach ($k in $envs.Keys) { [Environment]::SetEnvironmentVariable($k, $saved[$k]) } }
     Step "P1's game started on a new file, pid $($p1.Id), save folder TestSaves\$($session.Substring(0,8))"
     [void](WaitFor 'P1 to enter the introduction' 150 { (P1Phase) -match 'map:\S*->ma_tutorial_01' })

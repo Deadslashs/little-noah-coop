@@ -782,6 +782,47 @@ Same build: [Test-StopHosting](../SpacewarTest/Evidence/v0.5.0-b-stop/20261219-0
 
 **Not covered.** A substituted town save made within 10 minutes of play after the run's end, in the same playthrough and at the same difficulty, cannot be told from the genuine one. Such a save has to come from this session's own way back to town.
 
+### Step 11 recovers from stalls
+
+Step 11 (S17, S21–23, S44) adds a watchdog outside the game, so a frozen or crashed server cannot hide from it. The launcher runs it as `NoahCoopLauncher.exe --watchdog <settings>`. Host Co-op starts it from step 13.
+
+**Native findings ([Probe-StorySkip](../SpacewarTest/Scenarios/Probe-StorySkip.ps1), [run 1](../SpacewarTest/Evidence/v0.5.0-b-story-skip-probe/20261219-063218/steps.log), [run 2](../SpacewarTest/Evidence/v0.5.0-b-story-skip-probe/20261219-063814/steps.log), early save).** The town scene after a run's end was held with no page pressed.
+- **The skip button.** It is a hold button (`HoldButton`, button Y, 1.5 s) that stays closed until shown. Showing it (`Play`), as the game does when a player reaches for Skip, let its own timer fill, and the box skipped the scene by itself 3.6 s later, with no page pressed and no world change.
+- **The old fallback.** Setting the box's `mSkip` directly, which the server's old 60-second fallback did, left the scene open for good, even after pages were pressed again. Filling the button (`Max`) or setting its hold flag while it was closed did nothing.
+- **The game's own skip conditions.** The scene data and the box can each forbid skipping (`bDisableSkip`, `mEnableSkip`), and a scene can turn it off for a while (`SetTempDisableSkip`). The town scene allows it.
+
+**Changes.**
+- **Heartbeat.** The server writes `NoahServer-heartbeat.txt` from its main thread every second, with its pid, frame, state and any stuck state it found itself. A frozen main thread stops it.
+- **Deliberate exits.** Before Save & Quit, Give Up and P1's end, the server writes `NoahServer-exit.txt` (durable, with its pid). Each start clears the old one.
+- **Story scenes.** A scene that keeps moving is a story wait, however long. One that stands still for the scene limit (`-noah-scene-timeout`, 120 s by default) uses its own skip only where the scene allows it. Otherwise, or if the skip has not ended it 30 s later, the server reports itself stuck.
+- **The watchdog.** It starts one headless server copy (never a player's game) and watches the heartbeat. It treats an exit with no exit record, no heartbeat for the freeze limit (60 s by default) and a reported stuck state as failures. It stops the old process and verifies it has ended before restarting; the host lock is a system mutex that ends with it. The restart resumes from the last checkpoint. Waiting, paused and blocked servers keep their heartbeat and are left alone, so a restart never answers a prompt or approves a rollback (S44).
+- **Restart limit.** A restart fails if it is not ready within the startup limit (5 minutes) or fails again within the stable limit (10 minutes). Three in a row stop the watchdog with the status `gave-up` for P1. A stable restart resets the count. A first start that fails is not restarted, since startup offers its own retry (S09).
+- **What it leaves.** `NoahWatchdog-status.txt` gives the state, server pid, restarts, failed restarts and the reason, for the launcher (step 13). The failed run's logs are kept beside the watchdog's log, because the next start overwrites them.
+
+**19 December 2026 · VERIFIED twice ([run 1](../SpacewarTest/Evidence/v0.5.0-b-watchdog/20261219-064007/steps.log), [run 2](../SpacewarTest/Evidence/v0.5.0-b-watchdog/20261219-064525/steps.log)).** NoahCoop 012987987F94, driver 745CA335129F, Test-Watchdog with 11 checks on one slot session with the failure audit, the freeze limit at 10 s and the stable limit at 60 s, original saves unchanged.
+
+| Case | Observed |
+| --- | --- |
+| Heartbeat | The watchdog started the server. Its heartbeat named that server and advanced. |
+| Frozen main thread | `failstall 15000` froze it. After 10 s with no heartbeat the watchdog stopped it, verified it had ended and restarted it. The restart verified its checkpoint at startup. The frozen run's logs were kept, with the game's own hang entry. |
+| Crash | A killed server was restarted. It came soon after the last restart, so that restart counted as failed. After 60 s stable the count was reset. |
+| Intended hold | An unknown blocking menu paused the server for 20 s with its heartbeat going, and nothing restarted. |
+| Scene that allows skipping | Held still, the town scene ended with its own skip after the scene limit, with no restart. |
+| Scene with skipping disabled | With the scene's own `SetTempDisableSkip`, it was never skipped. The server reported itself stuck and the watchdog restarted it. |
+| Save & Quit | The watchdog ended with `finished` and started nothing. |
+| Room loads | Over these runs, with their room loads and returns to town, only the three injected failures restarted the server. |
+| Three failed restarts | With the test holding the host lock, as another server would, each restart was refused. After exactly three the watchdog stopped with `gave-up`. |
+| Failed first start | With the lock still held, a new watchdog's first start failed. It was not restarted (`startup-failed`). |
+
+[Run 20261219-062659](../SpacewarTest/Evidence/v0.5.0-b-watchdog/20261219-062659/steps.log) is kept: the server filled the skip button and set `mSkip`, the scene stayed open, and after 30 s the server reported itself stuck and was restarted. That failure led to the probe above. The launcher's own [package check](../NoahCoopLauncher/Test-Package.ps1) passed with the new mode.
+
+Same build: [Test-StopRecovery](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261219-065032/steps.log) (22 checks), [Test-StopHosting](../SpacewarTest/Evidence/v0.5.0-b-stop/20261219-065818/steps.log) (14), [Test-StartupGuards](../SpacewarTest/Evidence/v0.5.0-b-startup-guards/20261219-072543/steps.log) (12), [Test-ServerStartup](../SpacewarTest/Evidence/v0.5.0-b-startup/20261219-073231/steps.log) (54), [RefusedSave](../SpacewarTest/Evidence/v0.5.0-b-failures/RefusedSave/20261219-073605/evidence.json), [InterruptedWrite](../SpacewarTest/Evidence/v0.5.0-b-failures/InterruptedWrite/20261219-073746/evidence.json), [DriverDisabled](../SpacewarTest/Evidence/v0.5.0-b-failures/DriverDisabled/20261219-073857/evidence.json), [SeedFailure](../SpacewarTest/Evidence/v0.5.0-b-failures/SeedFailure/20261219-074001/evidence.json), [UnreadyProbe](../SpacewarTest/Evidence/v0.5.0-b-failures/UnreadyProbe/20261219-074625/evidence.json), [UnknownPrompt](../SpacewarTest/Evidence/v0.5.0-b-failures/UnknownPrompt/20261219-074709/evidence.json) and [StallWatchdog](../SpacewarTest/Evidence/v0.5.0-b-failures/StallWatchdog/20261219-074821/evidence.json) are VERIFIED.
+
+The same batch failed three tests ([Test-Checkpoints](../SpacewarTest/Evidence/v0.5.0-b-checkpoints/20261219-070218/steps.log), [Test-StartCommand](../SpacewarTest/Evidence/v0.5.0-b-start/20261219-072037/steps.log), [Test-HostIntroduction](../SpacewarTest/Evidence/v0.5.0-b-introduction/20261219-072751/steps.log)) for one reason: the new heartbeat file was not on the list of known server files. A slot's waiting profile refused to be replaced ("Unexpected data in the waiting profile"), and the nothing-valid case counted the heartbeat as a changed file. The waiting profile now accepts the heartbeat and exit files, and that test leaves them out of its comparison, as it does the status file. On NoahCoop 494C17F5697B: [Test-Checkpoints](../SpacewarTest/Evidence/v0.5.0-b-checkpoints/20261219-075027/steps.log) (27 checks), [Test-StartCommand](../SpacewarTest/Evidence/v0.5.0-b-start/20261219-080045/steps.log) (31), [Test-HostIntroduction](../SpacewarTest/Evidence/v0.5.0-b-introduction/20261219-080650/steps.log) (44), [Test-SlotSessions](../SpacewarTest/Evidence/v0.5.0-b-slots/20261219-081151/steps.log) (68) and [Test-Watchdog](../SpacewarTest/Evidence/v0.5.0-b-watchdog/20261219-081948/steps.log) (11) are VERIFIED.
+
+The watchdog now starts the server hidden, as the other tests do, because the BepInEx console otherwise opened a window for every start and restart. Test-Watchdog also starts the launcher hidden, and Test-HostIntroduction starts P1's game hidden. On that build: [Test-Watchdog](../SpacewarTest/Evidence/v0.5.0-b-watchdog/20261219-082544/steps.log) (11 checks) and [Test-HostIntroduction](../SpacewarTest/Evidence/v0.5.0-b-introduction/20261219-083050/steps.log) (44) are VERIFIED.
+
+**Not covered.** Showing the skip button skips a scene headless, where no input reads as held. A scene that waits on a player's choice would also be skipped after the limit where it allows skipping; no such scene was found on the server's path. The watchdog's status reaches P1 only through the launcher, from step 13, which also sets its limits and runs it on Host Co-op. A Steam service outage while the process stays up is step 12. The empty-session timeout (S11) and inactivity are step 13.
 ### Step 15 failure and regression tests
 
 On the completed server build, run the eight cases in the [Step 03 evidence table](#step-03-shared-testing-infrastructure) again. Use the isolated server with Steam running and the test builds installed as described above.

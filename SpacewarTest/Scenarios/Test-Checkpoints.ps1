@@ -364,7 +364,7 @@ try {
     # 8. Nothing valid.
     Damage (Manifest 'A').file; Damage (Manifest 'B').file; Damage (Manifest 'stage').file
     Shorten
-    $before = @(Get-ChildItem -LiteralPath $prof -Recurse -File | ForEach-Object { "$($_.FullName.Substring($prof.Length)) $(Hash $_.FullName)" } | Where-Object { $_ -notmatch 'NoahServer-(status|steam|lock)' }) -join ';'
+    $before = @(Get-ChildItem -LiteralPath $prof -Recurse -File | ForEach-Object { "$($_.FullName.Substring($prof.Length)) $(Hash $_.FullName)" } | Where-Object { $_ -notmatch 'NoahServer-(status|steam|lock|heartbeat|exit)' }) -join ';'
     StartRun
     [void](WaitLine 'the hold' 'No valid room checkpoint or stage backup' 200)
     Start-Sleep -Seconds 8
@@ -372,7 +372,7 @@ try {
     Set-Content -LiteralPath (Join-Path $prof 'NoahServer.end') ''
     [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the server to quit on P1''s cancel' -Seconds 60 -AllowProcessExit -Condition { if ($run.Process.HasExited) { $true } })
     StopRun
-    $after = @(Get-ChildItem -LiteralPath $prof -Recurse -File | ForEach-Object { "$($_.FullName.Substring($prof.Length)) $(Hash $_.FullName)" } | Where-Object { $_ -notmatch 'NoahServer-(status|steam|lock)' }) -join ';'
+    $after = @(Get-ChildItem -LiteralPath $prof -Recurse -File | ForEach-Object { "$($_.FullName.Substring($prof.Length)) $(Hash $_.FullName)" } | Where-Object { $_ -notmatch 'NoahServer-(status|steam|lock|heartbeat|exit)' }) -join ';'
     Check ((Since $m) -match 'P1 cancelled checkpoint recovery' -and $after -eq $before -and !((Server) -match 'Title: start')) 'with nothing valid, every file is kept unchanged, the game does not load, and P1 can cancel'
 
     $outcome = if ($failures.Count -eq 0 -and $ctx.ModErrorCount -eq 0) { 'VERIFIED' } else { 'FAIL' }

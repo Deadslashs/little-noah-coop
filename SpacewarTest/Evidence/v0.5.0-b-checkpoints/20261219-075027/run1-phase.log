@@ -1,0 +1,104 @@
+# NoahCoop 0.5.2 phase probe, started 2026-12-19 10:50:30
+# time | role | event | details
+    0.00 | solo  | start      | state=ReturnTitle reserve=- scene=BootScene dungeon=- seed=0 stage=- map=- player=none remote=none
+    0.17 | solo  | flags      | supply:->off/unpaid/-
+    0.27 | solo  | flags      | scene:BootScene->LogoScene
+    6.22 | solo  | flags      | scene:LogoScene->TitleScene
+    9.83 | solo  | request    | Reserve(MapJump) together=False
+    9.90 | solo  | phase      | state:ReturnTitle->Main (pre=Enter next=Max) reserve:-->MapJump started:False->True freeplay:False->True GameManager=NEW player=21E285477E0(was none)
+    9.90 | solo  | phase      | state:Main->MapJump (pre=Main next=Max) reserve:MapJump->- loading:False->True freeplay:True->False
+    9.90 | solo  | room       | scene:TitleScene->Empty map:-->Town0001 mapkey:-->Town0001
+   10.10 | solo  | flags      | loading:True->False
+   10.25 | solo  | flags      | loading:False->True scene:Empty->Town_Nea_01
+   10.28 | solo  | flags      | loading:True->False
+   10.48 | solo  | phase      | state:MapJump->Main (pre=MapJump next=Max) freeplay:False->True
+   15.00 | solo  | request    | Reserve(EnterDungeon) together=False
+   15.01 | solo  | phase      | state:Main->EnterDungeon (pre=Main next=Max) loading:False->True freeplay:True->False dungeon:-->d0001 seed:0->658541396
+   15.04 | solo  | flags      | loading:True->False
+   15.68 | solo  | request    | Reserve(EnterStage) together=False
+   15.68 | solo  | phase      | state:EnterDungeon->EnterStage (pre=EnterDungeon next=Max)
+   15.68 | solo  | room       | stage:-->stg_0101_n map:Town0001->- mapkey:Town0001->- supply:off/unpaid/-->off/unpaid/sl0101
+   15.68 | solo  | request    | Reserve(MapJump) together=False
+   15.69 | solo  | flags      | reserve:-->MapJump loading:False->True
+   15.80 | solo  | flags      | loading:True->False
+   20.18 | solo  | phase      | state:EnterStage->MapJump (pre=EnterStage next=Max) reserve:MapJump->-
+   20.19 | solo  | flags      | scene:Town_Nea_01->Empty
+   20.19 | solo  | room       | map:-->ma_0101_A_sta mapkey:-->5
+   20.21 | solo  | flags      | scene:Empty->01_01_Nea_A_Ent
+   20.40 | solo  | request    | Reserve(Event) together=False
+   20.40 | solo  | phase      | state:MapJump->Main (pre=MapJump next=Max) reserve:-->Event freeplay:False->True
+   20.40 | solo  | phase      | state:Main->Event (pre=Main next=Max) reserve:Event->- event:False->True freeplay:True->False
+   21.74 | solo  | phase      | state:Event->Main (pre=Event next=Max) event:True->False freeplay:False->True
+   25.65 | solo  | request    | Reserve(MapJump) together=False
+   25.65 | solo  | phase      | state:Main->MapJump (pre=Main next=Max) freeplay:True->False
+   26.16 | solo  | flags      | scene:01_01_Nea_A_Ent->Empty
+   26.16 | solo  | room       | map:ma_0101_A_sta->ma_0101_A_gol mapkey:5->6
+   26.17 | solo  | flags      | scene:Empty->01_01_Nea_A_Goal
+   26.35 | solo  | phase      | state:MapJump->Main (pre=MapJump next=Max) freeplay:False->True
+   29.35 | solo  | request    | Reserve(MapJump) together=False
+   29.36 | solo  | phase      | state:Main->MapJump (pre=Main next=Max) freeplay:True->False
+   29.86 | solo  | flags      | scene:01_01_Nea_A_Goal->Empty
+   29.86 | solo  | room       | map:ma_0101_A_gol->ma_0101_C_01_01 mapkey:6->0
+   29.88 | solo  | flags      | loading:False->True scene:Empty->01_01_Nea_C_01
+   29.89 | solo  | flags      | loading:True->False
+   30.08 | solo  | request    | Reserve(Event) together=False
+   30.09 | solo  | phase      | state:MapJump->Main (pre=MapJump next=Max) reserve:-->Event freeplay:False->True
+   30.09 | solo  | phase      | state:Main->Event (pre=Main next=Max) reserve:Event->- event:False->True freeplay:True->False
+   31.09 | solo  | phase      | state:Event->Main (pre=Event next=Max) event:True->False freeplay:False->True
+   35.50 | solo  | request    | Reserve(EndDungeon) together=False
+   35.50 | solo  | phase      | state:Main->EndDungeon (pre=Main next=Max) freeplay:True->False
+   36.17 | solo  | room       | dungeon:d0001->- stage:stg_0101_n->- map:ma_0101_C_01_01->- mapkey:0->- supply:off/unpaid/sl0101->off/unpaid/-
+   36.18 | solo  | request    | Reserve(Menu) together=False
+   36.19 | solo  | request    | Reserve(MapJump) together=False
+   36.19 | solo  | request    | Reserve(Event) together=False
+   36.19 | solo  | request    | Reserve(Event) together=False
+   36.19 | solo  | phase      | state:EndDungeon->Main (pre=EndDungeon next=Max) reserve:-->Menu freeplay:False->True
+   36.19 | solo  | phase      | state:Main->Menu (pre=Main next=Max) reserve:Menu->MapJump freeplay:True->False
+   37.86 | solo  | phase      | state:Menu->Main (pre=Menu next=Max) freeplay:False->True
+   37.86 | solo  | phase      | state:Main->MapJump (pre=Main next=Max) reserve:MapJump->Event freeplay:True->False
+   37.87 | solo  | flags      | scene:01_01_Nea_C_01->Empty
+   37.87 | solo  | room       | map:-->Town0001 mapkey:-->Town0001
+   37.91 | solo  | flags      | loading:False->True scene:Empty->Town_Nea_01
+   37.94 | solo  | flags      | loading:True->False
+   38.13 | solo  | phase      | state:MapJump->Main (pre=MapJump next=Max) freeplay:False->True
+   38.13 | solo  | phase      | state:Main->Event (pre=Main next=Max) event:False->True freeplay:True->False
+   39.63 | solo  | phase      | state:Event->Main (pre=Event next=Max) event:True->False freeplay:False->True
+   39.63 | solo  | phase      | state:Main->Event (pre=Main next=Max) reserve:Event->- event:False->True freeplay:True->False
+   42.29 | solo  | phase      | state:Event->Main (pre=Event next=Max) event:True->False freeplay:False->True
+   72.72 | solo  | request    | Reserve(EnterDungeon) together=False
+   72.72 | solo  | phase      | state:Main->EnterDungeon (pre=Main next=Max) freeplay:True->False dungeon:-->d0001 seed:658541396->447023362
+   73.39 | solo  | request    | Reserve(EnterStage) together=False
+   73.39 | solo  | phase      | state:EnterDungeon->EnterStage (pre=EnterDungeon next=Max)
+   73.39 | solo  | room       | stage:-->stg_0101_n map:Town0001->- mapkey:Town0001->- supply:off/unpaid/-->off/unpaid/sl0101
+   73.39 | solo  | request    | Reserve(MapJump) together=False
+   73.39 | solo  | flags      | reserve:-->MapJump
+   77.84 | solo  | phase      | state:EnterStage->MapJump (pre=EnterStage next=Max) reserve:MapJump->-
+   77.84 | solo  | flags      | scene:Town_Nea_01->Empty
+   77.84 | solo  | room       | map:-->ma_0101_A_sta mapkey:-->5
+   77.87 | solo  | flags      | scene:Empty->01_01_Nea_A_Ent
+   78.05 | solo  | request    | Reserve(Event) together=False
+   78.05 | solo  | phase      | state:MapJump->Main (pre=MapJump next=Max) reserve:-->Event freeplay:False->True
+   78.05 | solo  | phase      | state:Main->Event (pre=Main next=Max) reserve:Event->- event:False->True freeplay:True->False
+   79.39 | solo  | phase      | state:Event->Main (pre=Event next=Max) event:True->False freeplay:False->True
+   86.47 | solo  | request    | Reserve(MapJump) together=False
+   86.47 | solo  | phase      | state:Main->MapJump (pre=Main next=Max) freeplay:True->False
+   86.97 | solo  | flags      | scene:01_01_Nea_A_Ent->Empty
+   86.98 | solo  | room       | map:ma_0101_A_sta->ma_0101_alc_acc mapkey:5->6
+   86.98 | solo  | flags      | scene:Empty->01_01_Nea_A_Treasure_01
+   87.17 | solo  | phase      | state:MapJump->Main (pre=MapJump next=Max) freeplay:False->True
+   92.38 | solo  | request    | Reserve(MapJump) together=False
+   92.38 | solo  | phase      | state:Main->MapJump (pre=Main next=Max) freeplay:True->False
+   92.88 | solo  | flags      | scene:01_01_Nea_A_Treasure_01->Empty
+   92.89 | solo  | room       | map:ma_0101_alc_acc->ma_0101_C_02_01 mapkey:6->0
+   92.90 | solo  | flags      | loading:False->True scene:Empty->01_01_Nea_C_02
+   92.91 | solo  | flags      | loading:True->False
+   93.09 | solo  | request    | Reserve(Event) together=False
+   93.09 | solo  | phase      | state:MapJump->Main (pre=MapJump next=Max) reserve:-->Event freeplay:False->True
+   93.09 | solo  | phase      | state:Main->Event (pre=Main next=Max) reserve:Event->- event:False->True freeplay:True->False
+   94.09 | solo  | phase      | state:Event->Main (pre=Event next=Max) event:True->False freeplay:False->True
+  113.74 | solo  | request    | Reserve(MapJump) together=False
+  113.75 | solo  | phase      | state:Main->MapJump (pre=Main next=Max) freeplay:True->False
+  114.25 | solo  | flags      | scene:01_01_Nea_C_02->Empty
+  114.27 | solo  | room       | map:ma_0101_C_02_01->ma_0101_A_gol mapkey:0->1
+  114.28 | solo  | flags      | scene:Empty->01_01_Nea_A_Goal
+  114.45 | solo  | phase      | state:MapJump->Main (pre=MapJump next=Max) freeplay:False->True

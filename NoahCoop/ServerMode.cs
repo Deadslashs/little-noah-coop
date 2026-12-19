@@ -80,6 +80,7 @@ namespace NoahCoop
             askedDungeon = Arg(args, "-noah-dungeon");
             devAutostart = Array.IndexOf(args, "-noah-dev-autostart") >= 0;
             ConfigureWorld(args);
+            ConfigureHeartbeat(args);
             awaitingRoom = expectExisting && RecordedRunRoom();
             if (SessionSlotDir != null) WriteLockRecord();
             Say($"Server mode. Profile {profile}; batch={Application.isBatchMode}; " +
@@ -156,6 +157,7 @@ namespace NoahCoop
         {
             if (!Active) return;
             if (!checkedAudio) CheckAudio();
+            Heartbeat();
             ServerSteam.Tick(steamPort);
             { var g0 = ProbeBehaviour.Manager; UpdateReadiness(g0 == null || g0.WasCollected ? null : g0); }
             ServerSteam.Answer();
@@ -445,6 +447,7 @@ namespace NoahCoop
         static string storyStep;
         static readonly System.Collections.Generic.List<string> storySteps = new System.Collections.Generic.List<string>();
         static bool storySkipped;
+        static float storyMoved, storySkipAt;
         static string storyWhere;
         static void PressStory()
         {
@@ -457,6 +460,7 @@ namespace NoahCoop
                 storyPage = page;
                 string step = $"p{page}:{story.mState}/{story.mMessageState}";
                 if (step != storyStep && storySteps.Count < 60) storySteps.Add(step);
+                if (step != storyStep || page != storyPage) storyMoved = Time.realtimeSinceStartup;
                 storyStep = step;
                 if (story.mMessageState == Game.Gameplay.EventDialog.MessageState.Showing)
                 {
@@ -514,7 +518,7 @@ namespace NoahCoop
                 foreach (var d in UnityEngine.Object.FindObjectsOfType<Game.Gameplay.EventDialog>())
                 {
                     if (d == null || d.state != BaseMenu.State.Opened) continue;
-                    story = d; storySince = now; storyPresses = 0; storyEnds = 0; storySkipped = false; storyStep = null; storySteps.Clear(); storyPage = -1; storyRestarts = 0;
+                    story = d; storySince = now; storyMoved = now; storyPresses = 0; storyEnds = 0; storySkipped = false; storyStep = null; storySteps.Clear(); storyPage = -1; storyRestarts = 0;
                     storyBefore = WorldFlags();
                     storyWhere = $"{gm.GetStageMng()?.GetStageId()}/{gm.GetStageMng()?.GetCurrentMapId()}";
                     Say($"Story scene in {storyWhere} ({StoryId}): its dialogue box waits for next page; pressing through it for nobody");
@@ -522,12 +526,20 @@ namespace NoahCoop
                 }
                 return;
             }
-            if (!storySkipped && now - storySince > 60)
+            // Step 11 (S21): a scene that keeps moving is a story wait, however long. One that stands still for
+            // sceneTimeout uses its own skip only where the scene allows a player to skip; otherwise, or if the skip
+            // does not end it within 30 s, the server is stuck and the watchdog restarts it from its last checkpoint.
+            if (!storySkipped && now - storyMoved > sceneTimeout)
             {
-                storySkipped = true;
-                Say($"Story scene in {storyWhere} still open after 60s ({StoryId}; at page {storyPage}, went back to an earlier page {storyRestarts} times; {storyPresses} presses, {storyEnds} text-finished signals, state {story.mState}, message {story.mMessageState}, skip allowed {story.mEnableSkip && !story.bDisableSkip}; steps {string.Join(" > ", storySteps)}); using its own skip");
-                story.mSkip = true;
+                storySkipped = true; storySkipAt = now;
+                bool allowed = SkipAllowed(story, out string flags);
+                Say($"Story scene in {storyWhere} stood still {now - storyMoved:F0}s ({StoryId}; at page {storyPage}, went back to an earlier page {storyRestarts} times; {storyPresses} presses, {storyEnds} text-finished signals, state {story.mState}, message {story.mMessageState}; {flags}; steps {string.Join(" > ", storySteps)})" +
+                    (allowed ? "; using its own skip, as a player holding Skip" : "; the scene does not allow skipping"));
+                if (allowed) NativeSkip(story);
+                else Stuck($"story scene in {storyWhere} ({StoryId}) stood still {now - storyMoved:F0}s and does not allow skipping");
             }
+            else if (storySkipped && stuck == null && now - storySkipAt > 30)
+                Stuck($"story scene in {storyWhere} ({StoryId}) still open 30s after its own skip");
         }
 
         // Prompts that wait for a player: only verified harmless ones are answered (ServerReadiness.cs, S17).

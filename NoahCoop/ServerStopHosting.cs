@@ -267,6 +267,7 @@ namespace NoahCoop
             Say($"Save & Quit: the game's save is verified and kept ({kept}). " +
                 (IsTownLine(suspendLine) ? "The session is suspended in town" : $"The run is suspended in {RoomName(suspendLine)}"));
             SetStatus("stopped", "Suspended by P1 (Save & Quit)");
+            MarkExit("suspended", "Save & Quit by P1");
             Application.Quit();
         }
 
@@ -297,6 +298,7 @@ namespace NoahCoop
             {
                 Say("P1 stopped hosting at the last valid checkpoint after Save & Quit's save was not verified. The server quits; the next start resumes from that checkpoint");
                 SetStatus("stopped", "Stopped by P1 at the last valid checkpoint (Save & Quit not verified)");
+                MarkExit("stopped", "P1 stopped hosting after an unverified Save & Quit");
                 suspendHold = null;
                 Application.Quit();
             }
@@ -495,6 +497,7 @@ namespace NoahCoop
                 Say("The run's end is recorded: the town save is the session's checkpoint and the room record points to town");
                 if (!stopAfterTown) return;
                 SetStatus("stopped", "Ended by P1 (Give Up)");
+                MarkExit("abandoned", "Give Up by P1");
                 Say("Hosting stops after P1's Give Up");
                 quitting = true;
                 Application.Quit();

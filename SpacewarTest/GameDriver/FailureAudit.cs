@@ -37,6 +37,44 @@ internal static class FailureAudit
         checkpointPatched = true;
     }
 
+    // Step 11: a story scene that stands still. "hold" stops the server pressing next page, as if the scene waited
+    // on something no press can give; "noskip" also uses the scene's own SetTempDisableSkip, as a scene that forbids skipping.
+    static bool storyHold, storyNoSkip, storyPatched;
+    static void PatchStory()
+    {
+        if (storyPatched) return;
+        var type = Type.GetType("NoahCoop.ServerMode, NoahCoop", true);
+        new Harmony("noah.test.story").Patch(AccessTools.Method(type, "PressStory"), prefix: new HarmonyMethod(typeof(FailureAudit), nameof(PressStoryPrefix)));
+        storyPatched = true;
+    }
+    static int storyHeld, storyTryFrames;
+    static string storyTry;
+    static bool PressStoryPrefix()
+    {
+        if (!storyHold) return true;
+        var d = AccessTools.Field(Type.GetType("NoahCoop.ServerMode, NoahCoop", true), "story").GetValue(null) as Game.Gameplay.EventDialog;
+        if (d == null || d.WasCollected) return false;
+        if (storyNoSkip && !d.mTempDisableSkip) { d.SetTempDisableSkip(true); DriverLoop.Log($"FAILAUDIT story: the scene's own SetTempDisableSkip(true) {Where()}"); }
+        if (storyHeld++ == 0) DriverLoop.Log($"FAILAUDIT story: holding the scene (no next page pressed){(storyNoSkip ? ", skipping disabled" : "")} {Where()}");
+        // Native investigation: how the skip button reaches the box.
+        if (storyTry != null)
+        {
+            var b = d.SkipButtonIcon;
+            if (storyTry == "hold" && b != null) b.mHold = true;
+            if (storyTry == "skip") d.mSkip = true;
+            if (storyTry == "nodes") d.mSkipNodes = true;
+            if (storyTry == "max" && b != null && storyTryFrames == 0) b.Max();
+            if (storyTry == "update" && b != null) { b.mHold = true; b.UpdateHold(); }
+            if (storyTry.StartsWith("play") && b != null && storyTryFrames == 0) b.Play();
+            if (storyTry == "playhold" && b != null) b.mHold = true;
+            if (storyTry == "playupdate" && b != null) { b.mHold = true; b.UpdateHold(); }
+            if (storyTryFrames++ % 30 == 0 && storyTryFrames < 400)
+                DriverLoop.Log($"FAILAUDIT story probe {storyTry} f{storyTryFrames}: state {d.mState}/{d.mMessageState} page {d.mCurrentPageIndex} skip {d.mSkip} nodes {d.mSkipNodes} enable {d.mEnableSkip} input {d.mEnableSkipButtonInput}; " +
+                    (b == null ? "no button" : $"button hold {b.mHold} isHold {b.IsHold()} time {b.mTime:F2}/{b.mTimeMax:F2} holdTime {b.HoldTime:F2} max {b.bMax}/{b.IsMax()} close {b.bClose} disabled {b.mDisableControl} type {b.HoldButtonType} active {b.gameObject.activeInHierarchy} enabled {b.enabled}"));
+        }
+        return false;
+    }
+
     static void WriteGenerationPrefix(string name)
     {
         if (crashCommit)
@@ -545,6 +583,17 @@ internal static class FailureAudit
             else if (cmd.StartsWith("failnoah ", StringComparison.Ordinal))
             {
                 NoahAudit(cmd.Substring(9).Trim());
+            }
+            else if (cmd.StartsWith("failstory try ", StringComparison.Ordinal))
+            {
+                storyTry = cmd.Substring(14).Trim(); storyTryFrames = 0;
+                DriverLoop.Log($"failstory: trying {storyTry} {Where()}");
+            }
+            else if (cmd is "failstory hold" or "failstory hold noskip" or "failstory off")
+            {
+                PatchStory();
+                storyHold = cmd != "failstory off"; storyNoSkip = cmd.EndsWith("noskip"); storyHeld = 0;
+                DriverLoop.Log($"failstory: hold={storyHold} noskip={storyNoSkip} {Where()}");
             }
             else if (cmd.StartsWith("failstall ", StringComparison.Ordinal))
             {
