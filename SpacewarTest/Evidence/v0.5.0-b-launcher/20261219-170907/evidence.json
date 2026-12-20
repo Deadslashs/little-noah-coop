@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "step": "13",
+  "scenario": "Launcher",
+  "decisions": [
+    "S08",
+    "S11",
+    "S24",
+    "S25",
+    "S37"
+  ],
+  "timestampUtc": "2026-12-19T17:09:33.1681883Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "not-applicable",
+    "noahCoopShort": "not-applicable",
+    "testDriverSha256": "not-loaded",
+    "testDriverShort": "not-loaded",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in a test slot folder",
+    "testDriverLoaded": false,
+    "auditModes": [],
+    "startupOrder": [],
+    "processes": []
+  },
+  "actions": [
+    "Evidence 20261219-170907 (Launcher, step 13). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Step 13: Host Co-op, slot picker, S08 prompt, tray, S11 inactivity and timeout settings, Stop Hosting and shutdown, driven through the real launcher window."
+  ],
+  "observed": {
+    "build": {
+      "noahCoop": "132575891AF6",
+      "launcher": "E57ECE7E72E1",
+      "driver": "E6814CFC5A48"
+    },
+    "checks": []
+  },
+  "failures": [
+    "No control 'EmptyTimeout' within 20 s"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "failure-windows.txt",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

@@ -66,8 +66,16 @@ internal sealed class ModInstall
         return result;
     }
 
+    // Step 13 tests: a development launcher started with --test-root runs from a test copy of the game.
+    internal static bool TestRoot;
+
     internal static void CheckGameFolder(string root)
     {
+        if (TestRoot)
+        {
+            if (!File.Exists(Path.Combine(root, "LittleNoah.exe"))) throw new IOException("The test root has no LittleNoah.exe.");
+            return;
+        }
         var dir = new DirectoryInfo(root);
         string registered = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 1883260", "InstallLocation", null) as string
             ?? Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 1883260", "InstallLocation", null) as string;
@@ -78,12 +86,14 @@ internal sealed class ModInstall
             throw new IOException("Open the launcher beside LittleNoah.exe in Steam > Manage > Browse local files.");
     }
 
-    internal static void CheckRunningGame(string root, string version)
+    // The co-op server's own copy (serverCopy) is not P1's game: Host Co-op runs it alongside.
+    internal static void CheckRunningGame(string root, string version, string serverCopy)
     {
         foreach (var game in Process.GetProcessesByName("LittleNoah"))
             using (game)
             {
                 string path = Path.GetFullPath(Path.Combine(root, "LittleNoah.exe"));
+                if (serverCopy != null && game.MainModule.FileName.StartsWith(Path.GetFullPath(serverCopy).TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) continue;
                 string log = Path.Combine(root, "BepInEx", "LogOutput.log");
                 if (String.Equals(game.MainModule.FileName, path, StringComparison.OrdinalIgnoreCase) &&
                     File.Exists(log) && File.GetLastWriteTime(log) >= game.StartTime)

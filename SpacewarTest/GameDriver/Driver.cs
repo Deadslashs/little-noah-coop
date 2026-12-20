@@ -615,6 +615,15 @@ public class DriverLoop : MonoBehaviour
                 if(passives.TryGetValue(pid,out var ef)) Log("passivedata: perk "+k.ID+" passive "+pid+" mana="+k.Mana+" power="+k.Power+" progress="+k.Progress+" -> "+ef); }
             Log("passivedata: done "+effects.Count+" effects, "+passives.Count+" passives"); return;
         }
+        if(cmd.StartsWith("players ")){
+            // Step 13 (S11) QA only: stands in for the connection layer (v0.5.1-b) and tells the server how many
+            // players are connected now, so inactivity is triggered directly. Works in any server copy, as nextroom does.
+            int n=int.Parse(cmd.Substring(8).Trim());
+            var type=Type.GetType("NoahCoop.ServerMode, NoahCoop",true);
+            AccessTools.Method(type,"PlayersChanged").Invoke(null,new object[]{n});
+            Log("players: connected = "+n+" ("+Gm?.GetStageMng()?.GetStageId()+"/"+Gm?.GetStageMng()?.GetCurrentMapId()+")");
+            return;
+        }
         if(cmd=="nextroom"){
             // QA only: ask the game for a normal room change to the next map of the current stage
             // (the same reservation a door makes), so room-change tests don't depend on pathfinding.

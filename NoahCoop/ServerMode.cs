@@ -79,6 +79,8 @@ namespace NoahCoop
             seedFile = Arg(args, "-noah-seed");
             askedDungeon = Arg(args, "-noah-dungeon");
             devAutostart = Array.IndexOf(args, "-noah-dev-autostart") >= 0;
+            ConfigureTemplate(args);
+            ConfigureEmpty(args);
             ConfigureWorld(args);
             ConfigureHeartbeat(args);
             awaitingRoom = expectExisting && RecordedRunRoom();
@@ -157,6 +159,7 @@ namespace NoahCoop
         {
             if (!Active) return;
             if (!checkedAudio) CheckAudio();
+            if (MakingTemplate) { TemplateTick(); return; }   // Step 13: the template run does nothing else
             Heartbeat();
             ServerSteam.Tick(steamPort);
             { var g0 = ProbeBehaviour.Manager; UpdateReadiness(g0 == null || g0.WasCollected ? null : g0); }
@@ -191,6 +194,7 @@ namespace NoahCoop
 
                 if (quitting && stopStep == StopStep.None) return;   // Step 10: an intentional stop is under way; nothing else acts
                 if (StopChoices(gm, now)) return;   // Step 10: the server's own Stop Hosting flow owns the menus
+                if (EmptySession(gm, now)) return;   // Step 13 (S11): an empty session holds play frozen
                 ClosePrompts(gm, now);
                 if (pausedMenu != null) return;   // S17: nothing else acts while an unknown menu holds play
                 EnterDungeon(gm, now);

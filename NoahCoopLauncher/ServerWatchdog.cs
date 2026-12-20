@@ -260,7 +260,7 @@ internal static class ServerWatchdog
         // If the record could not be written, the published status of this run still names P1's choice.
         var status = ReadFields(Path.Combine(liveProfile, "NoahServer-status.txt"));
         DateTime since;
-        if (status != null && Value(status, "state") == "stopped" && (Value(status, "step") ?? "").Contains(" by P1") &&
+        if (status != null && Value(status, "state") == "stopped" && ((Value(status, "step") ?? "").Contains(" by P1") || (Value(status, "step") ?? "").StartsWith("Stopped: the empty session timed out", StringComparison.Ordinal)) &&
             DateTime.TryParse(Value(status, "since"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out since) &&
             since.ToUniversalTime() > started)
             return "status: " + Value(status, "step");

@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "step": "13",
+  "scenario": "Launcher",
+  "decisions": [
+    "S08",
+    "S11",
+    "S24",
+    "S25",
+    "S37"
+  ],
+  "timestampUtc": "2026-12-19T17:40:50.9710728Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "not-applicable",
+    "noahCoopShort": "not-applicable",
+    "testDriverSha256": "not-loaded",
+    "testDriverShort": "not-loaded",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in a test slot folder",
+    "testDriverLoaded": false,
+    "auditModes": [],
+    "startupOrder": [],
+    "processes": []
+  },
+  "actions": [
+    "Evidence 20261219-172045 (Launcher, step 13). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Step 13: Host Co-op, slot picker, S08 prompt, tray, S11 inactivity and timeout settings, Stop Hosting and shutdown, driven through the real launcher window."
+  ],
+  "observed": {
+    "build": {
+      "noahCoop": "132575891AF6",
+      "launcher": "EC1B043F58AF",
+      "driver": "E6814CFC5A48"
+    },
+    "checks": [
+      {
+        "check": "timeout shown",
+        "passed": true,
+        "detail": "Empty-session timeout: 0.5 min"
+      }
+    ]
+  },
+  "failures": [
+    "Timed out after 1200s waiting for the slot picker (server copy and template first)"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "failure-windows.txt",
+      "server-01-failure.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

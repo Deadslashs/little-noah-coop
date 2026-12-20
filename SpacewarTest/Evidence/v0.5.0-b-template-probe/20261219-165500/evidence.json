@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "step": "13",
+  "scenario": "TemplateProbe",
+  "decisions": [
+    "S37"
+  ],
+  "timestampUtc": "2026-12-19T16:57:09.0028311Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "32928421084AB573F8378A5684F6B0CAFD25DC7A62AA64C5F2EB6EBDE302CA93",
+    "noahCoopShort": "32928421084A",
+    "testDriverSha256": "9F681710AC408654EC1E9F0491AC4BEE6027DEF4F09AC83E4FDDD89212AE9182",
+    "testDriverShort": "9F681710AC40",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "none",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "run1:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 17420,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\template-profile\" -noah-test-reference -noah-make-template \"<work>\\template\" -noah-dev-autostart",
+        "startedUtc": "2026-12-19T16:55:01.3396628Z",
+        "stoppedUtc": "2026-12-19T16:57:07.6834491Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 605.1,
+        "cpuSeconds": 120.55,
+        "respondingSamples": 238,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261219-165500 (TemplateProbe, step 13). NoahCoop=32928421084A TestDriver=9F681710AC40",
+    "run1 server started without graphics, pid 17420"
+  ],
+  "expectations": [
+    "Investigation: the server copy makes a template from a new file through the game's own tutorial end."
+  ],
+  "observed": {
+    "exitCode": -1,
+    "templateLines": [
+      "2026-12-19T16:55:02.2330082Z Template mode: a new file in <work>\\template-profile, kept in <work>\\template once its first save is written",
+      "2026-12-19T16:55:02.2339116Z Watchdog heartbeat: <work>\\template-profile\\NoahServer-heartbeat.txt, story scenes may stand still 120s",
+      "2026-12-19T16:55:02.2342846Z Server mode. Profile <work>\\template-profile; batch=True; no seed supplied; dungeon chosen from the unlocked routes; developer test: runs start automatically (S10)",
+      "2026-12-19T16:55:02.9333197Z Save path verified=True: <work>\\template-profile\\NoahServerProbe.sav.sav",
+      "2026-12-19T16:55:02.9661995Z Template at 0s: game not started, story phase , open menus: ",
+      "2026-12-19T16:55:10.9739109Z Template: title: start",
+      "2026-12-19T16:55:11.1463422Z Template: load menu: new file in slot 1",
+      "2026-12-19T16:55:12.9689403Z Template at 10s: game not started, story phase 0, open menus: CommonWindow, DialogMenu, LoadMenu, TitleMenu",
+      "2026-12-19T16:55:22.9757295Z Template at 20s: game not started, story phase 0, open menus: CommonWindow, DialogMenu, LoadMenu, TitleMenu",
+      "2026-12-19T16:55:32.9805708Z Template at 30s: game not started, story phase 0, open menus: CommonWindow, DialogMenu, LoadMenu, TitleMenu",
+      "2026-12-19T16:55:42.9827868Z Template at 40s: game not started, story phase 0, open menus: CommonWindow, DialogMenu, LoadMenu, TitleMenu",
+      "2026-12-19T16:55:52.9880907Z Template at 50s: game not started, story phase 0, open menus: CommonWindow, DialogMenu, LoadMenu, TitleMenu",
+      "2026-12-19T16:56:02.9963876Z Template at 60s: game not started, story phase 0, open menus: CommonWindow, DialogMenu, LoadMenu, TitleMenu",
+      "2026-12-19T16:56:13.0038258Z Template at 70s: game not started, story phase 0, open menus: CommonWindow, DialogMenu, LoadMenu, TitleMenu",
+      "2026-12-19T16:56:23.0081212Z Template at 80s: game not started, story phase 0, open menus: CommonWindow, DialogMenu, LoadMenu, TitleMenu",
+      "2026-12-19T16:56:33.0084756Z Template at 90s: game not started, story phase 0, open menus: CommonWindow, DialogMenu, LoadMenu, TitleMenu",
+      "2026-12-19T16:56:43.0106475Z Template at 100s: game not started, story phase 0, open menus: CommonWindow, DialogMenu, LoadMenu, TitleMenu",
+      "2026-12-19T16:56:53.0129228Z Template at 110s: game not started, story phase 0, open menus: CommonWindow, DialogMenu, LoadMenu, TitleMenu",
+      "2026-12-19T16:57:03.0179423Z Template at 120s: game not started, story phase 0, open menus: CommonWindow, DialogMenu, LoadMenu, TitleMenu"
+    ]
+  },
+  "failures": [
+    "no template (exit code -1)"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

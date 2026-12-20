@@ -1,0 +1,157 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using Game;
+using UnityEngine;
+
+namespace NoahCoop
+{
+    // Step 13 (S11): the empty session.
+    //  - When the last connected player leaves an active session, the server freezes play: it opens the game's own
+    //    system menu, the game's pause, as soon as play is free (not during a scene or a load). It stays ready, so a
+    //    returning player can connect; once a player is back, the menu is closed and play goes on.
+    //  - The wait is 15 minutes by default, set by -noah-empty-timeout <minutes> (the launcher's setting; "unlimited"
+    //    or 0 never times out). On timeout the server keeps its recovery data and stops cleanly: Save & Quit through
+    //    the game's menu where the game allows it (town, a cleared room), otherwise (an uncleared fight, S26) it stops
+    //    at its last valid checkpoint, the room's entrance (S47). Either way it records a deliberate exit, so the
+    //    watchdog does not restart it.
+    //  - Initial waiting is exempt: before any player has connected, an empty server never times out.
+    // Player connections arrive in v0.5.1-b, which calls PlayersChanged. In v0.5.0-b the test driver calls it
+    // (players N) to trigger inactivity directly.
+    internal static partial class ServerMode
+    {
+        static float emptyTimeout = 15 * 60;   // seconds; 0 = unlimited
+        static int playersConnected;
+        static bool everConnected, frozen, emptyStopping;
+        static float emptySince, freezeTries, timeoutSince;
+        static string emptyStep;
+
+        static void ConfigureEmpty(string[] args)
+        {
+            string v = Arg(args, "-noah-empty-timeout");
+            if (v == null) return;
+            if (v.Equals("unlimited", StringComparison.OrdinalIgnoreCase)) { emptyTimeout = 0; return; }
+            if (!float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out float minutes) || minutes < 0 || minutes > 100000)
+                throw new InvalidOperationException("-noah-empty-timeout takes minutes (0 or unlimited for no timeout).");
+            emptyTimeout = minutes * 60;
+        }
+
+        static string TimeoutText => emptyTimeout == 0 ? "unlimited" : $"{emptyTimeout / 60f:0.##} min";
+
+        // From the connection layer (v0.5.1-b) or the test driver: how many players are connected now.
+        internal static void PlayersChanged(int connected)
+        {
+            int before = playersConnected;
+            playersConnected = Math.Max(0, connected);
+            if (playersConnected > 0)
+            {
+                if (!everConnected) Say($"S11: a player connected; the empty-session timeout ({TimeoutText}) applies from now on");
+                everConnected = true;
+                if (emptySince != 0) Say($"S11: a player is back after {Time.realtimeSinceStartup - emptySince:F0} s; the session is no longer empty");
+                emptySince = 0;
+                return;
+            }
+            if (before == 0 && emptySince != 0) return;
+            if (!everConnected) { Say("S11: no players connected, but none has connected yet: initial waiting is exempt, no timeout"); return; }
+            if (emptyStopping) return;
+            emptySince = Time.realtimeSinceStartup;
+            Say($"S11: the last player left; the session is empty. Freezing play; " +
+                (emptyTimeout == 0 ? "no timeout (unlimited)" : $"stopping cleanly in {TimeoutText} unless a player returns"));
+        }
+
+        // Called from Tick after the Stop Hosting choices. True while the empty session holds play.
+        static bool EmptySession(GameManager gm, float now)
+        {
+            var m = FindSystemMenu();
+            if (emptySince == 0)
+            {
+                emptyStep = null;
+                if (timeoutSince != 0)
+                {
+                    // A player came back before Save & Quit began: nothing is stopped, play goes on.
+                    timeoutSince = 0; emptyStopping = false;
+                    Say("S11: a player is back before the timeout's Save & Quit began; hosting continues");
+                }
+                if (frozen)
+                {
+                    frozen = false;
+                    try { if (m != null && m.state == BaseMenu.State.Opened) GameMain.GetCurrent().GetMenuMng().Close(m.MenuId, false); } catch { }
+                    Say("S11: play resumes (the game's system menu is closed)");
+                }
+                return false;
+            }
+            if (timeoutSince != 0)
+            {
+                // The freeze menu is closing: once play is free, Save & Quit runs exactly as P1's Stop Hosting does.
+                if (NotNow(gm, false) == null) { timeoutSince = 0; stopReason = "timeout"; Begin("suspend", now); return true; }
+                if (now - timeoutSince > 10) { timeoutSince = 0; StopAtCheckpoint($"the empty session timed out, but play did not become free for Save & Quit ({NotNow(gm, false)})", null); }
+                return true;
+            }
+            if (emptyStopping) return stopStep != StopStep.None;
+            float left = emptyTimeout == 0 ? float.PositiveInfinity : emptyTimeout - (now - emptySince);
+            emptyStep = "Session empty: play frozen, waiting for players" +
+                (emptyTimeout == 0 ? " (no timeout)" : $" (stops cleanly in {Math.Max(0, left) / 60f:0.0} min)");
+            if (!frozen)
+            {
+                if (NotNow(gm, false) != null || m == null) return false;   // a scene or a load first; play is not free
+                if (now < freezeTries) return true;
+                freezeTries = now + 2;
+                bool opened = GameMain.GetCurrent().GetMenuMng().Open(m.MenuId);
+                if (m.state == BaseMenu.State.Opened || opened)
+                {
+                    frozen = true;
+                    Say($"S11: play is frozen in {gm.GetStageMng()?.GetStageId()}/{gm.GetStageMng()?.GetCurrentMapId()} (the game's system menu, its own pause)");
+                }
+                return true;
+            }
+            if (left > 0) return true;
+            // Timeout: keep the recovery data and stop cleanly. Save & Quit goes through the same steps as P1's
+            // Stop Hosting, from a freshly opened menu, so the game's own menu decides whether it is offered here
+            // (town and cleared rooms: yes; an uncleared fight: no, S26). The menu the freeze opened earlier is closed
+            // first: on 19 December 2026 it still reported Save & Quit disabled in town after 30 s open, where a
+            // freshly opened one offers it (step 10). Where Save & Quit is refused, AbandonStop falls back to the last
+            // valid checkpoint.
+            emptyStopping = true;
+            Say($"S11: the empty session timed out after {TimeoutText} in {Where}: closing the freeze menu, then Save & Quit through the game's menu " +
+                $"(the freeze menu reported Save & Quit disabled {m?.bDisableSuspend})");
+            try { if (m != null && m.state == BaseMenu.State.Opened) GameMain.GetCurrent().GetMenuMng().Close(m.MenuId, false); } catch { }
+            frozen = false;
+            timeoutSince = now;
+            return true;
+        }
+
+        // Stops at the last valid checkpoint, which is kept for the next start (the room's entrance in a run), and
+        // writes the session summary P1's next Host Co-op shows (S08) from that checkpoint. by: "P1" for P1's Stop
+        // Hosting, null for the empty session's timeout.
+        static void StopAtCheckpoint(string why, string by)
+        {
+            emptyStopping = true;
+            Say($"{(by == null ? "S11: " : "Stop Hosting: ")}{why}. Stopping at the last valid checkpoint, which the next start resumes from (the room's entrance in a run)");
+            try
+            {
+                var newest = new[] { ReadGeneration("A", out _), ReadGeneration("B", out _) }.Where(g => g != null).OrderByDescending(g => g.Number).FirstOrDefault();
+                if (newest != null) SessionFrom(newest, null);
+                else if (File.Exists(Slot))
+                {
+                    // A new session still in town has no room checkpoint yet: its own first save is what resumes.
+                    var bytes = Snapshot(Slot);
+                    WriteSession("town", "0 0", Decode(bytes), "the session's first save", File.GetLastWriteTimeUtc(Slot).ToString("O"));
+                }
+            }
+            catch (Exception e) { Say("Could not write the session summary at the timeout: " + Plain(e)); }
+            if (by == null)
+            {
+                SetStatus("stopped", "Stopped: the empty session timed out (last valid checkpoint kept)");
+                MarkExit("timeout", "the empty session timed out; stopped at the last valid checkpoint");
+            }
+            else
+            {
+                SetStatus("stopped", "Stopped by P1 (the last valid checkpoint is kept)");
+                MarkExit("stopped", "Stop Hosting by P1; stopped at the last valid checkpoint");
+            }
+            quitting = true;
+            Application.Quit();
+        }
+    }
+}

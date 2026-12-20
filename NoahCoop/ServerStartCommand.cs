@@ -124,7 +124,8 @@ namespace NoahCoop
         [HarmonyPrefix, HarmonyPatch(typeof(GameStateTarget), nameof(GameStateTarget.Reserve))]
         static bool GuardEntry(BaseStateTarget __0)
         {
-            if (devAutostart || ownStart || __0 == null || __0.Type != StateTargetType.EnterDungeon) return true;
+            // Template mode (step 13) is the game's own new file entering its tutorial, not a run: S02 does not apply.
+            if (devAutostart || ownStart || MakingTemplate || __0 == null || __0.Type != StateTargetType.EnterDungeon) return true;
             var gm = ProbeBehaviour.Manager;
             // Only a request made while the game is already started outside a dungeon is a new run.
             bool fromTown = gm != null && !gm.WasCollected && gm.IsGameStarted() && gm.GetStageMng() is { } st && !st.GetDungeonId().IsValid();

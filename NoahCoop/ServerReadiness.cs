@@ -148,9 +148,10 @@ namespace NoahCoop
             Ready = true;
             // Step 08 (S02): commands count only in this state; the status says so.
             float now = UnityEngine.Time.realtimeSinceStartup;
-            bool idle = !devAutostart && initialized && !awaitingRoom && !runEnding && pausedMenu == null && InTownIdle(gm);
+            bool idle = !devAutostart && initialized && !awaitingRoom && !runEnding && pausedMenu == null && emptySince == 0 && InTownIdle(gm);
             townIdleSince = !idle ? 0 : idleBefore == 0 ? now : idleBefore;
             AcceptingStart = idle && now - townIdleSince >= 4 && !discardPending;
+            if (emptyStep != null) { SetStatus("ready", emptyStep); return; }   // Step 13 (S11): ready for players to return
             if (runEnding) { SetStatus("ready", "Ending the run: results and the way back to town"); return; }
             if (giveupToken != null) { SetStatus("ready", "Waiting for P1 to confirm Give Up (NoahServer-giveup.txt)"); return; }
             SetStatus("ready", AcceptingStart ? "Ready: waiting in town for P1's start command" : "Ready for players");

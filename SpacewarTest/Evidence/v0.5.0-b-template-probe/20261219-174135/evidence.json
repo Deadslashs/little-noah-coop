@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "step": "13",
+  "scenario": "TemplateProbe",
+  "decisions": [
+    "S37"
+  ],
+  "timestampUtc": "2026-12-19T17:42:39.8098448Z",
+  "verificationLevel": "sandbox",
+  "outcome": "PASS",
+  "build": {
+    "noahCoopSha256": "132575891AF681F68A6684FA94C29A8442A91914C60F0FE7BBC5D180193DD397",
+    "noahCoopShort": "132575891AF6",
+    "testDriverSha256": "not-loaded",
+    "testDriverShort": "not-loaded",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "none",
+    "testDriverLoaded": false,
+    "auditModes": [],
+    "startupOrder": [
+      "run1:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 85840,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\template-profile\" -noah-test-reference -noah-make-template \"<work>\\template\" -noah-dev-autostart",
+        "startedUtc": "2026-12-19T17:41:36.3498883Z",
+        "stoppedUtc": "2026-12-19T17:42:38.4221774Z",
+        "exitCode": 0,
+        "peakWorkingSetMB": 740.1,
+        "cpuSeconds": 58.14,
+        "respondingSamples": 116,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261219-174135 (TemplateProbe, step 13). NoahCoop=132575891AF6 TestDriver=not-loaded",
+    "run1 server started without graphics, pid 85840"
+  ],
+  "expectations": [
+    "Investigation: the server copy makes a template from a new file through the game's own tutorial end."
+  ],
+  "observed": {
+    "exitCode": 0,
+    "templateLines": [
+      "2026-12-19T17:41:37.2350017Z Template mode: a new file in <work>\\template-profile, kept in <work>\\template once its first save is written",
+      "2026-12-19T17:41:37.2359369Z Watchdog heartbeat: <work>\\template-profile\\NoahServer-heartbeat.txt, story scenes may stand still 120s",
+      "2026-12-19T17:41:37.2362262Z Server mode. Profile <work>\\template-profile; batch=True; no seed supplied; dungeon chosen from the unlocked routes; developer test: runs start automatically (S10)",
+      "2026-12-19T17:41:37.9652625Z Save path verified=True: <work>\\template-profile\\NoahServerProbe.sav.sav",
+      "2026-12-19T17:41:37.9984288Z Template at 0s: game not started, story phase , open menus: ",
+      "2026-12-19T17:41:45.9685536Z Template: title: start",
+      "2026-12-19T17:41:46.1274816Z Template: load menu: new file in slot 1",
+      "2026-12-19T17:41:47.9990186Z Template at 10s: game not started, story phase 0, open menus: CommonWindow, DialogMenu, LoadMenu, TitleMenu",
+      "2026-12-19T17:41:48.9833260Z Template: load menu asks \"Difficulty\": \"Select the difficulty of your game.<br><br>Your choice doesn't affect the content of the<br>story; it only affects the difficulty of the gameplay.<br><br>The difficulty level can be changed from<br>Game Settings, which can be opened through<br>System > Options, while you're on the airship.\"; pressing Yes",
+      "2026-12-19T17:41:49.1431927Z Template: difficulty: Normal",
+      "2026-12-19T17:41:50.4351105Z Template: auto-save notice closed",
+      "2026-12-19T17:41:58.0003241Z Template at 20s: game Event loading=False free=False map ma_tutorial_01, story phase 10010, open menus: EventDialog",
+      "2026-12-19T17:42:08.0024617Z Template at 30s: game Event loading=False free=False map ma_tutorial_01, story phase 10010, open menus: EventDialog",
+      "2026-12-19T17:42:18.0035575Z Template at 40s: game Event loading=False free=False map ma_tutorial_01, story phase 10010, open menus: ",
+      "2026-12-19T17:42:24.5389348Z Template: free play in ma_tutorial_01: asking the game to end the tutorial (EndDungeonTarget(Tutorial))",
+      "2026-12-19T17:42:28.0086434Z Template at 50s: game Event loading=False free=False map Town0001, story phase 10010, open menus: EventDialog",
+      "2026-12-19T17:42:32.1804835Z Template: first slot save written (14657 bytes)",
+      "2026-12-19T17:42:37.2049584Z Template ready: story phase 10020, difficulty 0, slot 14657 bytes AFA8F840F394F7EDA59AEA958D8355F0EC03EF08CFFC3DDF21265FF7E01DF5F8, system 362 bytes 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+    ],
+    "template": [
+      "slot=AFA8F840F394F7EDA59AEA958D8355F0EC03EF08CFFC3DDF21265FF7E01DF5F8",
+      "system=6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD",
+      "phase=10020",
+      "difficulty=0",
+      "game=1.0",
+      "created=2026-12-19T17:42:37.2027871Z"
+    ],
+    "sameSizeAsFreshSave": true
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "steps.log",
+      "summary.txt",
+      "template.txt"
+    ]
+  }
+}

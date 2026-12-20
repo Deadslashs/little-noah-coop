@@ -35,6 +35,7 @@ namespace NoahCoop
     {
         enum StopStep { None, Opening, Asking, Confirming, Saving }
         static StopStep stopStep;
+        static string stopReason;   // Step 13: "timeout" when the empty session's timeout asked for Save & Quit
         static string stopKind, giveupToken, giveupRun, endBeforeHash, suspendLine, townLine, lastCommittedLine, suspendHold;
         static IntKey128 suspendStage;
         static float stopAt;
@@ -44,6 +45,8 @@ namespace NoahCoop
         static string GiveupFile => Path.Combine(profile, "NoahServer.giveup");
         static string CancelFile => Path.Combine(profile, "NoahServer.cancel");
         static string GiveupRequest => Path.Combine(profile, "NoahServer-giveup.txt");
+        // Step 13: why the last Save & Quit or Give Up did not run (time, then the reason), for the launcher to show P1.
+        static string StopRefusedFile => Path.Combine(profile, "NoahServer-stop-refused.txt");
         static string SessionFile => Path.Combine(profile, "NoahServer-session.txt");
         static string RunEndFile => Path.Combine(profile, "NoahServer-runend.txt");
         static string RunEndSave => Path.Combine(profile, "NoahServer-runend.sav");   // the results save it names
@@ -71,14 +74,29 @@ namespace NoahCoop
         // Choices left in the profile from before this server started are never used.
         static void DiscardStaleStop()
         {
-            foreach (var f in new[] { SuspendFile, GiveupFile, CancelFile, GiveupRequest })
+            foreach (var f in new[] { SuspendFile, GiveupFile, CancelFile, GiveupRequest, StopRefusedFile })
                 if (File.Exists(f) && TakeFile(f)) Say($"Discarded {Path.GetFileName(f)} left in the profile from before");
         }
 
+        // Resources.FindObjectsOfTypeAll also returns copies that are in no scene (a loaded prefab), whose switches
+        // are their defaults. The menu the game opens is the one in a scene: prefer it, an opened one first.
+        static int menuCopiesSeen = -1;
         static SystemMenu FindSystemMenu()
         {
-            foreach (var m in Resources.FindObjectsOfTypeAll<SystemMenu>()) if (m != null) return m;
-            return null;
+            SystemMenu best = null; int bestScore = -1, copies = 0;
+            foreach (var m in Resources.FindObjectsOfTypeAll<SystemMenu>())
+            {
+                if (m == null) continue;
+                copies++;
+                int score = (m.gameObject.scene.IsValid() ? 2 : 0) + (m.state == BaseMenu.State.Opened ? 1 : 0);
+                if (score > bestScore) { best = m; bestScore = score; }
+            }
+            if (copies != menuCopiesSeen)
+            {
+                menuCopiesSeen = copies;
+                Say($"The game's system menu: {copies} cop{(copies == 1 ? "y" : "ies")} loaded; using the one {(bestScore >= 2 ? "in the scene" : "in no scene")}");
+            }
+            return best;
         }
 
         static string RoomLine(StageManager stage, IntKey128 key, Vector3 at, int way)
@@ -180,7 +198,10 @@ namespace NoahCoop
 
         static void AbandonStop(string why, SystemMenu m)
         {
+            if (stopReason == "timeout") { stopStep = StopStep.None; StopAtCheckpoint("the empty session timed out, but its Save & Quit could not run: " + why, null); return; }
             Say(why);
+            try { File.WriteAllText(StopRefusedFile, DateTime.UtcNow.ToString("O") + Environment.NewLine + why + Environment.NewLine); }
+            catch (Exception e) { Say("Could not tell the launcher why: " + Plain(e)); }
             try { if (m != null && m.state == BaseMenu.State.Opened) GameMain.GetCurrent().GetMenuMng().Close(m.MenuId, false); } catch { }
             stopStep = StopStep.None;
         }
@@ -197,7 +218,8 @@ namespace NoahCoop
                     if (why != null) { AbandonStop($"{name} stopped before the menu opened: {why}. Nothing changed", null); return; }
                     if (m == null) { AbandonStop($"{name} failed: the game's system menu is not loaded. Nothing changed", null); return; }
                     bool opened = GameMain.GetCurrent().GetMenuMng().Open(m.MenuId);
-                    Say($"{name}: opening the game's system menu ({opened})");
+                    Say($"{name}: opening the game's system menu ({opened}; Save & Quit disabled {m.bDisableSuspend}, Give Up disabled {m.DisableGiveup}, " +
+                        $"the play status's Give Up disabled {GameMain.GetCurrent()?.GetGameStatus()?.PlaydataStatus?.IsDisbleGiveup()})");
                     stopStep = StopStep.Asking; stopAt = now;
                     return;
                 }
@@ -211,6 +233,16 @@ namespace NoahCoop
                     bool off = stopKind == "suspend"
                         ? m.bDisableSuspend || m.Suspend == null || m.Suspend.bDisableSubmit || m.Suspend.DisableObject?.activeInHierarchy == true || !m.Suspend.gameObject.activeInHierarchy
                         : m.DisableGiveup || m.Giveup == null || m.Giveup.bDisableSubmit || m.Giveup.DisableObject?.activeInHierarchy == true || !m.Giveup.gameObject.activeInHierarchy;
+                    if (off && stopKind == "suspend" && !gm.GetStageMng().GetDungeonId().IsValid())
+                    {
+                        // Step 13: the game turns Save & Quit off in a town it was loaded into (seen 19 December 2026
+                        // in a session resumed in town; after a run's end it offers it, step 10). There the town save
+                        // already is the session's checkpoint and nothing has changed since, so hosting stops keeping it.
+                        try { if (m.state == BaseMenu.State.Opened) GameMain.GetCurrent().GetMenuMng().Close(m.MenuId, false); } catch { }
+                        stopStep = StopStep.None;
+                        StopAtCheckpoint($"the game does not offer Save & Quit in this town ({Where}); its town save is the session's checkpoint", stopReason == "timeout" ? null : "P1");
+                        return;
+                    }
                     if (off)
                     {
                         AbandonStop(stopKind == "suspend"
@@ -266,8 +298,16 @@ namespace NoahCoop
             quitting = true;
             Say($"Save & Quit: the game's save is verified and kept ({kept}). " +
                 (IsTownLine(suspendLine) ? "The session is suspended in town" : $"The run is suspended in {RoomName(suspendLine)}"));
-            SetStatus("stopped", "Suspended by P1 (Save & Quit)");
-            MarkExit("suspended", "Save & Quit by P1");
+            if (stopReason == "timeout")
+            {
+                SetStatus("stopped", "Stopped: the empty session timed out (Save & Quit)");
+                MarkExit("timeout", "the empty session timed out; suspended with Save & Quit");
+            }
+            else
+            {
+                SetStatus("stopped", "Suspended by P1 (Save & Quit)");
+                MarkExit("suspended", "Save & Quit by P1");
+            }
             Application.Quit();
         }
 
@@ -335,11 +375,41 @@ namespace NoahCoop
 
         // The session summary the launcher shows on a manual relaunch (S08): where, difficulty, when, players.
         // saved: when that checkpoint was made, from its manifest; never the time of a later restart or restore.
+        // Step 13 (S08): the stage and room by name for P1's prompt. The room record holds the game's keys; the names
+        // come from the game while the server is in that room, or from the earlier summary of the same room.
+        static string FriendlyRoom(string line)
+        {
+            try
+            {
+                var gm = ProbeBehaviour.Manager;
+                var p = line.Split(' ');
+                var here = gm != null && !gm.WasCollected ? CurrentLine(gm)?.Split(' ') : null;
+                if (here != null && p.Length >= 13 && here.Length >= 13 && here[3] == p[3] && here[4] == p[4] && here[11] == p[11] && here[12] == p[12])
+                {
+                    var st = gm.GetStageMng();
+                    return $"{st.GetStageId()} / {st.GetCurrentMapId()}";
+                }
+                if (File.Exists(SessionFile))
+                {
+                    string old = File.ReadAllText(SessionFile), where = null, room = null;
+                    foreach (var l in old.Split('\n'))
+                    {
+                        var s = l.TrimEnd('\r');
+                        if (s.StartsWith("where=")) where = s.Substring(6);
+                        if (s.StartsWith("room=")) room = s.Substring(5);
+                    }
+                    if (room == line && where != null && !where.StartsWith("stage ")) return where;
+                }
+            }
+            catch { }
+            return RoomName(line);
+        }
+
         static void WriteSession(string state, string line, SaveData data, string checkpoint, string saved)
         {
             try
             {
-                string where = IsTownLine(line) ? "town" : RoomName(line);
+                string where = IsTownLine(line) ? "town" : FriendlyRoom(line);
                 string text = $"state={state}{Environment.NewLine}where={where}{Environment.NewLine}room={line}{Environment.NewLine}difficulty={data.Difficulty}{Environment.NewLine}" +
                               $"checkpoint={checkpoint}{Environment.NewLine}saved={saved ?? "unknown"}{Environment.NewLine}players=none yet (players join from v0.5.1-b){Environment.NewLine}";
                 var temp = SessionFile + ".tmp";

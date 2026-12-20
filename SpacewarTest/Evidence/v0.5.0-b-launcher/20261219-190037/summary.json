@@ -1,0 +1,239 @@
+{
+  "build": {
+    "noahCoop": "06E5A130CA67",
+    "launcher": "8EF3FAB8F3CE",
+    "driver": "64724BBECC56"
+  },
+  "slots": [
+    "Slot 1: save from 13 Dec 2026 19:27  |  no co-op session yet",
+    "Slot 2: no save yet (new file)  |  no co-op session yet",
+    "Slot 3: no save yet (new file)  |  no co-op session yet"
+  ],
+  "timeoutChoices": [
+    "5 minutes",
+    "10 minutes",
+    "15 minutes",
+    "30 minutes",
+    "60 minutes",
+    "Unlimited"
+  ],
+  "townTimeout": "the game offered no Save & Quit in this town: the town checkpoint was kept",
+  "runTimeout": "2026-12-19T19:05:12.3954251Z S11: the empty session timed out after 0.5 min in ma_0101_C_03_01: closing the freeze menu, then Save & Quit through the game's menu (the freeze menu reported Save & Quit disabled True)",
+  "checks": [
+    {
+      "check": "timeout shown",
+      "passed": true,
+      "detail": "Empty-session timeout: 0.5 min"
+    },
+    {
+      "check": "one template run",
+      "passed": true,
+      "detail": "template runs 1, most server processes at once 1"
+    },
+    {
+      "check": "template made natively",
+      "passed": true,
+      "detail": "template phase 10020, difficulty 0"
+    },
+    {
+      "check": "tutorial ended the game's way",
+      "passed": true,
+      "detail": "2026-12-19T19:01:34.5709314Z Template: free play in ma_tutorial_01: asking the game to end the tutorial (EndDungeonTarget(Tutorial)) / 2026-12-19T19:01:46.3120815Z Template ready: story phase 10020, difficulty 0, slot 14657 bytes 4A01D752BC9F2D1157C19C0D77AA953E23C299A46844757427428F954E41B278, system 362 bytes 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD; Give Up disabled in the save True"
+    },
+    {
+      "check": "server copy linked",
+      "passed": true,
+      "detail": "LittleNoah.exe hard links: 2"
+    },
+    {
+      "check": "one slot picker",
+      "passed": true,
+      "detail": "slot pickers open: 1"
+    },
+    {
+      "check": "slot summaries",
+      "passed": true,
+      "detail": "Slot 1: save from 13 Dec 2026 19:27  |  no co-op session yet / Slot 2: no save yet (new file)  |  no co-op session yet / Slot 3: no save yet (new file)  |  no co-op session yet"
+    },
+    {
+      "check": "one watchdog and server",
+      "passed": true,
+      "detail": "watchdogs 1, servers 1"
+    },
+    {
+      "check": "normal hosting arguments",
+      "passed": true,
+      "detail": "-batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261219-190037\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261219-190037\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261219-190037\\playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261219-190037\\saves\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261219-190037\\Template\" -noah-template 4A01D752BC9F2D1157C19C0D77AA953E23C299A46844757427428F954E41B278 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 0.5"
+    },
+    {
+      "check": "Host Co-op unavailable while hosting",
+      "passed": true,
+      "detail": "the Host Co-op button is hidden while hosting"
+    },
+    {
+      "check": "Start run offered in town",
+      "passed": true,
+      "detail": "Start run shown"
+    },
+    {
+      "check": "close goes to the tray",
+      "passed": true,
+      "detail": "launcher running True, windows shown 0, watchdogs 1, servers 1"
+    },
+    {
+      "check": "reopening shows the same launcher",
+      "passed": true,
+      "detail": "second launcher exited True, launchers 1, status Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online"
+    },
+    {
+      "check": "initial waiting never times out",
+      "passed": true,
+      "detail": "40 s past the 30 s timeout with nobody ever connected: freeze or timeout lines 0"
+    },
+    {
+      "check": "empty session freezes play",
+      "passed": true,
+      "detail": "Hosting slot server: ready - Session empty: play frozen, waiting for players (stops cleanly in 0.5 min) | Steam: server online"
+    },
+    {
+      "check": "a returning player resumes play",
+      "passed": true,
+      "detail": "no timeout after the player came back"
+    },
+    {
+      "check": "timeout setting saved",
+      "passed": true,
+      "detail": "settings file emptyTimeout=30, shown 'Empty-session timeout: 30 min'"
+    },
+    {
+      "check": "unlimited offered",
+      "passed": true,
+      "detail": "5 minutes, 10 minutes, 15 minutes, 30 minutes, 60 minutes, Unlimited"
+    },
+    {
+      "check": "timeout stops cleanly in town",
+      "passed": true,
+      "detail": "exit kind timeout  (the empty session timed out; stopped at the last valid checkpoint); the game offered no Save & Quit in this town: the town checkpoint was kept; watchdog finished: timeout: the empty session timed out; stopped at the last valid checkpoint"
+    },
+    {
+      "check": "no restart after the timeout",
+      "passed": true,
+      "detail": "the watchdog log has no restart"
+    },
+    {
+      "check": "session kept for resume",
+      "passed": true,
+      "detail": "session state town, where town, checkpoint the session's first save"
+    },
+    {
+      "check": "launcher shows the end",
+      "passed": true,
+      "detail": "Hosting has ended: timeout: the empty session timed out; stopped at the last valid checkpoint"
+    },
+    {
+      "check": "slot shows its session",
+      "passed": true,
+      "detail": "Slot 1: save from 13 Dec 2026 19:27  |  co-op session: in town"
+    },
+    {
+      "check": "S08 summary",
+      "passed": true,
+      "detail": "This slot has a co-op session. |  | Where: town | State: in town | Difficulty: 1 | Checkpoint time: 19 Dec 2026 22:02 | Players: none yet (players join from v0.5.1-b) | "
+    },
+    {
+      "check": "Cancel changes nothing",
+      "passed": true,
+      "detail": "watchdogs 0, session record unchanged"
+    },
+    {
+      "check": "declined Start New Session changes nothing",
+      "passed": true,
+      "detail": "watchdogs 0, archives 1 -> 1"
+    },
+    {
+      "check": "Resume keeps the session",
+      "passed": true,
+      "detail": "fresh-session passed: False; archives 1 -> 1"
+    },
+    {
+      "check": "an uncleared fight reached",
+      "passed": true,
+      "detail": "2026-12-19T19:04:36.0197860Z cleared: map=ma_0101_C_03_01 clear=False mission=mis_0101_nd missionClear=False exited=False"
+    },
+    {
+      "check": "run timeout stops cleanly",
+      "passed": true,
+      "detail": "exit kind timeout (the empty session timed out; stopped at the last valid checkpoint); 2026-12-19T19:05:12.3954251Z S11: the empty session timed out after 0.5 min in ma_0101_C_03_01: closing the freeze menu, then Save & Quit through the game's menu (the freeze menu reported Save & Quit disabled True)"
+    },
+    {
+      "check": "empty fight keeps its entrance checkpoint (S47)",
+      "passed": true,
+      "detail": "the empty session timed out; stopped at the last valid checkpoint; the game's menu refused Save & Quit: True"
+    },
+    {
+      "check": "run session kept",
+      "passed": true,
+      "detail": "session state run, where stg_0101_n / ma_0101_C_03_01, checkpoint A generation 3"
+    },
+    {
+      "check": "S08 shows the run",
+      "passed": true,
+      "detail": "This slot has a co-op session. |  | Where: stg_0101_n / ma_0101_C_03_01 | State: interrupted run in stg_0101_n / ma_0101_C_03_01 | Difficulty: 1 | Checkpoint time: 19 Dec 2026 22:04 | Players: none yet (players join from v0.5.1-b) | "
+    },
+    {
+      "check": "Stop Hosting Cancel sends nothing",
+      "passed": true,
+      "detail": "no choice file, server running"
+    },
+    {
+      "check": "Give Up names the run",
+      "passed": true,
+      "detail": "Yes | No | Give Up the run in stg_0101_n/ma_0101_C_03_01\r\nThe game ends the run as a defeat: run items (Lilliputs and accessories) are lost, and hosting stops once the server is back in town\r\n\r\nGive up this run?"
+    },
+    {
+      "check": "the launcher shows the game's Give Up refusal",
+      "passed": true,
+      "detail": "OK | Give Up was not done. Give Up refused: the game has disabled it here (ma_0101_C_03_01). The run continues. |  | Hosting continues; nothing changed."
+    },
+    {
+      "check": "the launcher shows the game's Save & Quit refusal in a fight",
+      "passed": true,
+      "detail": "OK | Save  Quit was not done. Save & Quit refused: the game has disabled it here (ma_0101_C_03_01, uncleared fight: S26). The run continues; ask again in a cleared room or in town, or give up. |  | Hosting continues; nothing changed."
+    },
+    {
+      "check": "confirmed Start New Session keeps the old one aside",
+      "passed": true,
+      "detail": "fresh-session passed: True; archives 1 -> 2"
+    },
+    {
+      "check": "Give Up ends hosting in town",
+      "passed": true,
+      "detail": "watchdog finished: abandoned: Give Up by P1; session town in town"
+    },
+    {
+      "check": "Give Up unavailable in town",
+      "passed": true,
+      "detail": "Give Up disabled outside a run"
+    },
+    {
+      "check": "Stop Hosting in town through the launcher",
+      "passed": false,
+      "detail": "exit kind suspended  (Save & Quit by P1); game offered Save & Quit: False; Hosting has ended: suspended: Save  Quit by P1"
+    },
+    {
+      "check": "stopping a starting server",
+      "passed": true,
+      "detail": "watchdog stopped; Yes | No | Stop the server? It is not hosting a world yet (waiting), so nothing is lost."
+    },
+    {
+      "check": "closing without hosting exits",
+      "passed": true,
+      "detail": "launcher exited True"
+    },
+    {
+      "check": "P1 slot save untouched",
+      "passed": true,
+      "detail": "the test slot save hash is unchanged"
+    }
+  ]
+}

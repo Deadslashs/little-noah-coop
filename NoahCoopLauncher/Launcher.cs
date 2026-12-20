@@ -36,14 +36,24 @@ internal static class Launcher
                 Environment.Exit(4);
             }
         }
-        bool development = args.Length == 1 && args[0] == "--dev";
+        bool development = args.Length >= 1 && args[0] == "--dev";
+        // Step 13 tests: development mode may run from a test copy of the game (--test-root), never in release mode.
+        if (development && args.Length == 3 && args[1] == "--test-root")
+        {
+            root = Path.GetFullPath(args[2]).TrimEnd('\\') + "\\";
+            ModInstall.TestRoot = true;
+        }
+        else if (args.Length > 1) development = false;
         if (!development && args.Length != 0)
         { MessageBox.Show("Run without arguments for release mode or use --dev for development."); return; }
         using (var gate = new System.Threading.Mutex(false, Updates.MutexName(root)))
+        using (var show = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, Updates.MutexName(root) + ".show"))
         {
             bool acquired;
             try { acquired = gate.WaitOne(0); } catch (System.Threading.AbandonedMutexException) { acquired = true; }
-            if (!acquired) { MessageBox.Show("The launcher is already open.", "Little Noah Co-op"); return; }
+            // Step 13 (S24): a launcher hidden in the tray while hosting is brought back instead of opening a second one.
+            if (!acquired) { show.Set(); return; }
+            showRequest = show;
             try
             {
                 if (File.Exists(Path.Combine(Updates.Stage(root), "installing")))
@@ -57,6 +67,8 @@ internal static class Launcher
             finally { gate.ReleaseMutex(); }
         }
     }
+    static System.Threading.EventWaitHandle showRequest;
+
     static void ShowLauncher(string root, bool development)
     {
         var form = new Form { Text = "Little Noah: Scion of Paradise | Co-op", ClientSize = new Size(650, 438),
@@ -95,7 +107,7 @@ internal static class Launcher
         var id = new TextBox { Left = 28, Top = 290, Width = 594, MaxLength = 22, Font = new Font("Segoe UI", 13) };
         var join = new Button {Text = "Join friend", Left = 28, Top = 337, Width = 290, Height = 48,
             BackColor = Color.Wheat, ForeColor = Color.FromArgb(31,44,62), FlatStyle = FlatStyle.Flat };
-        var host = new Button {Text = "Host a lobby", Left = 332, Top = 337, Width = 290, Height = 48,
+        var host = new Button {Text = "Host Co-op", Left = 332, Top = 337, Width = 290, Height = 48,
             BackColor = Color.FromArgb(46,68,88), ForeColor = Color.Ivory, FlatStyle = FlatStyle.Flat };
         host.FlatAppearance.BorderColor = Color.Wheat;
         form.Controls.Add(banner);
@@ -104,7 +116,7 @@ internal static class Launcher
         form.Controls.Add(updates);
         form.Text += development ? " (Development)" : " (Release)";
         if (development) { updates.Enabled = false; updates.Text = "Local build | Updates off"; }
-        var mod = new Label { Left = 28, Top = 394, Width = 594, Height = 32 };
+        var mod = new Label { UseMnemonic = false, Left = 28, Top = 394, Width = 594, Height = 32 };
         form.Controls.Add(mod);
         Action inspect = () =>
         {
@@ -163,15 +175,30 @@ internal static class Launcher
             }
         };
         form.FormClosing += (sender,args) => { if (installing) args.Cancel = true; };
-        Action<bool> launch = async hosting =>
+        // Step 13 (S37): Host Co-op starts the server and its watchdog; joining a friend starts no local server.
+        Func<System.Threading.Tasks.Task> prepare = async () =>
+        {
+            ModInstall.CheckGameFolder(root);
+            mod.Text = "Checking BepInEx and installing build 793 if needed...";
+            await System.Threading.Tasks.Task.Run(() => BepRuntime.Ensure(root));
+            var version = ModInstall.Inspect(root, development).Prepare(root);
+            ModInstall.CheckRunningGame(root, version, HostCoop.Load(root).ServerCopy);
+        };
+        var hosting = new HostUi(form, root, development, new Control[] { label, id, join, host }, host, mod, prepare);
+        if (showRequest != null)
+            System.Threading.ThreadPool.RegisterWaitForSingleObject(showRequest, (state, timedOut) =>
+            {
+                try { if (!form.IsDisposed) form.BeginInvoke(new Action(hosting.ShowWindow)); } catch (InvalidOperationException) { }
+            }, null, -1, false);
+        form.FormClosed += (sender, args) => hosting.Dispose();
+        Action launch = async () =>
         {
             string temp = null;
             try
             {
                 ulong value;
                 string request = id.Text.Trim();
-                if (hosting) request = "host";
-                else if (!ulong.TryParse(request, out value) || ((value >> 52) & 15) != 8 || ((value >> 32) & 0x40000) == 0 || (uint)value == 0)
+                if (!ulong.TryParse(request, out value) || ((value >> 52) & 15) != 8 || ((value >> 32) & 0x40000) == 0 || (uint)value == 0)
                     throw new InvalidOperationException("Paste the full numeric Steam lobby ID from the host.");
                 ModInstall.CheckGameFolder(root);
                 installing = true;
@@ -179,7 +206,7 @@ internal static class Launcher
                 mod.Text = "Checking BepInEx and installing build 793 if needed...";
                 await System.Threading.Tasks.Task.Run(() => BepRuntime.Ensure(root));
                 var version = ModInstall.Inspect(root, development).Prepare(root);
-                ModInstall.CheckRunningGame(root, version);
+                ModInstall.CheckRunningGame(root, version, HostCoop.Load(root).ServerCopy);
                 string dir = Path.Combine(root, "BepInEx", "config");
                 Directory.CreateDirectory(dir);
                 string dest = Path.Combine(dir, "NoahCoop.launch");
@@ -203,8 +230,7 @@ internal static class Launcher
                 }
             }
         };
-        join.Click += (sender, args) => launch(false);
-        host.Click += (sender, args) => launch(true);
+        join.Click += (sender, args) => launch();
         form.AcceptButton = join;
         form.Controls.AddRange(new Control[] {title, label, id, join, host});
         form.Shown += (sender, args) => id.Focus();

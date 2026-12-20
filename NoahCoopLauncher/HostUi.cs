@@ -1,0 +1,448 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+// Step 13 (S08, S11, S24-25, S37): Host Co-op in the launcher window, and the tray.
+//  - Host Co-op: prepares the server copy and the template, lets P1 pick a save slot, shows the S08 prompt for a
+//    slot that has a session (Resume, Start New Session after confirmation, Cancel), starts the server through the
+//    watchdog and opens P1's game. One server at a time: the button stays off while hosting.
+//  - While hosting the window shows the server's status and P1's controls: Start run, Stop Hosting (Save & Quit,
+//    Give Up with confirmation, Cancel), Retry and End when saving failed, Retry when blocked, and approval of a
+//    stage rollback (S44). Each control is a file in the server's profile, which the server checks itself.
+//  - Closing the window while hosting keeps hosting and the watchdog: the launcher goes to the tray (S24).
+//    A launcher opened again finds a running watchdog and shows its hosting.
+internal sealed class HostUi
+{
+    readonly Form form;
+    readonly string root;
+    readonly bool development;
+    readonly Control[] lobbyControls;
+    readonly Button host;
+    readonly Label mod;
+    readonly Func<Task> prepare;
+    HostCoop.Config config;
+    Process watchdog;
+    HostCoop.Snapshot last;
+    NotifyIcon tray;
+    Panel panel;
+    Label status;
+    Button startRun, stopHosting, retry, end, approve, back;
+    Button timeout;
+    readonly Timer poll = new Timer { Interval = 1000 };
+    bool busy, exiting;
+
+    internal HostUi(Form form, string root, bool development, Control[] lobbyControls, Button host, Label mod, Func<Task> prepare)
+    {
+        this.form = form; this.root = root; this.development = development;
+        this.lobbyControls = lobbyControls; this.host = host; this.mod = mod; this.prepare = prepare;
+        config = HostCoop.Load(root);
+        Build();
+        host.Text = "Host Co-op";
+        host.Name = "HostCoop";
+        host.Click += async (s, e) => await Host();
+        poll.Tick += (s, e) => Refresh();
+        form.FormClosing += Closing;
+        form.Shown += (s, e) => Reattach();
+    }
+
+    internal bool Hosting { get { return watchdog != null && !watchdog.HasExited; } }
+
+    static Button MakeButton(string text, string name, int left, int top, int width)
+    {
+        var b = new Button { Text = text, Name = name, Left = left, Top = top, Width = width, Height = 40,
+            BackColor = Color.FromArgb(46, 68, 88), ForeColor = Color.Ivory, FlatStyle = FlatStyle.Flat };
+        b.FlatAppearance.BorderColor = Color.Wheat;
+        return b;
+    }
+
+    void Build()
+    {
+        panel = new Panel { Left = 24, Top = 290, Width = 602, Height = 104, Visible = false, Name = "HostingPanel" };
+        status = new Label { UseMnemonic = false, Left = 4, Top = 0, Width = 594, Height = 60, Name = "HostStatus" };
+        startRun = MakeButton("Start run", "StartRun", 4, 62, 140);
+        stopHosting = MakeButton("Stop Hosting...", "StopHosting", 150, 62, 150);
+        retry = MakeButton("Retry", "RetryServer", 306, 62, 90);
+        end = MakeButton("End at checkpoint", "EndAtCheckpoint", 402, 62, 160);
+        approve = MakeButton("Approve rollback...", "ApproveRollback", 306, 62, 180);
+        back = MakeButton("Back", "HostBack", 4, 62, 140);
+        panel.Controls.AddRange(new Control[] { status, startRun, stopHosting, retry, end, approve, back });
+        form.Controls.Add(panel);
+        panel.BringToFront();
+        // A flat button drawn as a link: it takes keyboard focus, Enter and the button-click message like any button.
+        timeout = new Button { Left = 332, Top = 262, Width = 290, Height = 26, TextAlign = ContentAlignment.MiddleRight, FlatStyle = FlatStyle.Flat, ForeColor = Color.Wheat,
+            BackColor = form.BackColor, Font = new Font(form.Font, FontStyle.Underline), Cursor = Cursors.Hand, Name = "EmptyTimeout" };
+        timeout.FlatAppearance.BorderSize = 0;
+        timeout.FlatAppearance.MouseOverBackColor = timeout.FlatAppearance.MouseDownBackColor = form.BackColor;
+        ShowTimeout();
+        timeout.Click += (s, e) => ChooseTimeout();
+        form.Controls.Add(timeout);
+        timeout.BringToFront();
+        startRun.Click += (s, e) => Send("NoahServer.start", "", "Start command sent to the server.");
+        retry.Click += (s, e) => Send("NoahServer.retry", "", "Retry sent to the server.");
+        end.Click += (s, e) =>
+        {
+            if (Ask("End hosting at the last valid checkpoint? The next start resumes from it.", "End at checkpoint"))
+                Send("NoahServer.end", "", "End sent to the server.");
+        };
+        approve.Click += (s, e) => Approve();
+        stopHosting.Click += async (s, e) => await StopHosting();
+        back.Click += (s, e) => ShowLobby();
+        tray = new NotifyIcon { Icon = form.Icon ?? SystemIcons.Application, Text = "Little Noah Co-op", Visible = false };
+        var menu = new ContextMenuStrip();
+        menu.Items.Add("Open", null, (s, e) => ShowWindow());
+        menu.Items.Add("Stop Hosting...", null, async (s, e) => { ShowWindow(); await StopHosting(); });
+        menu.Items.Add("Exit", null, (s, e) => ExitFromTray());
+        tray.ContextMenuStrip = menu;
+        tray.DoubleClick += (s, e) => ShowWindow();
+    }
+
+    void ShowTimeout()
+    {
+        timeout.Text = "Empty-session timeout: " + (config.Timeout == "unlimited" ? "unlimited" : config.Timeout + " min");
+    }
+
+    void ChooseTimeout()
+    {
+        using (var d = new Form { Text = "Empty-session timeout", ClientSize = new Size(360, 150), FormBorderStyle = FormBorderStyle.FixedDialog,
+            StartPosition = FormStartPosition.CenterParent, MaximizeBox = false, MinimizeBox = false })
+        {
+            var info = new Label { UseMnemonic = false, Left = 12, Top = 10, Width = 336, Height = 40, Text = "When every player has left a session, the server waits this long, then stops and keeps the session to resume." };
+            var box = new ComboBox { Left = 12, Top = 58, Width = 200, DropDownStyle = ComboBoxStyle.DropDownList, Name = "TimeoutChoice" };
+            foreach (var v in new[] { "5", "10", "15", "30", "60", "unlimited" }) box.Items.Add(v == "unlimited" ? "Unlimited" : v + " minutes");
+            int at = Array.IndexOf(new[] { "5", "10", "15", "30", "60", "unlimited" }, config.Timeout);
+            box.SelectedIndex = at >= 0 ? at : 2;
+            var ok = new Button { Text = "Save", Left = 180, Top = 104, Width = 80, DialogResult = DialogResult.OK, Name = "TimeoutSave" };
+            var cancel = new Button { Text = "Cancel", Left = 268, Top = 104, Width = 80, DialogResult = DialogResult.Cancel };
+            d.Controls.AddRange(new Control[] { info, box, ok, cancel });
+            d.AcceptButton = ok; d.CancelButton = cancel;
+            if (d.ShowDialog(form) != DialogResult.OK) return;
+            string value = new[] { "5", "10", "15", "30", "60", "unlimited" }[box.SelectedIndex];
+            try { HostCoop.SaveTimeout(config, value); ShowTimeout(); }
+            catch (Exception ex) { MessageBox.Show(form, ex.Message, "Little Noah Co-op"); }
+            if (Hosting) MessageBox.Show(form, "The new timeout applies the next time hosting starts.", "Little Noah Co-op");
+        }
+    }
+
+    // ---- Host Co-op ----
+
+    async Task Host()
+    {
+        if (busy || Hosting) return;   // repeated clicks start nothing more
+        busy = true; host.Enabled = false;
+        try
+        {
+            config = HostCoop.Load(root);
+            if (HostCoop.RunningWatchdog(config) != null) { Reattach(); return; }
+            await prepare();
+            var c = config;
+            Action<string> say = text => { if (!form.IsDisposed) form.BeginInvoke(new Action(() => mod.Text = text)); };
+            mod.Text = await Task.Run(() => HostCoop.EnsureServerCopy(c, say));
+            var template = await Task.Run(() => HostCoop.MakeTemplate(c, say));
+            mod.Text = "Server copy and template ready.";
+            var slot = PickSlot();
+            if (slot == null) return;
+            bool fresh = false;
+            if (slot.HasSession)
+            {
+                string choice = Recovery(slot);
+                if (choice == null) return;
+                fresh = choice == "new";
+            }
+            watchdog = HostCoop.StartWatchdog(c, template, slot, fresh, Application.ExecutablePath);
+            if (c.LaunchGame && !GameRunning())
+                Process.Start(new ProcessStartInfo("steam://rungameid/1883260") { UseShellExecute = true });
+            ShowHosting();
+        }
+        catch (Exception ex) { MessageBox.Show(form, ex.Message, "Host Co-op"); }
+        finally { busy = false; if (!Hosting && !form.IsDisposed) host.Enabled = true; }
+    }
+
+    // P1's own game (this folder's LittleNoah.exe) is running; the server's copy does not count.
+    bool GameRunning()
+    {
+        string exe = Path.GetFullPath(Path.Combine(root, "LittleNoah.exe"));
+        foreach (var p in Process.GetProcessesByName("LittleNoah"))
+            using (p)
+                try { if (string.Equals(p.MainModule.FileName, exe, StringComparison.OrdinalIgnoreCase)) return true; }
+                catch (System.ComponentModel.Win32Exception) { }
+        return false;
+    }
+
+    HostCoop.SlotInfo PickSlot()
+    {
+        var slots = HostCoop.Slots(config);
+        using (var d = new Form { Text = "Host Co-op: choose a save slot", ClientSize = new Size(600, 230), FormBorderStyle = FormBorderStyle.FixedDialog,
+            StartPosition = FormStartPosition.CenterParent, MaximizeBox = false, MinimizeBox = false })
+        {
+            var info = new Label { UseMnemonic = false, Left = 12, Top = 10, Width = 576, Height = 36, Text = "Choose the save slot to host. Load the same slot in your game. A slot without a save waits for you to finish the introduction." };
+            d.Controls.Add(info);
+            HostCoop.SlotInfo picked = null;
+            for (int i = 0; i < 3; i++)
+            {
+                var s = slots[i];
+                var b = new Button { Text = s.Summary, Left = 12, Top = 52 + i * 52, Width = 576, Height = 46, TextAlign = ContentAlignment.MiddleLeft,
+                    Name = "Slot" + s.Slot + s.Slot };
+                b.Click += (sender, e) => { picked = s; d.DialogResult = DialogResult.OK; };
+                d.Controls.Add(b);
+            }
+            var cancel = new Button { Text = "Cancel", Left = 508, Top = 210 - 2, Width = 80, Height = 0, DialogResult = DialogResult.Cancel, Visible = false };
+            d.Controls.Add(cancel); d.CancelButton = cancel;
+            return d.ShowDialog(form) == DialogResult.OK ? picked : null;
+        }
+    }
+
+    // S08: Resume, Start New Session (after confirmation) or Cancel without changes. Returns "resume", "new" or null.
+    string Recovery(HostCoop.SlotInfo s)
+    {
+        while (true)
+        {
+            string choice = null;
+            using (var d = new Form { Text = "Co-op session in slot " + s.Slot, ClientSize = new Size(480, 250), FormBorderStyle = FormBorderStyle.FixedDialog,
+                StartPosition = FormStartPosition.CenterParent, MaximizeBox = false, MinimizeBox = false })
+            {
+                var text = new Label { UseMnemonic = false, Left = 12, Top = 10, Width = 456, Height = 180, Text = HostCoop.RecoveryText(s), Name = "RecoveryText" };
+                var resume = new Button { Text = "Resume Session", Left = 12, Top = 200, Width = 140, Height = 36, Name = "ResumeSession" };
+                var fresh = new Button { Text = "Start New Session", Left = 160, Top = 200, Width = 150, Height = 36, Name = "NewSession" };
+                var cancel = new Button { Text = "Cancel", Left = 380, Top = 200, Width = 88, Height = 36, DialogResult = DialogResult.Cancel, Name = "CancelSession" };
+                resume.Click += (sender, e) => { choice = "resume"; d.DialogResult = DialogResult.OK; };
+                fresh.Click += (sender, e) => { choice = "new"; d.DialogResult = DialogResult.OK; };
+                d.Controls.AddRange(new Control[] { text, resume, fresh, cancel });
+                d.CancelButton = cancel;
+                if (d.ShowDialog(form) != DialogResult.OK) return null;
+            }
+            if (choice == "resume") return choice;
+            if (Ask("Start a new co-op session in slot " + s.Slot + "? The current session is archived, not deleted, and a new world is made from your save.", "Start New Session"))
+                return "new";
+        }
+    }
+
+    bool Ask(string text, string title)
+    {
+        return MessageBox.Show(form, text, title, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+    }
+
+    // ---- Hosting ----
+
+    void Reattach()
+    {
+        var running = HostCoop.RunningWatchdog(config);
+        if (running == null) return;
+        watchdog = running;
+        ShowHosting();
+    }
+
+    void ShowHosting()
+    {
+        foreach (var c in lobbyControls) c.Visible = false;
+        host.Enabled = false;
+        panel.Visible = true;
+        back.Visible = false;
+        Refresh();
+        poll.Start();
+    }
+
+    void ShowLobby()
+    {
+        poll.Stop();
+        panel.Visible = false;
+        foreach (var c in lobbyControls) c.Visible = true;
+        host.Enabled = true;
+        watchdog = null;
+        tray.Visible = false;
+    }
+
+    void Refresh()
+    {
+        last = HostCoop.Read(config, watchdog);
+        var s = last;
+        bool hosting = Hosting;
+        string server = s.Server == null ? "starting" : s.Server;
+        string text;
+        if (!hosting)
+        {
+            text = "Hosting has ended: " + Ended(s);
+            poll.Stop();
+        }
+        else
+            text = "Hosting slot server: " + server + (s.Step != null ? " - " + s.Step : "") +
+                   (s.Restarts > 0 ? "\r\nWatchdog restarts: " + s.Restarts : "") +
+                   "\r\nSteam: " + (s.SteamId != null ? "server online" : server == "unavailable" ? "Steam login lost; reconnecting" : "not yet logged on") +
+                   (s.Watch == "restarting" ? "\r\nThe watchdog is restarting the server: " + s.WatchWhy : "");
+        if (status.Text != text) status.Text = text;
+        bool inTown = s.Step != null && s.Step.StartsWith("Ready: waiting in town for P1's start command", StringComparison.Ordinal);
+        startRun.Visible = hosting && inTown;
+        stopHosting.Visible = hosting;
+        retry.Visible = hosting && (server == "blocked" || (server == "paused" && s.Step != null && s.Step.StartsWith("Waiting for P1: saving failed", StringComparison.Ordinal)));
+        end.Visible = hosting && server == "paused" && s.Step != null && s.Step.StartsWith("Waiting for P1: saving failed", StringComparison.Ordinal);
+        approve.Visible = hosting && s.RollbackRequest != null;
+        if (approve.Visible) retry.Visible = end.Visible = false;
+        back.Visible = !hosting;
+        if (!hosting) tray.Visible = false;
+    }
+
+    static string Ended(HostCoop.Snapshot s)
+    {
+        switch (s.Watch)
+        {
+            case "finished": return s.WatchWhy ?? "the server stopped";
+            case "gave-up": return "three restarts in a row failed (" + s.WatchWhy + "). Check the server, then host again.";
+            case "startup-failed": return "the server could not start (" + s.WatchWhy + ").";
+            case "stopped": return "the server was stopped.";
+            default: return s.WatchWhy ?? "the watchdog ended.";
+        }
+    }
+
+    void Send(string file, string text, string done)
+    {
+        try { HostCoop.Send(last ?? HostCoop.Read(config, watchdog), file, text); mod.Text = done; }
+        catch (Exception ex) { MessageBox.Show(form, ex.Message, "Little Noah Co-op"); }
+    }
+
+    // The game decides where Save & Quit and Give Up are offered (an uncleared fight, early in a new game). When it
+    // refuses, the server says why in NoahServer-stop-refused.txt; the launcher shows it instead of waiting in silence.
+    async Task ShowRefusal(string name, string before)
+    {
+        for (int i = 0; i < 60; i++)
+        {
+            await Task.Delay(250);
+            var now = HostCoop.Read(config, watchdog);
+            if (!now.Hosting || now.Server == "stopped") return;
+            if (now.StopRefused != null && now.StopRefused != before)
+            {
+                var l = Lines(now.StopRefused);
+                string why = l.Length > 1 ? string.Join(" ", l, 1, l.Length - 1) : "no reason given";
+                mod.Text = name + " was not done: the game does not offer it here.";
+                // Titled Stop Hosting: accessibility tools read a title's "&" as a shortcut marker ("Save  Quit"); a
+                // message box itself shows "&" as written (checked on screen 19 December 2026).
+                MessageBox.Show(form, name + " was not done. " + why + ".\r\n\r\nHosting continues; nothing changed.", "Stop Hosting");
+                return;
+            }
+        }
+    }
+
+    static string[] Lines(string request) { return (request ?? "").Replace("\r", "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries); }
+
+    void Approve()
+    {
+        var lines = Lines(last == null ? null : last.RollbackRequest);
+        if (lines.Length < 2) return;
+        if (Ask(string.Join("\r\n", lines, 1, lines.Length - 1) + "\r\n\r\nApprove this rollback?", "Approve rollback"))
+            Send("NoahServer.rollback", lines[0], "Rollback approval sent to the server.");
+    }
+
+    bool InRun()
+    {
+        try
+        {
+            string room = last == null || last.Profile == null ? null : Path.Combine(last.Profile, "NoahServer-room.txt");
+            if (room == null || !File.Exists(room)) return false;
+            var p = File.ReadAllText(room).Trim().Split(' ');
+            return !(p.Length >= 2 && p[0] == "0" && p[1] == "0");
+        }
+        catch (IOException) { return false; }
+    }
+
+    // S25: Save & Quit, Give Up (confirmed), Cancel. Before a world is hosted (starting, waiting, blocked), the server
+    // is simply stopped: nothing of a session has been decided yet.
+    async Task StopHosting()
+    {
+        if (!Hosting) return;
+        last = HostCoop.Read(config, watchdog);
+        string server = last.Server ?? "starting";
+        bool world = server == "ready" || server == "paused" || server == "unavailable";
+        if (!world)
+        {
+            if (!Ask("Stop the server? It is not hosting a world yet (" + server + "), so nothing is lost.", "Stop Hosting")) return;
+            await Task.Run(() => HostCoop.StopUnstarted(config, watchdog));
+            Refresh();
+            return;
+        }
+        if (server == "paused" && last.Step != null && last.Step.StartsWith("Waiting for P1: saving failed", StringComparison.Ordinal))
+        {
+            if (Ask("Saving failed. End hosting at the last valid checkpoint? The next start resumes from it.", "Stop Hosting"))
+                Send("NoahServer.end", "", "End sent to the server.");
+            return;
+        }
+        bool run = InRun();
+        string choice = null;
+        using (var d = new Form { Text = "Stop Hosting", ClientSize = new Size(460, 140), FormBorderStyle = FormBorderStyle.FixedDialog,
+            StartPosition = FormStartPosition.CenterParent, MaximizeBox = false, MinimizeBox = false })
+        {
+            var info = new Label { UseMnemonic = false, Left = 12, Top = 10, Width = 436, Height = 60, Text = run
+                ? "Save & Quit keeps the run to resume later (where the game allows it). Give Up ends the run as a defeat."
+                : "Save & Quit keeps the session in town to resume later." };
+            var save = new Button { Text = "Save && Quit", Left = 12, Top = 88, Width = 130, Height = 36, Name = "SaveQuit" };
+            var give = new Button { Text = "Give Up...", Left = 150, Top = 88, Width = 130, Height = 36, Enabled = run, Name = "GiveUp" };
+            var cancel = new Button { Text = "Cancel", Left = 360, Top = 88, Width = 88, Height = 36, DialogResult = DialogResult.Cancel, Name = "StopCancel" };
+            save.Click += (s, e) => { choice = "suspend"; d.DialogResult = DialogResult.OK; };
+            give.Click += (s, e) => { choice = "giveup"; d.DialogResult = DialogResult.OK; };
+            d.Controls.AddRange(new Control[] { info, save, give, cancel });
+            d.CancelButton = cancel;
+            if (d.ShowDialog(form) != DialogResult.OK) return;
+        }
+        if (choice == "suspend")
+        {
+            string before = last.StopRefused;
+            Send("NoahServer.suspend", "", "Save & Quit sent to the server.");
+            await ShowRefusal("Save & Quit", before);
+            return;
+        }
+        // Give Up: the server makes a request naming the run; P1 confirms that request.
+        Send("NoahServer.giveup", "", "Give Up requested.");
+        string request = null;
+        for (int i = 0; i < 40 && request == null; i++)
+        {
+            await Task.Delay(250);
+            last = HostCoop.Read(config, watchdog);
+            request = last.GiveupRequest;
+        }
+        var lines = Lines(request);
+        if (lines.Length < 2) { MessageBox.Show(form, "The server did not accept Give Up here (no run in progress, or play is not free). Nothing changed.", "Give Up"); return; }
+        if (Ask(string.Join("\r\n", lines, 1, lines.Length - 1) + "\r\n\r\nGive up this run?", "Confirm Give Up"))
+        {
+            string before = last.StopRefused;
+            Send("NoahServer.giveup", lines[0], "Give Up confirmed.");
+            await ShowRefusal("Give Up", before);
+        }
+        else
+            Send("NoahServer.cancel", "", "Give Up cancelled; the run continues.");
+    }
+
+    // ---- The tray (S24) ----
+
+    void Closing(object sender, FormClosingEventArgs e)
+    {
+        if (exiting || !Hosting || e.CloseReason != CloseReason.UserClosing) return;
+        e.Cancel = true;
+        form.Hide();
+        tray.Visible = true;
+        tray.ShowBalloonTip(3000, "Little Noah Co-op", "Still hosting. The server and its watchdog keep running; open the launcher from here.", ToolTipIcon.Info);
+    }
+
+    internal void ShowWindow()
+    {
+        if (form.IsDisposed) return;
+        form.Show();
+        if (form.WindowState == FormWindowState.Minimized) form.WindowState = FormWindowState.Normal;
+        form.Activate();
+        tray.Visible = Hosting && !form.Visible;
+    }
+
+    void ExitFromTray()
+    {
+        if (Hosting)
+        {
+            ShowWindow();
+            MessageBox.Show(form, "The server is still hosting. Use Stop Hosting first; closing the window keeps hosting in the tray.", "Little Noah Co-op");
+            return;
+        }
+        exiting = true;
+        tray.Visible = false;
+        form.Close();
+    }
+
+    internal void Dispose() { tray.Visible = false; tray.Dispose(); }
+}

@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "step": "13",
+  "scenario": "Launcher",
+  "decisions": [
+    "S08",
+    "S11",
+    "S24",
+    "S25",
+    "S37"
+  ],
+  "timestampUtc": "2026-12-19T18:18:22.0836755Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "not-applicable",
+    "noahCoopShort": "not-applicable",
+    "testDriverSha256": "not-loaded",
+    "testDriverShort": "not-loaded",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in a test slot folder",
+    "testDriverLoaded": false,
+    "auditModes": [],
+    "startupOrder": [],
+    "processes": []
+  },
+  "actions": [
+    "Evidence 20261219-181543 (Launcher, step 13). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Step 13: Host Co-op, slot picker, S08 prompt, tray, S11 inactivity and timeout settings, Stop Hosting and shutdown, driven through the real launcher window."
+  ],
+  "observed": {
+    "build": {
+      "noahCoop": "897B8018AB5F",
+      "launcher": "7319CF82B49D",
+      "driver": "64724BBECC56"
+    },
+    "slots": [
+      "Slot 1: save from 13 Dec 2026 19:27  |  no co-op session yet",
+      "Slot 2: no save yet (new file)  |  no co-op session yet",
+      "Slot 3: no save yet (new file)  |  no co-op session yet"
+    ],
+    "checks": [
+      {
+        "check": "timeout shown",
+        "passed": true,
+        "detail": "Empty-session timeout: 0.5 min"
+      },
+      {
+        "check": "one template run",
+        "passed": true,
+        "detail": "template runs 1, most server processes at once 1"
+      },
+      {
+        "check": "template made natively",
+        "passed": true,
+        "detail": "template phase 10020, difficulty 0"
+      },
+      {
+        "check": "tutorial ended the game's way",
+        "passed": true,
+        "detail": "2026-12-19T18:16:42.2512106Z Template: free play in ma_tutorial_01: asking the game to end the tutorial (EndDungeonTarget(Tutorial)) / 2026-12-19T18:16:55.2275056Z Template ready: story phase 10020, difficulty 0, slot 14657 bytes E2690DEFBE68B36A344CC2A6975C3687D04F0E98EBE78D249814BF1C86F259BC, system 362 bytes 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+      },
+      {
+        "check": "server copy linked",
+        "passed": true,
+        "detail": "LittleNoah.exe hard links: 2"
+      },
+      {
+        "check": "one slot picker",
+        "passed": true,
+        "detail": "slot pickers open: 1"
+      },
+      {
+        "check": "slot summaries",
+        "passed": true,
+        "detail": "Slot 1: save from 13 Dec 2026 19:27  |  no co-op session yet / Slot 2: no save yet (new file)  |  no co-op session yet / Slot 3: no save yet (new file)  |  no co-op session yet"
+      },
+      {
+        "check": "one watchdog and server",
+        "passed": true,
+        "detail": "watchdogs 1, servers 1"
+      },
+      {
+        "check": "normal hosting arguments",
+        "passed": true,
+        "detail": "-batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261219-181543\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261219-181543\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261219-181543\\playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261219-181543\\saves\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261219-181543\\Template\" -noah-template E2690DEFBE68B36A344CC2A6975C3687D04F0E98EBE78D249814BF1C86F259BC -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 0.5"
+      },
+      {
+        "check": "Host Co-op unavailable while hosting",
+        "passed": true,
+        "detail": "the Host Co-op button is hidden while hosting"
+      },
+      {
+        "check": "Start run offered in town",
+        "passed": true,
+        "detail": "Start run shown"
+      },
+      {
+        "check": "close goes to the tray",
+        "passed": true,
+        "detail": "launcher running True, windows shown 0, watchdogs 1, servers 1"
+      },
+      {
+        "check": "reopening shows the same launcher",
+        "passed": true,
+        "detail": "second launcher exited True, launchers 1, status Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online"
+      },
+      {
+        "check": "initial waiting never times out",
+        "passed": true,
+        "detail": "40 s past the 30 s timeout with nobody ever connected: freeze or timeout lines 0"
+      },
+      {
+        "check": "empty session freezes play",
+        "passed": true,
+        "detail": "Hosting slot server: ready - Session empty: play frozen, waiting for players (stops cleanly in 0.5 min) | Steam: server online"
+      },
+      {
+        "check": "a returning player resumes play",
+        "passed": true,
+        "detail": "no timeout after the player came back"
+      }
+    ]
+  },
+  "failures": [
+    "No window 'Empty-session timeout' within 10 s"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-template-bepinex.log",
+      "02-failure-bepinex.log",
+      "02-failure-driver-trace.log",
+      "02-failure-watchdog-status.txt",
+      "02-failure-watchdog.log",
+      "02-failure-watchdog.txt",
+      "evidence.json",
+      "failure-windows.txt",
+      "server-01-template.log",
+      "server-02-failure.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt",
+      "template.txt"
+    ]
+  }
+}
