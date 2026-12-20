@@ -1,0 +1,88 @@
+2026-12-20T03:14:40.5644415Z Evidence 20261220-031439 (Checkpoints, step 09). NoahCoop=853B7618DFB4 TestDriver=5194BA94A989
+2026-12-20T03:14:40.6135766Z run1 server started without graphics, pid 85140
+2026-12-20T03:15:08.0518213Z ok: the first checkpoint is verified, kept as A and as the stage backup, and paired with the slot and room record
+2026-12-20T03:15:08.0660231Z command: nextroom
+2026-12-20T03:15:11.7127156Z command: nextroom
+2026-12-20T03:15:17.3838963Z ok: later rooms alternate between B and A; the stage backup stays at the stage start
+2026-12-20T03:15:17.3987764Z command: endrun giveup
+2026-12-20T03:15:27.2305119Z command: failcheckpoint stage-fail 1
+2026-12-20T03:16:07.7778568Z ok: a stage backup write that fails after the rotating copy is retried, and the new stage gets its backup
+2026-12-20T03:16:07.7875290Z command: failsave refuse 1
+2026-12-20T03:16:08.3293481Z command: nextroom
+2026-12-20T03:16:14.0620940Z ok: a refused save is retried in the same room (stg_0101_n/ma_0101_A_gol) and the room record waits for it
+2026-12-20T03:16:14.0748664Z command: nextroom
+2026-12-20T03:16:27.4842625Z ok: a slot that cannot be written fails 4 times (the slot on disk did not change), pauses, and keeps the last valid pair
+2026-12-20T03:16:31.4950514Z ok: while paused, nothing more is attempted
+2026-12-20T03:16:34.5648451Z ok: after the slot is free, P1's retry saves the room and play resumes
+2026-12-20T03:16:34.5743296Z command: nextroom
+2026-12-20T03:16:48.5741085Z run1 mod log errors: 0
+2026-12-20T03:16:48.5823516Z ok: P1 can end hosting during the pause; the last valid pair is what remains
+2026-12-20T03:16:48.5962421Z run2 server started without graphics, pid 49704
+2026-12-20T03:17:09.8229020Z ok: after ending in the pause, the restart finds the slot and room record matching their checkpoint and resumes
+2026-12-20T03:17:09.8250452Z command: failsave crash-between
+2026-12-20T03:17:10.3553399Z command: nextroom
+2026-12-20T03:17:15.9612086Z run2 mod log errors: 0
+2026-12-20T03:17:15.9776694Z run3 server started without graphics, pid 88536
+2026-12-20T03:17:37.1670813Z ok: a stop right after SaveGame leaves a usable pair (slot and record still paired; Checkpoint verified)
+2026-12-20T03:17:38.1729063Z run3 mod log errors: 0
+2026-12-20T03:17:38.1992776Z run4 server started without graphics, pid 73292
+2026-12-20T03:17:59.3563752Z command: nextroom
+2026-12-20T03:18:05.5715796Z run4 mod log errors: 0
+2026-12-20T03:18:05.5947379Z run5 server started without graphics, pid 90336
+2026-12-20T03:18:27.2747134Z ok: a later save of the same stage that was never recorded is replaced by the last verified checkpoint (B generation 8)
+2026-12-20T03:18:27.2768273Z command: nextroom
+2026-12-20T03:18:33.4635479Z run5 mod log errors: 0
+2026-12-20T03:18:33.4777243Z run6 server started without graphics, pid 86136
+2026-12-20T03:18:45.8690975Z command: failcheckpoint crash-publish
+2026-12-20T03:18:46.3987688Z command: nextroom
+2026-12-20T03:19:00.2291805Z run6 mod log errors: 0
+2026-12-20T03:19:00.2449090Z run7 server started without graphics, pid 87928
+2026-12-20T03:19:13.1591998Z ok: a stop between a checkpoint's save and its manifest leaves that copy (B) invalid, and the restart restores the other (A generation 9)
+2026-12-20T03:19:13.1652103Z command: nextroom
+2026-12-20T03:19:26.5961128Z ok: the next room writes the invalid copy (B) again
+2026-12-20T03:19:27.6110770Z run7 mod log errors: 0
+2026-12-20T03:19:27.6307808Z run8 server started without graphics, pid 90964
+2026-12-20T03:19:49.3606632Z ok: a short slot is replaced by the newest checkpoint (B generation 10)
+2026-12-20T03:19:49.3735227Z ok: the short slot is kept aside, and no other slot is used
+2026-12-20T03:19:50.3877773Z run8 mod log errors: 0
+2026-12-20T03:19:50.4087174Z run9 server started without graphics, pid 87912
+2026-12-20T03:20:02.5253883Z ok: startup recovery that fails stays held through P1's retry, and the game does not load
+2026-12-20T03:20:05.1471145Z ok: once the slot is free, P1's retry restores the newest checkpoint (A generation 11) and play resumes
+2026-12-20T03:20:06.1569044Z run9 mod log errors: 0
+2026-12-20T03:20:06.1834370Z run10 server started without graphics, pid 87208
+2026-12-20T03:20:27.8899689Z ok: with the newest checkpoint (A) damaged too, the older one (B generation 10) is restored
+2026-12-20T03:20:28.8961678Z run10 mod log errors: 0
+2026-12-20T03:20:28.9117055Z run11 server started without graphics, pid 77468
+2026-12-20T03:20:41.3039006Z command: nextroom
+2026-12-20T03:20:55.7410072Z run11 mod log errors: 0
+2026-12-20T03:20:55.7822436Z run12 server started without graphics, pid 46900
+2026-12-20T03:21:08.7123186Z ok: a room record with a changed seed makes its copy (B) unusable (its manifest does not match its checksum), and the valid one (A generation 12) is restored
+2026-12-20T03:21:09.7184369Z run12 mod log errors: 0
+2026-12-20T03:21:09.7364689Z run13 server started without graphics, pid 80216
+2026-12-20T03:21:22.1252423Z command: nextroom
+2026-12-20T03:21:36.5606758Z run13 mod log errors: 0
+2026-12-20T03:21:36.5840508Z run14 server started without graphics, pid 76320
+2026-12-20T03:21:49.5023993Z ok: a room record with another stage, with a matching checksum makes its copy (B) unusable (its room record names another stage than its save), and the valid one (A generation 12) is restored
+2026-12-20T03:21:50.4978213Z run14 mod log errors: 0
+2026-12-20T03:21:50.5120434Z run15 server started without graphics, pid 90828
+2026-12-20T03:22:02.9088756Z command: nextroom
+2026-12-20T03:22:17.3605389Z run15 mod log errors: 0
+2026-12-20T03:22:17.3829999Z run16 server started without graphics, pid 86928
+2026-12-20T03:22:34.4651543Z ok: a malformed room record under a matching checksum is unusable, like a damaged save
+2026-12-20T03:22:34.4742943Z ok: with both rotating checkpoints damaged, the stage backup waits for P1; an approval left from before does not count, and the game does not load
+2026-12-20T03:22:35.4781268Z run16 mod log errors: 0
+2026-12-20T03:22:35.4928275Z run17 server started without graphics, pid 55736
+2026-12-20T03:22:42.5934724Z ok: a wrong approval and a restart do not approve it; the restart asks again with a new request
+2026-12-20T03:22:57.0452208Z ok: P1's approval for this request restores the stage backup, and play resumes from it
+2026-12-20T03:22:58.0443342Z run17 mod log errors: 0
+2026-12-20T03:22:58.0606458Z run18 server started without graphics, pid 60968
+2026-12-20T03:23:24.9119272Z command: nextroom
+2026-12-20T03:23:29.5496890Z ok: a stage backup damaged mid-stage is not replaced by a later room; the damaged files stay as they are
+2026-12-20T03:23:29.5564107Z command: endrun giveup
+2026-12-20T03:24:17.0338556Z ok: the next stage starts a new stage backup, and the damaged one is kept aside first
+2026-12-20T03:24:18.0974782Z run18 mod log errors: 0
+2026-12-20T03:24:18.1706344Z run19 server started without graphics, pid 88972
+2026-12-20T03:24:29.6874533Z run19 mod log errors: 0
+2026-12-20T03:24:29.6975018Z ok: with nothing valid, every file is kept unchanged, the game does not load, and P1 can cancel
+2026-12-20T03:24:30.6654128Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-20T03:24:30.9403655Z RESULT: VERIFIED

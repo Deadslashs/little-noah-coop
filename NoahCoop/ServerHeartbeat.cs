@@ -95,7 +95,7 @@ namespace NoahCoop
         // Before every deliberate exit. Durable, so a power cut right after cannot turn it into a crash.
         internal static void MarkExit(string kind, string why)
         {
-            if (profile == null || !profileVerified) return;
+            if (watchDir == null && (profile == null || !profileVerified)) return;   // the watchdog's own folder is always right
             try
             {
                 string text = $"pid={myPid}{Environment.NewLine}kind={kind}{Environment.NewLine}why={why}{Environment.NewLine}at={DateTime.UtcNow:O}{Environment.NewLine}";

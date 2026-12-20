@@ -238,6 +238,63 @@ internal static class HostCoop
 
     internal sealed class Template { public string Folder, Slot, System; }
 
+    // Step 13 review: a template is reused only when its files match its record and it was made by this game build
+    // (GameAssembly.dll's hash, written beside it by the launcher). Otherwise problem says why; null with no problem
+    // means there is no template yet.
+    internal static Template CheckTemplate(Config c, out string problem)
+    {
+        problem = null;
+        if (!Directory.Exists(c.Template)) return null;
+        var t = ReadTemplate(c);
+        if (t == null) { problem = "The server's world template in " + c.Template + " is incomplete."; return null; }
+        if (FileHash(Path.Combine(c.Template, "SaveData00.sav")) != t.Slot.ToUpperInvariant() || FileHash(Path.Combine(c.Template, "SystemSave.sav")) != t.System.ToUpperInvariant())
+        { problem = "The server's world template in " + c.Template + " does not match its own record (damaged)."; return null; }
+        string made = Value(Fields(Path.Combine(c.Template, "compat.txt")), "gameAssembly"), build = GameBuild(c);
+        if (build == null) { problem = "The game's GameAssembly.dll cannot be read, so the server's world template cannot be checked."; return null; }
+        if (made == null)
+        { problem = "The server's world template in " + c.Template + " has no record of the game build that made it, so it cannot be checked against this one."; return null; }
+        if (made != build)
+        { problem = "The server's world template in " + c.Template + " was made by a different build of the game (it was updated since)."; return null; }
+        return t;
+    }
+
+    static string GameBuild(Config c) { return FileHash(Path.Combine(c.Root, "GameAssembly.dll")); }
+
+    static string FileHash(string path)
+    {
+        try
+        {
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            using (var s = System.IO.File.OpenRead(path))
+                return BitConverter.ToString(sha.ComputeHash(s)).Replace("-", "");
+        }
+        catch (IOException) { return null; }
+        catch (UnauthorizedAccessException) { return null; }
+    }
+
+    // Moves a template that cannot be used beside it, kept for review; returns where it went.
+    internal static string SetAsideTemplate(Config c)
+    {
+        string aside = c.Template + ".set-aside-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss");
+        Directory.Move(c.Template, aside);
+        return aside;
+    }
+
+    // The template run in progress, if any, so closing the launcher can stop it.
+    internal static Process TemplateRun;
+
+    // A game process from the server copy that no watchdog runs (a template run left by a closed launcher, say).
+    internal static int StrayServerCopyProcess(Config c)
+    {
+        foreach (var p in Process.GetProcessesByName("LittleNoah"))
+        {
+            try { if (p.MainModule.FileName.StartsWith(c.ServerCopy + "\\", StringComparison.OrdinalIgnoreCase)) return p.Id; }
+            catch (System.ComponentModel.Win32Exception) { }
+            catch (InvalidOperationException) { }
+        }
+        return 0;
+    }
+
     internal static Template ReadTemplate(Config c)
     {
         var d = Fields(Path.Combine(c.Template, "template.txt"));
@@ -251,9 +308,10 @@ internal static class HostCoop
     // Makes the template once, with the server copy (a few minutes). Returns it, or throws with the reason.
     internal static Template MakeTemplate(Config c, Action<string> progress)
     {
-        var t = ReadTemplate(c);
+        string problem;
+        var t = CheckTemplate(c, out problem);
         if (t != null) return t;
-        if (Directory.Exists(c.Template)) throw new IOException("The template folder " + c.Template + " is incomplete. Move it aside to make a new one.");
+        if (Directory.Exists(c.Template)) throw new IOException(problem ?? "The template folder " + c.Template + " cannot be used.");
         string profile = Path.Combine(c.Data, "TemplateRuns", DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
         Directory.CreateDirectory(profile);
         string log = profile + "-unity.log";
@@ -261,10 +319,16 @@ internal static class HostCoop
         var p = Process.Start(new ProcessStartInfo(Path.Combine(c.ServerCopy, "LittleNoah.exe"),
             "-batchmode -nographics -logFile \"" + log + "\" -noah-server \"" + profile + "\" -noah-make-template \"" + c.Template + "\"")
             { WorkingDirectory = c.ServerCopy, UseShellExecute = false, CreateNoWindow = true });
-        if (!p.WaitForExit(20 * 60 * 1000)) { try { p.Kill(); } catch (InvalidOperationException) { } throw new IOException("Making the template took over 20 minutes; see " + log); }
+        TemplateRun = p;
+        try
+        {
+            if (!p.WaitForExit(20 * 60 * 1000)) { try { p.Kill(); } catch (InvalidOperationException) { } throw new IOException("Making the template took over 20 minutes; see " + log); }
+        }
+        finally { TemplateRun = null; }
         t = ReadTemplate(c);
         if (p.ExitCode != 0 || t == null)
             throw new IOException("The server copy could not make the template (exit code " + p.ExitCode + "). See " + Path.Combine(c.ServerCopy, "BepInEx", "NoahCoop-server.log"));
+        WriteText(Path.Combine(c.Template, "compat.txt"), "gameAssembly=" + GameBuild(c) + Environment.NewLine);
         return t;
     }
 
@@ -376,7 +440,9 @@ internal static class HostCoop
     // What P1 sees: the watchdog's and the server's own status, and the server's current profile.
     internal sealed class Snapshot
     {
-        public string Watch, WatchWhy, Server, Step, Profile, SteamId, GiveupRequest, RollbackRequest, StopRefused;
+        public string Watch, WatchWhy, Server, Step, Profile, SteamId, GiveupRequest, RollbackRequest, StopRefused, ServerPid;
+        public bool Stale;   // a heartbeat from an earlier server process: not used
+        public DateTime? ServerStarted;   // the start time of the process the watchdog names (binds a PID to one process)
         public int Restarts;
         public bool Hosting;
     }
@@ -389,8 +455,15 @@ internal static class HostCoop
         s.WatchWhy = Value(w, "why");
         int r; if (int.TryParse(Value(w, "restarts"), out r)) s.Restarts = r;
         s.Hosting = watchdog != null && !watchdog.HasExited;
+        // Step 13 review: the heartbeat counts only when it comes from the server the watchdog runs now. After a
+        // restart or a slot change the previous server's heartbeat can still be there; until the current one writes
+        // its own, the launcher shows the server as starting and sends it nothing.
         var beat = Fields(HeartbeatFile(c));
-        s.Profile = Value(beat, "profile");
+        string beatPid = Value(beat, "pid"), watchPid = Value(w, "pid");
+        s.ServerPid = watchPid;
+        s.ServerStarted = ProcessStart(c, watchPid);
+        s.Profile = beatPid != null && beatPid == watchPid ? Value(beat, "profile") : null;
+        s.Stale = s.Profile == null && Value(beat, "profile") != null;
         if (s.Profile != null)
         {
             var st = Fields(Path.Combine(s.Profile, "NoahServer-status.txt"));
@@ -409,32 +482,104 @@ internal static class HostCoop
     }
 
     // A choice file in the server's profile (NoahServer.start, .suspend, .giveup, .cancel, .retry, .end, .rollback).
+    // The server copy's game process with this id, if it is still running: its start time, which names that process.
+    static DateTime? ProcessStart(Config c, string pid)
+    {
+        int id;
+        if (!int.TryParse(pid, out id) || id <= 0) return null;
+        try
+        {
+            using (var p = Process.GetProcessById(id))
+            {
+                if (!p.ProcessName.Equals("LittleNoah", StringComparison.OrdinalIgnoreCase)) return null;
+                if (c.ServerCopy != null && !p.MainModule.FileName.StartsWith(c.ServerCopy.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) return null;
+                return p.StartTime.ToUniversalTime();
+            }
+        }
+        catch (ArgumentException) { return null; }
+        catch (InvalidOperationException) { return null; }
+        catch (System.ComponentModel.Win32Exception) { return null; }
+    }
+
+    // Step 13 review: a command P1 chose goes only to the server P1 chose it for. Null when the server now is the same
+    // process with the same profile; otherwise why not.
+    internal static string SameServer(Snapshot chosen, Snapshot now)
+    {
+        if (chosen == null || chosen.ServerPid == null || chosen.ServerStarted == null) return "the server's process was not known when you chose";
+        if (!now.Hosting) return "hosting has ended";
+        if (now.ServerPid != chosen.ServerPid || now.ServerStarted != chosen.ServerStarted) return "the server was restarted or replaced since you chose";
+        // A server still starting may not have chosen its session yet: the same process (id and start time) choosing
+        // one is not a change. A session known at the choice must still be the same.
+        if (!string.IsNullOrEmpty(chosen.Profile) && now.Profile != chosen.Profile) return "the server's session changed since you chose";
+        return null;
+    }
+
+    // Step 13 review: stopping a server before it hosts a world needs positive evidence that it is still the process P1
+    // confirmed and still has no world (starting, or waiting for P1's save; the startup step itself changes as it
+    // loads). Null when that process may be asked to stop; otherwise why not. The server checks its own state again.
+    internal static string StopCheck(Snapshot confirmed, Snapshot now)
+    {
+        string same = SameServer(confirmed, now);
+        // The same process that now hosts a world is refused for that (a server entering its slot's session moves
+        // to that session's profile as it becomes ready): the reason P1 reads is the state. Refused either way.
+        bool sameProcess = same != null && confirmed != null && confirmed.ServerStarted != null && now.Hosting &&
+                           now.ServerPid == confirmed.ServerPid && now.ServerStarted == confirmed.ServerStarted;
+        if (same != null && !sameProcess) return same;
+        string state = string.IsNullOrEmpty(now.Server) ? "starting" : now.Server;
+        if (state != "starting" && state != "waiting") return "its state changed meanwhile (now " + state + (now.Step != null ? ": " + now.Step : "") + ")";
+        return same;
+    }
+
+    // Writes a command to the profile of the server P1 chose it for, after checking it is still that server.
+    internal static void SendTo(Config c, Process watchdog, Snapshot chosen, string name, string text)
+    {
+        var now = Read(c, watchdog);
+        string why = SameServer(chosen, now);
+        if (why != null) throw new InvalidOperationException("Nothing was sent: " + why + ". Check the server's status and choose again.");
+        Send(now, name, text);
+    }
+
     internal static void Send(Snapshot s, string name, string text)
     {
-        if (s.Profile == null) throw new InvalidOperationException("The server has no profile yet.");
+        if (s.Profile == null) throw new InvalidOperationException("The server is starting (or restarting) and cannot take commands yet. Nothing was sent; try again in a moment.");
         WriteText(Path.Combine(s.Profile, name), text ?? "");
     }
 
-    // Stops a server that is not hosting a world yet (starting, waiting for P1's save, blocked): the watchdog stops
-    // watching, then the server process is ended and its end verified. Nothing of a session is decided before then.
-    internal static void StopUnstarted(Config c, Process watchdog)
+    // Step 13 review: stops a server that is not hosting a world yet (starting, or waiting for P1's save). The launcher
+    // ends no process itself: it checks that the server is still the process P1 confirmed, in the same state, then asks
+    // that process (by id) through NoahServer.stopstartup in the watchdog's folder. The server stops only while it has
+    // no world (a deliberate exit the watchdog does not restart) and otherwise refuses with its reason. Returns null
+    // once that process has ended, or why nothing was stopped.
+    internal static string StopUnstarted(Config c, Process watchdog, Snapshot confirmed)
     {
-        WriteText(WatchStopFile(c), "stop" + Environment.NewLine);
-        if (watchdog != null) watchdog.WaitForExit(10000);
-        var w = Fields(WatchStatusFile(c));
-        int pid;
-        if (int.TryParse(Value(w, "pid"), out pid) && pid > 0)
+        var now = Read(c, watchdog);
+        string why = StopCheck(confirmed, now);
+        if (why != null) return "Nothing was stopped: " + why + ".";
+        string dir = Path.GetDirectoryName(HeartbeatFile(c));
+        string request = Path.Combine(dir, "NoahServer.stopstartup"), refused = Path.Combine(dir, "NoahServer-startstop-refused.txt");
+        DateTime asked = DateTime.UtcNow;
+        Directory.CreateDirectory(dir);
+        WriteText(request, "pid=" + confirmed.ServerPid + Environment.NewLine);
+        for (int i = 0; i < 240; i++)   // up to 60 s: a server still loading the game answers once its plugin runs
         {
+            Thread.Sleep(250);
+            if (ProcessStart(c, confirmed.ServerPid) != confirmed.ServerStarted)
+            {
+                // That process has ended; the watchdog sees its deliberate exit and finishes too.
+                if (watchdog != null) watchdog.WaitForExit(15000);
+                return null;
+            }
             try
             {
-                var p = Process.GetProcessById(pid);
-                if (p.ProcessName.Equals("LittleNoah", StringComparison.OrdinalIgnoreCase) && p.MainModule.FileName.StartsWith(c.ServerCopy, StringComparison.OrdinalIgnoreCase))
+                if (System.IO.File.Exists(refused) && System.IO.File.GetLastWriteTimeUtc(refused) >= asked.AddSeconds(-1))
                 {
-                    p.Kill();
-                    if (!p.WaitForExit(20000)) throw new IOException("The server process did not end.");
+                    var l = System.IO.File.ReadAllText(refused).Replace("\r", "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                    return "The server refused to stop: " + (l.Length > 1 ? l[1] : "no reason given") + ". Nothing changed.";
                 }
             }
-            catch (ArgumentException) { }
+            catch (IOException) { }
         }
+        try { if (System.IO.File.Exists(request)) System.IO.File.Delete(request); } catch (IOException) { }
+        return "The server did not answer within 60 seconds (it may still be loading). Nothing was stopped; the watchdog keeps watching it. Try again in a moment.";
     }
 }

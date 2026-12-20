@@ -149,7 +149,7 @@ namespace NoahCoop
             {
                 string why = stopStep != StopStep.None ? "another Stop Hosting choice is in progress" : NotNow(gm, false);
                 if (why == null && giveupToken != null) why = "a Give Up is waiting for P1's confirmation; cancel it first";
-                if (why != null) Say($"Save & Quit refused: {why}. Nothing changed");
+                if (why != null) TellRefused($"Save & Quit refused: {why}. Nothing changed");
                 else Begin("suspend", now);
             }
             if (File.Exists(GiveupFile))
@@ -160,10 +160,10 @@ namespace NoahCoop
                 {
                     string why = stopStep != StopStep.None ? "another Stop Hosting choice is in progress" : NotNow(gm, true);
                     if (giveupToken == null && answer.Length > 0)
-                        Say("Ignored a Give Up confirmation: no Give Up request is waiting (one made in an earlier run ended with it). Nothing changed");
+                        TellRefused("Ignored a Give Up confirmation: no Give Up request is waiting (one made in an earlier run ended with it). Nothing changed");
                     else if (giveupToken == null)
                     {
-                        if (why != null) Say($"Give Up refused: {why}. Nothing changed");
+                        if (why != null) TellRefused($"Give Up refused: {why}. Nothing changed");
                         else
                         {
                             giveupToken = Guid.NewGuid().ToString("N");
@@ -175,8 +175,8 @@ namespace NoahCoop
                                 "or cancel with NoahServer.cancel. The run continues meanwhile");
                         }
                     }
-                    else if (answer != giveupToken) Say("Ignored a Give Up confirmation that does not name this request");
-                    else if (why != null) Say($"Give Up confirmation not used yet: {why}. The request stays; confirm again once play is free");
+                    else if (answer != giveupToken) TellRefused("Ignored a Give Up confirmation that does not name this request. Nothing changed");
+                    else if (why != null) TellRefused($"Give Up confirmation not used yet: {why}. The request stays; confirm again once play is free");
                     else
                     {
                         giveupToken = null; giveupRun = null;
@@ -191,6 +191,15 @@ namespace NoahCoop
             return stopStep != StopStep.None || quitting;   // quitting: nothing else acts in this update either
         }
 
+        // Step 13 review: every Stop Hosting choice the server does not carry out is logged and written to
+        // NoahServer-stop-refused.txt (time, then the reason), so the launcher can show P1 why.
+        static void TellRefused(string why)
+        {
+            Say(why);
+            try { File.WriteAllText(StopRefusedFile, DateTime.UtcNow.ToString("O") + Environment.NewLine + why + Environment.NewLine); }
+            catch (Exception e) { Say("Could not tell the launcher why: " + Plain(e)); }
+        }
+
         static void Begin(string kind, float now)
         {
             stopKind = kind; stopStep = StopStep.Opening; stopAt = now;
@@ -199,9 +208,7 @@ namespace NoahCoop
         static void AbandonStop(string why, SystemMenu m)
         {
             if (stopReason == "timeout") { stopStep = StopStep.None; StopAtCheckpoint("the empty session timed out, but its Save & Quit could not run: " + why, null); return; }
-            Say(why);
-            try { File.WriteAllText(StopRefusedFile, DateTime.UtcNow.ToString("O") + Environment.NewLine + why + Environment.NewLine); }
-            catch (Exception e) { Say("Could not tell the launcher why: " + Plain(e)); }
+            TellRefused(why);
             try { if (m != null && m.state == BaseMenu.State.Opened) GameMain.GetCurrent().GetMenuMng().Close(m.MenuId, false); } catch { }
             stopStep = StopStep.None;
         }
@@ -317,6 +324,14 @@ namespace NoahCoop
         // late write is kept as the suspension), NoahServer.end stops hosting at the last valid checkpoint.
         static void HoldSuspend(string why)
         {
+            if (stopReason == "timeout")
+            {
+                // Step 13 review (S11): nobody is there to choose. The game has already gone to its title and nothing
+                // was recorded from its save, so the server stops at the last valid checkpoint (the next start repairs
+                // the slot from it, as after P1's End) with the deliberate exit the watchdog does not restart.
+                StopAtCheckpoint($"the empty session timed out and Save & Quit's save was not verified ({why}); nothing was recorded from it", null);
+                return;
+            }
             var newest = new[] { ReadGeneration("A", out _), ReadGeneration("B", out _) }.Where(g => g != null).OrderByDescending(g => g.Number).FirstOrDefault();
             string last = newest == null ? "none" : newest.Describe();
             suspendHold = $"Save & Quit's save was not verified ({why}). Waiting for P1: the last valid checkpoint is kept";

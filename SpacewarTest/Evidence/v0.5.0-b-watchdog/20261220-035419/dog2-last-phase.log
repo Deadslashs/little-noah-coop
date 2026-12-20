@@ -1,0 +1,48 @@
+# NoahCoop 0.5.2 phase probe, started 2026-12-20 07:01:18
+# time | role | event | details
+    0.00 | solo  | start      | state=ReturnTitle reserve=- scene=BootScene dungeon=- seed=0 stage=- map=- player=none remote=none
+    0.16 | solo  | flags      | supply:->off/unpaid/-
+    0.25 | solo  | flags      | scene:BootScene->LogoScene
+    6.20 | solo  | flags      | scene:LogoScene->TitleScene
+   78.07 | solo  | request    | Reserve(EnterDungeon) together=False
+   78.08 | solo  | flags      | supply:off/unpaid/-->off/unpaid/sl0101
+   78.13 | solo  | phase      | state:ReturnTitle->Main (pre=Enter next=Max) reserve:-->EnterDungeon started:False->True freeplay:False->True dungeon:-->d0001 stage:-->stg_0101_n GameManager=NEW player=203AB1797E0(was none)
+   78.13 | solo  | phase      | state:Main->EnterDungeon (pre=Main next=Max) reserve:EnterDungeon->- loading:False->True freeplay:True->False
+   78.16 | solo  | flags      | loading:True->False
+   78.80 | solo  | request    | Reserve(EnterStage) together=False
+   78.81 | solo  | phase      | state:EnterDungeon->EnterStage (pre=EnterDungeon next=Max)
+   78.81 | solo  | request    | Reserve(MapJump) together=False
+   78.81 | solo  | flags      | reserve:-->MapJump loading:False->True
+   78.90 | solo  | flags      | loading:True->False
+   83.29 | solo  | phase      | state:EnterStage->MapJump (pre=EnterStage next=Max) reserve:MapJump->-
+   83.29 | solo  | room       | scene:TitleScene->Empty map:-->ma_0101_A_sta mapkey:-->5
+   83.31 | solo  | flags      | scene:Empty->01_01_Nea_A_Ent
+   83.43 | solo  | request    | Reserve(Event) together=False
+   83.43 | solo  | phase      | state:MapJump->Main (pre=MapJump next=Max) reserve:-->Event freeplay:False->True
+   83.44 | solo  | phase      | state:Main->Event (pre=Main next=Max) reserve:Event->- event:False->True freeplay:True->False
+   84.77 | solo  | phase      | state:Event->Main (pre=Event next=Max) event:True->False freeplay:False->True
+   87.09 | solo  | room       | seed:0->771505932
+  153.14 | solo  | request    | Reserve(Dead) together=False
+  153.14 | solo  | flags      | reserve:-->Dead
+  153.14 | solo  | phase      | state:Main->Dead (pre=Main next=Max) reserve:Dead->- freeplay:True->False
+  160.15 | solo  | request    | Reserve(EndDungeon) together=False
+  160.15 | solo  | phase      | state:Dead->EndDungeon (pre=Dead next=Max)
+  160.75 | solo  | room       | dungeon:d0001->- stage:stg_0101_n->- map:ma_0101_A_sta->- mapkey:5->- supply:off/unpaid/sl0101->off/unpaid/-
+  160.76 | solo  | request    | Reserve(Menu) together=False
+  160.76 | solo  | request    | Reserve(MapJump) together=False
+  160.76 | solo  | request    | Reserve(Event) together=False
+  160.76 | solo  | request    | Reserve(Event) together=False
+  160.76 | solo  | phase      | state:EndDungeon->Main (pre=EndDungeon next=Max) reserve:-->Menu freeplay:False->True
+  160.76 | solo  | phase      | state:Main->Menu (pre=Main next=Max) reserve:Menu->MapJump freeplay:True->False
+  164.68 | solo  | phase      | state:Menu->Main (pre=Menu next=Max) freeplay:False->True
+  164.68 | solo  | phase      | state:Main->MapJump (pre=Main next=Max) reserve:MapJump->Event loading:False->True freeplay:True->False
+  164.68 | solo  | flags      | scene:01_01_Nea_A_Ent->Empty
+  164.80 | solo  | flags      | loading:True->False
+  164.86 | solo  | room       | map:-->Town0001 mapkey:-->Town0001
+  165.01 | solo  | flags      | loading:False->True scene:Empty->Town_Nea_01
+  165.04 | solo  | flags      | loading:True->False
+  165.23 | solo  | phase      | state:MapJump->Main (pre=MapJump next=Max) freeplay:False->True
+  165.23 | solo  | phase      | state:Main->Event (pre=Main next=Max) event:False->True freeplay:True->False
+  166.74 | solo  | phase      | state:Event->Main (pre=Event next=Max) event:True->False freeplay:False->True
+  166.74 | solo  | phase      | state:Main->Event (pre=Main next=Max) reserve:Event->- event:False->True freeplay:True->False
+  169.34 | solo  | phase      | state:Event->Main (pre=Event next=Max) event:True->False freeplay:False->True

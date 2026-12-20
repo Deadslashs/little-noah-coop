@@ -3,14 +3,25 @@
 # own data, slot saves (FreshSave in slot 1) and playthrough store, and does not open P1's game (launchGame=0).
 # It makes its own server copy and the template the first time, the same way it does on P1's PC.
 # Phases:
+#   closetemplate  (step 13 review) closing the launcher while it makes the template leaves no template run behind
 #   first     Host Co-op clicked three times at once: one server copy, one template, one slot picker, one watchdog
 #   tray      closing the window keeps hosting; opening the launcher again brings the same window back
 #   idle      S11 driven directly (driver: players N): initial waiting exempt, freeze, resume, timeout
 #   timeout   the timeout setting in the launcher, saved and passed to the next start
 #   prompt    S08: Cancel and a declined Start New Session change nothing; Resume starts without a new session
 #   fight     a run's empty fight times out; the next start resumes the session; Give Up through the launcher
-#   stop      Save & Quit through the launcher; stopping a server that is still starting; closing the launcher
-param([string]$BuildDirectory, [string]$Phases = 'first,tray,idle,timeout,prompt,fight,stop')
+#             (step 13 review: a Save & Quit refused before it starts, while a Give Up waits, is shown too)
+#   unlimited (step 13 review) P1's game launch fails: hosting goes on and is managed; the unlimited timeout never stops
+#   holds     (step 13 review) Stop Hosting while the server holds for P1 (both room checkpoints damaged) ends it through
+#             End: every checkpoint file is kept and nothing is approved. Then (second review) the launcher's rollback
+#             approval: declined, nothing changes; approved, the stage backup named in the request is restored. And the
+#             launcher's Retry once checkpoints the server found unusable are good again.
+#   template  (step 13 review) a damaged template is refused before use; No starts nothing; Yes sets it aside and makes
+#             a new one natively
+#   stop      Save & Quit through the launcher; stopping a server that is still starting; closing the launcher.
+#             (second review) A server that becomes ready while P1 reads the stop question is not stopped; the server
+#             ignores a startup stop for another process and refuses one once it hosts; a starting server stops itself.
+param([string]$BuildDirectory, [string]$Phases = 'closetemplate,first,tray,idle,timeout,prompt,fight,unlimited,holds,template,stop')
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\ServerCommon.ps1"
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
@@ -46,8 +57,8 @@ $launcher = $null
 $serverLogIndex = 0
 
 $script:templateFolder = $null   # null: the launcher's own template, made natively on the first Host Co-op
-function Write-Config([string]$timeout) {
-    $lines = @("data=$data", "serverCopy=$serverCopy", "saves=$saves", "store=$(Join-Path $data 'playthroughs.txt')", 'launchGame=0',
+function Write-Config([string]$timeout, [switch]$LaunchGame) {
+    $lines = @("data=$data", "serverCopy=$serverCopy", "saves=$saves", "store=$(Join-Path $data 'playthroughs.txt')", "launchGame=$(if ($LaunchGame) { '1' } else { '0' })",
         "emptyTimeout=$timeout", 'startup=300')
     if ($script:templateFolder) { $lines += "template=$($script:templateFolder)" }
     [IO.File]::WriteAllText($configFile, ($lines -join "`r`n") + "`r`n")
@@ -87,8 +98,10 @@ Add-Type -Namespace NoahUi -Name Native -MemberDefinition @'
 $ControlText = @{ HostCoop = 'Host Co-op'; EmptyTimeout = 'Empty-session timeout:*'; HostStatus = 'Hosting *'; StartRun = 'Start run'
     StopHosting = 'Stop Hosting...'; HostBack = 'Back'; Slot1 = 'Slot 1:*'; Slot2 = 'Slot 2:*'; Slot3 = 'Slot 3:*'
     RecoveryText = 'This slot has a co-op session.*'; ResumeSession = 'Resume Session'; NewSession = 'Start New Session'
-    CancelSession = 'Cancel'; StopCancel = 'Cancel'; TimeoutSave = 'Save'; GiveUp = 'Give Up...'; SaveQuit = 'Save*Quit' }
+    CancelSession = 'Cancel'; StopCancel = 'Cancel'; TimeoutSave = 'Save'; GiveUp = 'Give Up...'; SaveQuit = 'Save*Quit'
+    ApproveRollback = 'Approve rollback...'; RetryServer = 'Retry'; EndAtCheckpoint = 'End at checkpoint' }
 function Find-Id($parent, [string]$id) {
+    if ($id -ne 'TimeoutChoice' -and !$ControlText.ContainsKey($id)) { throw "No control text for $id" }
     foreach ($e in $parent.FindAll($Tree::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
         try {
             if ($id -eq 'TimeoutChoice') { if ($e.Current.ClassName -like '*COMBOBOX*') { return $e } }
@@ -242,6 +255,8 @@ function Start-Launcher {
     $psi = New-Object System.Diagnostics.ProcessStartInfo($launcherExe, "--dev --test-root `"$testRoot`"")
     $psi.UseShellExecute = $false
     $psi.EnvironmentVariables['NOAH_FAILURE_AUDIT'] = '1'
+    # Development mode only: with launchGame=1 the launcher's game launch fails on purpose instead of opening Steam.
+    $psi.EnvironmentVariables['NOAH_TEST_LAUNCH_FAIL'] = '1'
     $p = [System.Diagnostics.Process]::Start($psi)
     [void]$ctx.ActiveProcesses.Add($p)
     [void](Launchers)
@@ -283,6 +298,25 @@ try {
     $timeoutLink = Wait-Id $main 'EmptyTimeout'
     Check 'timeout shown' ($timeoutLink.Current.Name -match '0\.5 min') $timeoutLink.Current.Name
 
+    # ---- closetemplate: closing the launcher while the template is being made ----
+    $runsBefore = 0
+    if ($phaseList -contains 'closetemplate') {
+        Press (Wait-Id $main 'HostCoop') 'Host Co-op (to be closed during the template run)'
+        [void](Wait-ServerCondition -Context $ctx -Description 'the template run' -Seconds 900 -PollMilliseconds 1000 -Condition {
+            if ((Servers).Count -ge 1 -and @(Get-ChildItem (Join-Path $data 'TemplateRuns') -Directory -ErrorAction SilentlyContinue).Count -ge 1) { return $true }; return $null })
+        Start-Sleep 8
+        $tplPid = @(Servers)[0].ProcessId
+        Close-Window $main
+        $exited = $launcher.WaitForExit(30000)
+        Start-Sleep 3
+        $left = @(Servers).Count
+        $runsBefore = @(Get-ChildItem (Join-Path $data 'TemplateRuns') -Directory -ErrorAction SilentlyContinue).Count
+        Keep-ServerLog 'closed-template'
+        Check 'closing during the template run leaves nothing running' ($exited -and $left -eq 0 -and !(Get-Process -Id $tplPid -ErrorAction SilentlyContinue) -and !(Test-Path -LiteralPath (Join-Path $data 'Template'))) "launcher exited $exited; server-copy processes left $left; template published: $(Test-Path -LiteralPath (Join-Path $data 'Template')); template run profiles kept $runsBefore"
+        $launcher = Start-Launcher
+        $main = Wait-Window $launcher.Id '*Co-op*' 30
+    }
+
     # ---- first: repeated clicks on first use ----
     $host1 = Wait-Id $main 'HostCoop'
     Step 'Host Co-op pressed three times at once'
@@ -298,7 +332,8 @@ try {
     if ($script:hostError) { throw "Host Co-op failed: $($script:hostError)" }
     $templateRuns = @(Get-ChildItem (Join-Path $data 'TemplateRuns') -Directory -ErrorAction SilentlyContinue)
     $tpl = Fields (Join-Path $data 'Template\template.txt')
-    Check 'one template run' ($templateRuns.Count -eq 1 -and $maxServers -le 1) "template runs $($templateRuns.Count), most server processes at once $maxServers"
+    Check 'one template run' ($templateRuns.Count -eq $runsBefore + 1 -and $maxServers -le 1) "template runs $($templateRuns.Count - $runsBefore) (plus $runsBefore closed earlier), most server processes at once $maxServers"
+    Check 'the template records the game build' ((Fields (Join-Path $data 'Template\compat.txt'))['gameAssembly'] -eq (Get-FileHash (Join-Path $testRoot 'GameAssembly.dll')).Hash) 'compat.txt names this GameAssembly.dll'
     Check 'template made natively' ($tpl['phase'] -eq '10020') "template phase $($tpl['phase']), difficulty $($tpl['difficulty'])"
     Copy-Item (Join-Path $data 'Template\template.txt') (Join-Path $ctx.EvidenceDir 'template.txt')
     $tplLog = @(ServerLog | Where-Object { $_ -match 'Template ready|Template failed|asking the game to end the tutorial' })
@@ -496,6 +531,7 @@ try {
         New-Item -ItemType Directory -Force $seedTemplate | Out-Null
         foreach ($f in 'SaveData00.sav', 'SystemSave.sav') { Copy-Item (Join-Path $ctx.EarlySaves $f) (Join-Path $seedTemplate $f) }
         [IO.File]::WriteAllText((Join-Path $seedTemplate 'template.txt'), "slot=$((Get-FileHash (Join-Path $seedTemplate 'SaveData00.sav')).Hash)`r`nsystem=$((Get-FileHash (Join-Path $seedTemplate 'SystemSave.sav')).Hash)`r`nphase=10030`r`ncreated=$([DateTime]::UtcNow.ToString('o'))`r`n")
+        [IO.File]::WriteAllText((Join-Path $seedTemplate 'compat.txt'), "gameAssembly=$((Get-FileHash (Join-Path $testRoot 'GameAssembly.dll')).Hash)`r`n")
         $script:templateFolder = $seedTemplate
         Write-Config '0.5'
         $archives = @(Get-ChildItem $sessionDir -Directory | Where-Object Name -ne 'current').Count
@@ -509,6 +545,21 @@ try {
         [void](Wait-Log 'Starting dungeon .* on P1.s start command' 30 'the start command' $n)
         [void](Wait-Log 'Room checkpoint: stg_.* saved to slot 1: True' 240 'the first room checkpoint' $n)
         [void](Wait-ServerCondition -Context $ctx -Description 'free play for Give Up' -Seconds 120 -Condition { if ((Status $main) -match 'server: ready') { return $true }; return $null })
+        # Step 13 review: a Save & Quit refused before it starts (here: a Give Up request waits for confirmation) is
+        # shown with the server's reason, like the game's own refusals.
+        $prof = Join-Path $sessionDir 'current'
+        $m = (ServerLog).Count
+        [IO.File]::WriteAllText((Join-Path $prof 'NoahServer.giveup'), '')
+        [void](Wait-Log 'P1 asked to Give Up' 20 'a Give Up request left waiting' $m)
+        Press (Wait-Id $main 'StopHosting') 'Stop Hosting'
+        $dlg = Wait-Window $launcher.Id 'Stop Hosting' 10
+        Press (Find-Id $dlg 'SaveQuit') 'Save & Quit'
+        $refusal = Answer-Box 'Stop Hosting' 'OK' 30
+        Check 'a Save & Quit refused before it starts is shown' ($refusal -match 'Save & Quit refused' -and $refusal -match 'Hosting continues' -and (Servers).Count -eq 1) ($refusal -replace "`r?`n", ' | ')
+        $m = (ServerLog).Count
+        [IO.File]::WriteAllText((Join-Path $prof 'NoahServer.cancel'), '')
+        [void](Wait-Log 'P1 cancelled Give Up' 20 'the waiting Give Up cancelled' $m)
+        [void](Wait-ServerCondition -Context $ctx -Description 'free play for Give Up' -Seconds 120 -Condition { if ((Status $main) -match 'server: ready') { return $true }; return $null })
         Press (Wait-Id $main 'StopHosting') 'Stop Hosting'
         $dlg = Wait-Window $launcher.Id 'Stop Hosting' 10
         Press (Find-Id $dlg 'GiveUp') 'Give Up'
@@ -520,6 +571,151 @@ try {
         Keep-ServerLog 'giveup'
         Check 'Give Up ends hosting in town' ($wstat['state'] -eq 'finished' -and $session['where'] -eq 'town') "watchdog $($wstat['state']): $($wstat['why']); session $($session['state']) in $($session['where'])"
         Back-ToLobby
+    }
+
+    # ---- unlimited: a failed game launch, and the unlimited timeout ----
+    if ($phaseList -contains 'unlimited') {
+        Write-Config 'unlimited' -LaunchGame
+        Host-Slot 'resume'
+        $box = Answer-Box 'Host Co-op' 'OK' 60
+        [void](Wait-Status $main 'Ready: waiting in town' 400 'ready in town after the failed game launch')
+        Check 'a failed game launch keeps hosting managed' ($box -match 'your game could not be opened' -and $null -ne (Find-Id $main 'StopHosting') -and (Watchdogs).Count -eq 1 -and (Servers).Count -eq 1) "$($box -replace "`r?`n", ' | '); Stop Hosting shown: $($null -ne (Find-Id $main 'StopHosting'))"
+        $args4 = (Fields (Join-Path $watch 'watchdog.txt'))['args']
+        $n = (ServerLog).Count
+        Driver 'players 1' 'players: connected = 1'
+        Driver 'players 0' 'players: connected = 0'
+        [void](Wait-Log 'play is frozen' 30 'the freeze with no timeout' $n)
+        Start-Sleep 75
+        $ended = @(ServerLog | Select-Object -Skip $n | Where-Object { $_ -match 'timed out|Stopping at the last valid' }).Count
+        Check 'the unlimited timeout never stops the session' ($args4 -match '-noah-empty-timeout unlimited' -and $ended -eq 0 -and (Servers).Count -eq 1 -and (Status $main) -match 'Session empty') "arguments name unlimited: $($args4 -match '-noah-empty-timeout unlimited'); stop lines after 75 s empty: $ended; status $((Status $main) -replace "`r?`n", ' | ')"
+        Driver 'players 1' 'players: connected = 1'
+        [void](Wait-Log 'play resumes' 15 'resume' $n)
+        $m = (ServerLog).Count
+        Press (Wait-Id $main 'StopHosting') 'Stop Hosting'
+        $dlg = Wait-Window $launcher.Id 'Stop Hosting' 10
+        Press (Find-Id $dlg 'SaveQuit') 'Save & Quit'
+        Wait-Ended 'the server to stop after Save & Quit' 120
+        Keep-ServerLog 'unlimited'
+        $exit = Fields (Join-Path $watch 'server\NoahServer-exit.txt')
+        Check 'hosting ends on P1''s Save & Quit' ($exit['kind'] -in @('suspended', 'stopped')) "exit kind $($exit['kind']) ($($exit['why']))"
+        Write-Config '0.5'
+        Back-ToLobby
+    }
+
+    # ---- holds: Stop Hosting while the server holds for P1 ----
+    if ($phaseList -contains 'holds') {
+        $cur = Join-Path $sessionDir 'current'
+        $cpDir = Join-Path $cur 'NoahServer-checkpoints'
+        $keep = Join-Path $ctx.WorkDir 'holds-current'
+        Copy-Item -LiteralPath $cur -Destination $keep -Recurse
+        $damaged = @()
+        foreach ($nm in 'A', 'B') {
+            $p = Join-Path $cpDir "$nm.sav"
+            if (Test-Path -LiteralPath $p) { $b = [IO.File]::ReadAllBytes($p); for ($i = 40; $i -lt [Math]::Min($b.Length, 400); $i++) { $b[$i] = 0xEE }; [IO.File]::WriteAllBytes($p, $b); $damaged += $nm }
+        }
+        $b = [IO.File]::ReadAllBytes((Join-Path $cur 'SaveData00.sav')); [IO.File]::WriteAllBytes((Join-Path $cur 'SaveData00.sav'), $b[0..([Math]::Floor($b.Length / 3))])
+        function Recovery-Hashes { @(Get-ChildItem -LiteralPath $cpDir -File | Sort-Object Name | ForEach-Object { "$($_.Name)=$((Get-FileHash -LiteralPath $_.FullName).Hash)" }) + @("slot=$((Get-FileHash -LiteralPath (Join-Path $cur 'SaveData00.sav')).Hash)") -join ';' }
+        $before = Recovery-Hashes
+        Step "damaged checkpoints $($damaged -join ', ') and cut the slot save; recovery files: $(@(Get-ChildItem -LiteralPath $cpDir -File).Count)"
+        $n = (ServerLog).Count
+        Host-Slot 'resume'
+        $st = Wait-Status $main 'server: blocked' 400 'the server holding for P1'
+        $approve = $null -ne (Find-Id $main 'ApproveRollback')
+        Check 'the server holds for P1 with damaged checkpoints' ($st -match 'Waiting for P1|No valid checkpoint') "$($st -replace "`r?`n", ' | '); rollback approval offered: $approve"
+        Press (Wait-Id $main 'StopHosting') 'Stop Hosting while the server holds'
+        $text = Answer-Box 'Stop Hosting' 'Yes'
+        Wait-Ended 'the held server to end' 60
+        Keep-ServerLog 'holds'
+        $exit = Fields (Join-Path $watch 'server\NoahServer-exit.txt')
+        $wstat = Fields (Join-Path $watch 'watchdog-status.txt')
+        $after = Recovery-Hashes
+        $since = @(ServerLog | Select-Object -Skip $n)
+        Check 'Stop Hosting during a hold ends it through End, keeping every recovery file' ($text -match 'waiting for your choice' -and $text -match 'nothing is approved' -and $text -notmatch 'nothing is lost' -and
+            $exit['kind'] -eq 'stopped' -and $wstat['state'] -eq 'finished' -and $after -eq $before -and !($since -match 'Restored stage generation|P1 approved')) "$($text -replace "`r?`n", ' | '); exit $($exit['kind']) ($($exit['why'])); watchdog $($wstat['state']); recovery files unchanged: $($after -eq $before)"
+        # Second review: the launcher's rollback approval. The same damage again, from the copy kept before it.
+        function Damage-Session([switch]$Stage) {
+            Remove-Item -LiteralPath $cur -Recurse -Force
+            Copy-Item -LiteralPath $keep -Destination $cur -Recurse
+            $names = @('A', 'B') + $(if ($Stage) { @('stage') } else { @() })
+            foreach ($nm in $names) {
+                $p = Join-Path $cpDir "$nm.sav"
+                if (Test-Path -LiteralPath $p) { $b = [IO.File]::ReadAllBytes($p); for ($i = 40; $i -lt [Math]::Min($b.Length, 400); $i++) { $b[$i] = 0xEE }; [IO.File]::WriteAllBytes($p, $b) }
+            }
+            $b = [IO.File]::ReadAllBytes((Join-Path $cur 'SaveData00.sav')); [IO.File]::WriteAllBytes((Join-Path $cur 'SaveData00.sav'), $b[0..([Math]::Floor($b.Length / 3))])
+        }
+        function End-ByTimeout([string]$what) {
+            $m = (ServerLog).Count
+            Driver 'players 1' 'players: connected = 1'
+            Driver 'players 0' 'players: connected = 0'
+            [void](Wait-Log 'timed out' 120 "the timeout after $what" $m)
+            Wait-Ended "the server to stop after $what" 180
+        }
+        Back-ToLobby
+        Damage-Session
+        $stageMf = Fields (Join-Path $cpDir 'stage.txt')
+        $before = Recovery-Hashes
+        $n = (ServerLog).Count
+        Host-Slot 'resume'
+        [void](Wait-Status $main 'server: blocked' 400 'the hold for the rollback approval')
+        $req = Get-Content -LiteralPath (Join-Path $cur 'NoahServer-rollback.txt') -Raw
+        Press (Wait-Id $main 'ApproveRollback' 20) 'Approve rollback (to decline)'
+        $text = Answer-Box 'Approve rollback' 'No'
+        Start-Sleep 6
+        $since = @(ServerLog | Select-Object -Skip $n)
+        Check 'declining the rollback in the launcher changes nothing' ($text -match 'Approve this rollback' -and !($since -match 'Restored stage generation|P1 approved') -and (Recovery-Hashes) -eq $before -and
+            (Status $main) -match 'server: blocked' -and !(Test-Path -LiteralPath (Join-Path $cur 'NoahServer.rollback'))) "$($text -replace "`r?`n", ' | '); still blocked, recovery files unchanged, no approval written"
+        Press (Wait-Id $main 'ApproveRollback' 20) 'Approve rollback'
+        [void](Answer-Box 'Approve rollback' 'Yes')
+        $restored = Wait-Log 'Restored stage generation' 60 'the approved restore' $n
+        [void](Wait-Status $main 'server: ready' 400 'ready after the approved rollback')
+        Keep-ServerLog 'rollback-approved'
+        Check 'approving in the launcher restores the stage backup named in the request' ($restored -match 'P1 approved restoring the stage backup' -and $restored -match "generation $($stageMf['generation'])\b" -and
+            $req -match "generation $($stageMf['generation'])\b" -and (Get-FileHash $slotSave).Hash -eq $slotHash) "request: $(($req -split "`r?`n")[1]); log: $($restored.Substring([Math]::Min(28, $restored.Length))); stage manifest generation $($stageMf['generation']); P1's slot save unchanged"
+        End-ByTimeout 'the restored session'
+        Keep-ServerLog 'rollback-end'
+        Back-ToLobby
+
+        # The launcher's Retry: nothing usable at all (both room checkpoints and the stage backup damaged), then the
+        # files are good again and P1 presses Retry.
+        Damage-Session -Stage
+        $n = (ServerLog).Count
+        Host-Slot 'resume'
+        $st = Wait-Status $main 'server: blocked' 400 'the hold with nothing usable'
+        $retryShown = $null -ne (Find-Id $main 'RetryServer')
+        Remove-Item -LiteralPath $cur -Recurse -Force
+        Copy-Item -LiteralPath $keep -Destination $cur -Recurse
+        Press (Wait-Id $main 'RetryServer' 20) 'Retry'
+        $ok = Wait-Log 'Checkpoint recovery succeeded after P1.s retry' 60 'the retried recovery' $n
+        [void](Wait-Status $main 'server: ready' 400 'ready after the retry')
+        Keep-ServerLog 'retry'
+        Check 'the launcher''s Retry recovers once the checkpoints are good again' ($st -match 'No valid checkpoint' -and $retryShown -and $ok -and !(@(ServerLog | Select-Object -Skip $n) -match 'P1 approved') -and (Get-FileHash $slotSave).Hash -eq $slotHash) "$($st -replace "`r?`n", ' | '); Retry shown $retryShown; $($ok.Substring([Math]::Min(28, $ok.Length)))"
+        End-ByTimeout 'the retried session'
+
+        # The session as it was before the damage, for the next phases.
+        Remove-Item -LiteralPath $cur -Recurse -Force
+        Copy-Item -LiteralPath $keep -Destination $cur -Recurse
+        Back-ToLobby
+    }
+
+    # ---- template: a damaged template is refused before use ----
+    if ($phaseList -contains 'template') {
+        $tdir = if ($script:templateFolder) { $script:templateFolder } else { Join-Path $data 'Template' }
+        $sys = Join-Path $tdir 'SystemSave.sav'
+        [IO.File]::WriteAllBytes($sys, [IO.File]::ReadAllBytes($sys) + [byte[]](0))
+        $damagedHash = (Get-FileHash $sys).Hash
+        Press (Wait-Id $script:main 'HostCoop') 'Host Co-op with a damaged template'
+        $text = Answer-Box 'Server template' 'No' 60
+        Start-Sleep 3
+        Check 'a damaged template is refused before use' ($text -match 'does not match its own record' -and (Watchdogs).Count -eq 0 -and (Servers).Count -eq 0 -and (Get-FileHash $sys).Hash -eq $damagedHash) "$($text -replace "`r?`n", ' | '); nothing started, template untouched"
+        Press (Wait-Id $script:main 'HostCoop' 20) 'Host Co-op, then make a new template'
+        [void](Answer-Box 'Server template' 'Yes' 60)
+        $picker = Wait-Window $launcher.Id 'Host Co-op: choose a save slot' 900
+        Close-Window $picker
+        Start-Sleep 2
+        $aside = @(Get-ChildItem (Split-Path $tdir) -Directory | Where-Object Name -like "$(Split-Path $tdir -Leaf).set-aside-*")
+        $tpl = Fields (Join-Path $tdir 'template.txt')
+        Check 'Yes sets the damaged template aside and makes a new one natively' ($aside.Count -eq 1 -and (Get-FileHash (Join-Path $aside[0].FullName 'SystemSave.sav')).Hash -eq $damagedHash -and $tpl['phase'] -eq '10020' -and (Test-Path (Join-Path $tdir 'compat.txt'))) "set aside: $($aside.Name -join ', '); new template phase $($tpl['phase'])"
+        Keep-ServerLog 'template-remade'
     }
 
     # ---- stop: Save & Quit, stopping while starting, closing the launcher ----
@@ -548,15 +744,50 @@ try {
         [void][NoahUi.Native]::SendMessage([IntPtr]$label.Current.NativeWindowHandle, 0x000D, [IntPtr]512, $sb)   # WM_GETTEXT
         Check 'the status shows "&" as written' ((($style -band 0x80) -ne 0) -and ($townStop -or $sb.ToString() -match 'Save & Quit')) "SS_NOPREFIX $(($style -band 0x80) -ne 0); text: $($sb.ToString() -replace "`r?`n", ' | ')"
         Back-ToLobby
+        # Second review: the server becomes ready while P1 reads the stop question. Nothing is stopped.
+        Host-Slot 'resume'
+        [void](Wait-ServerCondition -Context $ctx -Description 'the server process' -Seconds 60 -Condition { if ((Servers).Count -eq 1) { return $true }; return $null })
+        Start-Sleep 2
+        $pidBefore = @(Servers)[0].ProcessId
+        Press (Wait-Id $main 'StopHosting') 'Stop Hosting while starting (answered once ready)'
+        $q = Wait-Window $launcher.Id 'Stop Hosting' 20
+        $qText = @($q.FindAll($Tree::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) -join ' | '
+        [void](Wait-Status $main 'Ready: waiting in town' 400 'ready while the question is open')
+        Press (Find-Name $q 'Yes') 'Yes, after the server became ready'
+        Start-Sleep 1
+        $text = Answer-Box 'Stop Hosting' 'OK' 30
+        Start-Sleep 3
+        Check 'a server that became ready during the question is not stopped' ($qText -match 'not hosting a world yet' -and $text -match 'Nothing was stopped' -and $text -match 'now ready' -and
+            (Servers).Count -eq 1 -and @(Servers)[0].ProcessId -eq $pidBefore -and !(Test-Path -LiteralPath (Join-Path $watch 'server\NoahServer.stopstartup'))) "question: $($qText -replace "`r?`n", ' | '); answer: $($text -replace "`r?`n", ' | ')"
+        # The server's own guard: a request naming another process is ignored; one for this process is refused once ready.
+        $req = Join-Path $watch 'server\NoahServer.stopstartup'
+        $m = (ServerLog).Count
+        [IO.File]::WriteAllText($req, "pid=$($pidBefore + 1)`r`n")
+        $ign = Wait-Log 'Ignored a startup stop request for another server process' 20 'the request for another process ignored' $m
+        [IO.File]::WriteAllText($req, "pid=$pidBefore`r`n")
+        $ref = Wait-Log 'Startup stop refused' 20 'the request refused once ready' $m
+        Start-Sleep 2
+        $refFile = Get-Content -LiteralPath (Join-Path $watch 'server\NoahServer-startstop-refused.txt') -Raw -ErrorAction SilentlyContinue
+        Check 'the server ignores another process''s startup stop and refuses one once it hosts' ($ign -and $ref -match 'hosting a world' -and $refFile -match 'hosting a world' -and (Servers).Count -eq 1 -and @(Servers)[0].ProcessId -eq $pidBefore) "$($ign.Substring([Math]::Min(28, $ign.Length))) / $($ref.Substring([Math]::Min(28, $ref.Length)))"
+        Press (Wait-Id $main 'StopHosting') 'Stop Hosting'
+        $dlg = Wait-Window $launcher.Id 'Stop Hosting' 10
+        Press (Find-Id $dlg 'SaveQuit') 'Save & Quit'
+        Wait-Ended 'the server to stop after Save & Quit' 120
+        Keep-ServerLog 'ready-during-question'
+        Back-ToLobby
+
+        # A starting server, asked by the launcher, stops itself (normal startup cancellation).
         Host-Slot 'resume'
         [void](Wait-ServerCondition -Context $ctx -Description 'the server process' -Seconds 60 -Condition { if ((Servers).Count -eq 1) { return $true }; return $null })
         Start-Sleep 2
         Press (Wait-Id $main 'StopHosting') 'Stop Hosting while starting'
         $text = Answer-Box 'Stop Hosting' 'Yes'
-        Wait-Ended 'the starting server to stop' 60
+        Wait-Ended 'the starting server to stop' 90
         $wstat = Fields (Join-Path $watch 'watchdog-status.txt')
+        $exit = Fields (Join-Path $watch 'server\NoahServer-exit.txt')
         Keep-ServerLog 'stop-starting'
-        Check 'stopping a starting server' ($text -match 'not hosting a world yet' -and $wstat['state'] -eq 'stopped' -and (Servers).Count -eq 0) "watchdog $($wstat['state']); $text"
+        $err = @(Get-Windows $launcher.Id | Where-Object { $_.Current.Name -eq 'Stop Hosting' }).Count
+        Check 'stopping a starting server' ($text -match 'not hosting a world yet' -and $exit['kind'] -eq 'stopped' -and $exit['why'] -match 'before hosting a world' -and $wstat['state'] -eq 'finished' -and (Servers).Count -eq 0 -and $err -eq 0) "watchdog $($wstat['state']): $($wstat['why']); exit $($exit['kind']); $text"
         Back-ToLobby
         Close-Window $main
         $closed = $launcher.WaitForExit(10000)

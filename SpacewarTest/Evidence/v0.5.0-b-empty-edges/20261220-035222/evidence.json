@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "step": "13",
+  "scenario": "EmptyEdges",
+  "decisions": [
+    "S11"
+  ],
+  "timestampUtc": "2026-12-20T03:54:18.7003019Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "F2B4B956A1210897E473FF2C442DF519B70926E961C8F8CAD0BECD8025037426",
+    "noahCoopShort": "F2B4B956A121",
+    "testDriverSha256": "5194BA94A989C080C1AA9FEBB97770BB01E25FCD0ABB69C378FE7995370AC45B",
+    "testDriverShort": "5194BA94A989",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "slot-session",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-save-audit",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 89852,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart -noah-empty-timeout 0.5",
+        "startedUtc": "2026-12-20T03:52:23.2198124Z",
+        "stoppedUtc": "2026-12-20T03:54:17.4365100Z",
+        "exitCode": 0,
+        "peakWorkingSetMB": 811.8,
+        "cpuSeconds": 171.7,
+        "respondingSamples": 71,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261220-035222 (EmptyEdges, step 13). NoahCoop=F2B4B956A121 TestDriver=5194BA94A989",
+    "command: players 1",
+    "command: players 0",
+    "command: players 1",
+    "command: nextroom",
+    "command: players 0"
+  ],
+  "expectations": [
+    "S11 edges: a return just before the timeout resumes play; leaving during a load freezes only once the room is loaded and saved; leaving during a late checkpoint write waits for it, then the timeout stops cleanly with a consistent checkpoint."
+  ],
+  "observed": {
+    "checks": [
+      "a player returning 25 s into a 30 s timeout resumes play, and nothing stops"
+    ],
+    "lateReturn": " S11: a player is back after 25 s; the session is no longer empty"
+  },
+  "failures": [
+    "Server process 89852 exited (code 0) while waiting for the room checkpoint after loading"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

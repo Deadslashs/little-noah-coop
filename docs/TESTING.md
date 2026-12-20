@@ -962,6 +962,70 @@ The launcher package test (`Build.ps1`, then `Test-Package.ps1`) passes: "PASS v
 
 **Not covered.** Real players' connections and Stop Hosting's guest confirmation (S24) are v0.5.1-b; inactivity is reported by the driver. The tray balloon is shown but not read. Launching P1's game from Host Co-op is off in the test (`launchGame=0`), which runs no P1 game. A template made on first Host Co-op takes about a minute; its 20-minute limit was not reached.
 
+#### Step 13 review pass (20 December 2026)
+
+A review of commit 3c0bdb9 found six gaps. All were fixed on NoahCoop 853B7618DFB4, driver 5194BA94A989 and launcher F3D9597BA22A:
+1. **Stop Hosting during a hold.** Only a server with no world yet (starting, or waiting for P1's introduction) is still stopped outright, and only if its state hasn't changed while P1 read the question. A server that is `blocked` (checkpoint recovery, a rollback waiting for approval, an unverified Save & Quit, a blocked initialization) or `paused` waiting for P1 (failed saves, an unknown menu) gets its own question and is ended through `NoahServer.end`. End keeps every checkpoint and backup and approves nothing. The server's End now also covers a blocked initialization and an unknown menu (S17).
+2. **The timeout's Save & Quit is not verified.** The server already waits 15 s for a late write. With nobody there, it then stops at the last valid checkpoint with the `timeout` exit, which the watchdog does not restart, instead of holding for P1. P1's own Save & Quit hold is unchanged.
+3. **Stale status.** The launcher uses the heartbeat only when its pid is the server pid the watchdog reports. Until then the server shows as starting and commands are refused with a message; nothing is sent to the previous profile.
+4. **A failed game launch.** The hosting controls appear before P1's game is opened. A failed launch is a notice, and hosting stays managed from the window.
+5. **Templates.** The launcher writes `compat.txt` (the GameAssembly.dll hash) with each template it makes. A template is reused only if its files match `template.txt` and it was made by this game build. Otherwise P1 is told why: **No** starts nothing; **Yes** moves it aside (kept as `<template>.set-aside-<time>`) and makes a new one natively. Closing the launcher during a template run stops that run; its profile is kept and no template is published.
+6. **Refusals.** Every Stop Hosting choice the server does not carry out writes `NoahServer-stop-refused.txt`, including refusals before Save & Quit starts and a refused Give Up request, and the launcher shows it. When no answer comes, the launcher says so.
+
+**New evidence:**
+- **Launcher:** [Test-Launcher 20261220-032440](../SpacewarTest/Evidence/v0.5.0-b-launcher/20261220-032440/steps.log), 54 checks, VERIFIED. This is the clean pass of every earlier phase plus the new ones:
+  - closing during the template run;
+  - a Save & Quit refused while a Give Up waits;
+  - a failed game launch;
+  - the unlimited timeout (75 s empty, no stop);
+  - Stop Hosting while a rollback approval waits, with both room checkpoints damaged (End; every recovery file unchanged; nothing approved);
+  - a damaged template refused, then set aside and remade at phase 10020.
+- **Offline launcher code:** [Test-LauncherUnits 20261220-063533](../SpacewarTest/Evidence/v0.5.0-b-launcher-units/20261220-063533/steps.log), 11 checks, VERIFIED. It loads the launcher's code in Windows PowerShell 5.1 and checks:
+  - a stale heartbeat is ignored and commands are refused;
+  - the current heartbeat is used;
+  - missing, incomplete, damaged, unrecorded and other-build templates are reported;
+  - setting a template aside keeps it.
+- **Timeout recovery:** [Test-StopRecovery 20261220-030005](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261220-030005/steps.log), 26 checks, VERIFIED. New cases 3c (the timeout's Save & Quit with a refused save) and 3d (a save that lands after 30 s) both end with the `timeout` exit and record nothing, and the restart resumes from the last valid checkpoint.
+- **End during an unknown menu:** [UnknownPrompt 20261220-031021](../SpacewarTest/Evidence/v0.5.0-b-failures/UnknownPrompt/20261220-031021/evidence.json), VERIFIED. End while an unknown menu holds play stops the server without saving, with the slot unchanged.
+
+**Targeted regressions**, for the refusal paths and the End handler: [Test-StopHosting 20261220-031107](../SpacewarTest/Evidence/v0.5.0-b-stop/20261220-031107/steps.log) (14) and [Test-Checkpoints 20261220-031439](../SpacewarTest/Evidence/v0.5.0-b-checkpoints/20261220-031439/steps.log) (27), both VERIFIED. The launcher package test passes. Every run kept the original saves unchanged.
+
+**Still not covered:**
+- **P1's real game launch.** The launch through Steam opens the installed game with personal saves, so it stays out of the automated test; only its failure path is tested.
+- **Joining a friend without a local server.**
+- **A player returning in the last seconds before the timeout, and leaving during loading or a checkpoint write.**
+- **A locked (not late) save on the timeout path.** It was not injected separately; the refused and late cases cover the unverified result.
+- **Retry and rollback approval pressed in the launcher.** Their server side is verified in step 09 and step 10.
+- **The template's `compat.txt` check.** It compares the GameAssembly.dll hash, so a game update that changes only data files is not detected.
+#### Step 13 second review pass (20 December 2026)
+
+The second review found that stopping a server that has no world yet relied on a status that could be missing, stale or replaced, and that the launcher killed a process id read again from disk. Fixed on the final build (launcher 55AE3937AD2B):
+1. **A guarded startup stop.** The launcher no longer kills the server or writes the watchdog's stop file. It remembers the server process P1 confirmed (its id and start time, only for a game process in the server copy) and asks that process to stop with `Watch\server\NoahServer.stopstartup`. The server checks the request itself: one for another process id is ignored, and one that arrives after it hosts a world (ready, or any state but starting or waiting) is refused, written to `NoahServer-startstop-refused.txt` and shown. It stops only while it still has no world, with the `stopped` exit, which the watchdog does not restart. With no answer in 60 s the request is withdrawn and nothing is stopped.
+2. **Commands bound to the server P1 chose.** Start run, Retry, End, rollback approval, Save & Quit, Give Up and Cancel are written only if the server is still the same process with the same session. Otherwise nothing is sent and P1 is told why. A server still starting that picks its session is the same server; a server that became ready meanwhile is refused for its state.
+3. **The launcher's end status.** It decides that hosting has ended before it reads the status, so the watchdog's final status is always shown.
+4. **The empty-session freeze waits for a due room checkpoint.** When the last player leaves during a room change, play freezes once the new room's checkpoint is saved (S11).
+
+**New evidence:**
+- **Launcher:** [Test-Launcher 20261220-102617](../SpacewarTest/Evidence/v0.5.0-b-launcher/20261220-102617/steps.log), 59 checks, VERIFIED. New in this pass:
+  - declining a rollback in the launcher changes nothing; approving it restores the stage generation named in the request, with P1's slot save unchanged;
+  - the launcher's Retry recovers once the damaged checkpoints are good again;
+  - a server that became ready while the stop question was open is not stopped, and the same process keeps running;
+  - the server ignores another process's startup stop and refuses one once it hosts;
+  - normal startup cancellation (exit `stopped`, watchdog `finished`).
+- **Offline launcher code:** [Test-LauncherUnits 20261220-132602](../SpacewarTest/Evidence/v0.5.0-b-launcher-units/20261220-132602/steps.log), 30 checks, VERIFIED. Adds a missing and a locked status file, a replacement with the same process id text, another process id, a server that became ready or blocked, a changed or newly chosen session, an unknown or ended process and a non-game process. Every refused case writes nothing.
+- **Empty-session edges:** [Test-EmptyEdges 20261220-101021](../SpacewarTest/Evidence/v0.5.0-b-empty-edges/20261220-101021/steps.log), VERIFIED: a return 25 s into a 30 s timeout resumes play; leaving during a room load freezes only after the room checkpoint; leaving during a 5 s late checkpoint write lets it finish, then freezes, times out with the checkpoint paired, and the restart resumes from it.
+
+**Targeted regressions:** [Test-StopHosting 20261220-095624](../SpacewarTest/Evidence/v0.5.0-b-stop/20261220-095624/steps.log) (14) and [Test-StopRecovery 20261220-095955](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261220-095955/steps.log) (26) on the final server code; [Test-Watchdog 20261220-035419](../SpacewarTest/Evidence/v0.5.0-b-watchdog/20261220-035419/steps.log) (25) on the startup stop and exit-record changes, before the freeze change, which it does not exercise. All VERIFIED. Every run kept the original saves unchanged.
+
+**Failed runs kept as history:** Test-EmptyEdges 20261220-035222 found the freeze before the room checkpoint; 20261220-094205 could not inject the late write (its profile name was not accepted by the failure audit). Test-Launcher 20261220-041023 pressed an unnamed control for Approve rollback (a gap in the test's control names, now an error); 20261220-094401 and 20261220-101254 found the end-status race and the refusal reason.
+
+**Now covered from the first pass's list:** the last seconds before the timeout, leaving during loading or a checkpoint write, and Retry and rollback approval pressed in the launcher.
+
+**Still not covered:**
+- **P1's real game launch and joining a friend**, as before.
+- **A locked save on the timeout path**, as before.
+- **The template's `compat.txt`** still compares only GameAssembly.dll.
+- **A server hung before the mod loads** cannot take the startup stop; the watchdog's startup timeout ends it.
 ### Step 15 failure and regression tests
 
 On the completed server build, run the eight cases in the [Step 03 evidence table](#step-03-shared-testing-infrastructure) again. Use the isolated server with Steam running and the test builds installed as described above.

@@ -80,12 +80,14 @@ internal sealed class HostUi
         timeout.Click += (s, e) => ChooseTimeout();
         form.Controls.Add(timeout);
         timeout.BringToFront();
-        startRun.Click += (s, e) => Send("NoahServer.start", "", "Start command sent to the server.");
-        retry.Click += (s, e) => Send("NoahServer.retry", "", "Retry sent to the server.");
+        // Each command goes to the server shown when P1 clicked (Step 13 review: never to a replacement).
+        startRun.Click += (s, e) => Send(last, "NoahServer.start", "", "Start command sent to the server.");
+        retry.Click += (s, e) => Send(last, "NoahServer.retry", "", "Retry sent to the server.");
         end.Click += (s, e) =>
         {
+            var chosen = last;
             if (Ask("End hosting at the last valid checkpoint? The next start resumes from it.", "End at checkpoint"))
-                Send("NoahServer.end", "", "End sent to the server.");
+                Send(chosen, "NoahServer.end", "", "End sent to the server.");
         };
         approve.Click += (s, e) => Approve();
         stopHosting.Click += async (s, e) => await StopHosting();
@@ -140,6 +142,14 @@ internal sealed class HostUi
             var c = config;
             Action<string> say = text => { if (!form.IsDisposed) form.BeginInvoke(new Action(() => mod.Text = text)); };
             mod.Text = await Task.Run(() => HostCoop.EnsureServerCopy(c, say));
+            string problem;
+            HostCoop.CheckTemplate(c, out problem);
+            if (problem != null)
+            {
+                if (!Ask(problem + "\r\n\r\nSet it aside (it is kept beside it for review) and make a new one? This takes a few minutes. No: hosting does not start.", "Server template"))
+                    return;
+                mod.Text = "Template set aside: " + HostCoop.SetAsideTemplate(c);
+            }
             var template = await Task.Run(() => HostCoop.MakeTemplate(c, say));
             mod.Text = "Server copy and template ready.";
             var slot = PickSlot();
@@ -152,12 +162,27 @@ internal sealed class HostUi
                 fresh = choice == "new";
             }
             watchdog = HostCoop.StartWatchdog(c, template, slot, fresh, Application.ExecutablePath);
-            if (c.LaunchGame && !GameRunning())
-                Process.Start(new ProcessStartInfo("steam://rungameid/1883260") { UseShellExecute = true });
-            ShowHosting();
+            ShowHosting();   // Step 13 review: the server is managed from here whatever happens to P1's game launch
+            if (c.LaunchGame && !GameRunning()) LaunchGame();
         }
         catch (Exception ex) { MessageBox.Show(form, ex.Message, "Host Co-op"); }
         finally { busy = false; if (!Hosting && !form.IsDisposed) host.Enabled = true; }
+    }
+
+    // Opens P1's game through Steam. A failure leaves hosting running; P1 can open the game from Steam.
+    void LaunchGame()
+    {
+        try
+        {
+            if (Environment.GetEnvironmentVariable("NOAH_TEST_LAUNCH_FAIL") == "1" && development) throw new InvalidOperationException("test: the game launch was made to fail");
+            Process.Start(new ProcessStartInfo("steam://rungameid/1883260") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            mod.Text = "Your game could not be opened; the server keeps hosting.";
+            MessageBox.Show(form, "Hosting has started, but your game could not be opened: " + ex.Message +
+                "\r\n\r\nOpen Little Noah from Steam and load the hosted slot. The server keeps running and is managed from this window.", "Host Co-op");
+        }
     }
 
     // P1's own game (this folder's LittleNoah.exe) is running; the server's copy does not count.
@@ -256,10 +281,12 @@ internal sealed class HostUi
 
     void Refresh()
     {
+        // Whether hosting has ended is decided before the read: the watchdog writes its final status before it exits,
+        // so a read after an exit is never older than that status (the poll stops once hosting has ended).
+        bool hosting = Hosting;
         last = HostCoop.Read(config, watchdog);
         var s = last;
-        bool hosting = Hosting;
-        string server = s.Server == null ? "starting" : s.Server;
+        string server = s.Server == null ? (s.Stale ? "starting (the previous server's status is ignored)" : "starting") : s.Server;
         string text;
         if (!hosting)
         {
@@ -273,7 +300,7 @@ internal sealed class HostUi
                    (s.Watch == "restarting" ? "\r\nThe watchdog is restarting the server: " + s.WatchWhy : "");
         if (status.Text != text) status.Text = text;
         bool inTown = s.Step != null && s.Step.StartsWith("Ready: waiting in town for P1's start command", StringComparison.Ordinal);
-        startRun.Visible = hosting && inTown;
+        startRun.Visible = hosting && inTown && s.Profile != null;
         stopHosting.Visible = hosting;
         retry.Visible = hosting && (server == "blocked" || (server == "paused" && s.Step != null && s.Step.StartsWith("Waiting for P1: saving failed", StringComparison.Ordinal)));
         end.Visible = hosting && server == "paused" && s.Step != null && s.Step.StartsWith("Waiting for P1: saving failed", StringComparison.Ordinal);
@@ -295,10 +322,12 @@ internal sealed class HostUi
         }
     }
 
-    void Send(string file, string text, string done)
+    // chosen: the server state P1 chose on. The command is written only if the server is still that process with that
+    // profile (the poll timer replaces last every second, also while a question is open).
+    bool Send(HostCoop.Snapshot chosen, string file, string text, string done)
     {
-        try { HostCoop.Send(last ?? HostCoop.Read(config, watchdog), file, text); mod.Text = done; }
-        catch (Exception ex) { MessageBox.Show(form, ex.Message, "Little Noah Co-op"); }
+        try { HostCoop.SendTo(config, watchdog, chosen, file, text); mod.Text = done; return true; }
+        catch (Exception ex) { MessageBox.Show(form, ex.Message, "Little Noah Co-op"); return false; }
     }
 
     // The game decides where Save & Quit and Give Up are offered (an uncleared fight, early in a new game). When it
@@ -320,17 +349,24 @@ internal sealed class HostUi
                 MessageBox.Show(form, name + " was not done. " + why + ".\r\n\r\nHosting continues; nothing changed.", "Stop Hosting");
                 return;
             }
+            if (i >= 40 && now.Server != "ready") return;   // the stop is under way
         }
+        var after = HostCoop.Read(config, watchdog);
+        if (after.Hosting && after.Server == "ready")
+            mod.Text = name + ": the server has not acted on it yet. Check the server's status before trying again.";
     }
 
     static string[] Lines(string request) { return (request ?? "").Replace("\r", "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries); }
 
     void Approve()
     {
-        var lines = Lines(last == null ? null : last.RollbackRequest);
+        var chosen = last;
+        var lines = Lines(chosen == null ? null : chosen.RollbackRequest);
         if (lines.Length < 2) return;
         if (Ask(string.Join("\r\n", lines, 1, lines.Length - 1) + "\r\n\r\nApprove this rollback?", "Approve rollback"))
-            Send("NoahServer.rollback", lines[0], "Rollback approval sent to the server.");
+            Send(chosen, "NoahServer.rollback", lines[0], "Rollback approval sent to the server.");
+        else
+            mod.Text = "Rollback not approved; the server keeps waiting for your choice.";
     }
 
     bool InRun()
@@ -345,25 +381,43 @@ internal sealed class HostUi
         catch (IOException) { return false; }
     }
 
-    // S25: Save & Quit, Give Up (confirmed), Cancel. Before a world is hosted (starting, waiting, blocked), the server
-    // is simply stopped: nothing of a session has been decided yet.
+    // S25: Save & Quit, Give Up (confirmed), Cancel. Only a server that has no world yet (starting, or waiting for P1
+    // to finish the introduction) is stopped outright. Step 13 review: a server holding for P1's choice (blocked:
+    // checkpoint recovery, a rollback waiting for approval, an unverified Save & Quit, a blocked initialization; or
+    // paused: failed saves, an unknown menu) is ended through its own End command, which keeps every checkpoint and
+    // backup and approves nothing.
     async Task StopHosting()
     {
         if (!Hosting) return;
-        last = HostCoop.Read(config, watchdog);
-        string server = last.Server ?? "starting";
-        bool world = server == "ready" || server == "paused" || server == "unavailable";
-        if (!world)
+        var chosen = HostCoop.Read(config, watchdog);
+        last = chosen;
+        string server = string.IsNullOrEmpty(chosen.Server) ? "starting" : chosen.Server;
+        if (server == "starting" || server == "waiting")
         {
+            // The server itself decides (it stops only while it has no world); the launcher only asks the process P1
+            // confirmed, in the state P1 saw. Without a known process there is nothing safe to ask.
+            if (chosen.ServerStarted == null)
+            {
+                MessageBox.Show(form, "The server's process is not known right now (it may be starting or restarting). Nothing was stopped; try again in a moment.", "Stop Hosting");
+                return;
+            }
             if (!Ask("Stop the server? It is not hosting a world yet (" + server + "), so nothing is lost.", "Stop Hosting")) return;
-            await Task.Run(() => HostCoop.StopUnstarted(config, watchdog));
+            string why = await Task.Run(() => HostCoop.StopUnstarted(config, watchdog, chosen));
             Refresh();
+            if (why != null) MessageBox.Show(form, why + "\r\n\r\nChoose Stop Hosting again if you still want to stop.", "Stop Hosting");
             return;
         }
-        if (server == "paused" && last.Step != null && last.Step.StartsWith("Waiting for P1: saving failed", StringComparison.Ordinal))
+        if (server == "blocked" || (server == "paused" && chosen.Step != null && chosen.Step.StartsWith("Waiting for P1:", StringComparison.Ordinal)))
         {
-            if (Ask("Saving failed. End hosting at the last valid checkpoint? The next start resumes from it.", "Stop Hosting"))
-                Send("NoahServer.end", "", "End sent to the server.");
+            if (chosen.Profile == null) return;
+            string held = chosen.Step ?? server;
+            if (Ask("The server is waiting for your choice: " + held + ".\r\n\r\nEnd hosting at the last valid checkpoint? Everything saved is kept, nothing is approved, and the next start resumes from it. " +
+                    "(Retry, or a rollback approval, stays available instead.)", "Stop Hosting"))
+            {
+                var now = HostCoop.Read(config, watchdog);
+                if (now.Step != held) { MessageBox.Show(form, "The server's state changed meanwhile (" + (now.Step ?? now.Server) + "). Nothing was sent; choose Stop Hosting again.", "Stop Hosting"); return; }
+                Send(chosen, "NoahServer.end", "", "End sent to the server.");
+            }
             return;
         }
         bool run = InRun();
@@ -385,36 +439,48 @@ internal sealed class HostUi
         }
         if (choice == "suspend")
         {
-            string before = last.StopRefused;
-            Send("NoahServer.suspend", "", "Save & Quit sent to the server.");
-            await ShowRefusal("Save & Quit", before);
+            string before = chosen.StopRefused;
+            if (Send(chosen, "NoahServer.suspend", "", "Save & Quit sent to the server.")) await ShowRefusal("Save & Quit", before);
             return;
         }
         // Give Up: the server makes a request naming the run; P1 confirms that request.
-        Send("NoahServer.giveup", "", "Give Up requested.");
-        string request = null;
-        for (int i = 0; i < 40 && request == null; i++)
+        string refusedBefore = chosen.StopRefused;
+        if (!Send(chosen, "NoahServer.giveup", "", "Give Up requested.")) return;
+        string request = null, refused = null;
+        for (int i = 0; i < 40 && request == null && refused == null; i++)
         {
             await Task.Delay(250);
             last = HostCoop.Read(config, watchdog);
             request = last.GiveupRequest;
+            if (last.StopRefused != null && last.StopRefused != refusedBefore) refused = last.StopRefused;
         }
         var lines = Lines(request);
-        if (lines.Length < 2) { MessageBox.Show(form, "The server did not accept Give Up here (no run in progress, or play is not free). Nothing changed.", "Give Up"); return; }
+        if (lines.Length < 2)
+        {
+            var r = Lines(refused);
+            MessageBox.Show(form, "The server did not accept Give Up here. " + (r.Length > 1 ? string.Join(" ", r, 1, r.Length - 1) : "It gave no answer (no run in progress, or play is not free). Nothing changed."), "Give Up");
+            return;
+        }
         if (Ask(string.Join("\r\n", lines, 1, lines.Length - 1) + "\r\n\r\nGive up this run?", "Confirm Give Up"))
         {
             string before = last.StopRefused;
-            Send("NoahServer.giveup", lines[0], "Give Up confirmed.");
-            await ShowRefusal("Give Up", before);
+            if (Send(chosen, "NoahServer.giveup", lines[0], "Give Up confirmed.")) await ShowRefusal("Give Up", before);
         }
         else
-            Send("NoahServer.cancel", "", "Give Up cancelled; the run continues.");
+            Send(chosen, "NoahServer.cancel", "", "Give Up cancelled; the run continues.");
     }
 
     // ---- The tray (S24) ----
 
     void Closing(object sender, FormClosingEventArgs e)
     {
+        var making = HostCoop.TemplateRun;
+        if (making != null && !Hosting)
+        {
+            // Step 13 review: no template run outlives the launcher. Its partial profile is kept; no template is published.
+            try { if (!making.HasExited) { making.Kill(); making.WaitForExit(10000); } } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
+            return;
+        }
         if (exiting || !Hosting || e.CloseReason != CloseReason.UserClosing) return;
         e.Cancel = true;
         form.Hide();

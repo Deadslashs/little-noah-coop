@@ -161,6 +161,7 @@ namespace NoahCoop
             if (!checkedAudio) CheckAudio();
             if (MakingTemplate) { TemplateTick(); return; }   // Step 13: the template run does nothing else
             Heartbeat();
+            if (StartupStopChoice()) return;   // Step 13 review: P1's stop before a world, decided by this server
             ServerSteam.Tick(steamPort);
             { var g0 = ProbeBehaviour.Manager; UpdateReadiness(g0 == null || g0.WasCollected ? null : g0); }
             ServerSteam.Answer();

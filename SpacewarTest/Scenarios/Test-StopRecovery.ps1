@@ -9,6 +9,9 @@
 #     valid checkpoint, a retry does not take the old save, and P1's end stops hosting. The restart resumes from that
 #     checkpoint, and the session summary keeps that checkpoint's own time. A Save & Quit save that lands late is held,
 #     then kept on P1's retry (3b).
+#     Step 13 review: the empty-session timeout (S11) starts Save & Quit with nobody there. A save the game does not
+#     write (3c), or one that has not landed yet (3d), ends hosting at the last valid checkpoint with the timeout's own
+#     exit instead of holding for P1, and the restart resumes from that checkpoint.
 #  4. A stop while the suspension's checkpoint is being published: the restart picks a consistent checkpoint, and the
 #     session summary matches it.
 #  5. Save & Quit deeper in a run: the restart restores the room, seed, position and facing.
@@ -50,7 +53,7 @@ function Paired { $n = Newest; $n -and $n.save -eq (Hash $slotPath) -and $n.room
 function IsTown($line) { ($line -split ' ')[0..1] -join ' ' -eq '0 0' }
 function Session { $s = @{}; foreach ($l in Get-Content -LiteralPath (Join-Path $prof 'NoahServer-session.txt') -ErrorAction SilentlyContinue) { if ($l -match '^([a-z]+)=(.*)$') { $s[$Matches[1]] = $Matches[2] } }; $s }
 function Put($name, $text = '') { Set-Content -LiteralPath (Join-Path $prof $name) $text -NoNewline }
-function StartRun([switch]$Normal, [int]$Slot = 1, [string]$Id = 'eeee5555') {
+function StartRun([switch]$Normal, [int]$Slot = 1, [string]$Id = 'eeee5555', [string]$Extra = '') {
     $script:runNo++
     $tag = "run$script:runNo"
     foreach ($prop in $ctx.Paths.PSObject.Properties) { if (Test-Path -LiteralPath $prop.Value -PathType Leaf) { Remove-Item -LiteralPath $prop.Value -Force } }
@@ -58,6 +61,7 @@ function StartRun([switch]$Normal, [int]$Slot = 1, [string]$Id = 'eeee5555') {
     $argString = "-batchmode -nographics -logFile `"$log`" -noah-sessions `"$root`" -noah-slot $Slot -noah-playthrough $Id -noah-seed `"$seed`" " +
         "-noah-session-template `"$template`" -noah-template $slotHash -noah-system-template $systemHash -noah-save-audit -noah-failure-audit"
     if (!$Normal) { $argString += ' -noah-dev-autostart' }   # unattended entry (S10)
+    if ($Extra) { $argString += " $Extra" }
     $proc = Start-Process -FilePath (Join-Path $ctx.ServerDir 'LittleNoah.exe') -WorkingDirectory $ctx.ServerDir -WindowStyle Hidden -PassThru -ArgumentList $argString
     $null = $proc.Handle
     $script:run = [pscustomobject]@{ Tag = $tag; Role = 'server'; Pid = $proc.Id; Process = $proc
@@ -220,6 +224,39 @@ try {
     [void](WaitLine 'the resumed run' 'Server ready' 200)
     Start-Sleep -Seconds 6
     Check ((Server) -match 'Checkpoint verified at startup' -and !((Server) -cmatch 'Restored |blocked|Starting dungeon') -and (Part (Room)) -eq (Part $lateRoom)) 'the restart resumes the late-saved suspension in its room'
+
+    # 3c/3d. The empty-session timeout's Save & Quit, unattended, with a save that is refused or lands late.
+    $exitPath = Join-Path $prof 'NoahServer-exit.txt'
+    foreach ($case in @(@{ tag = '3c'; arm = 'failsave refuse 1'; reply = 'failsave: armed'; what = 'a refused save' },
+                        @{ tag = '3d'; arm = 'failsave delay-write 30'; reply = 'failsave: armed a late write'; what = 'a save that lands late' })) {
+        StopRun
+        StartRun -Extra '-noah-empty-timeout 0.5'
+        [void](WaitLine 'the resumed run' 'Server ready' 200)
+        Start-Sleep -Seconds 6
+        if (!(Cleared)) { NextRoom | Out-Null; Start-Sleep -Seconds 4 }
+        if (!(Cleared)) { throw "$($case.tag): no cleared room for the game's Save & Quit" }
+        $pair = @((Hash $slotPath), (Room)) -join '|'
+        $tRoom = Room
+        $newestBefore = (Newest).generation
+        [void](Ask $case.arm $case.reply)
+        $m = (Server).Count
+        [void](Ask 'players 1' 'players: connected = 1')
+        [void](Ask 'players 0' 'players: connected = 0')
+        [void](WaitLine 'the freeze' 'play is frozen' 60 $m)
+        $to = WaitLine "the timeout with $($case.what)" 'timed out' 90 $m
+        WaitExit "the server to stop after the timeout ($($case.tag))" 90
+        StopRun
+        $exit = @{}; foreach ($l in Get-Content -LiteralPath $exitPath -ErrorAction SilentlyContinue) { if ($l -match '^([a-z]+)=(.*)$') { $exit[$Matches[1]] = $Matches[2] } }
+        $lines = Since $m
+        $observed["timeout$($case.tag)"] = @($lines | Where-Object { $_ -match 'Save & Quit|timed out|Stopped|last valid checkpoint' } | ForEach-Object { $_.Substring([Math]::Min(28, $_.Length)) }) -join ' / '
+        Check ($exit.kind -eq 'timeout' -and ($lines -match 'Save & Quit.s save (could not be verified|was not verified)|not verified') -and !((StatusText) -match 'state=blocked') -and
+            (StatusText) -match 'state=stopped' -and !($lines -match 'Save & Quit: the game.s save is verified') -and (Newest).generation -eq $newestBefore) "$($case.tag): the timeout's Save & Quit with $($case.what) is not verified, nothing is recorded from it, and hosting ends with the timeout's exit (exit kind $($exit.kind)) instead of waiting for P1"
+        StartRun
+        $v = WaitLine 'the startup check' 'Checkpoint verified at startup|Restored |blocked' 200
+        [void](WaitLine 'the resumed run' 'Server ready' 200)
+        Start-Sleep -Seconds 6
+        Check (!((Server) -cmatch 'blocked') -and (Part (Room)) -eq (Part $tRoom) -and (Paired)) "$($case.tag): the restart resumes from the last valid checkpoint ($(if ($v -match 'Restored ') { 'the slot was repaired from it' } else { 'the slot still matched it' }))"
+    }
 
     # 4. A stop while the suspension's checkpoint is being published.
     Start-Sleep -Seconds 2

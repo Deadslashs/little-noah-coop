@@ -315,10 +315,15 @@ namespace NoahCoop
             if (profile == null || !profileVerified || AwaitingHost) return false;
             if (File.Exists(EndFile) && TakeFile(EndFile))
             {
-                if (savePaused || holdReason != null)
+                // Step 13 review: End also ends a blocked world initialization and play held by a menu the server does
+                // not know (S17). Neither has committed anything since the last valid checkpoint, which the next start
+                // resumes from.
+                if (savePaused || holdReason != null || blocked || pausedMenu != null)
                 {
                     Say(savePaused ? "P1 ended hosting at the last valid checkpoint after the failed saves. The server quits without saving"
-                                   : "P1 cancelled checkpoint recovery. Everything is kept as it was; the server quits");
+                        : holdReason != null ? "P1 cancelled checkpoint recovery. Everything is kept as it was; the server quits"
+                        : blocked ? "P1 ended hosting while world initialization was blocked. Nothing was changed; the server quits"
+                        : $"P1 ended hosting while an unknown menu held play ({pausedMenu}). The server quits without saving; the next start resumes from the last valid checkpoint");
                     SetStatus("stopped", "Ended by P1 at the last valid checkpoint");
                     MarkExit("stopped", "P1 ended hosting while recovery waited");
                     Application.Quit();

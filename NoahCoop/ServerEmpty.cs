@@ -95,6 +95,7 @@ namespace NoahCoop
             if (!frozen)
             {
                 if (NotNow(gm, false) != null || m == null) return false;   // a scene or a load first; play is not free
+                if (RoomCheckpointDue(gm)) return false;   // Step 13 review: the new room's checkpoint first (a few seconds)
                 if (now < freezeTries) return true;
                 freezeTries = now + 2;
                 bool opened = GameMain.GetCurrent().GetMenuMng().Open(m.MenuId);
@@ -119,6 +120,15 @@ namespace NoahCoop
             frozen = false;
             timeoutSince = now;
             return true;
+        }
+
+        // Step 13 review: in a run, the room changed and its checkpoint is not saved yet. The freeze waits for it, so the
+        // newest room is protected while the session stays empty (the checkpoint follows once the room has settled).
+        static bool RoomCheckpointDue(GameManager gm)
+        {
+            var stage = gm.GetStageMng();
+            if (stage == null || !stage.GetDungeonId().IsValid() || !haveSavedRoom || awaitingRoom || savePaused) return false;
+            return stage.GetCurrentMapKey() != savedRoom || stage.GetStageId() != savedStage;
         }
 
         // Stops at the last valid checkpoint, which is kept for the next start (the room's entrance in a run), and

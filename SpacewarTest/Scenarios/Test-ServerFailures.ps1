@@ -561,7 +561,8 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                 $sourceSave = 'early'
                 $expectations = @(
                     'Pause safely on an unknown blocking menu and log the menu class/ID rather than only the room (S17).',
-                    'Verify prompt identity and handler before clicking DialogMenu; never auto-click an unverified prompt (S17).'
+                    'Verify prompt identity and handler before clicking DialogMenu; never auto-click an unverified prompt (S17).',
+                    'Step 13 review: while an unknown menu holds play, P1''s End stops hosting without saving; the next start resumes from the last valid checkpoint.'
                 )
                 $prof = (New-Item -ItemType Directory -Path (Join-Path $ctx.WorkDir 'p1') -Force).FullName
                 Copy-Item -LiteralPath (Join-Path $ctx.EarlySaves 'SaveData00.sav'), (Join-Path $ctx.EarlySaves 'SystemSave.sav') -Destination $prof -Force
@@ -596,6 +597,22 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                 Start-Sleep -Seconds 2
                 $resumedStatus = Get-Content -LiteralPath (Join-Path $prof 'NoahServer-status.txt') -Raw -ErrorAction SilentlyContinue
 
+                # Step 13 review: the launcher's Stop Hosting sends End while an unknown menu holds play (S17).
+                $slotBeforeEnd = (Get-FileHash -LiteralPath (Join-Path $prof 'SaveData00.sav')).Hash
+                $markEnd = @(Read-ServerLogLines -Path $ctx.Paths.Server).Count
+                [void](Invoke-ServerDriverQuery -Context $ctx -ProcessRecord $run1 -Command 'failmenu unknown' -Pattern 'failmenu: reserved SystemMenu')
+                [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'the pause again' -Seconds 30 -Condition {
+                    if ((Get-Content -LiteralPath (Join-Path $prof 'NoahServer-status.txt') -Raw -ErrorAction SilentlyContinue) -match 'state=paused') { $true } })
+                Set-Content -LiteralPath (Join-Path $prof 'NoahServer.end') '' -NoNewline
+                [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'the end during the pause' -Seconds 60 -AllowProcessExit -Condition { if ($run1.Process.HasExited) { $true } })
+                $endLine = @(Read-ServerLogLines -Path $ctx.Paths.Server | Select-Object -Skip $markEnd | Where-Object { $_ -match 'P1 ended hosting while an unknown menu held play' }) | Select-Object -Last 1
+                $endExit = Get-Content -LiteralPath (Join-Path $prof 'NoahServer-exit.txt') -Raw -ErrorAction SilentlyContinue
+                $endStatus = Get-Content -LiteralPath (Join-Path $prof 'NoahServer-status.txt') -Raw -ErrorAction SilentlyContinue
+                $slotAfterEnd = (Get-FileHash -LiteralPath (Join-Path $prof 'SaveData00.sav')).Hash
+                if (!$endLine -or $endExit -notmatch 'kind=stopped' -or $endStatus -notmatch 'state=stopped' -or $slotAfterEnd -ne $slotBeforeEnd) {
+                    [void]$failures.Add("End during an unknown menu did not stop cleanly without saving: line '$endLine', exit '$endExit', status '$endStatus', slot unchanged $($slotAfterEnd -eq $slotBeforeEnd).")
+                }
+
                 Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run1
                 if ($pausedStatus -notmatch 'state=paused') { [void]$failures.Add("Status file did not report the pause: $pausedStatus (S17).") }
                 if ($resumedStatus -match 'state=paused') { [void]$failures.Add("Status file still paused after the menus closed: $resumedStatus") }
@@ -615,6 +632,9 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
                     pausedStatusFile           = $pausedStatus
                     resumedLogLine             = $resumed
                     resumedStatusFile          = $resumedStatus
+                    endDuringPauseLogLine      = $endLine
+                    endDuringPauseExit         = $endExit
+                    endDuringPauseSlotUnchanged = ($slotAfterEnd -eq $slotBeforeEnd)
                 }
                 $verdict = if ($failures.Count -eq 0) { 'VERIFIED' } else { 'KNOWN_DEFECT' }
             }
