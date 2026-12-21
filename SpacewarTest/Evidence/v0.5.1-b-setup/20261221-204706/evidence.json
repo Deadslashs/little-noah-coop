@@ -1,0 +1,414 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "ThreeGames",
+  "decisions": [
+    "S01",
+    "S10"
+  ],
+  "timestampUtc": "2026-12-21T20:47:55.9015730Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+    "noahCoopShort": "56DC1A6DF1C6",
+    "testDriverSha256": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703",
+    "testDriverShort": "17B88C97AAF0",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "three separate copies and profiles",
+    "sourceSave": "early+new file",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "fail-server:Server",
+      "fail-host:Server",
+      "fail-host:Host",
+      "fail-guest:Server",
+      "fail-guest:Host",
+      "fail-guest:Guest"
+    ],
+    "processes": [
+      {
+        "tag": "fail-server",
+        "role": "Server",
+        "pid": 75156,
+        "arguments": "-batchmode -nographics -logFile \"<repo>\\SpacewarTest\\runs\\three-cf7edbb2527a4a66a3e40c3e9850fbc1\\Server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\Server\\Profiles\\three-cf7edbb2527a4a66a3e40c3e9850fbc1\\sessions\" -noah-slot 1 -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\cf7edbb2527a4a66a3e40c3e9850fbc1\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\Server\\Profiles\\three-cf7edbb2527a4a66a3e40c3e9850fbc1\\template\" -noah-template 0000000000000000000000000000000000000000000000000000000000000000 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\"",
+        "startedUtc": "12/21/2026 20:47:09",
+        "stoppedUtc": "12/21/2026 20:47:10",
+        "exitCode": "already closed"
+      },
+      {
+        "tag": "fail-host",
+        "role": "Server",
+        "pid": 98156,
+        "arguments": "-batchmode -nographics -logFile \"<repo>\\SpacewarTest\\runs\\three-b52d8b9775c442f1a5574d94b02a1bbf\\Server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\Server\\Profiles\\three-b52d8b9775c442f1a5574d94b02a1bbf\\sessions\" -noah-slot 1 -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\b52d8b9775c442f1a5574d94b02a1bbf\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\Server\\Profiles\\three-b52d8b9775c442f1a5574d94b02a1bbf\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\"",
+        "startedUtc": "12/21/2026 20:47:14",
+        "stoppedUtc": "12/21/2026 20:47:29",
+        "exitCode": "stopped"
+      },
+      {
+        "tag": "fail-host",
+        "role": "Host",
+        "pid": 12120,
+        "arguments": "-screen-fullscreen 0 -screen-width 1256 -screen-height 706 -logFile \"<repo>\\SpacewarTest\\runs\\three-b52d8b9775c442f1a5574d94b02a1bbf\\Host-unity.log\"",
+        "startedUtc": "12/21/2026 20:47:29",
+        "stoppedUtc": "12/21/2026 20:47:29",
+        "exitCode": "already closed"
+      },
+      {
+        "tag": "fail-guest",
+        "role": "Server",
+        "pid": 95496,
+        "arguments": "-batchmode -nographics -logFile \"<repo>\\SpacewarTest\\runs\\three-43cf7db71ab142a0aee236456bcc1ad6\\Server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\Server\\Profiles\\three-43cf7db71ab142a0aee236456bcc1ad6\\sessions\" -noah-slot 1 -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\43cf7db71ab142a0aee236456bcc1ad6\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\Server\\Profiles\\three-43cf7db71ab142a0aee236456bcc1ad6\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\"",
+        "startedUtc": "12/21/2026 20:47:33",
+        "stoppedUtc": "12/21/2026 20:47:53",
+        "exitCode": "stopped"
+      },
+      {
+        "tag": "fail-guest",
+        "role": "Host",
+        "pid": 97316,
+        "arguments": "-screen-fullscreen 0 -screen-width 1256 -screen-height 706 -logFile \"<repo>\\SpacewarTest\\runs\\three-43cf7db71ab142a0aee236456bcc1ad6\\Host-unity.log\"",
+        "startedUtc": "12/21/2026 20:47:48",
+        "stoppedUtc": "12/21/2026 20:47:53",
+        "exitCode": "closed"
+      },
+      {
+        "tag": "fail-guest",
+        "role": "Guest",
+        "pid": 40792,
+        "arguments": "-screen-fullscreen 0 -screen-width 1256 -screen-height 706 -logFile \"<repo>\\SpacewarTest\\runs\\three-43cf7db71ab142a0aee236456bcc1ad6\\Guest-unity.log\"",
+        "startedUtc": "12/21/2026 20:47:52",
+        "stoppedUtc": "12/21/2026 20:47:53",
+        "exitCode": "already closed"
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261221-204706 (ThreeGames, step 01). NoahCoop=56DC1A6DF1C6 TestDriver=17B88C97AAF0",
+    "fail-server: Start-Dual.ps1 -Server -Candidate -FailLaunch Server",
+    "fail-host: Start-Dual.ps1 -Server -Candidate -FailLaunch Host",
+    "fail-guest: Start-Dual.ps1 -Server -Candidate -FailLaunch Guest"
+  ],
+  "expectations": [
+    "One command starts the server first and both games when their conditions hold; a failed launch stops only its own processes; the server never writes a player's save; original saves stay unchanged."
+  ],
+  "observed": {
+    "parts": [
+      "Failures"
+    ],
+    "checks": [
+      "fail-server: the command fails and says why (Server closed while waiting for the server to be ready)",
+      "fail-server: started Server and nothing after the failure",
+      "fail-server: only the unrelated process is still running",
+      "fail-server: every process of the run is stopped",
+      "fail-server: P1's real saves and the seed save are unchanged",
+      "fail-server: all three copies ran the same recorded build",
+      "fail-server: its test profiles and playthrough ID are removed after capture",
+      "fail-server: every started game's logs are collected",
+      "fail-host: the command fails and says why (Host closed while waiting for Host to confirm its own save folder)",
+      "fail-host: started Server,Host and nothing after the failure",
+      "fail-host: only the unrelated process is still running",
+      "fail-host: every process of the run is stopped",
+      "fail-host: P1's real saves and the seed save are unchanged",
+      "fail-host: all three copies ran the same recorded build",
+      "fail-host: its test profiles and playthrough ID are removed after capture",
+      "fail-host: every started game's logs are collected",
+      "fail-guest: the command fails and says why (Guest closed while waiting for Guest to confirm its own save folder)",
+      "fail-guest: started Server,Host,Guest and nothing after the failure",
+      "fail-guest: only the unrelated process is still running",
+      "fail-guest: every process of the run is stopped",
+      "fail-guest: P1's real saves and the seed save are unchanged",
+      "fail-guest: all three copies ran the same recorded build",
+      "fail-guest: its test profiles and playthrough ID are removed after capture",
+      "fail-guest: every started game's logs are collected"
+    ],
+    "runs": {
+      "fail-server": {
+        "session": "cf7edbb2527a4a66a3e40c3e9850fbc1",
+        "mode": "seeded",
+        "earlyJoin": false,
+        "failLaunch": "Server",
+        "state": "failed",
+        "error": "Server closed while waiting for the server to be ready",
+        "startupOrder": [
+          "Server"
+        ],
+        "builds": {
+          "Server": {
+            "mod": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+            "driver": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703"
+          },
+          "Host": {
+            "mod": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+            "driver": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703"
+          },
+          "Guest": {
+            "mod": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+            "driver": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703"
+          }
+        },
+        "originals": {
+          "before": {
+            "real": {
+              "SaveData00.sav": "275694B5A99A7B62A0BECBF3DA5FF234D249DC7C6481342A15D4DC0EFE4C36D6",
+              "SystemSave.sav": "B5932BDE23EA6636A30F4BF8206CC5F429474A101E2BCC9BFA53D0D2EFE6AE9E"
+            },
+            "seed": {
+              "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+              "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+            }
+          },
+          "after": {
+            "real": {
+              "SaveData00.sav": "275694B5A99A7B62A0BECBF3DA5FF234D249DC7C6481342A15D4DC0EFE4C36D6",
+              "SystemSave.sav": "B5932BDE23EA6636A30F4BF8206CC5F429474A101E2BCC9BFA53D0D2EFE6AE9E"
+            },
+            "seed": {
+              "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+              "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+            }
+          },
+          "unchanged": true
+        },
+        "savesAtLaunch": {
+          "Host": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Guest": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          }
+        },
+        "savesAtReady": null,
+        "savesAtStop": {
+          "Server": {},
+          "Host": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Guest": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          }
+        }
+      },
+      "fail-host": {
+        "session": "b52d8b9775c442f1a5574d94b02a1bbf",
+        "mode": "seeded",
+        "earlyJoin": false,
+        "failLaunch": "Host",
+        "state": "failed",
+        "error": "Host closed while waiting for Host to confirm its own save folder",
+        "startupOrder": [
+          "Server",
+          "Host"
+        ],
+        "builds": {
+          "Server": {
+            "mod": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+            "driver": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703"
+          },
+          "Host": {
+            "mod": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+            "driver": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703"
+          },
+          "Guest": {
+            "mod": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+            "driver": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703"
+          }
+        },
+        "originals": {
+          "before": {
+            "real": {
+              "SaveData00.sav": "275694B5A99A7B62A0BECBF3DA5FF234D249DC7C6481342A15D4DC0EFE4C36D6",
+              "SystemSave.sav": "B5932BDE23EA6636A30F4BF8206CC5F429474A101E2BCC9BFA53D0D2EFE6AE9E"
+            },
+            "seed": {
+              "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+              "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+            }
+          },
+          "after": {
+            "real": {
+              "SaveData00.sav": "275694B5A99A7B62A0BECBF3DA5FF234D249DC7C6481342A15D4DC0EFE4C36D6",
+              "SystemSave.sav": "B5932BDE23EA6636A30F4BF8206CC5F429474A101E2BCC9BFA53D0D2EFE6AE9E"
+            },
+            "seed": {
+              "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+              "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+            }
+          },
+          "unchanged": true
+        },
+        "savesAtLaunch": {
+          "Host": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Guest": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          }
+        },
+        "savesAtReady": {
+          "Host": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Guest": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          }
+        },
+        "savesAtStop": {
+          "Server": {
+            "slot-1\\current\\SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "slot-1\\current\\SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD",
+            "slot-1\\waiting\\SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "slot-1\\waiting\\SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Host": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Guest": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          }
+        }
+      },
+      "fail-guest": {
+        "session": "43cf7db71ab142a0aee236456bcc1ad6",
+        "mode": "seeded",
+        "earlyJoin": false,
+        "failLaunch": "Guest",
+        "state": "failed",
+        "error": "Guest closed while waiting for Guest to confirm its own save folder",
+        "startupOrder": [
+          "Server",
+          "Host",
+          "Guest"
+        ],
+        "builds": {
+          "Server": {
+            "mod": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+            "driver": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703"
+          },
+          "Host": {
+            "mod": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+            "driver": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703"
+          },
+          "Guest": {
+            "mod": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+            "driver": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703"
+          }
+        },
+        "originals": {
+          "before": {
+            "real": {
+              "SaveData00.sav": "275694B5A99A7B62A0BECBF3DA5FF234D249DC7C6481342A15D4DC0EFE4C36D6",
+              "SystemSave.sav": "B5932BDE23EA6636A30F4BF8206CC5F429474A101E2BCC9BFA53D0D2EFE6AE9E"
+            },
+            "seed": {
+              "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+              "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+            }
+          },
+          "after": {
+            "real": {
+              "SaveData00.sav": "275694B5A99A7B62A0BECBF3DA5FF234D249DC7C6481342A15D4DC0EFE4C36D6",
+              "SystemSave.sav": "B5932BDE23EA6636A30F4BF8206CC5F429474A101E2BCC9BFA53D0D2EFE6AE9E"
+            },
+            "seed": {
+              "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+              "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+            }
+          },
+          "unchanged": true
+        },
+        "savesAtLaunch": {
+          "Host": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Guest": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          }
+        },
+        "savesAtReady": {
+          "Host": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Guest": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          }
+        },
+        "savesAtStop": {
+          "Server": {
+            "slot-1\\current\\SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "slot-1\\current\\SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD",
+            "slot-1\\waiting\\SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "slot-1\\waiting\\SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Host": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Guest": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          }
+        }
+      }
+    },
+    "expectedErrors": []
+  },
+  "failures": [],
+  "coverageGaps": [
+    "The players' games do not connect to the server yet (steps 04-06). They still use the prototype's direct link to each other.",
+    "The tutorial rooms were skipped through the game's own tutorial end. One PC and one Steam account."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "fail-guest-events.log",
+      "fail-guest-host-hang.log",
+      "fail-guest-host-mod.log",
+      "fail-guest-host-phase.log",
+      "fail-guest-host-trace.log",
+      "fail-guest-server-hang.log",
+      "fail-guest-server-mod.log",
+      "fail-guest-server-phase.log",
+      "fail-guest-server-server.log",
+      "fail-guest-server-trace.log",
+      "fail-host-events.log",
+      "fail-host-server-hang.log",
+      "fail-host-server-mod.log",
+      "fail-host-server-phase.log",
+      "fail-host-server-server.log",
+      "fail-host-server-trace.log",
+      "fail-server-events.log",
+      "fail-server-server-mod.log",
+      "fail-server-server-server.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

@@ -1,0 +1,79 @@
+2026-12-21T20:58:23.7385161Z Evidence 20261221-205823 (ThreeGames, step 01). NoahCoop=56DC1A6DF1C6 TestDriver=17B88C97AAF0
+2026-12-21T20:58:23.8469795Z fail-server: Start-Dual.ps1 -Server -Candidate -FailLaunch Server
+2026-12-21T20:58:28.6760582Z ok: fail-server: the command fails and says why (Server closed while waiting for the server to be ready)
+2026-12-21T20:58:28.6795228Z ok: fail-server: started Server and nothing after the failure
+2026-12-21T20:58:28.6977186Z ok: fail-server: only the unrelated process is still running
+2026-12-21T20:58:28.7167588Z ok: fail-server: every process of the run is stopped
+2026-12-21T20:58:28.7226990Z ok: fail-server: P1's real saves and the seed save are unchanged
+2026-12-21T20:58:28.7339276Z ok: fail-server: all three copies ran the same recorded build
+2026-12-21T20:58:28.7414622Z ok: fail-server: its test profiles and playthrough ID are removed after capture
+2026-12-21T20:58:28.7608295Z ok: fail-server: every started game's logs are collected
+2026-12-21T20:58:28.7747232Z fail-host: Start-Dual.ps1 -Server -Candidate -FailLaunch Host
+2026-12-21T20:58:47.1441124Z ok: fail-host: the command fails and says why (Host closed while waiting for Host to confirm its own save folder)
+2026-12-21T20:58:47.1453629Z ok: fail-host: started Server,Host and nothing after the failure
+2026-12-21T20:58:47.1595337Z ok: fail-host: only the unrelated process is still running
+2026-12-21T20:58:47.1690930Z ok: fail-host: every process of the run is stopped
+2026-12-21T20:58:47.1732995Z ok: fail-host: P1's real saves and the seed save are unchanged
+2026-12-21T20:58:47.1767844Z ok: fail-host: all three copies ran the same recorded build
+2026-12-21T20:58:47.1817431Z ok: fail-host: its test profiles and playthrough ID are removed after capture
+2026-12-21T20:58:47.2544090Z ok: fail-host: every started game's logs are collected
+2026-12-21T20:58:47.2622792Z fail-guest: Start-Dual.ps1 -Server -Candidate -FailLaunch Guest
+2026-12-21T20:59:10.4470085Z ok: fail-guest: the command fails and says why (Guest closed while waiting for Guest to confirm its own save folder)
+2026-12-21T20:59:10.4477464Z ok: fail-guest: started Server,Host,Guest and nothing after the failure
+2026-12-21T20:59:10.4623454Z ok: fail-guest: only the unrelated process is still running
+2026-12-21T20:59:10.4692891Z ok: fail-guest: every process of the run is stopped
+2026-12-21T20:59:10.4731023Z ok: fail-guest: P1's real saves and the seed save are unchanged
+2026-12-21T20:59:10.4767412Z ok: fail-guest: all three copies ran the same recorded build
+2026-12-21T20:59:10.4806699Z ok: fail-guest: its test profiles and playthrough ID are removed after capture
+2026-12-21T20:59:10.5716932Z ok: fail-guest: every started game's logs are collected
+2026-12-21T20:59:10.5795434Z early: Start-Dual.ps1 -Server -Candidate -Tutorial -EarlyJoin
+2026-12-21T20:59:23.3984830Z ok: early: P2 starts before the server is ready
+2026-12-21T20:59:23.4007437Z ok: early: the server is still waiting for P1
+2026-12-21T20:59:24.0891816Z SteamServerTest.exe 219F7149DC16
+2026-12-21T20:59:32.3803324Z probe early-hello: exit 0; 2026-12-21T20:59:32.3534999Z PROBE status=NO_ANSWER server=type 4, ...1944 elapsedMs=8014 hellos=23 / 2026-12-21T20:59:32.3539531Z Done.
+2026-12-21T20:59:32.3877431Z ok: early: a hello sent before the server is ready is declined
+2026-12-21T20:59:32.4393544Z ok: early: the launch command was killed with all three games running
+2026-12-21T20:59:34.6507867Z ok: early: -Stop closes all three from the run's record
+2026-12-21T20:59:34.6563605Z ok: early: every process of the run is stopped
+2026-12-21T20:59:34.6600737Z ok: early: P1's real saves and the seed save are unchanged
+2026-12-21T20:59:34.6643143Z ok: early: all three copies ran the same recorded build
+2026-12-21T20:59:34.6678908Z ok: early: its test profiles and playthrough ID are removed after capture
+2026-12-21T20:59:34.7810345Z ok: early: every started game's logs are collected
+2026-12-21T20:59:34.7911887Z seeded: Start-Dual.ps1 -Server -Candidate
+2026-12-21T21:00:16.5933275Z ok: seeded: one command starts all three
+2026-12-21T21:00:16.6121973Z ok: seeded: the server starts first and both games wait until it is ready
+2026-12-21T21:00:16.6492778Z ok: seeded: three processes run from three separate copies
+2026-12-21T21:00:16.6657673Z ok: seeded: neither player's save changed while the server started alone
+2026-12-21T21:00:34.8141974Z ok: seeded-town: both windows were filmed for 6 s
+2026-12-21T21:00:34.8154236Z film: SpacewarTest\runs\three-79f8f46df2e941aa8194ee762173deac\film
+2026-12-21T21:00:49.7568592Z command: nextroom
+2026-12-21T21:01:00.6755848Z ok: seeded-serverrun: both windows were filmed for 6 s
+2026-12-21T21:01:00.6767386Z film: SpacewarTest\runs\three-79f8f46df2e941aa8194ee762173deac\film
+2026-12-21T21:01:00.6850675Z ok: seeded: the server saved its own world in two rooms
+2026-12-21T21:01:00.6955855Z ok: seeded: neither player's save changed while the server saved
+2026-12-21T21:01:01.1345597Z ok: seeded: Host closes normally from its window
+2026-12-21T21:01:01.5467906Z ok: seeded: Guest closes normally from its window
+2026-12-21T21:01:04.5653677Z command: nextroom
+2026-12-21T21:01:11.7957483Z ok: seeded: with both games closed, the server saves only its own world
+2026-12-21T21:01:11.7977235Z ok: seeded: the server keeps running after both games close
+2026-12-21T21:01:13.3166058Z ok: seeded: every process of the run is stopped
+2026-12-21T21:01:13.3175394Z ok: seeded: P1's real saves and the seed save are unchanged
+2026-12-21T21:01:13.3212736Z ok: seeded: all three copies ran the same recorded build
+2026-12-21T21:01:13.3254981Z ok: seeded: its test profiles and playthrough ID are removed after capture
+2026-12-21T21:01:13.5082514Z ok: seeded: every started game's logs are collected
+2026-12-21T21:01:13.5160724Z tutorial: Start-Dual.ps1 -Server -Candidate -Tutorial -ReadyTimeout 900
+2026-12-21T21:02:34.9927137Z ok: tutorial: P1 starts while the server waits
+2026-12-21T21:02:34.9952358Z ok: tutorial: the server keeps waiting while P1 plays the introduction
+2026-12-21T21:02:35.0151704Z ok: tutorial: P2 is held
+2026-12-21T21:03:31.1975059Z ok: tutorial: the same command finishes once P1's save makes the server ready
+2026-12-21T21:03:31.2071573Z ok: tutorial: P2 starts only after the server is ready
+2026-12-21T21:03:31.2243771Z ok: tutorial: the server read P1's own first save and left P2's save alone
+2026-12-21T21:03:47.2759406Z ok: tutorial-town: both windows were filmed for 6 s
+2026-12-21T21:03:47.2770858Z film: SpacewarTest\runs\three-1d0ad63f967e49c79c0d83c8c7345e54\film
+2026-12-21T21:03:49.6272699Z ok: tutorial: every process of the run is stopped
+2026-12-21T21:03:49.6282156Z ok: tutorial: P1's real saves and the seed save are unchanged
+2026-12-21T21:03:49.6319241Z ok: tutorial: all three copies ran the same recorded build
+2026-12-21T21:03:49.6364755Z ok: tutorial: its test profiles and playthrough ID are removed after capture
+2026-12-21T21:03:49.8454849Z ok: tutorial: every started game's logs are collected
+2026-12-21T21:03:51.2179566Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-21T21:03:51.4447426Z RESULT: VERIFIED

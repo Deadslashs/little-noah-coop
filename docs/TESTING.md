@@ -2,7 +2,7 @@
 
 How the mod is tested: copies of the game on one PC, played by bots, filmed and logged. Everything here is **for testing only**.
 
-**Current track.** Follow the [published roadmap](https://deadslashs.github.io/little-noah-coop-roadmap/#plan) and [third-instance design](PERSISTENT-SESSION.md#third-instance-v05x-b). The [v0.5.0-b checks](#server-acceptance-v050-b) use an isolated headless server and optional network stand-ins for server probes. Playable integration uses the [three-process setup](#three-process-setup-planned) starting in v0.5.1-b. Older two-game tests used P1 as the world authority. Their evidence remains historical. Test drivers, bots, profiles and developer commands stay out of the release.
+**Current track.** Follow the [published roadmap](https://deadslashs.github.io/little-noah-coop-roadmap/#plan) and [third-instance design](PERSISTENT-SESSION.md#third-instance-v05x-b). The [v0.5.0-b checks](#server-acceptance-v050-b) use an isolated headless server and optional network stand-ins for server probes. Playable integration uses the [three-process setup](#three-process-setup) starting in v0.5.1-b. Older two-game tests used P1 as the world authority. Their evidence remains historical. Test drivers, bots, profiles and developer commands stay out of the release.
 
 ## Launcher package checks
 
@@ -22,22 +22,40 @@ For a separate Steam smoke test, follow the [local launcher setup](../README.md)
 | Part | Where | What it does |
 | --- | --- | --- |
 | Two game copies | `SpacewarTest/Dual/Host` and `SpacewarTest/Dual/Guest` (full game copies, not in git) | Run side by side as player 1 (host) and player 2 (guest). |
-| Launcher | `SpacewarTest/Start-Dual.ps1` | Installs the mod and the test driver into both copies, starts both games and places the windows side by side. |
+| Launcher | `SpacewarTest/Start-Dual.ps1` | Installs the mod and the test driver into the copies, starts both games (and the server with `-Server`) and places the windows side by side. |
 | Test driver | `SpacewarTest/GameDriver/` (`NoahTestDriver.dll`, a separate BepInEx plugin) | Gets both games into play, runs the bots and the test commands, writes `trace.log`. Only in the test copies. |
 | Connection | `SpacewarTest/GameDriver/DualTransport.cs` | The two games talk over UDP on the PC itself (`127.0.0.1`, a random port), carrying the same messages as Steam would. `-SteamBridge` sends them through a Steam relay instead. |
 | Fresh save | `SpacewarTest/FreshSave` (not in git) | The save both games start from. See [The fresh save](#the-fresh-save). |
-| Server copy | `SpacewarTest/Dual/Server` | Created by `SpacewarTest/New-ServerCopy.ps1` for isolated headless tests. The earlier `Test-ServerSave.ps1` used the Host copy. The combined three-game launcher is separate work. |
+| Server copy | `SpacewarTest/Dual/Server` | Created by `SpacewarTest/New-ServerCopy.ps1` for isolated headless tests. The earlier `Test-ServerSave.ps1` used the Host copy. Also the server in the [three-process setup](#three-process-setup). |
 
-### Three-process setup (planned)
+### Three-process setup
 
-Road map task "Three-process test setup". Extend the scripts to launch, film and stop the server alongside both games, each with its own profile and save folder:
+v0.5.1-b step 01. One command starts the server and both players' games, each from its own copy (`Dual/Server`, `Dual/Host`, `Dual/Guest`) with its own profile, save folder and logs. The code is in `SpacewarTest/ThreeGames.ps1`.
 
-- Start the server first and wait until it reports ready. Stop only that test's processes, including after a failure.
-- Collect the server log and all three saves (P1's, P2's and the server's world save) with every run.
-- Check that the server never touches P1's real save or either player's test save.
-- Extend `EnemyReplication.ps1` to compare the server with P1's game and with P2's game in the same room.
-- Extend `Test-Pose.ps1` and `Test-Events.ps1` to run through the server (see [Animation, facing and visibility](#animation-facing-and-visibility-v052-b)).
+```powershell
+pwsh -NoProfile -File SpacewarTest\Start-Dual.ps1 -Server -Candidate
+```
 
+It prints the run's session ID. Stop that run with:
+
+```powershell
+pwsh -NoProfile -File SpacewarTest\Start-Dual.ps1 -Stop <session>
+```
+
+| Option (with `-Server`) | Effect |
+| --- | --- |
+| none | Both players start from `-SeedSave` (default `FreshSave`). The server starts first from P1's save, and both games start once it reports ready. |
+| `-Tutorial` | P1 starts a new file while the server waits for it. P2 is held until the server is ready, then starts from the seed save. The command keeps waiting while P1 plays (`-ReadyTimeout <seconds>`, default 1800). |
+| `-EarlyJoin` | P2 starts before the server is ready, for rejection tests. It still waits for the server's Steam login: a game started before that can keep the server out. |
+| `-FailLaunch Server\|Host\|Guest` | Makes that launch fail. The server gets a wrong template hash; a player's process is closed as it starts. |
+| `-Session <guid>` | Choose the session ID, for scripts. |
+
+- **The run's record.** `SpacewarTest/runs/three-<session>/` (not in git) holds `run.json` (processes, builds, startup order, save hashes), `events.log`, and after the stop each game's logs and a copy of its saves. The record is updated after every step, so `-Stop` also works if the launch command was killed.
+- **Cleanup.** A failed launch and `-Stop` stop only the processes recorded for that run, matched by process ID and exact start time. The logs and saves are captured first, then the run's test profiles and playthrough ID are removed.
+- **Save folders.** A player's game must confirm its own save folder before the launch goes on. Otherwise the run is stopped.
+- **Not connected yet.** The players' games do not talk to the server until steps 04-06. They still use the prototype's direct link to each other.
+
+Still to do in v0.5.2-b: extend `EnemyReplication.ps1` to compare the server with each player's game, and run `Test-Pose.ps1` and `Test-Events.ps1` through the server (see [Animation, facing and visibility](#animation-facing-and-visibility-v052-b)).
 ### Launcher options
 
 ```powershell
@@ -157,7 +175,7 @@ A test passes only with **0 exceptions** in every mod log: both games', and the 
 
 The test scripts are in `SpacewarTest/Scenarios/`. Each one launches both games from the fresh save and walks into a run (unless given `-NoLaunch`), then prints what it found. Pictures and copied logs go to `SpacewarTest/Results/<test>` (not in git).
 
-Every script except the v0.5.0-b ones was written for two games, with P1's game running the world. Their results describe that setup. On the third copy each must be rerun through the server once the [three-process setup](#three-process-setup-planned) exists.
+Every script except the v0.5.0-b ones was written for two games, with P1's game running the world. Their results describe that setup. On the third copy each must be rerun through the server, using the [three-process setup](#three-process-setup).
 
 ```powershell
 pwsh -NoProfile -File SpacewarTest\Scenarios\Test-Spawns.ps1 -Seconds 150
@@ -176,6 +194,7 @@ pwsh -NoProfile -File SpacewarTest\Scenarios\Test-Spawns.ps1 -Seconds 150
 | `Test-SteamServer.ps1` | v0.5.0-b: the server's anonymous Steam login next to P1's signed-in client under Little Noah's App ID, with messages both ways, in both startup orders; the server stays signed in after P1's client closes. Evidence in `SpacewarTest/Evidence/v0.5.0-b-steam/` (Steam IDs masked). |
 | `Test-ServerSaves.ps1` | v0.5.0-b: for an early save (`SpacewarTest/FreshSave`) and P1's current save, the server loaded with the whole save and the server seeded from it must log the same world report (`NoahCoop/ServerWorld.cs`: story phase, the stages each step of each world-map dungeon offers or locks, the triggers the world allows). Then the seeded server crosses `-Stages` stage ends (the driver's `nextstage`, standing in for the players choosing a route; up to the final stage), each must settle with a room checkpoint, story scenes must pass with nobody at the controls, and after a stop as in a crash it must come back in the stage and room it reached with the same next routes. Checks P1's real save unchanged and 0 exceptions. `-Save early|p1|both`. Evidence in `SpacewarTest/Evidence/v0.5.0-b-saves/` (logs only). |
 | `Test-LobbyServer.ps1` | v0.5.0-b: the real server (as in `Test-HeadlessServer.ps1`, no seed) and two stand-ins from `SpacewarTest/SteamServerTest`. `lobby` stands in for P1's game: a friends-only lobby with 2 slots, pointed at the Steam ID the server writes to `NoahServer-steam.txt` in its profile. `join` stands in for P2: it knows only the lobby ID, finds the server through the lobby and must get the server's answer. The server is then stopped as in a crash and started again; it must come back with a new Steam ID, the lobby must be pointed at it, and a second join must reach it. Checks that the server is never a lobby member and a slot stays free for P2, P1's real save unchanged, 0 exceptions. On one PC both stand-ins use P1's account. Evidence in `SpacewarTest/Evidence/v0.5.0-b-lobby/` (Steam IDs masked to their last 4 digits). |
+| `Test-ThreeGames.ps1` | v0.5.1-b step 01: the [three-process setup](#three-process-setup). Forced launch failures next to an unrelated process, an early join, a seeded run and a tutorial run. `-Part Failures,Early,Seeded,Tutorial`. Evidence in `SpacewarTest/Evidence/v0.5.1-b-setup/` (logs only). |
 | `Test-ServerSave.ps1` | v0.5.0-b: one copy without graphics, from the fresh profile, to town and the first dungeon, stopped as in a crash, then reloaded from its own save; checks the stage and room match and P1's real save is unchanged. Evidence in `SpacewarTest/Evidence/v0.5.0-b-save/`. |
 | `Test-HeadlessServer.ps1` | v0.5.0-b: the mod's server mode (`-noah-server`) in the server's own copy (`SpacewarTest/New-ServerCopy.ps1`, Unity audio disabled). Run 1: a fresh profile seeded with P1's world data only, then town and Floating Ruins with no test commands, one room change (the driver's `nextroom`, standing in for a player), stopped as in a crash. Run 2: same command line; must load its own save, not seed again, and return to the room it reached. Checks no audio session or Windows audio library in the server process, P1's real save unchanged, P1's personal data not copied, 0 exceptions. Also checks, in both runs, the anonymous Steam game-server login (its own ID, account type 4); that the dungeon started is one the world progress opened (`d0001`); that the next route choices are the same after the restart; and that the server's Noah has its colliders off. The recorded prototype run marked tutorials seen in its isolated world to suppress prompts. Retain that suppression for the isolated server. Test each player’s native completion separately under S18–19. `-Tour` then visits every other room of the stage (the rooms that would show tutorials included), and each must settle and get a room checkpoint. `-NoSeed` skips the seed. Evidence in `SpacewarTest/Evidence/v0.5.0-b-server/` (logs only, no saves). |
 
@@ -217,7 +236,7 @@ Most of a test's time goes into getting to the right spot: walking to a run, fin
 | Freeze or clear a room | Hold a moment still to inspect it, or skip a fight. |
 | Lag and message loss on the local link | Test bad connections without a second PC. |
 | A short check run after every build | Launch, play a few rooms, compare both games, report pass or fail, so a regression shows up straight away. |
-| [Three-process setup](#three-process-setup-planned) | Run every test through the server with one command, instead of the two-copy rig. |
+| [Three-process setup](#three-process-setup) | Run every test through the server with one command, instead of the two-copy rig. |
 
 ## Limits of the one-PC test
 
@@ -1182,6 +1201,21 @@ Also repeat the existing crash, reload, invalid checkpoint, rollback approval an
 - **Open policy & milestone boundaries preserved (out of scope for v0.5.0-b):** `S26` remains provisional, `S27` remains open, `S42` remains deferred, and room-reset HP/consumable recovery remains a native test question for `v0.5.5-b`. Playable admission/link loss/votes (`v0.5.1-b`), combat/loot (`v0.5.2-b`), stopped-session client restoration/story/payouts (`v0.5.3-b`), downed players (`v0.5.4-b`), live re-entry/encounter resets (`v0.5.5-b`), and Steam invite UI/full-run/two-PC release checks (`v0.5.6-b`) remain in their assigned milestones.
 - **Verdict:** **v0.5.0-b is Sandbox Verified and closed.**
 
+### v0.5.1-b step 01: three-process setup
+
+**Result (2026-12-21, sandbox).** `NoahCoop.dll` `56DC1A6DF1C6`, `NoahTestDriver.dll` `17B88C97AAF0`, unchanged from v0.5.0-b. All four parts of `Test-ThreeGames.ps1` passed in [20261221-205823](../SpacewarTest/Evidence/v0.5.1-b-setup/20261221-205823/steps.log) (63 checks, 0 mod errors, 0 hangs, original saves unchanged). The tutorial part passed again in [20261221-210411](../SpacewarTest/Evidence/v0.5.1-b-setup/20261221-210411/steps.log) after it switched to the game's Skip.
+
+| Part | Observed |
+| --- | --- |
+| Failures | With the server, P1 or P2 failing to launch, the command reported it, started nothing further and stopped only its own processes. An unrelated `LittleNoah.exe` kept running. |
+| Early | P2 started while the server waited for P1. A hello sent by the network probe was declined. With the launch command killed, `-Stop` closed all three games. |
+| Seeded | Server, ready, P1, P2. The server saved in two rooms with both players in town and in a third after both closed. Neither player's saves changed. |
+| Tutorial | P1 played a new file while the server waited and P2 was held. P2 started only after the server was ready from P1's first save. |
+
+- **Skipping scenes.** P1 holds the game's Skip (Y, 1.5 s). P1's launch to server ready took 55 s, against 111 s with next page only, with the same story phase (10020) and world flags.
+- **Regression.** The two-game launch still works: both games in play, linked, 0 mod errors, original saves unchanged. The mod, driver and `ServerCommon.ps1` did not change, so no server scenario was rerun.
+- **Failed runs kept.** `20261221-205034`: the script could not read a log the game holds open. `20261221-205600`: a game was judged closed milliseconds after it started. Both were faults in the new scripts and are fixed.
+- **Not covered.** The players' games do not connect to the server (steps 04-06), so the early join is a launch plus a probe's hello. The tutorial rooms were skipped through the game's own tutorial end. One PC and one Steam account.
 ### Server and connection checks
 
 **Server startup**

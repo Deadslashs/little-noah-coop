@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "ThreeGames",
+  "decisions": [
+    "S01",
+    "S10"
+  ],
+  "timestampUtc": "2026-12-21T21:05:53.9101539Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+    "noahCoopShort": "56DC1A6DF1C6",
+    "testDriverSha256": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703",
+    "testDriverShort": "17B88C97AAF0",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "three separate copies and profiles",
+    "sourceSave": "early+new file",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "tutorial:Server",
+      "tutorial:Host",
+      "tutorial:Guest"
+    ],
+    "processes": [
+      {
+        "tag": "tutorial",
+        "role": "Server",
+        "pid": 98632,
+        "arguments": "-batchmode -nographics -logFile \"<repo>\\SpacewarTest\\runs\\three-292de75e1b95469fb2a40a81a9f10dcf\\Server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\Server\\Profiles\\three-292de75e1b95469fb2a40a81a9f10dcf\\sessions\" -noah-slot 1 -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\292de75e1b95469fb2a40a81a9f10dcf\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\Server\\Profiles\\three-292de75e1b95469fb2a40a81a9f10dcf\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\"",
+        "startedUtc": "12/21/2026 21:04:14",
+        "stoppedUtc": "12/21/2026 21:05:51",
+        "exitCode": "stopped"
+      },
+      {
+        "tag": "tutorial",
+        "role": "Host",
+        "pid": 104052,
+        "arguments": "-screen-fullscreen 0 -screen-width 1256 -screen-height 706 -logFile \"<repo>\\SpacewarTest\\runs\\three-292de75e1b95469fb2a40a81a9f10dcf\\Host-unity.log\"",
+        "startedUtc": "12/21/2026 21:04:18",
+        "stoppedUtc": "12/21/2026 21:05:50",
+        "exitCode": "closed"
+      },
+      {
+        "tag": "tutorial",
+        "role": "Guest",
+        "pid": 10640,
+        "arguments": "-screen-fullscreen 0 -screen-width 1256 -screen-height 706 -logFile \"<repo>\\SpacewarTest\\runs\\three-292de75e1b95469fb2a40a81a9f10dcf\\Guest-unity.log\"",
+        "startedUtc": "12/21/2026 21:05:13",
+        "stoppedUtc": "12/21/2026 21:05:51",
+        "exitCode": "closed"
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261221-210411 (ThreeGames, step 01). NoahCoop=56DC1A6DF1C6 TestDriver=17B88C97AAF0",
+    "tutorial: Start-Dual.ps1 -Server -Candidate -Tutorial -ReadyTimeout 900"
+  ],
+  "expectations": [
+    "One command starts the server first and both games when their conditions hold; a failed launch stops only its own processes; the server never writes a player's save; original saves stay unchanged."
+  ],
+  "observed": {
+    "parts": [
+      "Tutorial"
+    ],
+    "checks": [
+      "tutorial: P1 starts while the server waits",
+      "tutorial: the server keeps waiting while P1 plays the introduction",
+      "tutorial: P2 is held",
+      "tutorial: the same command finishes once P1's save makes the server ready",
+      "tutorial: P2 starts only after the server is ready",
+      "tutorial: the server read P1's own first save and left P2's save alone",
+      "tutorial-town: both windows were filmed for 6 s",
+      "tutorial: every process of the run is stopped",
+      "tutorial: P1's real saves and the seed save are unchanged",
+      "tutorial: all three copies ran the same recorded build",
+      "tutorial: its test profiles and playthrough ID are removed after capture",
+      "tutorial: every started game's logs are collected"
+    ],
+    "runs": {
+      "tutorial": {
+        "session": "292de75e1b95469fb2a40a81a9f10dcf",
+        "mode": "tutorial",
+        "earlyJoin": false,
+        "failLaunch": "",
+        "state": "stopped",
+        "error": null,
+        "startupOrder": [
+          "Server",
+          "Host",
+          "Guest"
+        ],
+        "builds": {
+          "Server": {
+            "mod": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+            "driver": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703"
+          },
+          "Host": {
+            "mod": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+            "driver": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703"
+          },
+          "Guest": {
+            "mod": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+            "driver": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703"
+          }
+        },
+        "originals": {
+          "before": {
+            "real": {
+              "SaveData00.sav": "275694B5A99A7B62A0BECBF3DA5FF234D249DC7C6481342A15D4DC0EFE4C36D6",
+              "SystemSave.sav": "B5932BDE23EA6636A30F4BF8206CC5F429474A101E2BCC9BFA53D0D2EFE6AE9E"
+            },
+            "seed": {
+              "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+              "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+            }
+          },
+          "after": {
+            "real": {
+              "SaveData00.sav": "275694B5A99A7B62A0BECBF3DA5FF234D249DC7C6481342A15D4DC0EFE4C36D6",
+              "SystemSave.sav": "B5932BDE23EA6636A30F4BF8206CC5F429474A101E2BCC9BFA53D0D2EFE6AE9E"
+            },
+            "seed": {
+              "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+              "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+            }
+          },
+          "unchanged": true
+        },
+        "savesAtLaunch": {
+          "Host": {},
+          "Guest": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          }
+        },
+        "savesAtReady": {
+          "Host": {
+            "SaveData00.sav": "61F1623D2C7F00F857A7A95C9A474A13A4D001C383CCB187B8EABF2FDDCFA104",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Guest": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          }
+        },
+        "savesAtStop": {
+          "Server": {
+            "slot-1\\current\\SaveData00.sav": "4F18DCDD8FF73F87E2C58177FB58C6E2A162BB2211BA3AE6800B641A75C2A2E8",
+            "slot-1\\current\\SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD",
+            "slot-1\\waiting\\SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "slot-1\\waiting\\SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Host": {
+            "SaveData00.sav": "61F1623D2C7F00F857A7A95C9A474A13A4D001C383CCB187B8EABF2FDDCFA104",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Guest": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          }
+        }
+      }
+    },
+    "expectedErrors": []
+  },
+  "failures": [],
+  "coverageGaps": [
+    "The players' games do not connect to the server yet (steps 04-06). They still use the prototype's direct link to each other.",
+    "The tutorial rooms were skipped through the game's own tutorial end. One PC and one Steam account."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "steps.log",
+      "summary.txt",
+      "tutorial-events.log",
+      "tutorial-guest-hang.log",
+      "tutorial-guest-mod.log",
+      "tutorial-guest-phase.log",
+      "tutorial-guest-trace.log",
+      "tutorial-host-hang.log",
+      "tutorial-host-mod.log",
+      "tutorial-host-phase.log",
+      "tutorial-host-trace.log",
+      "tutorial-server-hang.log",
+      "tutorial-server-mod.log",
+      "tutorial-server-phase.log",
+      "tutorial-server-server.log",
+      "tutorial-server-trace.log"
+    ]
+  }
+}

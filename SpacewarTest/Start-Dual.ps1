@@ -1,5 +1,17 @@
-param([switch]$ArrangeOnly,[switch]$Restart,[switch]$Candidate,[switch]$SteamBridge,[string]$SeedSave,[switch]$God)
+# Two games: Start-Dual.ps1 -Restart -Candidate -SeedSave <folder>
+# Server and two games (v0.5.1-b): Start-Dual.ps1 -Server -Candidate [-Tutorial] [-EarlyJoin], then -Stop <session>.
+# See docs/TESTING.md.
+param([switch]$ArrangeOnly,[switch]$Restart,[switch]$Candidate,[switch]$SteamBridge,[string]$SeedSave,[switch]$God,
+    [switch]$Server,[switch]$Tutorial,[switch]$EarlyJoin,[ValidateSet('','Server','Host','Guest')][string]$FailLaunch='',
+    [int]$ReadyTimeout=0,[string]$Session,[string]$Stop)
 $ErrorActionPreference='Stop'
+if($Stop){
+    . "$PSScriptRoot\ThreeGames.ps1"
+    [void](Stop-ThreeGames -Session $Stop)
+    return
+}
+if(!$Server -and ($Tutorial -or $EarlyJoin -or $FailLaunch -or $Session -or $ReadyTimeout)){throw '-Tutorial, -EarlyJoin, -FailLaunch, -Session and -ReadyTimeout need -Server.'}
+if($Server -and ($ArrangeOnly -or $Restart -or $SteamBridge)){throw '-Server cannot be combined with -ArrangeOnly, -Restart or -SteamBridge.'}
 $root=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $base=Join-Path $PSScriptRoot Dual
 Add-Type -AssemblyName System.Windows.Forms
@@ -24,6 +36,7 @@ $width=[int][math]::Min($half-24,1280)
 $height=[int]($width*9/16)
 $apps=@{}
 $roles='Host','Guest'
+if(!$Server){
 foreach($role in $roles){
     $exe=Join-Path $base "$role\LittleNoah.exe"
     $proc=Get-Process LittleNoah -ErrorAction SilentlyContinue|Where-Object Path -eq $exe
@@ -33,7 +46,8 @@ foreach($role in $roles){
         if(!$proc.CloseMainWindow() -or !$proc.WaitForExit(15000)){throw "$role is still open"}
     }
 }
-if(!$ArrangeOnly){
+}
+if(!$Server -and !$ArrangeOnly){
     if(Get-Process LittleNoah -ErrorAction SilentlyContinue){throw 'Close the regular game first.'}
     $env:NOAH_SESSION=[guid]::NewGuid().ToString('N')
     $env:NOAH_PORT=[string](Get-Random -Minimum 31000 -Maximum 46000)
@@ -81,6 +95,14 @@ function Set-NoahPairLayout{
             [void][NoahPair]::SetWindowPos($win,[IntPtr]::Zero,$x,$y,($width+16),($height+40),0x51)
         }
     }
+}
+if($Server){
+    # Server first, then both games (ThreeGames.ps1). Each window is placed as soon as its game runs, so P1 can be
+    # watched or played during a tutorial run.
+    . "$PSScriptRoot\ThreeGames.ps1"
+    if(!$ReadyTimeout){$ReadyTimeout=if($Tutorial){1800}else{300}}
+    $place={param($role,$proc) $apps[$role]=$proc;Start-Sleep -Seconds 2;Set-NoahPairLayout}
+    [void](Start-ThreeGames -Candidate:$Candidate -SeedSave $SeedSave -God:$God -Tutorial:$Tutorial -EarlyJoin:$EarlyJoin -FailLaunch $FailLaunch -ReadyTimeout $ReadyTimeout -Width $width -Height $height -Session $Session -OnPlayer $place)
 }
 if(!$ArrangeOnly -and $SteamBridge){
     $env:SteamAppId="480"

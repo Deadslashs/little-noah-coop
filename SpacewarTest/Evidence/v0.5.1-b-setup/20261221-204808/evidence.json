@@ -1,0 +1,208 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "ThreeGames",
+  "decisions": [
+    "S01",
+    "S10"
+  ],
+  "timestampUtc": "2026-12-21T20:48:45.3351239Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+    "noahCoopShort": "56DC1A6DF1C6",
+    "testDriverSha256": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703",
+    "testDriverShort": "17B88C97AAF0",
+    "steamProbeSha256": "219F7149DC16855C816090EC7EB88EDBAC7C6B243C413BFE77C94626BFCC2F4B",
+    "steamProbeShort": "219F7149DC16"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "three separate copies and profiles",
+    "sourceSave": "early+new file",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "early-hello:steam-probe",
+      "early:Server",
+      "early:Guest",
+      "early:Host"
+    ],
+    "processes": [
+      {
+        "tag": "early-hello",
+        "role": "steam-probe",
+        "pid": 103924,
+        "arguments": "probe \"<repo>\\SpacewarTest\\Dual\\Server\\Profiles\\three-b22a1e5cb68c4d0389db8b667aca4386\\sessions\\slot-1\\waiting\\NoahServer-steam.txt\" 8000 expect-no-answer",
+        "startedUtc": "2026-12-21T20:48:33.0065803Z",
+        "stoppedUtc": "2026-12-21T20:48:41.2434163Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "early",
+        "role": "Server",
+        "pid": 97460,
+        "arguments": "-batchmode -nographics -logFile \"<repo>\\SpacewarTest\\runs\\three-b22a1e5cb68c4d0389db8b667aca4386\\Server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\Server\\Profiles\\three-b22a1e5cb68c4d0389db8b667aca4386\\sessions\" -noah-slot 1 -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\b22a1e5cb68c4d0389db8b667aca4386\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\Server\\Profiles\\three-b22a1e5cb68c4d0389db8b667aca4386\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\"",
+        "startedUtc": "12/21/2026 20:48:12",
+        "stoppedUtc": "12/21/2026 20:48:42",
+        "exitCode": "stopped"
+      },
+      {
+        "tag": "early",
+        "role": "Guest",
+        "pid": 101324,
+        "arguments": "-screen-fullscreen 0 -screen-width 1256 -screen-height 706 -logFile \"<repo>\\SpacewarTest\\runs\\three-b22a1e5cb68c4d0389db8b667aca4386\\Guest-unity.log\"",
+        "startedUtc": "12/21/2026 20:48:16",
+        "stoppedUtc": "12/21/2026 20:48:42",
+        "exitCode": "closed"
+      },
+      {
+        "tag": "early",
+        "role": "Host",
+        "pid": 102464,
+        "arguments": "-screen-fullscreen 0 -screen-width 1256 -screen-height 706 -logFile \"<repo>\\SpacewarTest\\runs\\three-b22a1e5cb68c4d0389db8b667aca4386\\Host-unity.log\"",
+        "startedUtc": "12/21/2026 20:48:28",
+        "stoppedUtc": "12/21/2026 20:48:42",
+        "exitCode": "closed"
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261221-204808 (ThreeGames, step 01). NoahCoop=56DC1A6DF1C6 TestDriver=17B88C97AAF0",
+    "early: Start-Dual.ps1 -Server -Candidate -Tutorial -EarlyJoin",
+    "SteamServerTest.exe 219F7149DC16",
+    "probe early-hello: exit 0; 2026-12-21T20:48:41.2261164Z PROBE status=NO_ANSWER server=type 4, ...9048 elapsedMs=8002 hellos=23 / 2026-12-21T20:48:41.2266280Z Done."
+  ],
+  "expectations": [
+    "One command starts the server first and both games when their conditions hold; a failed launch stops only its own processes; the server never writes a player's save; original saves stay unchanged."
+  ],
+  "observed": {
+    "parts": [
+      "Early"
+    ],
+    "checks": [
+      "early: P2 starts before the server is ready",
+      "early: the server is still waiting for P1",
+      "early: a hello sent before the server is ready is declined",
+      "early: the launch command was killed with all three games running",
+      "early: -Stop closes all three from the run's record",
+      "early: every process of the run is stopped",
+      "early: P1's real saves and the seed save are unchanged",
+      "early: all three copies ran the same recorded build",
+      "early: its test profiles and playthrough ID are removed after capture",
+      "early: every started game's logs are collected"
+    ],
+    "runs": {
+      "early": {
+        "session": "b22a1e5cb68c4d0389db8b667aca4386",
+        "mode": "tutorial",
+        "earlyJoin": true,
+        "failLaunch": "",
+        "state": "stopped",
+        "error": null,
+        "startupOrder": [
+          "Server",
+          "Guest",
+          "Host"
+        ],
+        "builds": {
+          "Server": {
+            "mod": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+            "driver": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703"
+          },
+          "Host": {
+            "mod": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+            "driver": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703"
+          },
+          "Guest": {
+            "mod": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+            "driver": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703"
+          }
+        },
+        "originals": {
+          "before": {
+            "real": {
+              "SaveData00.sav": "275694B5A99A7B62A0BECBF3DA5FF234D249DC7C6481342A15D4DC0EFE4C36D6",
+              "SystemSave.sav": "B5932BDE23EA6636A30F4BF8206CC5F429474A101E2BCC9BFA53D0D2EFE6AE9E"
+            },
+            "seed": {
+              "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+              "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+            }
+          },
+          "after": {
+            "real": {
+              "SaveData00.sav": "275694B5A99A7B62A0BECBF3DA5FF234D249DC7C6481342A15D4DC0EFE4C36D6",
+              "SystemSave.sav": "B5932BDE23EA6636A30F4BF8206CC5F429474A101E2BCC9BFA53D0D2EFE6AE9E"
+            },
+            "seed": {
+              "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+              "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+            }
+          },
+          "unchanged": true
+        },
+        "savesAtLaunch": {
+          "Host": {},
+          "Guest": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          }
+        },
+        "savesAtReady": null,
+        "savesAtStop": {
+          "Server": {
+            "slot-1\\waiting\\SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "slot-1\\waiting\\SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Host": {
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Guest": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          }
+        }
+      }
+    },
+    "expectedErrors": [],
+    "earlyDecline": "2026-12-21T20:48:37.3854177Z Steam: hello from a player (type 1, ...3238) declined: the server is not ready (waiting: Waiting for P1 to finish the introduction: P1's slot has no save yet)"
+  },
+  "failures": [],
+  "coverageGaps": [
+    "The players' games do not connect to the server yet (steps 04-06). They still use the prototype's direct link to each other.",
+    "The tutorial rooms were skipped through the game's own tutorial end. One PC and one Steam account."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "early-events.log",
+      "early-guest-hang.log",
+      "early-guest-mod.log",
+      "early-guest-phase.log",
+      "early-guest-trace.log",
+      "early-hello.err",
+      "early-hello.log",
+      "early-host-hang.log",
+      "early-host-mod.log",
+      "early-host-phase.log",
+      "early-host-trace.log",
+      "early-server-hang.log",
+      "early-server-mod.log",
+      "early-server-phase.log",
+      "early-server-server.log",
+      "early-server-trace.log",
+      "evidence.json",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}
