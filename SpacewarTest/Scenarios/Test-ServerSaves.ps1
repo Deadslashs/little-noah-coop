@@ -27,7 +27,12 @@ function LastStage {
     if ($s.Count -gt 0) { return $s[-1] }
     return $null
 }
-function Checkpoints { @(SrvLines | Where-Object { $_ -match 'Room checkpoint: (stg_\w+)/(\S+) saved' }) }
+function Checkpoints { @(SrvLines | Where-Object { $_ -match 'Room checkpoint: (stg_\w+)/(\S+) saved|Room checkpoint in (stg_\w+)/(\S+) waits until the room is cleared' }) }
+function CheckpointRoom([string]$line) {
+    if ($line -match 'Room checkpoint: (stg_\w+/\S+) saved') { return $Matches[1] }
+    if ($line -match 'Room checkpoint in (stg_\w+/\S+) waits until the room is cleared') { return $Matches[1] }
+    return $null
+}
 function Wait-Srv($rec, [string]$pattern, [int]$sec) {
     try {
         [void](Wait-ServerCondition -Context $ctx -ProcessRecord $rec -Description $pattern -Seconds $sec -PollMilliseconds 1000 -Condition {
@@ -75,7 +80,7 @@ try {
         for ($i = 1; $i -le $Stages -and $first; $i++) {
             Start-Sleep -Seconds $SettleSeconds
             $had = @(Checkpoints).Count
-            $from = [regex]::Match(@(Checkpoints)[-1], 'checkpoint: (stg_\w+)/').Groups[1].Value
+            $from = (CheckpointRoom @(Checkpoints)[-1]).Split('/')[0]
             $routesBefore = ((SrvLines | Where-Object { $_ -match '^\S+ Next routes: ' } | Select-Object -Last 1) -replace '^\S+ Next routes: ', '')
             $last = [regex]::Match(((SrvLines | Where-Object { $_ -match '^\S+ Next routes: ' } | Select-Object -Last 1)), 'none \(stage (\d+) of (\d+) is the last\)')
             if ($last.Success) {
@@ -88,13 +93,13 @@ try {
             $t = (Get-Date).AddSeconds(120)
             while (!$to -and (Get-Date) -lt $t -and !$seedRun.Process.HasExited) {
                 Start-Sleep -Seconds 1
-                $new = @(Checkpoints | Select-Object -Skip $had | Where-Object { [regex]::Match($_, 'checkpoint: (stg_\w+)/').Groups[1].Value -ne $from })
+                $new = @(Checkpoints | Select-Object -Skip $had | Where-Object { (CheckpointRoom $_).Split('/')[0] -ne $from })
                 if ($new.Count -gt 0) { $to = $new[0] }
             }
             $drv = ((Read-ServerLogLines -Path $ctx.Paths.Trace | Where-Object { $_ -match 'nextstage: ' } | Select-Object -Last 1) -replace '^\S+ ', '')
             $stuck = [string]((SrvLines | Where-Object { $_ -match 'Play not free for' } | Select-Object -Last 1) -replace '^\S+ ', '')
             $scenes = @(SrvLines | Where-Object { $_ -match 'Story scene in .* passed' } | ForEach-Object { $_ -replace '^\S+ ', '' })
-            $reachedVal = if ($to) { [regex]::Match($to, 'checkpoint: (\S+) saved').Groups[1].Value } else { $null }
+            $reachedVal = if ($to) { CheckpointRoom $to } else { $null }
             $row = [ordered]@{
                 crossing         = $i
                 from             = $from

@@ -559,6 +559,7 @@ namespace NoahCoop
         // itself back into that room, the way the guest follows the host.
         static bool resumeChecked;
         static bool awaitingRoom;
+        static IntKey128 deferredStage;
         static IntKey128 deferredRoom = new IntKey128 { Value0 = ulong.MaxValue, Value1 = ulong.MaxValue };
         static string RoomFile => Path.Combine(profile, "NoahServer-room.txt");
         static string Key(IntKey128 k) => $"{k.Value0} {k.Value1}";
@@ -628,7 +629,13 @@ namespace NoahCoop
             // valid checkpoint (the previous stage's goal room) stays the one to resume from.
             if (haveSavedRoom && stage.GetStageId() != savedStage && stage.IsNotClearContent())
             {
-                if (key != deferredRoom) { deferredRoom = key; Say($"Room checkpoint in {stage.GetStageId()}/{stage.GetCurrentMapId()} waits until the room is cleared: the game saves no uncleared fight room, and the last valid checkpoint stays in the previous stage"); }
+                var stageId = stage.GetStageId();
+                if (stageId != deferredStage || key != deferredRoom)
+                {
+                    deferredStage = stageId;
+                    deferredRoom = key;
+                    Say($"Room checkpoint in {stageId}/{stage.GetCurrentMapId()} waits until the room is cleared: the game saves no uncleared fight room, and the last valid checkpoint stays in the previous stage");
+                }
                 return;
             }
             // Step 09: the room record advances only after the save is verified (ServerCheckpoints.cs).

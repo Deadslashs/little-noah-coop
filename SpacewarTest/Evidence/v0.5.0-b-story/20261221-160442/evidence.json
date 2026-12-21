@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "StoryPhase-both",
+  "decisions": [
+    "S04",
+    "S10",
+    "S17",
+    "S48"
+  ],
+  "timestampUtc": "2026-12-21T16:07:29.0996875Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "776B2876BDED279488506D81550A24ECA81DF8AF132114B1536B431D6772060B",
+    "noahCoopShort": "776B2876BDED",
+    "testDriverSha256": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703",
+    "testDriverShort": "17B88C97AAF0",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-vs-seeded",
+    "sourceSave": "both",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_STORY_AUDIT"
+    ],
+    "startupOrder": [
+      "p1-seeded:server"
+    ],
+    "processes": [
+      {
+        "tag": "p1-seeded",
+        "role": "server",
+        "pid": 95176,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\p1-seeded-unity.log\" -noah-server \"<work>\\p1-seeded\" -noah-seed \"<work>\\p1-seeded-seed.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-21T16:04:43.3186463Z",
+        "stoppedUtc": "2026-12-21T16:07:27.6562653Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 794.2,
+        "cpuSeconds": 238.86,
+        "respondingSamples": 263,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261221-160442 (StoryPhase-both, step 01). NoahCoop=776B2876BDED TestDriver=17B88C97AAF0",
+    "p1-seeded server started without graphics, pid 95176",
+    "command: nextstage 0",
+    "command: nextstage 0"
+  ],
+  "expectations": [
+    "Match resolved phase row, registered phase triggers, active event IDs, dialogue page counts and boss counters between whole-save and seeded runs across town and 8 stages."
+  ],
+  "observed": {
+    "fixedDungeonSeed": 874996794,
+    "matchedSampleCounts": {}
+  },
+  "failures": [
+    "Story comparison failed: Timed out after 130s waiting for p1-seeded stage 3 checkpoint"
+  ],
+  "coverageGaps": [
+    "Uses nextstage 0 route crossings for paired story comparison; boss combat victory through damage belongs to Step 14."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "p1-seeded-mod.log",
+      "p1-seeded-phase.log",
+      "p1-seeded-server.log",
+      "p1-seeded.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

@@ -1,0 +1,338 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "ServerSaves-both",
+  "decisions": [
+    "S04",
+    "S06",
+    "S10"
+  ],
+  "timestampUtc": "2026-12-21T16:25:45.7145278Z",
+  "verificationLevel": "sandbox",
+  "outcome": "PASS",
+  "build": {
+    "noahCoopSha256": "40BD6DC8C2A2AE2E3C8ECD3C639077BE2018F7DD10152B9C2EF369E8F70D3798",
+    "noahCoopShort": "40BD6DC8C2A2",
+    "testDriverSha256": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703",
+    "testDriverShort": "17B88C97AAF0",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-vs-seeded",
+    "sourceSave": "both",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "early-whole:server",
+      "early-seeded:server",
+      "early-restart:server",
+      "p1-whole:server",
+      "p1-seeded:server",
+      "p1-restart:server"
+    ],
+    "processes": [
+      {
+        "tag": "early-whole",
+        "role": "server",
+        "pid": 44968,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\early-whole-unity.log\" -noah-server \"<work>\\early-whole\" -noah-test-reference -noah-dev-autostart",
+        "startedUtc": "2026-12-21T16:21:45.7309233Z",
+        "stoppedUtc": "2026-12-21T16:22:04.0903842Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 760.4,
+        "cpuSeconds": 26.67,
+        "respondingSamples": 19,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "early-seeded",
+        "role": "server",
+        "pid": 94848,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\early-seeded-unity.log\" -noah-server \"<work>\\early-seeded\" -noah-seed \"<work>\\early-SaveData00.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-21T16:22:04.1819626Z",
+        "stoppedUtc": "2026-12-21T16:23:33.0812380Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 791.5,
+        "cpuSeconds": 129.34,
+        "respondingSamples": 29,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "early-restart",
+        "role": "server",
+        "pid": 66540,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\early-restart-unity.log\" -noah-server \"<work>\\early-seeded\" -noah-seed \"<work>\\early-SaveData00.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-21T16:23:33.1866552Z",
+        "stoppedUtc": "2026-12-21T16:23:54.4835451Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 659.1,
+        "cpuSeconds": 30.42,
+        "respondingSamples": 18,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "p1-whole",
+        "role": "server",
+        "pid": 87076,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\p1-whole-unity.log\" -noah-server \"<work>\\p1-whole\" -noah-test-reference -noah-dev-autostart",
+        "startedUtc": "2026-12-21T16:23:54.6304663Z",
+        "stoppedUtc": "2026-12-21T16:24:12.9550288Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 760.6,
+        "cpuSeconds": 25.36,
+        "respondingSamples": 19,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "p1-seeded",
+        "role": "server",
+        "pid": 36364,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\p1-seeded-unity.log\" -noah-server \"<work>\\p1-seeded\" -noah-seed \"<work>\\p1-SaveData00.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-21T16:24:13.0105124Z",
+        "stoppedUtc": "2026-12-21T16:25:22.7700923Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 788.1,
+        "cpuSeconds": 103.12,
+        "respondingSamples": 29,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "p1-restart",
+        "role": "server",
+        "pid": 57420,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\p1-restart-unity.log\" -noah-server \"<work>\\p1-seeded\" -noah-seed \"<work>\\p1-SaveData00.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-21T16:25:22.8563071Z",
+        "stoppedUtc": "2026-12-21T16:25:44.1776445Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 660.2,
+        "cpuSeconds": 30.62,
+        "respondingSamples": 18,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261221-162144 (ServerSaves-both, step 01). NoahCoop=40BD6DC8C2A2 TestDriver=17B88C97AAF0",
+    "early-whole server started without graphics, pid 44968",
+    "early-seeded server started without graphics, pid 94848",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "early-restart server started without graphics, pid 66540",
+    "p1-whole server started without graphics, pid 87076",
+    "p1-seeded server started without graphics, pid 36364",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "p1-restart server started without graphics, pid 57420"
+  ],
+  "expectations": [
+    "Match every World report line (16 route steps and 333 triggers) between whole-save and seeded profiles.",
+    "Cross requested stage boundaries via nextstage 0 and reload the reached stage, room and routes after forced stop."
+  ],
+  "observed": {
+    "arms": [
+      {
+        "save": "early",
+        "reportWhole": true,
+        "reportSeeded": true,
+        "reportLines": "26 whole / 26 seeded",
+        "story": "World report: story phase 10030, step 3 of 20 in the phase table (10010 to 10190); hell mode False",
+        "sameWorldReport": true,
+        "differences": [],
+        "stepsOffered": [
+          "d0001 step 1: offers stg_0101_n; locked none",
+          "d0001 step 2: offers stg_0102_n, stg_0103_n; locked none",
+          "d0001 step 3: offers stg_0103_nb_01; locked stg_0103_nb_02 (needs More_GlobalByteFlag Clear_Kng0 1), stg_0103_nb_03 (needs More_GlobalByteFlag Clear_Kng0 1)",
+          "d0001 step 4: offers stg_0104_n, stg_0105_n; locked none",
+          "d0001 step 5: offers stg_0105_nb_01; locked stg_0105_nb_02 (needs More_GlobalByteFlag Clear_Bos1_5 1), stg_0105_nb_03 (needs More_GlobalByteFlag Clear_Bos1_5 1)",
+          "d0001 step 6: offers stg_0201_n; locked none",
+          "d0001 step 7: offers stg_0202_n, stg_0203_n; locked none",
+          "d0001 step 8: offers stg_0203_nb_01, stg_0203_nb_02, stg_0203_nb_03; locked none",
+          "d0001 step 9: offers stg_0204_n, stg_0205_n; locked none",
+          "d0001 step 10: offers stg_0205_nb_01; locked stg_0205_nb_02 (needs More_GlobalByteFlag Clear_Bos2_5 1), stg_0205_nb_03 (needs More_GlobalByteFlag Clear_Bos2_5 1)",
+          "d0001 step 11: offers stg_0301_n; locked none",
+          "d0001 step 12: offers stg_0302_n, stg_0303_n; locked none",
+          "d0001 step 13: offers stg_0303_nb_01, stg_0303_nb_02, stg_0303_nb_03; locked none",
+          "d0001 step 14: offers stg_0304_n, stg_0305_n; locked none",
+          "d0001 step 15: offers stg_0305_nb_01; locked none",
+          "d0001 step 16: offers stg_0305_nb_02; locked none"
+        ],
+        "crossings": [
+          {
+            "crossing": 1,
+            "from": "stg_0101_n",
+            "routesOffered": "stage 2 of 16: stg_0102_n | stg_0103_n",
+            "driver": "nextstage: stage 1 of 16 (stg_0101_n), option 0 of stg_0102_n | stg_0103_n",
+            "reached": "stg_0102_n/ma_0102_A_sta",
+            "seconds": 11.0,
+            "nextRoutes": "stage 3 of 16: stg_0103_nb_01",
+            "stuck": "",
+            "storyScenesSoFar": [
+              "Story scene in stg_0102_n/ma_0102_A_sta passed in 4.0s, 17 presses of next page, 17 text-finished signals; steps p0:ShowMessage/Showing > p0:ShowMessage/Idle > p0:ExecPostNode/Idle > p1:ExecPreNode/Idle > p1:ShowMessage/Start > p1:ShowMessage/Showing > p1:ShowMessage/Idle > p1:ExecPostNode/Idle > p2:ExecPreNode/Idle > p2:ShowMessage/Start > p2:ShowMessage/Showing > p2:ShowMessage/Idle > p2:ExecPostNode/Idle > p3:ExecPreNode/Idle > p3:ShowMessage/Start > p3:ShowMessage/Showing > p3:ShowMessage/Idle > p3:ExecPostNode/Idle > p4:ExecPreNode/Idle > p4:ShowMessage/Start > p4:ShowMessage/Showing > p4:ShowMessage/Idle > p4:ExecPostNode/Idle > p5:ExecPreNode/Idle > p5:ShowMessage/Start > p5:ShowMessage/Showing > p5:ShowMessage/Idle > p5:ExecPostNode/Idle > p6:ExecPreNode/Idle > p6:ShowMessage/Start > p6:ShowMessage/Showing > p6:ShowMessage/Idle > p6:ExecPostNode/Idle > p7:ExecPreNode/Idle > p7:ShowMessage/Start > p7:ShowMessage/Showing > p7:ShowMessage/Idle > p7:ExecPostNode/Idle > p8:ExecPreNode/Idle > p8:ShowMessage/Start > p8:ShowMessage/Showing > p8:ShowMessage/Idle > p8:ExecPostNode/Idle > p9:ExecPreNode/Idle > p9:ShowMessage/Start > p9:ShowMessage/Showing > p9:ShowMessage/Idle > p9:ExecPostNode/Idle > p10:ExecPreNode/Idle > p10:ShowMessage/Start > p10:ShowMessage/Showing > p10:ShowMessage/Idle > p10:ExecPostNode/Idle > p11:ExecPreNode/Idle > p11:ShowMessage/Start > p11:ShowMessage/Showing > p11:ShowMessage/Idle > p11:ExecPostNode/Idle > p12:ExecPreNode/Idle > p12:ShowMessage/Start"
+            ]
+          },
+          {
+            "crossing": 2,
+            "from": "stg_0102_n",
+            "routesOffered": "stage 3 of 16: stg_0103_nb_01",
+            "driver": "nextstage: stage 2 of 16 (stg_0102_n), option 0 of stg_0103_nb_01",
+            "reached": "stg_0103_nb_01/ma_01_bos_m_01",
+            "seconds": 26.0,
+            "nextRoutes": "stage 3 of 16: stg_0103_nb_01",
+            "stuck": "Play not free for 23s in ma_01_bos_m_01: state Event (pre Main, next Max), started True, event True, reserve True; menus not closed: none",
+            "storyScenesSoFar": [
+              "Story scene in stg_0102_n/ma_0102_A_sta passed in 4.0s, 17 presses of next page, 17 text-finished signals; steps p0:ShowMessage/Showing > p0:ShowMessage/Idle > p0:ExecPostNode/Idle > p1:ExecPreNode/Idle > p1:ShowMessage/Start > p1:ShowMessage/Showing > p1:ShowMessage/Idle > p1:ExecPostNode/Idle > p2:ExecPreNode/Idle > p2:ShowMessage/Start > p2:ShowMessage/Showing > p2:ShowMessage/Idle > p2:ExecPostNode/Idle > p3:ExecPreNode/Idle > p3:ShowMessage/Start > p3:ShowMessage/Showing > p3:ShowMessage/Idle > p3:ExecPostNode/Idle > p4:ExecPreNode/Idle > p4:ShowMessage/Start > p4:ShowMessage/Showing > p4:ShowMessage/Idle > p4:ExecPostNode/Idle > p5:ExecPreNode/Idle > p5:ShowMessage/Start > p5:ShowMessage/Showing > p5:ShowMessage/Idle > p5:ExecPostNode/Idle > p6:ExecPreNode/Idle > p6:ShowMessage/Start > p6:ShowMessage/Showing > p6:ShowMessage/Idle > p6:ExecPostNode/Idle > p7:ExecPreNode/Idle > p7:ShowMessage/Start > p7:ShowMessage/Showing > p7:ShowMessage/Idle > p7:ExecPostNode/Idle > p8:ExecPreNode/Idle > p8:ShowMessage/Start > p8:ShowMessage/Showing > p8:ShowMessage/Idle > p8:ExecPostNode/Idle > p9:ExecPreNode/Idle > p9:ShowMessage/Start > p9:ShowMessage/Showing > p9:ShowMessage/Idle > p9:ExecPostNode/Idle > p10:ExecPreNode/Idle > p10:ShowMessage/Start > p10:ShowMessage/Showing > p10:ShowMessage/Idle > p10:ExecPostNode/Idle > p11:ExecPreNode/Idle > p11:ShowMessage/Start > p11:ShowMessage/Showing > p11:ShowMessage/Idle > p11:ExecPostNode/Idle > p12:ExecPreNode/Idle > p12:ShowMessage/Start",
+              "Story scene in stg_0103_nb_01/ma_01_bos_m_01 passed in 15.5s, 18 presses of next page, 18 text-finished signals; steps p0:ShowMessage/Showing > p0:ShowMessage/Idle > p0:ExecPostNode/Idle > p1:ExecPreNode/Idle > p1:ShowMessage/Start > p1:ShowMessage/Showing > p1:ShowMessage/Idle > p1:ExecPostNode/Idle > p2:ExecPreNode/Idle > p2:ShowMessage/Start > p2:ShowMessage/Showing > p2:ShowMessage/Idle > p2:ExecPostNode/Idle > p3:ExecPreNode/Idle > p3:ShowMessage/Start > p3:ShowMessage/Showing > p3:ShowMessage/Idle > p3:ExecPostNode/Idle > p4:ExecPreNode/Idle > p4:ShowMessage/Start > p4:ShowMessage/Showing > p4:ShowMessage/Idle > p4:ExecPostNode/Idle > p5:ExecPreNode/Idle > p5:ShowMessage/Start > p5:ShowMessage/Showing > p5:ShowMessage/Idle > p5:ExecPostNode/Idle > p6:ExecPreNode/Idle > p6:ShowMessage/Start > p6:ShowMessage/Showing > p6:ShowMessage/Idle > p6:ExecPostNode/Idle > p7:ExecPreNode/Idle > p7:ShowMessage/Start > p7:ShowMessage/Showing > p7:ShowMessage/Idle > p7:ExecPostNode/Idle > p8:ExecPreNode/Idle > p8:ShowMessage/Start > p8:ShowMessage/Showing > p8:ShowMessage/Idle > p8:ExecPostNode/Idle > p9:ExecPreNode/Idle > p9:ShowMessage/Start > p9:ShowMessage/Showing > p9:ShowMessage/Idle > p9:ExecPostNode/Idle > p10:ExecPreNode/Idle > p10:ShowMessage/Start > p10:ShowMessage/Showing > p10:ShowMessage/Idle > p10:ExecPostNode/Idle > p11:ExecPreNode/Idle > p11:ShowMessage/Start > p11:ShowMessage/Showing > p11:ShowMessage/Idle > p11:ExecPostNode/Idle > p12:ExecPreNode/Idle > p12:ShowMessage/Start"
+            ]
+          },
+          {
+            "crossing": 3,
+            "from": "stg_0103_nb_01",
+            "routesOffered": "stage 3 of 16: stg_0103_nb_01",
+            "driver": "nextstage: stage 3 of 16 (stg_0103_nb_01), option 0 of stg_0104_n | stg_0105_n",
+            "reached": "stg_0104_n/ma_0104_A_sta",
+            "seconds": 6.0,
+            "nextRoutes": "stage 5 of 16: stg_0105_nb_01",
+            "stuck": "Play not free for 23s in ma_01_bos_m_01: state Event (pre Main, next Max), started True, event True, reserve True; menus not closed: none",
+            "storyScenesSoFar": [
+              "Story scene in stg_0102_n/ma_0102_A_sta passed in 4.0s, 17 presses of next page, 17 text-finished signals; steps p0:ShowMessage/Showing > p0:ShowMessage/Idle > p0:ExecPostNode/Idle > p1:ExecPreNode/Idle > p1:ShowMessage/Start > p1:ShowMessage/Showing > p1:ShowMessage/Idle > p1:ExecPostNode/Idle > p2:ExecPreNode/Idle > p2:ShowMessage/Start > p2:ShowMessage/Showing > p2:ShowMessage/Idle > p2:ExecPostNode/Idle > p3:ExecPreNode/Idle > p3:ShowMessage/Start > p3:ShowMessage/Showing > p3:ShowMessage/Idle > p3:ExecPostNode/Idle > p4:ExecPreNode/Idle > p4:ShowMessage/Start > p4:ShowMessage/Showing > p4:ShowMessage/Idle > p4:ExecPostNode/Idle > p5:ExecPreNode/Idle > p5:ShowMessage/Start > p5:ShowMessage/Showing > p5:ShowMessage/Idle > p5:ExecPostNode/Idle > p6:ExecPreNode/Idle > p6:ShowMessage/Start > p6:ShowMessage/Showing > p6:ShowMessage/Idle > p6:ExecPostNode/Idle > p7:ExecPreNode/Idle > p7:ShowMessage/Start > p7:ShowMessage/Showing > p7:ShowMessage/Idle > p7:ExecPostNode/Idle > p8:ExecPreNode/Idle > p8:ShowMessage/Start > p8:ShowMessage/Showing > p8:ShowMessage/Idle > p8:ExecPostNode/Idle > p9:ExecPreNode/Idle > p9:ShowMessage/Start > p9:ShowMessage/Showing > p9:ShowMessage/Idle > p9:ExecPostNode/Idle > p10:ExecPreNode/Idle > p10:ShowMessage/Start > p10:ShowMessage/Showing > p10:ShowMessage/Idle > p10:ExecPostNode/Idle > p11:ExecPreNode/Idle > p11:ShowMessage/Start > p11:ShowMessage/Showing > p11:ShowMessage/Idle > p11:ExecPostNode/Idle > p12:ExecPreNode/Idle > p12:ShowMessage/Start",
+              "Story scene in stg_0103_nb_01/ma_01_bos_m_01 passed in 15.5s, 18 presses of next page, 18 text-finished signals; steps p0:ShowMessage/Showing > p0:ShowMessage/Idle > p0:ExecPostNode/Idle > p1:ExecPreNode/Idle > p1:ShowMessage/Start > p1:ShowMessage/Showing > p1:ShowMessage/Idle > p1:ExecPostNode/Idle > p2:ExecPreNode/Idle > p2:ShowMessage/Start > p2:ShowMessage/Showing > p2:ShowMessage/Idle > p2:ExecPostNode/Idle > p3:ExecPreNode/Idle > p3:ShowMessage/Start > p3:ShowMessage/Showing > p3:ShowMessage/Idle > p3:ExecPostNode/Idle > p4:ExecPreNode/Idle > p4:ShowMessage/Start > p4:ShowMessage/Showing > p4:ShowMessage/Idle > p4:ExecPostNode/Idle > p5:ExecPreNode/Idle > p5:ShowMessage/Start > p5:ShowMessage/Showing > p5:ShowMessage/Idle > p5:ExecPostNode/Idle > p6:ExecPreNode/Idle > p6:ShowMessage/Start > p6:ShowMessage/Showing > p6:ShowMessage/Idle > p6:ExecPostNode/Idle > p7:ExecPreNode/Idle > p7:ShowMessage/Start > p7:ShowMessage/Showing > p7:ShowMessage/Idle > p7:ExecPostNode/Idle > p8:ExecPreNode/Idle > p8:ShowMessage/Start > p8:ShowMessage/Showing > p8:ShowMessage/Idle > p8:ExecPostNode/Idle > p9:ExecPreNode/Idle > p9:ShowMessage/Start > p9:ShowMessage/Showing > p9:ShowMessage/Idle > p9:ExecPostNode/Idle > p10:ExecPreNode/Idle > p10:ShowMessage/Start > p10:ShowMessage/Showing > p10:ShowMessage/Idle > p10:ExecPostNode/Idle > p11:ExecPreNode/Idle > p11:ShowMessage/Start > p11:ShowMessage/Showing > p11:ShowMessage/Idle > p11:ExecPostNode/Idle > p12:ExecPreNode/Idle > p12:ShowMessage/Start"
+            ]
+          }
+        ],
+        "crossed": 3,
+        "reachedLast": false,
+        "storyScenes": [
+          "Story scene in stg_0102_n/ma_0102_A_sta passed in 4.0s, 17 presses of next page, 17 text-finished signals",
+          "Story scene in stg_0103_nb_01/ma_01_bos_m_01 passed in 15.5s, 18 presses of next page, 18 text-finished signals"
+        ],
+        "stagesVisited": "stg_0102_n > stg_0103_nb_01 > stg_0104_n",
+        "restartStage": "stg_0104_n -> stg_0104_n",
+        "restartRoom": "ma_0104_A_sta -> ma_0104_A_sta",
+        "sameStageAndRoom": true,
+        "nextRoutesAfterRestart": "stage 5 of 16: stg_0105_nb_01 -> stage 5 of 16: stg_0105_nb_01",
+        "sameNextRoutes": true,
+        "exceptions": 0
+      },
+      {
+        "save": "p1",
+        "reportWhole": true,
+        "reportSeeded": true,
+        "reportLines": "26 whole / 26 seeded",
+        "story": "World report: story phase 10100, step 10 of 20 in the phase table (10010 to 10190); hell mode False",
+        "sameWorldReport": true,
+        "differences": [],
+        "stepsOffered": [
+          "d0001 step 1: offers stg_0101_n; locked none",
+          "d0001 step 2: offers stg_0102_n, stg_0103_n; locked none",
+          "d0001 step 3: offers stg_0103_nb_01, stg_0103_nb_02, stg_0103_nb_03; locked none",
+          "d0001 step 4: offers stg_0104_n, stg_0105_n; locked none",
+          "d0001 step 5: offers stg_0105_nb_01, stg_0105_nb_02, stg_0105_nb_03; locked none",
+          "d0001 step 6: offers stg_0201_n; locked none",
+          "d0001 step 7: offers stg_0202_n, stg_0203_n; locked none",
+          "d0001 step 8: offers stg_0203_nb_01, stg_0203_nb_02, stg_0203_nb_03; locked none",
+          "d0001 step 9: offers stg_0204_n, stg_0205_n; locked none",
+          "d0001 step 10: offers stg_0205_nb_01; locked stg_0205_nb_02 (needs More_GlobalByteFlag Clear_Bos2_5 1), stg_0205_nb_03 (needs More_GlobalByteFlag Clear_Bos2_5 1)",
+          "d0001 step 11: offers stg_0301_n; locked none",
+          "d0001 step 12: offers stg_0302_n, stg_0303_n; locked none",
+          "d0001 step 13: offers stg_0303_nb_01, stg_0303_nb_02, stg_0303_nb_03; locked none",
+          "d0001 step 14: offers stg_0304_n, stg_0305_n; locked none",
+          "d0001 step 15: offers stg_0305_nb_01; locked none",
+          "d0001 step 16: offers stg_0305_nb_02; locked none"
+        ],
+        "crossings": [
+          {
+            "crossing": 1,
+            "from": "stg_0101_n",
+            "routesOffered": "stage 2 of 16: stg_0102_n | stg_0103_n",
+            "driver": "nextstage: stage 1 of 16 (stg_0101_n), option 0 of stg_0102_n | stg_0103_n",
+            "reached": "stg_0102_n/ma_0102_A_sta",
+            "seconds": 6.0,
+            "nextRoutes": "stage 3 of 16: stg_0103_nb_01",
+            "stuck": "",
+            "storyScenesSoFar": []
+          },
+          {
+            "crossing": 2,
+            "from": "stg_0102_n",
+            "routesOffered": "stage 3 of 16: stg_0103_nb_01",
+            "driver": "nextstage: stage 2 of 16 (stg_0102_n), option 0 of stg_0103_nb_01",
+            "reached": "stg_0103_nb_01/ma_01_bos_m_01",
+            "seconds": 12.0,
+            "nextRoutes": "stage 3 of 16: stg_0103_nb_01",
+            "stuck": "Play not free for 8s in ma_01_bos_m_01: state Event (pre Main, next Max), started True, event True, reserve False; menus not closed: none",
+            "storyScenesSoFar": []
+          },
+          {
+            "crossing": 3,
+            "from": "stg_0103_nb_01",
+            "routesOffered": "stage 3 of 16: stg_0103_nb_01",
+            "driver": "nextstage: stage 3 of 16 (stg_0103_nb_01), option 0 of stg_0104_n | stg_0105_n",
+            "reached": "stg_0104_n/ma_0104_A_sta",
+            "seconds": 6.0,
+            "nextRoutes": "stage 5 of 16: stg_0105_nb_01",
+            "stuck": "Play not free for 8s in ma_01_bos_m_01: state Event (pre Main, next Max), started True, event True, reserve False; menus not closed: none",
+            "storyScenesSoFar": []
+          }
+        ],
+        "crossed": 3,
+        "reachedLast": false,
+        "storyScenes": [],
+        "stagesVisited": "stg_0102_n > stg_0103_nb_01 > stg_0104_n",
+        "restartStage": "stg_0104_n -> stg_0104_n",
+        "restartRoom": "ma_0104_A_sta -> ma_0104_A_sta",
+        "sameStageAndRoom": true,
+        "nextRoutesAfterRestart": "stage 5 of 16: stg_0105_nb_01 -> stage 5 of 16: stg_0105_nb_01",
+        "sameNextRoutes": true,
+        "exceptions": 0
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "Route crossings use nextstage 0 for world observation and do not establish a boss victory."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "early-restart-driver.log",
+      "early-restart-mod.log",
+      "early-restart-phase.log",
+      "early-restart-server.log",
+      "early-seeded-driver.log",
+      "early-seeded-mod.log",
+      "early-seeded-phase.log",
+      "early-seeded-server.log",
+      "early-whole-driver.log",
+      "early-whole-mod.log",
+      "early-whole-phase.log",
+      "early-whole-server.log",
+      "evidence.json",
+      "p1-restart-driver.log",
+      "p1-restart-mod.log",
+      "p1-restart-phase.log",
+      "p1-restart-server.log",
+      "p1-seeded-driver.log",
+      "p1-seeded-mod.log",
+      "p1-seeded-phase.log",
+      "p1-seeded-server.log",
+      "p1-whole-driver.log",
+      "p1-whole-mod.log",
+      "p1-whole-phase.log",
+      "p1-whole-server.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

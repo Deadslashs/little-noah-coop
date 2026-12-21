@@ -44,14 +44,19 @@ try {
     $previous = ''
     $room = ''
     for ($i = 0; $i -lt 16; $i++) {
-        $last = Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'a room checkpoint' -Seconds 130 -Condition {
-            $c = Read-ServerLogLines -Path $ctx.Paths.Server | Where-Object { $_ -match 'Room checkpoint: stg_' } | Select-Object -Last 1
+        $last = Wait-ServerCondition -Context $ctx -ProcessRecord $run1 -Description 'a room checkpoint or deferred boss room' -Seconds 130 -Condition {
+            $c = Read-ServerLogLines -Path $ctx.Paths.Server | Where-Object { $_ -match 'Room checkpoint: stg_|Room checkpoint in stg_\w+/\S+ waits until the room is cleared' } | Select-Object -Last 1
             if ($c -and $c -ne $previous) { return $c }
             return $null
         }
-        if ($last -notmatch 'saved to slot [0-9]+: True;') { throw 'Invalid checkpoint' }
+        if ($last -match 'Room checkpoint: (\S+) saved to slot [0-9]+: True;') {
+            $room = $Matches[1]
+        } elseif ($last -match 'Room checkpoint in (\S+) waits until the room is cleared') {
+            $room = $Matches[1]
+        } else {
+            throw 'Invalid checkpoint'
+        }
         $previous = $last
-        $room = [regex]::Match($last, 'checkpoint: (\S+) saved').Groups[1].Value
         Write-ServerStep -Context $ctx -Message "arrived $room"
         if ($room -like "$Boss*") { break }
         Start-Sleep -Seconds 3
@@ -119,7 +124,7 @@ try {
 
     Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run1 `
         -TraceFilter 'AUDIT |bosshit|nextstage: |enemies: |cleared: |Loot ' -TraceLogName 'trace.log' `
-        -ServerFilter 'Story scene|Room checkpoint: |Play not free|Closing a prompt|Next routes|Starting dungeon|World report: story phase|Save path verified=|Server Noah:' `
+        -ServerFilter 'Story scene|Room checkpoint[: ]|Play not free|Closing a prompt|Next routes|Starting dungeon|World report: story phase|Save path verified=|Server Noah:' `
         -ServerLogName 'server.log' `
         -KeepUnityLogTailOnUnexpectedExit
 
@@ -144,7 +149,7 @@ try {
         try {
             Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $run1 `
                 -TraceFilter 'AUDIT |bosshit|nextstage: |enemies: |cleared: |Loot ' -TraceLogName 'trace.log' `
-                -ServerFilter 'Story scene|Room checkpoint: |Play not free|Closing a prompt|Next routes|Starting dungeon|World report: story phase|Save path verified=|Server Noah:' `
+                -ServerFilter 'Story scene|Room checkpoint[: ]|Play not free|Closing a prompt|Next routes|Starting dungeon|World report: story phase|Save path verified=|Server Noah:' `
                 -ServerLogName 'server.log' `
                 -KeepUnityLogTailOnUnexpectedExit
         } catch {

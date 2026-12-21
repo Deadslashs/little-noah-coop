@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "ServerFailure-UnknownPrompt",
+  "decisions": [
+    "S10",
+    "S17"
+  ],
+  "timestampUtc": "2026-12-21T15:31:17.7575805Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "776B2876BDED279488506D81550A24ECA81DF8AF132114B1536B431D6772060B",
+    "noahCoopShort": "776B2876BDED",
+    "testDriverSha256": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703",
+    "testDriverShort": "17B88C97AAF0",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_FAILURE_AUDIT",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 90892,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-21T15:30:32.0560240Z",
+        "stoppedUtc": "2026-12-21T15:31:16.3372572Z",
+        "exitCode": 0,
+        "peakWorkingSetMB": 792.3,
+        "cpuSeconds": 64.98,
+        "respondingSamples": 69,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261221-153031 (ServerFailure-UnknownPrompt, step 03). NoahCoop=776B2876BDED TestDriver=17B88C97AAF0",
+    "run1 server started without graphics, pid 90892",
+    "command: failmenu unknown",
+    "command: failmenu status",
+    "command: faildialog open UNVERIFIED_TEST_PROMPT",
+    "command: faildialog close",
+    "command: failmenu close",
+    "command: failmenu unknown"
+  ],
+  "expectations": [
+    "Pause safely on an unknown blocking menu and log the menu class/ID rather than only the room (S17).",
+    "Verify prompt identity and handler before clicking DialogMenu; never auto-click an unverified prompt (S17).",
+    "Step 13 review: while an unknown menu holds play, P1's End stops hosting without saving; the next start resumes from the last valid checkpoint."
+  ],
+  "observed": {
+    "unknownMenuLogLine": "2026-12-21T15:31:03.9968584Z Status paused: Waiting for P1: a menu the server does not know is open (DialogMenu id CautionAccDialog state Opened, title \"タイトル\", message \"UNVERIFIED_TEST_PROMPT\", handler none; SystemMenu id SystemMenu state Opened)",
+    "unknownMenuIdentifiesClass": true,
+    "dialogAutoClickLogLine": null,
+    "unverifiedDialogAutoClicked": false,
+    "pausedStatusFile": "state=paused\r\nstep=Waiting for P1: a menu the server does not know is open (DialogMenu id CautionAccDialog state Opened, title \"タイトル\", message \"UNVERIFIED_TEST_PROMPT\", handler none; SystemMenu id SystemMenu state Opened)\r\nsince=2026-12-21T15:31:03.9969781Z\r\n",
+    "resumedLogLine": "2026-12-21T15:31:10.9981251Z The unknown menu closed; resuming (SystemMenu id SystemMenu state Opened)",
+    "resumedStatusFile": "state=ready\r\nstep=Ready for players\r\nsince=2026-12-21T15:31:10.9999427Z\r\n",
+    "endDuringPauseLogLine": "2026-12-21T15:31:14.8853315Z P1 ended hosting while an unknown menu held play (SystemMenu id SystemMenu state Opened). The server quits without saving; the next start resumes from the last valid checkpoint",
+    "endDuringPauseExit": "pid=90892\r\nkind=stopped\r\nwhy=P1 ended hosting while recovery waited\r\nat=2026-12-21T15:31:14.8861176Z\r\n",
+    "endDuringPauseSlotUnchanged": true
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

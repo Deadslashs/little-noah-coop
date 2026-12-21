@@ -211,7 +211,7 @@ namespace NoahCoop
             // Step 14: a cleared room in a stage the last checkpoint did not cover (a boss stage, whose only room was
             // deferred until its clear, the only case this covers) still has save parameters from the previous stage. Refresh them as the native
             // Save & Quit does (UpdateSaveParam(Any), then SaveGame in the same frame), only once the room is cleared.
-            else if (haveSavedRoom && key == deferredRoom && stage.GetStageId() != savedStage && stage.IsClearContent())
+            else if (haveSavedRoom && stage.GetStageId() == deferredStage && key == deferredRoom && stage.GetStageId() != savedStage && stage.IsClearContent())
             {
                 gm.UpdateSaveParam(SaveType.Any, false);
                 Say($"Room checkpoint in {stage.GetStageId()}/{stage.GetCurrentMapId()}: the room is cleared; refreshing the save parameters as the native Save & Quit does");

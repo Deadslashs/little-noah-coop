@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "StoryPhase-both",
+  "decisions": [
+    "S04",
+    "S10",
+    "S17",
+    "S48"
+  ],
+  "timestampUtc": "2026-12-21T16:21:26.3338781Z",
+  "verificationLevel": "sandbox",
+  "outcome": "PASS",
+  "build": {
+    "noahCoopSha256": "40BD6DC8C2A2AE2E3C8ECD3C639077BE2018F7DD10152B9C2EF369E8F70D3798",
+    "noahCoopShort": "40BD6DC8C2A2",
+    "testDriverSha256": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703",
+    "testDriverShort": "17B88C97AAF0",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-vs-seeded",
+    "sourceSave": "both",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_STORY_AUDIT"
+    ],
+    "startupOrder": [
+      "p1-seeded:server",
+      "p1-whole:server",
+      "early-seeded:server",
+      "early-whole:server"
+    ],
+    "processes": [
+      {
+        "tag": "p1-seeded",
+        "role": "server",
+        "pid": 97980,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\p1-seeded-unity.log\" -noah-server \"<work>\\p1-seeded\" -noah-seed \"<work>\\p1-seeded-seed.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-21T16:14:06.9231040Z",
+        "stoppedUtc": "2026-12-21T16:15:50.2397798Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 815.7,
+        "cpuSeconds": 150.59,
+        "respondingSamples": 166,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "p1-whole",
+        "role": "server",
+        "pid": 96244,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\p1-whole-unity.log\" -noah-server \"<work>\\p1-whole\" -noah-test-reference -noah-dev-autostart",
+        "startedUtc": "2026-12-21T16:15:50.3967357Z",
+        "stoppedUtc": "2026-12-21T16:17:33.6543573Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 819.1,
+        "cpuSeconds": 146.2,
+        "respondingSamples": 166,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "early-seeded",
+        "role": "server",
+        "pid": 37388,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\early-seeded-unity.log\" -noah-server \"<work>\\early-seeded\" -noah-seed \"<work>\\early-seeded-seed.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-dev-autostart",
+        "startedUtc": "2026-12-21T16:17:33.8478836Z",
+        "stoppedUtc": "2026-12-21T16:19:28.2821563Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 804.2,
+        "cpuSeconds": 158.86,
+        "respondingSamples": 184,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "early-whole",
+        "role": "server",
+        "pid": 91208,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\early-whole-unity.log\" -noah-server \"<work>\\early-whole\" -noah-test-reference -noah-dev-autostart",
+        "startedUtc": "2026-12-21T16:19:28.4172500Z",
+        "stoppedUtc": "2026-12-21T16:21:24.6733863Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 808.1,
+        "cpuSeconds": 167.8,
+        "respondingSamples": 187,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261221-161406 (StoryPhase-both, step 01). NoahCoop=40BD6DC8C2A2 TestDriver=17B88C97AAF0",
+    "p1-seeded server started without graphics, pid 97980",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "p1-whole server started without graphics, pid 96244",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "early-seeded server started without graphics, pid 37388",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "early-whole server started without graphics, pid 91208",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0",
+    "command: nextstage 0"
+  ],
+  "expectations": [
+    "Match resolved phase row, registered phase triggers, active event IDs, dialogue page counts and boss counters between whole-save and seeded runs across town and 8 stages."
+  ],
+  "observed": {
+    "fixedDungeonSeed": 874996794,
+    "matchedSampleCounts": {
+      "p1": 28,
+      "early": 30
+    }
+  },
+  "failures": [],
+  "coverageGaps": [
+    "Uses nextstage 0 route crossings for paired story comparison; boss combat victory through damage belongs to Step 14."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "early-seeded-mod.log",
+      "early-seeded-phase.log",
+      "early-seeded-server.log",
+      "early-seeded.log",
+      "early-whole-mod.log",
+      "early-whole-phase.log",
+      "early-whole-server.log",
+      "early-whole.log",
+      "evidence.json",
+      "p1-seeded-mod.log",
+      "p1-seeded-phase.log",
+      "p1-seeded-server.log",
+      "p1-seeded.log",
+      "p1-whole-mod.log",
+      "p1-whole-phase.log",
+      "p1-whole-server.log",
+      "p1-whole.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

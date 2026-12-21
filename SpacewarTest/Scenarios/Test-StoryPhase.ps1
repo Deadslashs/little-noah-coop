@@ -23,6 +23,7 @@ function Get-StorySequence([string]$tag) {
     $town
     $arrivals = @(Read-ServerLogLines -Path (Join-Path $ctx.EvidenceDir "$tag-server.log") | ForEach-Object {
         if ($_ -match 'Room checkpoint: (\S+) saved') { $Matches[1] }
+        elseif ($_ -match 'Room checkpoint in (\S+) waits until the room is cleared') { $Matches[1] }
     })
     if ($arrivals.Count -ne 8 -or $arrivals[1] -notlike 'stg_0102_n/*' -or $arrivals[-1] -notlike 'stg_0203_nb_*') {
         throw "$tag incomplete route"
@@ -80,15 +81,18 @@ function Invoke-StoryArm([string]$tag, [string]$src, [bool]$seeded) {
                 if ($lines -match 'verified=False|Seeding .* failed|World report failed') {
                     throw "$tag invalid profile"
                 }
-                $cp = $lines | Where-Object { $_ -match 'Room checkpoint: stg_' } | Select-Object -Last 1
+                $cp = $lines | Where-Object { $_ -match 'Room checkpoint: stg_|Room checkpoint in stg_\w+/\S+ waits until the room is cleared' } | Select-Object -Last 1
                 if ($cp -and $cp -ne $previous) { return $cp }
                 return $null
             }
             $allLines = Read-ServerLogLines -Path $ctx.Paths.Server
-            if (!($allLines -match 'Save path verified=True') -or $last -notmatch 'checkpoint: (stg_\w+/\w+) saved .*: True;') {
+            $reached = if ($last -match 'checkpoint: (stg_\w+/\w+) saved .*: True;') { $Matches[1] }
+                elseif ($last -match 'Room checkpoint in (stg_\w+/\w+) waits until the room is cleared') { $Matches[1] }
+                else { $null }
+            if (!($allLines -match 'Save path verified=True') -or !$reached) {
                 throw "$tag checkpoint or isolation failed"
             }
-            Write-ServerStep -Context $ctx -Message "$tag $i $($Matches[1])"
+            Write-ServerStep -Context $ctx -Message "$tag $i $reached"
             $previous = $last
             Start-Sleep -Milliseconds 500
             $traceNow = Read-ServerLogLines -Path $ctx.Paths.Trace
@@ -103,7 +107,7 @@ function Invoke-StoryArm([string]$tag, [string]$src, [bool]$seeded) {
     } finally {
         Stop-IsolatedServerProcess -Context $ctx -ProcessRecord $rec `
             -TraceFilter 'AUDIT |nextstage: ' -TraceLogName "$tag.log" `
-            -ServerFilter 'Story scene in |Room checkpoint: |World report: story phase|Seeded from|Starting dungeon|Save path verified=' `
+            -ServerFilter 'Story scene in |Room checkpoint[: ]|World report: story phase|Seeded from|Starting dungeon|Save path verified=' `
             -ServerLogName "$tag-server.log"
     }
     if ($rawServerIssues) { throw "$tag invalid story trace" }
