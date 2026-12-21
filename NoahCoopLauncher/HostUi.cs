@@ -126,7 +126,7 @@ internal sealed class HostUi
     {
         if (busy || Hosting) return;   // repeated clicks start nothing more
         busy = true;
-        foreach (var l in lobbyControls) l.Enabled = false;   // v0.5.1-b step 02: no join or solo start while hosting is prepared
+        foreach (var l in lobbyControls) l.Enabled = false;   // v0.5.1-b step 02: no join while hosting is prepared
         try
         {
             config = HostCoop.Load(root);

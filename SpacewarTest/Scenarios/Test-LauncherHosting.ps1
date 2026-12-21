@@ -1,9 +1,8 @@
-# v0.5.1-b step 02 (S09, S37, D8): Single Player, Join Friend and Host Co-op from the real launcher window, with P1's
+# v0.5.1-b step 02 (S09, S37, D8): Join Friend and Host Co-op from the real launcher window, with P1's
 # game opened by the launcher. The launcher runs on the P1 test copy (SpacewarTest\Dual\Host) with its own data folder.
 # P1's game uses an isolated profile under Dual\Host\TestSaves.
-#   solo      Single Player clicked twice opens one game, with no server, and drops an older join request
 #   join      a wrong lobby ID starts nothing; a full one opens the game, which reads it; no server
-#   host      Host Co-op clicked three times, with Single Player and Join clicked too: one server, one watchdog, one game,
+#   host      Host Co-op clicked three times, with Join clicked too: one server, one watchdog, one game,
 #             opened after the server's Steam login. A second server started on the same session is refused
 #   failed    a start that fails, then a retry: the checkpoints stay as they were and the same session resumes
 #   occupied  hosting against a session another server owns: refused before and after the slot choice, nothing changes
@@ -127,22 +126,9 @@ try {
     Write-Settings -launchGame '1'
     $oldLobby = '109775240917155841'; $lobby = '109775240917155842'   # well-formed lobby IDs that name no lobby
 
-    # ---- solo ----
-    [IO.File]::WriteAllText($launchFile, $oldLobby)
-    Clear-GameLogs; Open-Launcher
-    $solo = Wait-Id $main 'SinglePlayer'
-    Save-Picture ([IntPtr]$main.Current.NativeWindowHandle) 'launcher'
-    Step 'Single Player clicked twice at once'; 1..2 | ForEach-Object { Click $solo }
-    $closed = $launcher.WaitForExit(15000)
-    Wait-Game 'solo'
-    $joined = (Read-Shared $gameLogs['mod.log']) -match '\[online\] Joining lobby'
-    Check 'Single Player opens one game and closes the launcher' ($closed -and @(Games).Count -eq 1) "games $(@(Games).Count), launcher closed $closed"
-    Check 'Single Player starts no server' (@(Servers).Count -eq 0 -and @(Watchdogs).Count -eq 0 -and !(Test-Path -LiteralPath $serverCopy) -and !(Test-Path -LiteralPath $watch)) "servers $(@(Servers).Count), watchdogs $(@(Watchdogs).Count), server copy made $(Test-Path -LiteralPath $serverCopy)"
-    Check 'Single Player drops an older join request' (!$joined -and !(Test-Path -LiteralPath $launchFile)) "request left $(Test-Path -LiteralPath $launchFile), game tried to join $joined"
-    Close-Game 'solo'
-
     # ---- join ----
     Clear-GameLogs; Open-Launcher
+    Save-Picture ([IntPtr]$main.Current.NativeWindowHandle) 'launcher'
     $edit = @($main.FindAll($Tree::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.ClassName -like '*.EDIT.*' })[0]
     function Set-Lobby([string]$text) { [void][NoahUi.Native]::SendMessage([IntPtr]$edit.Current.NativeWindowHandle, 0x000C, [IntPtr]0, $text) }   # WM_SETTEXT
     Set-Lobby '12345'
@@ -162,9 +148,9 @@ try {
     # ---- host ----
     [IO.File]::WriteAllText($launchFile, $oldLobby)
     Clear-GameLogs; Open-Launcher
-    $hostButton = Wait-Id $main 'HostCoop'; $solo = Find-Id $main 'SinglePlayer'; $join = Find-Id $main 'JoinFriend'
-    Step 'Host Co-op clicked three times, then Single Player and Join friend, all at once'
-    1..3 | ForEach-Object { Click $hostButton }; Click $solo; Click $join
+    $hostButton = Wait-Id $main 'HostCoop'; $join = Find-Id $main 'JoinFriend'
+    Step 'Host Co-op clicked three times, then Join friend, all at once'
+    1..3 | ForEach-Object { Click $hostButton }; Click $join
     $picker = Wait-Window $launcher.Id 'Host Co-op: choose a save slot' 300
     $pickers = @(Get-Windows $launcher.Id | Where-Object { $_.Current.Name -eq 'Host Co-op: choose a save slot' }).Count
     Check 'clicks during the preparation start nothing else' ($pickers -eq 1 -and @(Games).Count -eq 0 -and @(Servers).Count -eq 0 -and !$launcher.HasExited) "slot pickers $pickers, games $(@(Games).Count), servers $(@(Servers).Count)"

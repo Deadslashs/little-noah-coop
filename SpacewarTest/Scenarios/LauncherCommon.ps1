@@ -42,7 +42,7 @@ Add-Type -Namespace NoahUi -Name Native -MemberDefinition @'
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, uint msg, IntPtr w, string l);
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, uint msg, IntPtr w, System.Text.StringBuilder l);
 '@
-$ControlText = @{ HostCoop = 'Host Co-op'; SinglePlayer = 'Single Player'; JoinFriend = 'Join friend'; EmptyTimeout = 'Empty-session timeout:*'; HostStatus = 'Hosting *'; StartRun = 'Start run'
+$ControlText = @{ HostCoop = 'Host Co-op'; JoinFriend = 'Join friend'; EmptyTimeout = 'Empty-session timeout:*'; HostStatus = 'Hosting *'; StartRun = 'Start run'
     StopHosting = 'Stop Hosting...'; HostBack = 'Back'; Slot1 = 'Slot 1:*'; Slot2 = 'Slot 2:*'; Slot3 = 'Slot 3:*'
     RecoveryText = 'This slot has a co-op session.*'; ResumeSession = 'Resume Session'; NewSession = 'Start New Session'
     CancelSession = 'Cancel'; StopCancel = 'Cancel'; TimeoutSave = 'Save'; GiveUp = 'Give Up...'; SaveQuit = 'Save*Quit'

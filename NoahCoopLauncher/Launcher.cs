@@ -70,7 +70,7 @@ internal static class Launcher
     static System.Threading.EventWaitHandle showRequest;
 
     // The one request P1's game reads when it starts: the lobby to join. Null removes a request no game has read, so
-    // Single Player and Host Co-op never carry out an earlier Join (v0.5.1-b step 02).
+    // Host Co-op never carries out an earlier Join (v0.5.1-b step 02).
     internal static void SetJoinRequest(string root, string lobby)
     {
         string dest = Path.Combine(root, "BepInEx", "config", "NoahCoop.launch");
@@ -115,9 +115,8 @@ internal static class Launcher
         var label = new Label { UseCompatibleTextRendering = true, Text = "Host's lobby ID", Left = 54, Top = 253, AutoSize = true, BackColor = Color.Transparent };
         var id = new TextBox { Left = 69, Top = 291, Width = 590, MaxLength = 22, BackColor = LauncherTheme.Paper,
             ForeColor = LauncherTheme.Ink, BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 19, GraphicsUnit.Pixel) };
-        var join = theme.ActionButton("Join friend", "JoinFriend", 54, 342, 198, 56, false);
-        var solo = theme.ActionButton("Single Player", "SinglePlayer", 266, 342, 198, 56, false);
-        var host = theme.ActionButton("Host Co-op", "HostCoop", 478, 342, 198, 56, true);
+        var join = theme.ActionButton("Join friend", "JoinFriend", 54, 342, 300, 56, false);
+        var host = theme.ActionButton("Host Co-op", "HostCoop", 376, 342, 300, 56, true);
         var updates = new LinkLabel { UseCompatibleTextRendering = true, Text = "Checking for updates...", Left = 363, Top = 201, Width = 311, Height = 30,
             BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleRight, LinkColor = LauncherTheme.Link,
             ActiveLinkColor = Color.Maroon, DisabledLinkColor = LauncherTheme.Ink };
@@ -166,7 +165,7 @@ internal static class Launcher
             if (development) return;
             if (asset == null) { await check(true); return; }
             installing = true;
-            updates.Enabled = join.Enabled = solo.Enabled = host.Enabled = false;
+            updates.Enabled = join.Enabled = host.Enabled = false;
             try
             {
                 Updates.EnsureGameClosed();
@@ -178,7 +177,7 @@ internal static class Launcher
             catch (Exception ex)
             {
                 installing = false; updates.Text = "Retry update  " + latest.tag_name;
-                updates.Enabled = join.Enabled = solo.Enabled = host.Enabled = true;
+                updates.Enabled = join.Enabled = host.Enabled = true;
                 MessageBox.Show(form, ex.Message, "Update failed");
             }
         };
@@ -192,7 +191,7 @@ internal static class Launcher
             var version = ModInstall.Inspect(root, development).Prepare(root);
             ModInstall.CheckRunningGame(root, version, HostCoop.Load(root).ServerCopy);
         };
-        var hosting = new HostUi(form, theme, root, development, new Control[] { label, id, join, solo, host }, host, mod, prepare);
+        var hosting = new HostUi(form, theme, root, development, new Control[] { label, id, join, host }, host, mod, prepare);
         if (showRequest != null)
             System.Threading.ThreadPool.RegisterWaitForSingleObject(showRequest, (state, timedOut) =>
             {
@@ -209,7 +208,7 @@ internal static class Launcher
                     throw new InvalidOperationException("Paste the full numeric Steam lobby ID from the host.");
                 ModInstall.CheckGameFolder(root);
                 installing = true;
-                updates.Enabled = join.Enabled = solo.Enabled = host.Enabled = false;
+                updates.Enabled = join.Enabled = host.Enabled = false;
                 mod.Text = "Checking BepInEx and installing build 793 if needed...";
                 await System.Threading.Tasks.Task.Run(() => BepRuntime.Ensure(root));
                 var version = ModInstall.Inspect(root, development).Prepare(root);
@@ -226,26 +225,14 @@ internal static class Launcher
                 if (!form.IsDisposed)
                 {
                     updates.Enabled = !development;
-                    join.Enabled = solo.Enabled = host.Enabled = true;
+                    join.Enabled = host.Enabled = true;
                     try { inspect(); } catch (Exception ex) { mod.Text = ex.Message; }
                 }
             }
         };
         join.Click += (sender, args) => launch();
-        // v0.5.1-b step 02 (S37): Single Player only opens the game. No server, no watchdog and no join request.
-        solo.Click += (sender, args) =>
-        {
-            try
-            {
-                ModInstall.CheckGameFolder(root);
-                SetJoinRequest(root, null);
-                StartGame(root, development);
-                form.Close();
-            }
-            catch (Exception ex) { MessageBox.Show(form, ex.Message, "Little Noah Co-op"); }
-        };
         form.AcceptButton = join;
-        form.Controls.AddRange(new Control[] {title, label, id, join, solo, host});
+        form.Controls.AddRange(new Control[] {title, label, id, join, host});
         form.Shown += (sender, args) => id.Focus();
         Application.Run(form);
     }
