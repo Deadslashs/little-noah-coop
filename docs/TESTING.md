@@ -1133,6 +1133,32 @@ Also repeat the existing crash, reload, invalid checkpoint, rollback approval an
   - Story, boss trace, stop/recovery, watchdog, empty-session edges, Steam, lobby, launcher UI, continuous stage (`40BD6DC8C2A2` / `2622228A144E`): `Test-StoryPhase.ps1 -Save both` ([20261221-161406](../SpacewarTest/Evidence/v0.5.0-b-story/20261221-161406/steps.log), PASS), `Test-BossDefeat.ps1 -Save early -Boss stg_0103_nb_` ([20261221-162606](../SpacewarTest/Evidence/v0.5.0-b-boss/20261221-162606/steps.log), PASS), `Test-StopHosting.ps1` ([20261221-163952](../SpacewarTest/Evidence/v0.5.0-b-stop/20261221-163952/steps.log), VERIFIED), `Test-StopRecovery.ps1` ([20261221-164342](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261221-164342/steps.log), VERIFIED), `Test-Watchdog.ps1` ([20261221-165420](../SpacewarTest/Evidence/v0.5.0-b-watchdog/20261221-165420/steps.log), VERIFIED, longest heartbeat gap 1.3 s of 10 s), `Test-EmptyEdges.ps1` ([20261221-170719](../SpacewarTest/Evidence/v0.5.0-b-empty-edges/20261221-170719/steps.log), VERIFIED), `Test-SteamServer.ps1` ([20261221-172150](../SpacewarTest/Evidence/v0.5.0-b-steam/20261221-172150/steps.log), PASS), `Test-LobbyServer.ps1` ([20261221-172255](../SpacewarTest/Evidence/v0.5.0-b-lobby/20261221-172255/steps.log), PASS), `Test-Launcher.ps1` ([20261221-172433](../SpacewarTest/Evidence/v0.5.0-b-launcher/20261221-172433/steps.log), VERIFIED across all 11 phases), `Test-StageRun.ps1` ([20261221-173724](../SpacewarTest/Evidence/v0.5.0-b-stage/20261221-173724/steps.log), PASS).
 - **Historical evidence note:** `Test-ServerInfrastructure.ps1 -RequireBaseline` still flags the historical Step 03 diagnostic run `InterruptedWrite/20261217-042318` (preserved as history; see Step 03 above).
 
+### Step 16 resource usage (S28)
+
+**Measurement record (2026-12-21, sandbox verified, headless audio-disabled configuration):**
+- **Host baseline:** Intel Core i9-14900KF (32 logical processors, 31.8 GB RAM).
+- **Dedicated phase profile (`Test-ResourceUsage.ps1`, [20261221-194442](../SpacewarTest/Evidence/v0.5.0-b-resources/20261221-194442/steps.log), `NoahCoop.dll` `56DC1A6DF1C6`, `VERIFIED`, 0 mod errors, `unityAudioDisabled: True`, 0 Windows audio sessions/libraries, original saves unchanged):**
+
+| Phase | Wall (s) | CPU (s) | Avg logical cores (% host) | Working set avg / peak (MB) | Private avg / peak (MB) | Max threads | Responding | Max heartbeat gap (ms) | Steam hello (ms) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Idle in town (normal hosting) | 31.36 | 32.09 | 1.02 (3.19%) | 728.2 / 730.9 | 756.7 / 759.0 | 113 | 30 / 30 | 1265 | 4101 (cold P2P) |
+| Active dungeon + 3 room transitions | 31.68 | 30.55 | 0.96 (3.00%) | 778.5 / 790.3 | 808.1 / 822.6 | 79 | 30 / 30 | 2083 | 25 (warm P2P) |
+| Frozen empty session (S11) | 21.06 | 20.77 | 0.99 (3.09%) | 785.8 / 787.7 | 807.3 / 808.1 | 79 | 20 / 20 | 1247 | — |
+
+- **Aggregated resource usage across Step 15 regression runs (63 server processes, 3,881 OS responsiveness samples, 0 unresponsive):**
+
+| Scenario | Build | Server runs | Peak working set (MB) | Total CPU (s) | Total wall (s) | Avg logical cores | Responding / Unresponsive |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `Test-HeadlessServer.ps1` ([20261221-185042](../SpacewarTest/Evidence/v0.5.0-b-server/20261221-185042/evidence.json)) | `56DC1A6DF1C6` | 2 | 780.0 | 125.07 | 83.6 | 1.50 | 43 / 0 |
+| `Test-Stage2Restart.ps1` ([20261221-183350](../SpacewarTest/Evidence/v0.5.0-b-stage2-restart/20261221-183350/evidence.json)) | `56DC1A6DF1C6` | 3 | 804.7 | 119.74 | 82.5 | 1.45 | 136 / 0 |
+| `Test-ServerSaves.ps1` ([20261221-183608](../SpacewarTest/Evidence/v0.5.0-b-saves/20261221-183608/evidence.json)) | `56DC1A6DF1C6` | 6 | 795.0 | 344.68 | 239.2 | 1.44 | 132 / 0 |
+| `Test-Checkpoints.ps1` ([20261221-184036](../SpacewarTest/Evidence/v0.5.0-b-checkpoints/20261221-184036/evidence.json)) | `56DC1A6DF1C6` | 19 | 798.8 | 835.92 | 563.8 | 1.48 | 1025 / 0 |
+| `Test-EmptyEdges.ps1` ([20261221-170719](../SpacewarTest/Evidence/v0.5.0-b-empty-edges/20261221-170719/evidence.json)) | `40BD6DC8C2A2` | 16 | 795.5 | 1257.05 | 813.2 | 1.55 | 789 / 0 |
+| `Test-StageRun.ps1` ([20261221-173724](../SpacewarTest/Evidence/v0.5.0-b-stage/20261221-173724/evidence.json)) | `40BD6DC8C2A2` | 1 | 859.2 | 667.17 | 618.0 | 1.08 | 1122 / 0 |
+| `Test-ServerFailures.ps1` (`SeedFailure` / `SteamDrop` / `StallWatchdog`) | `56DC1A6DF1C6` | 16 | 817.4 | 1230.24 | 795.9 | 1.55 | 1154 / 0 |
+
+- **S28 decision (native timing):** Keep native simulation timing unchanged. Steady-state headless operation uses ~1.0 logical core (~3% of host) and 728–859 MB working set (~2.7% of host RAM), with 0 unresponsive samples across 3,961 samples, 25 ms warm Steam hello latency, and ≤2.08 s main-thread heartbeat gaps (1.3 s max across 6 watchdog runs in `Test-Watchdog.ps1`). No optimization or tick-rate throttling is warranted in v0.5.0-b. Combined P1-client + server resource usage during a boss fight will be measured in playable integration (v0.5.1-b+) and before release (v0.5.6-b).
+
 ### Server and connection checks
 
 **Server startup**
