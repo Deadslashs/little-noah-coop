@@ -31,6 +31,7 @@ public class DriverPlugin : BasePlugin
         var h=new Harmony("local.noah.testdriver");
         if (StoryAudit.Enabled) h.PatchAll(typeof(StoryAudit));
         StoryAudit.EnableBossAudit();
+        StageAudit.Enable();
         if (SaveAudit.Enable()) { h.PatchAll(typeof(SaveAudit)); SaveAudit.PatchServer(h); }
         if (FailureAudit.Enable()) h.PatchAll(typeof(FailureAudit));
         if (TutorialAudit.NativeIntro) h.PatchAll(typeof(TutorialAudit));
@@ -42,7 +43,7 @@ public class DriverPlugin : BasePlugin
         AddComponent<DriverLoop>();
     }
 }
-public class DriverLoop : MonoBehaviour
+public partial class DriverLoop : MonoBehaviour
 {
     public DriverLoop(IntPtr p):base(p){}
     internal static readonly string Dir=Path.Combine(BepInEx.Paths.GameRootPath,"SpacewarTest","GameDriver");
@@ -157,7 +158,7 @@ public class DriverLoop : MonoBehaviour
     static readonly System.Collections.Generic.Dictionary<int,float> skipUntil=new();
     // Jumping: press A for a full jump, let go, press again near the top for the double jump,
     // then wait to land. The QA pad only sends a new press after A has been up for a few frames.
-    static int jumpPhase, climbTries; static float jumpPhaseUntil, detourUntil, detourDir=1, dropDir=1;
+    static int jumpPhase, climbTries; static float jumpPhaseUntil, detourUntil, detourDir=1, dropDir=1, belowSince, nextBelowNote;
     static long JumpButtons(float now,bool want,bool onGround){
         long a=1L<<(int)ButtonTypes.A;
         switch(jumpPhase){
@@ -221,6 +222,19 @@ public class DriverLoop : MonoBehaviour
         if(above && dir==0) dir=Mathf.Sign(d.x==0?1:d.x);
         // partner below: walk off this ledge (turn around if a wall stops the walk for 1.5 s)
         if(!fighting && d.y<-1.5f && dir==0){ dir=dropDir; if(stuckSince!=0 && now-stuckSince>1.5f){ dropDir=-dropDir; stuckSince=0; } }
+        // Stage audit: an enemy on the floor under Noah's ledge is out of a level swing. First try dropping
+        // through the platform (down + jump, as a player would), then walk off the ledge (turning at a wall).
+        if(stageOn && fighting && d.y<-1.0f && Mathf.Abs(d.x)<3f){
+            if(belowSince==0){ belowSince=now; if(now>=nextBelowNote){ nextBelowNote=now+10; DriverLoop.Log($"bot: enemy below the ledge ({me.transform.position.y:F1} over {other.transform.position.y:F1}), dropping down"); } }
+            // The game reads "stick down" from its own direction bits, not only the stick value: send both.
+            long down=(1L<<(int)ButtonTypes.Axis1Down)|(1L<<(int)ButtonTypes.DPadDown);
+            if(onGround && now-belowSince<1.5f){ QaInput.Hold(new Vector2(0,-1),down|(((now-belowSince)%0.5f)<0.15f?1L<<(int)ButtonTypes.A:0)); lastX=me.transform.position.x; return; }
+            dir=dropDir;
+            if(onGround && Mathf.Abs(me.transform.position.x-lastX)<0.02f){ if(stuckSince==0)stuckSince=now; else if(now-stuckSince>1.5f){ dropDir=-dropDir; stuckSince=0; } } else stuckSince=0;
+            lastX=me.transform.position.x;
+            QaInput.Hold(new Vector2(dir,0),0); return;
+        }
+        else belowSince=0;
         if(now<detourUntil) dir=detourDir;
         bool stuck=false;
         if(dir!=0 && onGround && Mathf.Abs(me.transform.position.x-lastX)<0.02f){ if(stuckSince==0)stuckSince=now; stuck=now-stuckSince>0.3f; } else stuckSince=0;
@@ -231,13 +245,16 @@ public class DriverLoop : MonoBehaviour
             if(above || stuck){ if(++climbTries>=2){ climbTries=0; detourDir=-Mathf.Sign(d.x==0?1:d.x); detourUntil=now+0.9f; DriverLoop.Log("bot: climb failed, taking a run-up"); } }
             else climbTries=0;
         }
-        if(now>=nextSwing && jumpPhase==0){ buttons|=1L<<(int)ButtonTypes.X; nextSwing=now+0.35f; }
+        // Stage audit: an enemy flying above is hit with a swing in the air (the jump's rising phases).
+        bool airSwing=stageOn && fighting && above && (jumpPhase==1 || jumpPhase==3);
+        if(now>=nextSwing && (jumpPhase==0 || airSwing)){ buttons|=1L<<(int)ButtonTypes.X; nextSwing=now+0.35f; }
         QaInput.Hold(new Vector2(dir,0),buttons);
     }
     void Update(){
         var now=Time.realtimeSinceStartup;
         if (StoryAudit.Enabled) StoryAudit.Sample(Gm);
         if (StoryAudit.BossEnabled && Gm!=null && !Gm.WasCollected) StoryAudit.SampleBoss(Gm);
+        StageTick(now);
         FollowTick(now);
         if(skinLoad!=null){
             try{
@@ -296,6 +313,7 @@ public class DriverLoop : MonoBehaviour
         if(SaveAudit.Handle(cmd))return;
         if(FailureAudit.Handle(cmd))return;
         if(TutorialAudit.Handle(cmd))return;
+        if(StageCommand(cmd))return;
         if(cmd.StartsWith("pad ")){QaInput.Press(cmd);return;}
         if(cmd.StartsWith("seq ")){followUntil=0;QaInput.Sequence(cmd.Substring(4));return;}
         if(cmd.StartsWith("clear ")){var ca=cmd.Split(' ');clearing=true;clearStay=ca.Length>2&&ca[2]=="stay";clearAssist=ca.Length>2&&ca[2]=="assist";target=null;followUntil=Time.realtimeSinceStartup+float.Parse(ca[1],System.Globalization.CultureInfo.InvariantCulture);stuckSince=0;Log("clear: for "+cmd.Substring(6)+"s");return;}
@@ -622,6 +640,29 @@ public class DriverLoop : MonoBehaviour
             var type=Type.GetType("NoahCoop.ServerMode, NoahCoop",true);
             AccessTools.Method(type,"PlayersChanged").Invoke(null,new object[]{n});
             Log("players: connected = "+n+" ("+Gm?.GetStageMng()?.GetStageId()+"/"+Gm?.GetStageMng()?.GetCurrentMapId()+")");
+            return;
+        }
+        if(cmd.StartsWith("nextroom ")){
+            // QA only (step 14 review): the next map of the current stage, in list order, that is an uncleared fight room
+            // ("fight": no special content, not cleared), an already cleared room ("cleared") or of a content type (such
+            // as "Goal"), so a test lands there whatever the layout.
+            var kind=cmd.Substring(9).Trim(); bool fight=kind=="fight";
+            var stage=Gm?.GetStageMng(); var pc=Gm?.GetPlayerCtrl()?.Character;
+            if(stage==null || pc==null){Log("nextroom: not in a stage");return;}
+            var dict=stage.mapList; if(dict==null){Log("nextroom: no map list");return;} var cur=stage.GetCurrentMapKey();
+            var maps=new System.Collections.Generic.List<StageManager.MapData>();
+            foreach(var kv in dict) if(kv.Value!=null) maps.Add(kv.Value);
+            int at=-1; for(int i=0;i<maps.Count;i++) if(maps[i].mapKey==cur){at=i;break;}
+            if(at<0){Log("nextroom: current map not in list ("+maps.Count+" maps)");return;}
+            for(int k=1;k<maps.Count;k++){
+                var m=maps[(at+k)%maps.Count];
+                bool want=fight ? (m.contentType==MapContentType.None && !m.bClearContent) : kind=="cleared" ? m.bClearContent : m.contentType.ToString()==kind;
+                if(!want) continue;
+                Log("nextroom: "+maps[at].mapId+" -> "+m.mapId+" ("+kind+", content "+m.contentType+", cleared "+m.bClearContent+")");
+                GameUtility.ReserveStageMapJump(m.mapKey,pc.transform.position,ActionWay.Right,default);
+                return;
+            }
+            Log("nextroom: no "+kind+" room left in this stage");
             return;
         }
         if(cmd=="nextroom"){

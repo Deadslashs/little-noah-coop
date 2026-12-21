@@ -99,6 +99,57 @@ internal static class FailureAudit
     static bool crashCommit;
     static int delayWrite;
 
+    // Step 14 review: faults in the server's repair of a late checkpoint write. "late-room-fail N" lets the next N
+    // repairs put the slot back but fails their room record write (an unfinished repair); "late-crash" terminates the
+    // server the moment it starts the next repair, leaving the late write in the slot and its marker for startup.
+    static int lateRoomFail; static bool lateCrash, latePatched, inLateRepair;
+    // Step 14 audit: the startup repair of a late write (launch options, since it runs before any command): terminate
+    // as it starts (-noah-fail-late-startup-crash) or after the slot is put back, before the room record is written
+    // (-noah-fail-late-startup-room-crash).
+    static bool startupCrash, startupRoomCrash, inStartupLate;
+    static void PatchLateRepair()
+    {
+        if (latePatched) return;
+        var type = Type.GetType("NoahCoop.ServerMode, NoahCoop", true);
+        var h = new Harmony("noah.test.laterepair");
+        h.Patch(AccessTools.Method(type, "Restore"), prefix: new HarmonyMethod(typeof(FailureAudit), nameof(RestorePrefix)),
+            finalizer: new HarmonyMethod(typeof(FailureAudit), nameof(RestoreFinalizer)));
+        h.Patch(AccessTools.Method(type, "WriteRoomRecord"), prefix: new HarmonyMethod(typeof(FailureAudit), nameof(WriteRoomRecordPrefix)));
+        latePatched = true;
+    }
+    static void RestorePrefix(string reason)
+    {
+        inStartupLate = reason != null && reason.Contains("landed after the checkpoint was verified");
+        if (inStartupLate && startupCrash)
+        {
+            startupCrash = false;
+            DriverLoop.Log($"FAILAUDIT terminating as startup starts repairing a late checkpoint write: the slot and markers are unchanged {Where()}");
+            Process.GetCurrentProcess().Kill();
+        }
+        inLateRepair = reason != null && reason.Contains("earlier save request");
+        if (!inLateRepair || !lateCrash) return;
+        lateCrash = false;
+        DriverLoop.Log($"FAILAUDIT terminating as the server starts repairing a late checkpoint write: the late write and its marker stay for startup {Where()}");
+        Process.GetCurrentProcess().Kill();
+    }
+    static Exception RestoreFinalizer(Exception __exception) { inLateRepair = false; inStartupLate = false; return __exception; }
+    static void WriteRoomRecordPrefix(string line)
+    {
+        if (inStartupLate && startupRoomCrash)
+        {
+            startupRoomCrash = false;
+            DriverLoop.Log($"FAILAUDIT terminating during the startup repair of a late write: the slot is put back, the room record is not written {Where()}");
+            Process.GetCurrentProcess().Kill();
+        }
+        if (!inLateRepair || lateRoomFail <= 0) return;
+        lateRoomFail--;
+        // As a write cut off halfway: half the record reaches the disk, then the write fails.
+        var room = (string)AccessTools.Property(Type.GetType("NoahCoop.ServerMode, NoahCoop", true), "RoomFile").GetValue(null);
+        File.WriteAllText(room, line.Substring(0, line.Length / 2));
+        DriverLoop.Log($"FAILAUDIT cutting off the room record write of a late-write repair after its slot was put back: half written (remaining={lateRoomFail}) {Where()}");
+        throw new IOException("test: the room record write of the repair was refused");
+    }
+
     // Step 10 review: a save that lands late. The game writes the slot as usual; the moment the file changes, the
     // previous bytes are put back, as if the write had not reached the disk yet, and the new save is put in place
     // after the given seconds. Runs on its own thread so the game's frames are not held.
@@ -133,6 +184,72 @@ internal static class FailureAudit
             }
             catch (Exception e) { note = "FAILAUDIT delay-write failed: " + e.Message; }
             Note(note);
+        }) { IsBackground = true }.Start();
+    }
+
+    // Step 14 review: an earlier attempt's write that lands while the retry is verified. The first save is held back
+    // (the slot shows the previous one); when the next save's request is done, before the server reads the slot, the
+    // held first save is put in the slot, and the next save itself lands the given seconds later.
+    static int swapWrite, swapStage; static byte[] swapOld, swapFirst; static bool swapPatched; static string swapPath;
+    static void SwapFirst(int slot)
+    {
+        swapStage = 1;
+        string path = Path.Combine(SaveSystemWindows.PersistentDataPath, $"SaveData0{slot}.sav");
+        swapPath = path;
+        swapOld = File.Exists(path) ? File.ReadAllBytes(path) : null;
+        if (swapOld == null) { DriverLoop.Log("FAILAUDIT swap-write: no slot file " + path); swapStage = 0; return; }
+        new System.Threading.Thread(() =>
+        {
+            try
+            {
+                byte[] now = null;
+                var until = DateTime.UtcNow.AddSeconds(15);
+                while (DateTime.UtcNow < until)
+                {
+                    try { now = File.ReadAllBytes(path); } catch (IOException) { now = null; }
+                    if (now != null && !now.AsSpan().SequenceEqual(swapOld)) break;
+                    now = null;
+                    System.Threading.Thread.Sleep(2);
+                }
+                if (now == null) { Note("FAILAUDIT swap-write: the slot did not change in 15 s"); swapStage = 0; return; }
+                System.Threading.Thread.Sleep(20);
+                swapFirst = File.ReadAllBytes(path);
+                File.WriteAllBytes(path, swapOld);
+                swapStage = 2;
+                Note($"FAILAUDIT swap-write: held back the first save ({swapFirst.Length} bytes); it lands as the next save's request is done");
+            }
+            catch (Exception e) { Note("FAILAUDIT swap-write failed: " + e.Message); swapStage = 0; }
+        }) { IsBackground = true }.Start();
+    }
+    static bool holdStart, holdPatched;
+    // While held, the server's town step runs as usual until it is in town, initialized and has recorded the run's end
+    // (townSince, which the run-end recording relies on, is set by then); after that it returns before starting a run.
+    static bool EnterDungeonPrefix()
+    {
+        if (!holdStart) return true;
+        var t = Traverse.Create(Type.GetType("NoahCoop.ServerMode, NoahCoop", true));
+        bool held = t.Field("townSince").GetValue<float>() != 0 && t.Field("initialized").GetValue<bool>() && !t.Field("runEnding").GetValue<bool>();
+        return !held;
+    }
+
+    static void PollSavePrefix(SaveDataManager saves)
+    {
+        if (swapStage != 2 || saves == null) return;
+        var req = saves.mSaveRequest;
+        if (req != null && !req.IsInvalid() && !req.IsDone()) return;
+        string path = swapPath;
+        byte[] second;
+        try { second = File.ReadAllBytes(path); } catch (IOException) { return; }
+        if (second.AsSpan().SequenceEqual(swapOld) || second.AsSpan().SequenceEqual(swapFirst)) return;
+        swapStage = 0;
+        File.WriteAllBytes(path, swapFirst);
+        int seconds = swapWrite; swapWrite = 0;
+        DriverLoop.Log($"FAILAUDIT swap-write: the first save landed as the next save's request is done; that save ({second.Length} bytes) lands in {seconds} s {Where()}");
+        new System.Threading.Thread(() =>
+        {
+            System.Threading.Thread.Sleep(seconds * 1000);
+            try { File.WriteAllBytes(path, second); Note("FAILAUDIT swap-write: the next save is now in the slot"); }
+            catch (Exception e) { Note("FAILAUDIT swap-write failed: " + e.Message); }
         }) { IsBackground = true }.Start();
     }
 
@@ -194,6 +311,13 @@ internal static class FailureAudit
         // Step 12 review: refuse the server's first logon attempts from its start (a restart while Steam stays away).
         int refuseAt = Array.IndexOf(args, "-noah-fail-steam-refuse");
         if (refuseAt >= 0 && refuseAt + 1 < args.Length) Handle("failsteam refuse " + int.Parse(args[refuseAt + 1]));
+        startupCrash = Array.IndexOf(args, "-noah-fail-late-startup-crash") >= 0;
+        startupRoomCrash = Array.IndexOf(args, "-noah-fail-late-startup-room-crash") >= 0;
+        if (startupCrash || startupRoomCrash)
+        {
+            PatchLateRepair();
+            DriverLoop.Log($"FAILAUDIT armed: terminate in the startup repair of a late write ({(startupCrash ? "as it starts" : "after the slot, before the room record")})");
+        }
         return true;
     }
 
@@ -221,6 +345,7 @@ internal static class FailureAudit
         }
         DriverLoop.Log($"FAILAUDIT SaveGame(slot {slot + 1}) allowed (call={totalSaveCalls}, crashBetween={crashBetween}) {Where()}");
         if (delayWrite > 0) DelayWrite(slot, delayWrite);
+        else if (swapWrite > 0 && swapStage == 0) SwapFirst(slot);
         return true;
     }
 
@@ -475,7 +600,7 @@ internal static class FailureAudit
             else if (cmd == "failsave off")
             {
                 refuseRemaining = 0;
-                crashBetween = false;
+                crashBetween = false; lateRoomFail = 0; lateCrash = false;
                 DriverLoop.Log($"failsave: cleared all save fault injections; {Where()}");
             }
             else if (cmd.StartsWith("failsave refuse ", StringComparison.Ordinal))
@@ -490,10 +615,46 @@ internal static class FailureAudit
                 stageFailRemaining = Math.Max(0, int.Parse(cmd.Substring(26).Trim()));
                 DriverLoop.Log($"failcheckpoint: armed stage backup refusals={stageFailRemaining}; {Where()}");
             }
+            else if (cmd.StartsWith("failsave swap-write ", StringComparison.Ordinal))
+            {
+                if (!swapPatched)
+                {
+                    var type = Type.GetType("NoahCoop.ServerMode, NoahCoop", true);
+                    new Harmony("noah.test.swapwrite").Patch(AccessTools.Method(type, "PollSave"), prefix: new HarmonyMethod(typeof(FailureAudit), nameof(PollSavePrefix)));
+                    swapPatched = true;
+                }
+                swapWrite = Math.Max(1, int.Parse(cmd.Substring(20).Trim())); swapStage = 0;
+                DriverLoop.Log($"failsave: armed an earlier write landing as the retry's request is done (the retry's own save lands {swapWrite} s later); {Where()}");
+            }
+            else if (cmd == "failsave hold-start on" || cmd == "failsave hold-start off")
+            {
+                // Test only: keeps the developer test's automatic next run from starting, so a test can read the slot
+                // and room record the server left in town. The server's own code and timing are unchanged.
+                if (!holdPatched)
+                {
+                    var type = Type.GetType("NoahCoop.ServerMode, NoahCoop", true);
+                    new Harmony("noah.test.holdstart").Patch(AccessTools.Method(type, "EnterDungeon"), prefix: new HarmonyMethod(typeof(FailureAudit), nameof(EnterDungeonPrefix)));
+                    holdPatched = true;
+                }
+                holdStart = cmd.EndsWith(" on", StringComparison.Ordinal);
+                DriverLoop.Log($"failsave hold-start: {(holdStart ? "the next run is held in town" : "released")}; {Where()}");
+            }
             else if (cmd.StartsWith("failsave delay-write ", StringComparison.Ordinal))
             {
                 delayWrite = Math.Max(1, int.Parse(cmd.Substring(21).Trim()));
                 DriverLoop.Log($"failsave: armed a late write of the next save ({delayWrite} s); {Where()}");
+            }
+            else if (cmd.StartsWith("failsave late-room-fail ", StringComparison.Ordinal))
+            {
+                PatchLateRepair();
+                lateRoomFail = Math.Max(0, int.Parse(cmd.Substring(24).Trim()));
+                DriverLoop.Log($"failsave: armed room record refusals in late-write repairs={lateRoomFail}; {Where()}");
+            }
+            else if (cmd == "failsave late-crash")
+            {
+                PatchLateRepair();
+                lateCrash = true;
+                DriverLoop.Log($"failsave: armed termination at the next late-write repair; {Where()}");
             }
             else if (cmd == "failcheckpoint crash-commit")
             {

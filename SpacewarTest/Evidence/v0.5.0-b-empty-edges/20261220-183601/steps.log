@@ -1,0 +1,25 @@
+2026-12-20T18:36:02.3444713Z Evidence 20261220-183601 (EmptyEdges, step 13). NoahCoop=A3AD51EE4037 TestDriver=AD7F96A48FE9
+2026-12-20T18:36:02.4079689Z run1 server started (slot 1 session), pid 58264
+2026-12-20T18:36:34.3632418Z command: players 1
+2026-12-20T18:36:34.9187918Z command: players 0
+2026-12-20T18:37:00.0990870Z command: players 1
+2026-12-20T18:37:20.7200188Z ok: a player returning 25 s into a 30 s timeout resumes play, and nothing stops
+2026-12-20T18:37:23.7335914Z command: nextroom
+2026-12-20T18:37:24.0602983Z command: players 0
+2026-12-20T18:37:29.8126966Z command: players 1
+2026-12-20T18:37:30.4178188Z ok: leaving during a room load freezes play only after the room is loaded and its checkpoint saved (left 0, checkpoint 5, freeze 7), then resumes
+2026-12-20T18:37:34.4546167Z command: failsave delay-write 5
+2026-12-20T18:37:35.0151254Z command: nextroom fight
+2026-12-20T18:37:39.2708598Z command: players 0
+2026-12-20T18:38:13.0468805Z run1 mod log errors: 0
+2026-12-20T18:38:13.0745340Z ok: leaving during a late checkpoint write in an uncleared fight room (ma_0101_B_04_01): the retry is verified, the earlier write lands after it and is replaced by the checkpoint, play freezes, and the timeout stops at that checkpoint with the slot paired (left 2, checkpoint 5, freeze 8; generation 2 -> 3; verified 18:37:42.197, earlier write landed 18:37:44.257, put right 18:37:44.691; exit timeout)
+2026-12-20T18:38:13.0987577Z run2 server started (slot 1 session), pid 92664
+2026-12-20T18:38:42.8245853Z ok: the restart resumes from that checkpoint (verified at startup, generation 3, 6864153442707779633)
+2026-12-20T18:38:46.8489608Z command: failsave delay-write 5
+2026-12-20T18:38:47.4059061Z command: nextroom cleared
+2026-12-20T18:38:50.6277208Z command: players 0
+2026-12-20T18:39:57.1877859Z FAILED: Timed out after 60s waiting for the freeze after the write
+2026-12-20T18:39:58.3169889Z run2 mod log errors: 0
+2026-12-20T18:39:58.3200419Z playthrough store restored: removed
+2026-12-20T18:39:59.7340188Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-20T18:39:59.8528018Z RESULT: FAIL

@@ -57,6 +57,45 @@ namespace NoahCoop
         static Generation stageBackupWaiting;
         // Set by a restore: the load menu reads the slot's header again before loading it.
         static bool slotRestored;
+        // Step 14 review (S11, S36): a checkpoint verified only after a retry can be followed by an earlier attempt's
+        // write landing late (a slow disk; the test driver's delay-write injects it). That write is an older save of the
+        // checkpoint's own stage and room, and leaves the slot unpaired with the verified checkpoint. For a minute after
+        // each such checkpoint the slot is watched, and that write is replaced by the newest checkpoint (the write is
+        // kept aside). Each watch has its own marker in the checkpoint folder, so the next startup recognizes the same
+        // write if the server stopped first. A watch opens only with a verified lower bound: the slot's save before the
+        // checkpoint's first attempt, read whole (or no slot at all).
+        // SaveIds: the native save IDs (header SaveID) of the saves of the checkpoint's earlier accepted save requests,
+        // the ones not verified. The game numbers each save it makes (SaveDataManager.mSaveID), so a late write carries
+        // one of these IDs exactly, and no other save does.
+        sealed class LateRef { public SaveData Ref, Floor; public long Generation; public string Hash, Id; public float Until; public ulong[] SaveIds; }
+        // The save counter before and after each accepted attempt of the pending checkpoint (refused attempts wrote
+        // nothing and are not listed).
+        static readonly System.Collections.Generic.List<(ulong before, ulong after)> pendingCounters = new System.Collections.Generic.List<(ulong, ulong)>();
+
+        // The save IDs of the earlier accepted attempts. SaveGame(slot) numbers its save within the call (it calls
+        // SaveGame(slot, counter + 1)), so each accepted attempt must have moved the counter by exactly one, and the
+        // verified save must carry its own attempt's number. Anything else, or two attempts with one ID, identifies
+        // nothing, and late writes are left to the existing checks.
+        static ulong[] EarlierSaveIds(SaveData verified, out string why)
+        {
+            why = null;
+            if (pendingCounters.Count < 2) { why = "none of its earlier attempts was an accepted save request, so no late write can come"; return Array.Empty<ulong>(); }
+            string counters = string.Join(", ", pendingCounters.Select(c => $"{c.before}->{c.after}"));
+            var last = pendingCounters[pendingCounters.Count - 1];
+            ulong h = verified.Header.SaveID;
+            if (pendingCounters.Any(c => c.after != c.before + 1))
+            { why = $"not every accepted attempt numbered exactly one save (counters {counters}), so earlier saves cannot be identified"; return Array.Empty<ulong>(); }
+            if (h != last.after)
+            { why = $"its save ID {h} is not its own attempt's number (counters {counters}), so earlier saves cannot be identified"; return Array.Empty<ulong>(); }
+            var ids = pendingCounters.Take(pendingCounters.Count - 1).Select(c => c.after).ToArray();
+            if (ids.Distinct().Count() != ids.Length || ids.Contains(h)) { why = $"its attempts' save IDs ({string.Join(",", ids)}, verified {h}) are not distinct, so earlier saves cannot be identified"; return Array.Empty<ulong>(); }
+            return ids;
+        }        static readonly System.Collections.Generic.List<LateRef> lateRefs = new System.Collections.Generic.List<LateRef>();
+        static float lateNext; static DateTime lateStamp; static bool lateUnresolved;
+        static byte[] pendingFloor; static bool pendingFloorKnown;
+        static string LatePath(string name) => Path.Combine(CheckpointDir, name);
+        static void DeleteLateMarker(string id) { foreach (var p in new[] { id + ".txt", id + "-checkpoint.sav", id + "-before.sav" }) try { if (File.Exists(LatePath(p))) File.Delete(LatePath(p)); } catch { } }
+        static void DeleteAllLateMarkers() { try { foreach (var p in Directory.GetFiles(CheckpointDir, "late-write*")) try { File.Delete(p); } catch { } } catch { } }
 
         static string RoomName(string line)
         {
@@ -169,16 +208,31 @@ namespace NoahCoop
             // them as the native suspend action does before re-saving a cleared room.
             if (expectExisting && runsStarted == 0 && !haveSavedRoom && File.Exists(RoomFile) && stage.IsClearContent())
                 gm.UpdateSaveParam(SaveType.Any, false);
+            // Step 14: a cleared room in a stage the last checkpoint did not cover (a boss stage, whose only room was
+            // deferred until its clear, the only case this covers) still has save parameters from the previous stage. Refresh them as the native
+            // Save & Quit does (UpdateSaveParam(Any), then SaveGame in the same frame), only once the room is cleared.
+            else if (haveSavedRoom && key == deferredRoom && stage.GetStageId() != savedStage && stage.IsClearContent())
+            {
+                gm.UpdateSaveParam(SaveType.Any, false);
+                Say($"Room checkpoint in {stage.GetStageId()}/{stage.GetCurrentMapId()}: the room is cleared; refreshing the save parameters as the native Save & Quit does");
+            }
             var inv = System.Globalization.CultureInfo.InvariantCulture;
             pendingRoom = key;
             pendingStage = stage.GetStageId();
             pendingName = $"{stage.GetStageId()}/{stage.GetCurrentMapId()}";
             pendingLine = $"{Key(stage.GetDungeonId())} {stage.GetDungeonSeed()} {Key(stage.GetStageId())} {Key(key)} " +
                           string.Format(inv, "{0} {1} {2} {3}", at.x, at.y, at.z, way) + $" {Key(stage.GetCurrentMapId())}";
-            try { beforeHash = File.Exists(Slot) ? Hash(File.ReadAllBytes(Slot)) : null; } catch { beforeHash = null; }
+            byte[] before = null; bool beforeKnown = true;
+            try { before = File.Exists(Slot) ? File.ReadAllBytes(Slot) : null; } catch { beforeKnown = false; }
+            beforeHash = before != null ? Hash(before) : null;
+            // The lower bound for a late write of this checkpoint: known only if the slot was read whole or was absent.
+            if (saveAttempts == 0) { pendingFloor = before; pendingFloorKnown = beforeKnown; pendingCounters.Clear(); }
             saveAttempts++;
+            ulong counterBefore = saves.mSaveID;
             bool accepted = saves.SaveGame(slotIndex);
             if (!accepted) { SaveFailed("the game refused the save request", now); return; }
+            // Only an accepted request can still write: a refused one is not a possible source of a late write.
+            pendingCounters.Add((counterBefore, saves.mSaveID));
             pendingRequest = saves.mSaveRequest?.Pointer ?? IntPtr.Zero;
             saveInFlight = true;
             saveStarted = now;
@@ -210,6 +264,20 @@ namespace NoahCoop
             try { data = Decode(bytes); }
             catch (Exception e) { SaveFailed("the slot on disk is not a complete save (" + Plain(e) + ")", now); return; }
             if (data.Header.StageId != pendingStage) { SaveFailed($"the slot on disk was saved in another stage ({data.Header.StageId})", now); return; }
+            // Step 14 review: the previous checkpoint's late write is not this room's save.
+            if (lateRefs.Any(x => IsLateWrite(data, hash, x)))
+            { SaveFailed($"the slot on disk is the previous checkpoint's late write (map {data.Header.MapId}, native save time {data.Header.SaveTime})", now); return; }
+            // Step 14 review: the slot must hold this attempt's own save. SaveGame(slot) numbers its save within the call,
+            // so this attempt's save carries the counter after it; an earlier attempt's write landing now carries another
+            // number and is not committed as this one.
+            if (pendingCounters.Count > 0)
+            {
+                var own = pendingCounters[pendingCounters.Count - 1];
+                if (own.after != own.before + 1)
+                { SaveFailed($"this attempt's save cannot be identified (save counter {own.before} -> {own.after})", now); return; }
+                if (data.Header.SaveID != own.after)
+                { SaveFailed($"the slot on disk holds save ID {data.Header.SaveID}, not this attempt's {own.after} (an earlier attempt's write, native save time {data.Header.SaveTime})", now); return; }
+            }
             string kept;
             try { kept = Commit(bytes, hash, pendingLine); }
             catch (Exception e) { SaveFailed("the checkpoint copy failed (" + Plain(e) + ")", now); return; }
@@ -220,6 +288,7 @@ namespace NoahCoop
             saveAttempts = 0; saveRetryAt = 0;
             Say($"Room checkpoint: {pendingName} saved to slot {slotIndex + 1}: True; verified {bytes.Length} bytes, {kept}" +
                 (attempts > 1 ? $", after {attempts} attempts" : "") + $"; {ServerNoah.Summary}");
+            if (attempts > 1 || lateRefs.Count > 0) OpenLateWatch(data, hash, attempts, Time.realtimeSinceStartup);
             var stage = ProbeBehaviour.Manager?.GetStageMng();
             if (stage != null) Say($"Next routes: {NextRoutes(stage)}");
         }
@@ -396,9 +465,11 @@ namespace NoahCoop
             string live = LiveProblem(newest);
             if (newest != null)
             {
-                if (live == null) { Say($"Checkpoint verified at startup: the slot and room record match {newest.Describe()}"); SessionFrom(newest, null); return; }
+                // The late-write marker is removed only once the slot is paired with the newest checkpoint.
+                if (live == null) { DeleteAllLateMarkers(); Say($"Checkpoint verified at startup: the slot and room record match {newest.Describe()}"); SessionFrom(newest, null); return; }
                 if (live == "") return;
                 Restore(newest, "the " + live);
+                try { if (Hash(Snapshot(Slot)) == newest.SaveHash && RoomRecordIs(newest)) DeleteAllLateMarkers(); } catch { }
                 return;
             }
             if (stage != null)
@@ -449,11 +520,193 @@ namespace NoahCoop
             }
             if (live.Header.StageId == kept.Header.StageId && live.Header.SaveTime > kept.Header.SaveTime)
                 return "slot is a later save of the same stage that was never verified or recorded";
+            // Step 14 review: the server recorded that this checkpoint was verified after a retry, and the slot holds an
+            // older save of the same stage and room: the earlier attempt's write, landed after the verification.
+            string liveHash = Hash(slot);
+            if (LateReferencesFromMarkers().Any(x => IsLateWrite(live, liveHash, x)))
+            {
+                Say($"The slot holds an earlier save request of {newest.Describe()} that landed after it was verified (native save time " +
+                    $"{live.Header.SaveTime}, the checkpoint's {kept.Header.SaveTime}; map {live.Header.MapId}; slot {Hash(slot)[..12]}, checkpoint {newest.SaveHash[..12]})");
+                return "slot is the checkpoint's own room saved by an earlier request that landed after the checkpoint was verified";
+            }
             if (StartupRunEnd(newest, live, kept, room)) return "";
             Say($"The slot is a valid save that {newest.Describe()} does not explain (" +
                 (live.Header.StageId != kept.Header.StageId ? $"saved in {live.Header.StageId}, not {kept.Header.StageId}" : "saved before it") +
                 "). It is not replaced; the existing checks decide");
             return "";
+        }
+
+        static Generation NewestGeneration() =>
+            new[] { ReadGeneration("A", out _), ReadGeneration("B", out _) }.Where(g => g != null).OrderByDescending(g => g.Number).FirstOrDefault();
+
+        static DateTime SlotStamp() { try { return File.GetLastWriteTimeUtc(Slot); } catch { return default; } }
+        static bool RoomRecordIs(Generation g) { try { return File.ReadAllText(RoomFile).Trim() == g.Room; } catch { return false; } }
+
+        // The outstanding earlier request's write: not the watched checkpoint itself (another hash, an earlier native
+        // save time), a save of its stage, map and kind, after the slot's save before its first attempt (floor null only
+        // when there was no slot), whose native save ID is exactly that of one of its earlier, accepted, unverified save
+        // requests. Anything else, such as an older checkpoint or another save of that room, however close in time, is
+        // left to the existing checks.
+        static bool IsLateWrite(SaveData live, string liveHash, LateRef r)
+        {
+            if (r?.Ref == null || r.SaveIds == null || r.SaveIds.Length == 0 || liveHash == r.Hash) return false;
+            if (live.Header.StageId != r.Ref.Header.StageId || live.Header.MapId != r.Ref.Header.MapId || live.SaveType != r.Ref.SaveType) return false;
+            long t = (long)live.Header.SaveTime;
+            if (t >= (long)r.Ref.Header.SaveTime || (r.Floor != null && t <= (long)r.Floor.Header.SaveTime)) return false;
+            return r.SaveIds.Contains(live.Header.SaveID);
+        }
+
+        // Each marker keeps its own copies of its checkpoint and of the slot before its first attempt (before=none: there
+        // was no slot), so it does not depend on the A/B generations, which later checkpoints rotate. A marker whose
+        // copies do not match it is not used.
+        static System.Collections.Generic.List<LateRef> LateReferencesFromMarkers()
+        {
+            var list = new System.Collections.Generic.List<LateRef>();
+            string[] markers;
+            try { markers = Directory.GetFiles(CheckpointDir, "late-write-*.txt"); } catch { return list; }
+            foreach (var path in markers)
+            {
+                try
+                {
+                    string id = Path.GetFileNameWithoutExtension(path);
+                    var m = File.ReadAllLines(path).Where(l => l.Contains('=')).ToDictionary(l => l[..l.IndexOf('=')], l => l[(l.IndexOf('=') + 1)..]);
+                    var refBytes = File.ReadAllBytes(LatePath(id + "-checkpoint.sav"));
+                    if (!m.TryGetValue("save", out var h) || Hash(refBytes) != h || !m.TryGetValue("before", out var fb)) continue;
+                    if (!m.TryGetValue("saveids", out var rq)) continue;   // a marker without its save IDs is not used
+                    var saveIds = rq.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(ulong.Parse).ToArray();
+                    SaveData floor = null;
+                    if (fb != "none")
+                    {
+                        var floorBytes = File.ReadAllBytes(LatePath(id + "-before.sav"));
+                        if (Hash(floorBytes) != fb) continue;
+                        floor = Decode(floorBytes);
+                    }
+                    list.Add(new LateRef { Ref = Decode(refBytes), Floor = floor, Hash = h, Id = id, SaveIds = saveIds });
+                }
+                catch { }
+            }
+            return list;
+        }
+
+        // A checkpoint was verified. After a retry, its earlier request is outstanding: it gets its own watch and marker,
+        // kept while later rooms are checkpointed. Any verified checkpoint makes the open watches look at the slot again.
+        static void OpenLateWatch(SaveData data, string hash, int attempts, float now)
+        {
+            var g = NewestGeneration();
+            if (g == null || g.SaveHash != hash) return;
+            // Earlier accepted requests (the last accepted one is the verified checkpoint).
+            string noIds = null;
+            var earlierIds = attempts > 1 ? EarlierSaveIds(data, out noIds) : Array.Empty<ulong>();
+            if (attempts > 1 && earlierIds.Length == 0)
+                Say($"Late-write watch not opened for {g.Describe()} (attempts {attempts}, accepted {pendingCounters.Count}): {noIds}");
+            else if (attempts > 1)
+            {
+                bool known = pendingFloorKnown;
+                SaveData floor = null;
+                if (known && pendingFloor != null) { try { floor = Decode(pendingFloor); } catch { known = false; } }
+                if (!known)
+                    Say($"Late-write watch not opened for {g.Describe()}: the slot could not be read whole before its first attempt, so there is no " +
+                        "verified lower bound; a late write of it is left to the existing checks");
+                else
+                {
+                    var r = new LateRef { Ref = data, Floor = floor, Generation = g.Number, Hash = hash, Until = now + 60, Id = $"late-write-{g.Number}",
+                                          SaveIds = earlierIds };
+                    var nl = Environment.NewLine;
+                    try
+                    {
+                        DeleteLateMarker(r.Id);
+                        WriteDurable(LatePath(r.Id + "-checkpoint.sav"), g.Bytes);
+                        if (pendingFloor != null) WriteDurable(LatePath(r.Id + "-before.sav"), pendingFloor);
+                        // Written last: a marker without its copies is not used.
+                        File.WriteAllText(LatePath(r.Id + ".txt"), $"generation={g.Number}{nl}save={hash}{nl}before={(pendingFloor != null ? Hash(pendingFloor) : "none")}{nl}" +
+                            $"saveids={string.Join(",", r.SaveIds)}{nl}checkpointid={data.Header.SaveID}{nl}" +
+                            $"map={data.Header.MapId}{nl}attempts={attempts}{nl}verified={DateTime.UtcNow:O}{nl}");
+                    }
+                    catch (Exception e) { Say("Could not write the late-write marker: " + Plain(e)); }
+                    lateRefs.RemoveAll(x => x.Generation == g.Number);
+                    lateRefs.Add(r);
+                    Say($"Late-write watch: {g.Describe()} (save {hash[..12]}, native save ID {data.Header.SaveID}, native save time {data.Header.SaveTime}) was verified after {attempts} attempts; " +
+                        $"save counters {string.Join(", ", pendingCounters.Select(c => $"{c.before}->{c.after}"))}, earlier save IDs {string.Join(",", r.SaveIds)}, " +
+                        $"so its earlier save request may still land; the slot is watched for 60 s ({lateRefs.Count} open)");
+                }
+            }
+            if (lateRefs.Count == 0) return;
+            lateNext = now; lateStamp = default;   // look at the slot's content at once, not only its time
+        }
+
+        // A watch ends after its minute. Its marker is removed only if the slot and the room record are verified,
+        // at that moment, to match the newest checkpoint; otherwise it stays for the next startup.
+        static void ExpireLate(float now)
+        {
+            var expired = lateRefs.Where(x => now >= x.Until).ToList();
+            if (expired.Count == 0) return;
+            bool paired = false;
+            try { var g = NewestGeneration(); paired = g != null && Hash(Snapshot(Slot)) == g.SaveHash && RoomRecordIs(g); } catch { }
+            foreach (var r in expired)
+            {
+                lateRefs.Remove(r);
+                if (paired) DeleteLateMarker(r.Id);
+                Say($"Late-write watch closed: no late write of generation {r.Generation} in 60 s ({lateRefs.Count} open); " +
+                    (paired ? "the slot and room record are paired, the marker is removed" : "the slot and room record are not verified as paired, the marker is kept for the next startup"));
+            }
+        }
+
+        static void CloseLateWatches(string why, bool keepMarkers)
+        {
+            if (lateRefs.Count == 0) return;
+            if (!keepMarkers) foreach (var r in lateRefs) DeleteLateMarker(r.Id);
+            lateRefs.Clear(); lateUnresolved = false;
+            Say("Late-write watch closed: " + why + (keepMarkers ? "; the markers are kept for the next startup" : ""));
+        }
+
+        // Runs every half second while a watch is open, also while play is frozen (S11).
+        static void LateTick(float now)
+        {
+            if (lateRefs.Count == 0 || saveInFlight || now < lateNext) return;
+            lateNext = now + .5f;
+            if (SaveDataManager.GetCurrent()?.IsSaving() == true) return;
+            var stamp = SlotStamp();
+            bool allExpired = lateRefs.All(x => now >= x.Until);
+            if (stamp == lateStamp && !lateUnresolved) { ExpireLate(now); return; }
+            byte[] bytes;
+            SaveData live;
+            try { bytes = Snapshot(Slot); live = Decode(bytes); }
+            catch { if (allExpired) CloseLateWatches("the slot could not be read at the end of the watch", true); return; }   // being written: next time
+            var g = NewestGeneration();
+            string hash = Hash(bytes);
+            // Paired means both the slot and the room record match the newest checkpoint.
+            bool slotNewest = g != null && hash == g.SaveHash;
+            if (slotNewest && RoomRecordIs(g)) { lateStamp = stamp; lateUnresolved = false; ExpireLate(now); return; }
+            if (slotNewest && !lateUnresolved) { lateStamp = stamp; ExpireLate(now); return; }   // not a late write: the existing checks decide
+            var match = slotNewest ? null : lateRefs.FirstOrDefault(x => IsLateWrite(live, hash, x));
+            if (g == null || (match == null && !slotNewest))
+            {
+                // Not established as paired: the markers stay, so the next startup can still recognize a late write.
+                CloseLateWatches($"the slot now holds another save (stage {live.Header.StageId}, map {live.Header.MapId}, native save time {live.Header.SaveTime}); the existing checks decide", true);
+                return;
+            }
+            if (match == null)
+            {
+                // A repair that put the slot back but not the room record: finish it.
+                Say($"Late write: the slot matches {g.Describe()} but the room record does not (an unfinished repair). Putting the checkpoint back again");
+                match = lateRefs[lateRefs.Count - 1];
+            }
+            lateUnresolved = true;
+            SaveData kept = Decode(g.Bytes);
+            if (!slotNewest) Say($"Late write: an earlier save request of generation {match.Generation} (map {live.Header.MapId}) landed after it was verified (slot written {stamp:O}; " +
+                $"native save ID {live.Header.SaveID} of its earlier requests' {string.Join(",", match.SaveIds)}, native save time {live.Header.SaveTime}, that checkpoint's {match.Ref.Header.SaveTime}, the slot before its first attempt " +
+                $"{(match.Floor != null ? match.Floor.Header.SaveTime.ToString() : "none")}; slot {hash[..12]}). Putting back the newest checkpoint, {g.Describe()} " +
+                $"(save {g.SaveHash[..12]}, native save time {kept.Header.SaveTime})");
+            try
+            {
+                Restore(g, "an earlier save request landed after its checkpoint was verified");
+                slotRestored = false;   // the game is running: its loaded state is this checkpoint's own
+                bool paired = Hash(Snapshot(Slot)) == g.SaveHash && RoomRecordIs(g);
+                Say($"Late write: the slot and room record are {(paired ? "paired again with" : "NOT paired with")} {g.Describe()}");
+                if (paired) { lateUnresolved = false; lateStamp = SlotStamp(); }
+            }
+            catch (Exception e) { Say("Late write: putting the checkpoint back failed (" + Plain(e) + "); trying again, and the next startup restores it"); }
+            if (lateUnresolved && allExpired) CloseLateWatches("the late write is not put right yet", true);
         }
 
         static void Restore(Generation g, string reason)

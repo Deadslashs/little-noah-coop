@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 1,
+  "step": "13",
+  "scenario": "EmptyEdges",
+  "decisions": [
+    "S11"
+  ],
+  "timestampUtc": "2026-12-20T18:46:03.8806885Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "A3AD51EE40379039C9C5145BCFEDA93CF7E4A7062EF93B87DCBC3C8AEB5D2E9D",
+    "noahCoopShort": "A3AD51EE4037",
+    "testDriverSha256": "AD7F96A48FE9571497347B01751058B66A9CC9AC446868F874221378C6E44496",
+    "testDriverShort": "AD7F96A48FE9",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "slot-session",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-save-audit",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server",
+      "run2:server",
+      "run3:server",
+      "run4:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 76988,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart -noah-empty-timeout 0.5",
+        "startedUtc": "2026-12-20T18:40:26.3894332Z",
+        "stoppedUtc": "2026-12-20T18:42:35.9940146Z",
+        "exitCode": 0,
+        "peakWorkingSetMB": 800.4,
+        "cpuSeconds": 136.5,
+        "respondingSamples": 100,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run2",
+        "role": "server",
+        "pid": 92024,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run2-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart -noah-empty-timeout 0.5",
+        "startedUtc": "2026-12-20T18:42:36.1359449Z",
+        "stoppedUtc": "2026-12-20T18:43:47.7860755Z",
+        "exitCode": 0,
+        "peakWorkingSetMB": 690.6,
+        "cpuSeconds": 114.98,
+        "respondingSamples": 76,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run3",
+        "role": "server",
+        "pid": 90548,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run3-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart -noah-empty-timeout 0.5",
+        "startedUtc": "2026-12-20T18:43:47.8707520Z",
+        "stoppedUtc": "2026-12-20T18:45:37.9609128Z",
+        "exitCode": 0,
+        "peakWorkingSetMB": 696.9,
+        "cpuSeconds": 166.44,
+        "respondingSamples": 104,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run4",
+        "role": "server",
+        "pid": 24828,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run4-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart -noah-empty-timeout 0.5",
+        "startedUtc": "2026-12-20T18:45:38.0664624Z",
+        "stoppedUtc": "2026-12-20T18:46:02.3701930Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 665.3,
+        "cpuSeconds": 35.44,
+        "respondingSamples": 20,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261220-184025 (EmptyEdges, step 13). NoahCoop=A3AD51EE4037 TestDriver=AD7F96A48FE9",
+    "command: players 1",
+    "command: players 0",
+    "command: players 1",
+    "command: nextroom",
+    "command: players 0",
+    "command: players 1",
+    "command: players 1",
+    "command: failsave delay-write 5",
+    "command: nextroom fight",
+    "command: players 0",
+    "command: players 1",
+    "command: failsave delay-write 5",
+    "command: nextroom cleared",
+    "command: players 0",
+    "command: players 1",
+    "command: nextroom Goal",
+    "command: nextstage 0",
+    "command: nextroom Goal",
+    "command: nextstage 0",
+    "command: players 0"
+  ],
+  "expectations": [
+    "S11 edges: a return just before the timeout resumes play; leaving during a load freezes only once the room is loaded and saved; leaving during a late checkpoint write (an uncleared fight room and a cleared room) waits for it, puts the verified checkpoint back when the earlier request lands after it, then the timeout stops cleanly with a consistent checkpoint and the restart resumes from it; leaving during the uncleared boss fight (deferred checkpoint, step 14) freezes without waiting for it and stops at the previous stage's goal room."
+  ],
+  "observed": {
+    "checks": [
+      "a player returning 25 s into a 30 s timeout resumes play, and nothing stops",
+      "leaving during a room load freezes play only after the room is loaded and its checkpoint saved (left 0, checkpoint 4, freeze 7), then resumes",
+      "leaving during a late checkpoint write in an uncleared fight room (ma_0101_C_04_01): the retry is verified, the earlier write lands after it and is replaced by the checkpoint, play freezes, and the timeout stops at that checkpoint with the slot paired (left 3, checkpoint 6, freeze 9; generation 2 -> 3; verified 18:42:05.751, earlier write landed 18:42:07.798, put right 18:42:08.235; exit timeout)",
+      "the restart resumes from that checkpoint (verified at startup, generation 3, 6864434917684490289)",
+      "leaving during a late checkpoint write in a cleared room (ma_0101_A_gol): the earlier write is replaced by the checkpoint, and the timeout's Save & Quit stops with the slot paired (left 2, checkpoint 5, freeze 8; generation 3 -> 5; verified 18:43:16.644, earlier write landed 18:43:18.670, put right 18:43:19.137; exit timeout)",
+      "the restart resumes from that checkpoint (verified at startup, generation 5, 3472661522057490284)",
+      "leaving during the uncleared boss fight freezes play after 0.3 s without waiting for the deferred checkpoint; the timeout stops at the last valid checkpoint (generation 8, 4710597463510052194) with the slot paired",
+      "the restart resumes from the previous stage's goal room (verified at startup, generation 8, 4710597463510052194)"
+    ],
+    "lateReturn": " S11: a player is back after 25 s; the session is no longer empty",
+    "loadingOrder": "left 0, checkpoint 4, freeze 7",
+    "lateWrite_uncleared": {
+      "kind": "uncleared",
+      "room": "ma_0101_C_04_01",
+      "generationBefore": "2",
+      "generation": "3",
+      "verifiedAt": "2026-12-20T18:42:05.7519625Z",
+      "heldWriteLandedAt": "2026-12-20T18:42:07.7988657Z",
+      "repairedAt": "2026-12-20T18:42:08.2356065Z",
+      "repair": "Late write: an earlier save request of generation 3 (map 5) landed after it was verified (slot written 2026-12-20T18:42:07.7985906Z; native save time 639333889227346618, that checkpoint's 639333889252396505, the slot before its first attempt 639333889107083125; slot 095FC8DC66F1). Putting back the newest checkpoint, A generation 3, room stage 7448725296514162542 29556 map 6864434917684490289 30787833919778865 seed 37089001 (save DDBD4204BC41, native save time 639333889252396505)",
+      "result": "Late write: the slot and room record are paired again with A generation 3, room stage 7448725296514162542 29556 map 6864434917684490289 30787833919778865 seed 37089001",
+      "checkpointSave": "DDBD4204BC41B574F2DF1A72FE88F561BD79A54F50E1113A6586D224398ACE1B",
+      "slot": "DDBD4204BC41B574F2DF1A72FE88F561BD79A54F50E1113A6586D224398ACE1B",
+      "roomRecord": "430305194033 0 37089001 7448725296514162542 29556 48 0 0 0.024999946 0 1 6864434917684490289 30787833919778865",
+      "checkpointRoom": "430305194033 0 37089001 7448725296514162542 29556 48 0 0 0.024999946 0 1 6864434917684490289 30787833919778865",
+      "refused": true,
+      "saveQuit": false,
+      "exit": "timeout",
+      "paired": true,
+      "logOrder": "left 3, checkpoint 6, freeze 9",
+      "order": true,
+      "summary": "left 3, checkpoint 6, freeze 9; generation 2 -> 3; verified 18:42:05.751, earlier write landed 18:42:07.798, put right 18:42:08.235; exit timeout"
+    },
+    "restart_2": {
+      "startup": "Checkpoint verified at startup: the slot and room record match A generation 3, room stage 7448725296514162542 29556 map 6864434917684490289 30787833919778865 seed 37089001",
+      "generation": "3",
+      "room": "430305194033 0 37089001 7448725296514162542 29556 48 0 0 0.024999946 0 1 6864434917684490289 30787833919778865",
+      "ok": true,
+      "summary": "verified at startup, generation 3, 6864434917684490289"
+    },
+    "lateWrite_cleared": {
+      "kind": "cleared",
+      "room": "ma_0101_A_gol",
+      "generationBefore": "3",
+      "generation": "5",
+      "verifiedAt": "2026-12-20T18:43:16.6445528Z",
+      "heldWriteLandedAt": "2026-12-20T18:43:18.6707698Z",
+      "repairedAt": "2026-12-20T18:43:19.1377212Z",
+      "repair": "Late write: an earlier save request of generation 4 (map 5) landed after it was verified (slot written 2026-12-20T18:43:18.6705670Z; native save time 639333889936373795, that checkpoint's 639333889961357507, the slot before its first attempt 639333889252396505; slot A56992E7871B). Putting back the newest checkpoint, B generation 4, room stage 7448725296514162542 29556 map 3472661522057490284 469785063473 seed 37089001 (save 258DCE78CA6A, native save time 639333889961357507)",
+      "result": "Late write: the slot and room record are paired again with B generation 4, room stage 7448725296514162542 29556 map 3472661522057490284 469785063473 seed 37089001",
+      "checkpointSave": "5ACC5CF30B00E0293AC1CDFF85D108A3D9765C2E32DEFFE865455DAFDDD71287",
+      "slot": "5ACC5CF30B00E0293AC1CDFF85D108A3D9765C2E32DEFFE865455DAFDDD71287",
+      "roomRecord": "430305194033 0 37089001 7448725296514162542 29556 51 0 2.5 0.024999946 0 1 3472661522057490284 469785063473",
+      "checkpointRoom": "430305194033 0 37089001 7448725296514162542 29556 51 0 2.5 0.024999946 0 1 3472661522057490284 469785063473",
+      "refused": false,
+      "saveQuit": true,
+      "exit": "timeout",
+      "paired": true,
+      "logOrder": "left 2, checkpoint 5, freeze 8",
+      "order": true,
+      "summary": "left 2, checkpoint 5, freeze 8; generation 3 -> 5; verified 18:43:16.644, earlier write landed 18:43:18.670, put right 18:43:19.137; exit timeout"
+    },
+    "restart_3": {
+      "startup": "Checkpoint verified at startup: the slot and room record match A generation 5, room stage 7448725296514162542 29556 map 3472661522057490284 469785063473 seed 37089001",
+      "generation": "5",
+      "room": "430305194033 0 37089001 7448725296514162542 29556 51 0 2.5 0.024999946 0 1 3472661522057490284 469785063473",
+      "ok": true,
+      "summary": "verified at startup, generation 5, 3472661522057490284"
+    },
+    "bossFreeze": {
+      "deferred": " Room checkpoint in stg_0103_nb_01/ma_01_bos_m_01 waits until the room is cleared: the game saves no uncleared fight room, and the last valid checkpoint stays in the previous stage",
+      "freezeAfterSeconds": 0.3,
+      "bossCheckpointSaved": false,
+      "refused": true,
+      "exit": "timeout",
+      "lastRoom": "430305194033 0 37089001 7448725296514228078 29556 49 0 1.5 0.024999946 0 1 4710597463510052194 7881685483463389791",
+      "generation": "8",
+      "paired": true
+    },
+    "restart_4": {
+      "startup": "Checkpoint verified at startup: the slot and room record match B generation 8, room stage 7448725296514228078 29556 map 4710597463510052194 7881685483463389791 seed 37089001",
+      "generation": "8",
+      "room": "430305194033 0 37089001 7448725296514228078 29556 49 0 1.5 0.024999946 0 1 4710597463510052194 7881685483463389791",
+      "ok": true,
+      "summary": "verified at startup, generation 8, 4710597463510052194"
+    }
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "run2-mod.log",
+      "run2-phase.log",
+      "run2-server.log",
+      "run2-trace.log",
+      "run3-mod.log",
+      "run3-phase.log",
+      "run3-server.log",
+      "run3-trace.log",
+      "run4-mod.log",
+      "run4-phase.log",
+      "run4-server.log",
+      "run4-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

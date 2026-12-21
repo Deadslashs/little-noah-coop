@@ -1,0 +1,113 @@
+2026-12-21T09:19:32.8318555Z Evidence 20261221-091932 (EmptyEdges, step 13). NoahCoop=82CF8BE0CDC4 TestDriver=54FABFDDDB3C
+2026-12-21T09:19:32.8948663Z run1 server started (slot 1 session), pid 96496
+2026-12-21T09:20:03.7767986Z command: players 1
+2026-12-21T09:20:04.3456146Z command: players 0
+2026-12-21T09:20:29.4695760Z command: players 1
+2026-12-21T09:20:50.0807474Z ok: a player returning 25 s into a 30 s timeout resumes play, and nothing stops
+2026-12-21T09:20:53.0959024Z command: nextroom
+2026-12-21T09:20:53.4224080Z command: players 0
+2026-12-21T09:20:57.1272810Z command: players 1
+2026-12-21T09:20:57.7173172Z ok: leaving during a room load freezes play only after the room is loaded and its checkpoint saved (left 0, checkpoint 4, freeze 6), then resumes
+2026-12-21T09:20:57.7333510Z command: players 1
+2026-12-21T09:21:02.2958096Z command: failsave delay-write 5
+2026-12-21T09:21:02.8656337Z command: nextroom fight
+2026-12-21T09:21:07.1635074Z command: players 0
+2026-12-21T09:21:40.3826951Z run1 mod log errors: 0
+2026-12-21T09:21:40.4226868Z ok: leaving during a late checkpoint write in an uncleared fight room (ma_0101_C_04_01): the retry is verified, the earlier write lands after it and is replaced by the checkpoint, play freezes, and the timeout stops at that checkpoint with the slot paired (left 3, checkpoint 6, freeze 9; generation 2 -> 3; verified 09:21:10.003, earlier write landed 09:21:12.022, put right 09:21:12.496; exit timeout)
+2026-12-21T09:21:40.4462106Z run2 server started (slot 1 session), pid 92008
+2026-12-21T09:22:10.2336523Z ok: the restart resumes from that checkpoint (verified at startup, generation 3, 6864434917684490289)
+2026-12-21T09:22:10.2506236Z command: players 1
+2026-12-21T09:22:14.8260509Z command: failsave delay-write 5
+2026-12-21T09:22:15.3982327Z command: nextroom cleared
+2026-12-21T09:22:19.1752404Z command: players 0
+2026-12-21T09:22:53.4573105Z run2 mod log errors: 0
+2026-12-21T09:22:53.4737859Z ok: leaving during a late checkpoint write in a cleared room (ma_0101_alc_acc): the earlier write is replaced by the checkpoint, and the timeout's Save & Quit stops with the slot paired (left 3, checkpoint 5, freeze 8; generation 3 -> 5; verified 09:22:21.803, earlier write landed 09:22:23.850, put right 09:22:24.291; exit timeout)
+2026-12-21T09:22:53.4967150Z run3 server started (slot 1 session), pid 96772
+2026-12-21T09:23:16.0378334Z ok: the restart resumes from that checkpoint (verified at startup, generation 5, 6872893680401867619)
+2026-12-21T09:23:17.1152118Z run3 mod log errors: 0
+2026-12-21T09:23:17.1497795Z run4 server started (slot 1 session), pid 86060
+2026-12-21T09:23:39.6605424Z command: players 1
+2026-12-21T09:23:40.2348739Z command: failsave late-room-fail 1
+2026-12-21T09:23:44.8144672Z command: failsave delay-write 5
+2026-12-21T09:23:45.3915035Z command: nextroom fight
+2026-12-21T09:23:56.3256196Z ok: a late-write repair whose room record is cut off halfway is finished by the watch, and the slot and room record are paired with generation 8 (ma_0101_C_01_01)
+2026-12-21T09:24:53.1248967Z ok: a watch that expires while the room record does not match the checkpoint keeps its marker (3 marker files)
+2026-12-21T09:24:57.1446179Z command: failsave delay-write 5
+2026-12-21T09:24:57.1882108Z command: nextroom fight
+2026-12-21T09:25:07.0782619Z command: nextroom
+2026-12-21T09:25:17.2552413Z ok: the watched checkpoint itself (generation 9), put in the slot after generation 10, matches its stage, room and kind but no earlier request: it is not replaced, and the watch closes with its markers kept
+2026-12-21T09:25:18.2853892Z ok: the slot is paired with the newest checkpoint again before case 5b
+2026-12-21T09:25:18.3225752Z ok: each repaired late write in this run carries exactly a native save ID the server recorded for an earlier accepted request (2 of 2), and no checkpoint's own ID is recorded
+2026-12-21T09:25:22.3528367Z command: failsave refuse 1
+2026-12-21T09:25:22.9159607Z command: nextroom fight
+2026-12-21T09:25:31.7105751Z ok: a checkpoint verified after a refused save request opens no late-write watch and leaves no marker (markers 6 before and after)
+2026-12-21T09:25:35.7405716Z command: failsave delay-write 5
+2026-12-21T09:25:36.3144242Z command: nextroom fight
+2026-12-21T09:25:50.3079327Z ok: a distinct same-room save of generation 12's stage, room and kind, with the late write's exact native save time (639334419406970281) but the checkpoint's own save ID, is not replaced during the watch, which closes with its markers kept
+2026-12-21T09:25:51.3444447Z ok: the slot is paired with the newest checkpoint again before case 5b
+2026-12-21T09:25:51.3622114Z command: failsave late-crash
+2026-12-21T09:25:55.9310342Z command: failsave delay-write 5
+2026-12-21T09:25:56.5051316Z command: nextroom fight
+2026-12-21T09:26:07.5809117Z run4 mod log errors: 0
+2026-12-21T09:26:07.5927175Z ok: a server stopped as it starts the repair leaves the late write in the slot (slot 8320022001B2, checkpoint 24913369C129) and 12 marker(s)
+2026-12-21T09:26:07.6136852Z run5 server started (slot 1 session), pid 87092
+2026-12-21T09:26:29.2152091Z ok: startup recognizes the late write from its marker, restores generation 13 (the late write kept aside), and removes the marker once paired
+2026-12-21T09:26:29.2295371Z command: players 1
+2026-12-21T09:26:29.7918267Z command: failsave late-crash
+2026-12-21T09:26:34.3680649Z command: failsave delay-write 5
+2026-12-21T09:26:34.9376589Z command: nextroom fight
+2026-12-21T09:26:46.3742639Z run5 mod log errors: 0
+2026-12-21T09:26:46.4171376Z run6 server started (slot 1 session), pid 84888
+2026-12-21T09:26:54.5179594Z run6 mod log errors: 0
+2026-12-21T09:26:54.5256251Z ok: at startup, a distinct same-room save of the marker's checkpoint with the late write's exact native save time (639334419994034117) but the checkpoint's own save ID is not replaced, with the markers kept and nothing replaced
+2026-12-21T09:26:54.5471839Z run7 server started (slot 1 session), pid 67576
+2026-12-21T09:27:02.6054157Z run7 mod log errors: 0
+2026-12-21T09:27:02.6162908Z ok: an unrelated valid save (another room, from before the checkpoint's first attempt) is left in the slot at startup with the markers kept and nothing replaced
+2026-12-21T09:27:02.6388864Z run8 server started (slot 1 session), pid 89348
+2026-12-21T09:27:26.1726660Z command: players 1
+2026-12-21T09:27:26.7437532Z command: failsave late-crash
+2026-12-21T09:27:31.3260400Z command: failsave delay-write 5
+2026-12-21T09:27:31.9006187Z command: nextroom fight
+2026-12-21T09:27:42.8577779Z run8 mod log errors: 0
+2026-12-21T09:27:42.8848191Z run9 server started (slot 1 session), pid 95892
+2026-12-21T09:27:45.9206557Z run9 mod log errors: 0
+2026-12-21T09:27:45.9345740Z run10 server started (slot 1 session), pid 96120
+2026-12-21T09:27:48.9704745Z run10 mod log errors: 0
+2026-12-21T09:27:48.9887185Z run11 server started (slot 1 session), pid 89860
+2026-12-21T09:27:54.0987645Z run11 mod log errors: 0
+2026-12-21T09:27:54.1089644Z ok: a startup stopped as it starts repairing the late write (generation 15) leaves the slot, the 6 marker files and the folders unchanged
+2026-12-21T09:27:54.1165831Z ok: a startup stopped after putting the slot back, before writing the room record, keeps the markers and the replaced late write (kept in its folder)
+2026-12-21T09:27:54.1229611Z ok: the next startup verifies the repaired pair (generation 15) and only then removes the markers
+2026-12-21T09:27:54.1457412Z run12 server started (slot 1 session), pid 90492
+2026-12-21T09:28:17.6963628Z command: players 1
+2026-12-21T09:28:22.2793123Z command: failsave swap-write 6
+2026-12-21T09:28:22.8588281Z command: nextroom fight
+2026-12-21T09:28:36.9097141Z ok: an earlier attempt's write (save ID 1) landing as the retry is verified is not committed as the retry (2); attempt 3 is verified (ID 3), and the retry's own later write is put right with the slot paired (generation 16)
+2026-12-21T09:28:40.9310657Z command: failsave delay-write 25
+2026-12-21T09:28:41.5168637Z command: nextroom fight
+2026-12-21T09:28:51.3512257Z command: nextroom
+2026-12-21T09:29:11.5116175Z ok: an earlier write of generation 17 landing after generation 18 is committed is replaced by generation 18: slot and room record are the newer checkpoint's
+2026-12-21T09:29:12.5845818Z run12 mod log errors: 0
+2026-12-21T09:29:12.6084690Z run13 server started (slot 1 session), pid 94620
+2026-12-21T09:29:17.6798267Z run13 mod log errors: 0
+2026-12-21T09:29:17.6859766Z ok: a restart after both verifies generation 18's slot and room record at startup
+2026-12-21T09:29:17.7033311Z run14 server started (slot 1 session), pid 76564
+2026-12-21T09:29:41.2740054Z command: players 1
+2026-12-21T09:29:41.8298796Z command: nextroom Goal
+2026-12-21T09:29:49.5723086Z command: nextstage 0
+2026-12-21T09:30:04.9773774Z command: nextroom Goal
+2026-12-21T09:30:12.7119046Z command: nextstage 0
+2026-12-21T09:30:44.6229272Z command: players 0
+2026-12-21T09:31:18.3086740Z run14 mod log errors: 0
+2026-12-21T09:31:18.3309798Z ok: leaving during the uncleared boss fight freezes play after 0.5 s without waiting for the deferred checkpoint; the timeout stops at the last valid checkpoint (generation 21, 4710597463510052194) with the slot paired
+2026-12-21T09:31:18.3591243Z run15 server started (slot 1 session), pid 97540
+2026-12-21T09:31:41.9436757Z ok: the restart resumes from the previous stage's goal room (verified at startup, generation 21, 4710597463510052194)
+2026-12-21T09:31:41.9625712Z command: players 1
+2026-12-21T09:31:45.5503377Z command: failsave hold-start on
+2026-12-21T09:31:46.1198401Z command: endrun giveup
+2026-12-21T09:31:48.6756020Z command: failsave swap-write 3
+2026-12-21T09:33:03.5288978Z FAILED: Timed out after 60s waiting for the late town write put right
+2026-12-21T09:33:04.5953965Z run15 mod log errors: 0
+2026-12-21T09:33:04.6009608Z playthrough store restored: removed
+2026-12-21T09:33:05.9282629Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-21T09:33:06.3529140Z RESULT: FAIL

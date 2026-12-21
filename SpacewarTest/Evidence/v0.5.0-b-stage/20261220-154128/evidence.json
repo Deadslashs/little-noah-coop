@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "step": "14",
+  "scenario": "StageRun-early",
+  "decisions": [
+    "S03",
+    "S10",
+    "S48"
+  ],
+  "timestampUtc": "2026-12-20T15:46:42.5063761Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "23C46ADB983B0AE7B9FE00662DAC9DE8B5B7B88C225EF0496803E582B980CB61",
+    "noahCoopShort": "23C46ADB983B",
+    "testDriverSha256": "8FD9E202E2AF223FA7C7D63B81108C1BB820C0DB24E5628447E4FE5674E50773",
+    "testDriverShort": "8FD9E202E2AF",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_STORY_AUDIT",
+      "NOAH_STAGE_AUDIT",
+      "NOAH_QA_INPUT",
+      "-noah-stage-audit"
+    ],
+    "startupOrder": [
+      "run1:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 91160,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-stage-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-20T15:41:29.7434455Z",
+        "stoppedUtc": "2026-12-20T15:46:40.9647890Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 853.0,
+        "cpuSeconds": 297.23,
+        "respondingSamples": 572,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261220-154128 (StageRun-early, step 14). NoahCoop=23C46ADB983B TestDriver=8FD9E202E2AF",
+    "run1 server started without graphics, pid 91160",
+    "command: stage 2400",
+    "command: nextstage 0"
+  ],
+  "expectations": [
+    "Cross stg_0101_n and stg_0102_n room by room with controlled inputs, from each start room to its goal room.",
+    "Kill the King in stg_0103_nb_01 by damage (HP falling through several values to 0), with no boss hit command or death handler.",
+    "Native order after the defeat: scene sev0060, phase 10050 -> 10060, Clear_Kng0 0 -> 1, room cleared; then a checkpoint in stg_0104_n."
+  ],
+  "observed": {},
+  "failures": [
+    "Server process 91160 exited (code -1) while waiting for the cleared goal room of stg_0102_n"
+  ],
+  "coverageGaps": [
+    "The server Noah ignores hits in the audit (it cannot be downed); downed players are v0.5.4-b.",
+    "The route choice at each stage end is the test command nextstage 0, the first option a route gate offers.",
+    "The server Noah collects no gold or pickups; rewards and payouts are v0.5.3-b."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-unity-exit.log",
+      "server.log",
+      "steps.log",
+      "summary.txt",
+      "trace.log"
+    ]
+  }
+}

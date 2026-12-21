@@ -40,6 +40,9 @@ namespace NoahCoop
         static IntKey128 suspendStage;
         static float stopAt;
         static bool runEnding, stopAfterTown, quitting;
+        // Step 14 review: the game's save counter when the run's end began; the game's own requests after it (its
+        // arrival save in town) are recorded as earlier requests of the town checkpoint.
+        static ulong endCounter;
         static int resultPresses;
         static string SuspendFile => Path.Combine(profile, "NoahServer.suspend");
         static string GiveupFile => Path.Combine(profile, "NoahServer.giveup");
@@ -496,6 +499,7 @@ namespace NoahCoop
                 !(played >= 0 && played <= 600) ? $"the slot's play time ({live.PlayTime:F1} s) does not continue from the run's end ({results.PlayTime:F1} s)" : null;
             if (why != null) { Say($"The run-end record does not explain the slot: {why}. It is not used"); return false; }
             runEnding = true;
+            endCounter = SaveDataManager.GetCurrent()?.mSaveID ?? 0;
             Say($"The slot holds the game's town save after the run ended ({newest.Describe()} was its last room; the run's end was recorded when the results showed). " +
                 "It is kept, and town is recorded as the session's checkpoint");
             return true;
@@ -516,6 +520,7 @@ namespace NoahCoop
                     {
                         runEnding = true;
                         endBeforeHash = SlotHash();
+                        endCounter = SaveDataManager.GetCurrent()?.mSaveID ?? 0;
                         resultPresses = 0;
                         MarkRunEnd();
                         Say($"The run has ended: the game shows its results{(stopAfterTown ? " after P1's Give Up" : "")}. Pressing through to town");
@@ -559,14 +564,31 @@ namespace NoahCoop
             saveAttempts++;
             if (saveAttempts == 1)
             {
-                // The game saved on arrival: verify that save (the slot changed since the results).
+                // The game saved on arrival: verify that save (the slot changed since the results). The game's own
+                // requests since the run's end began each numbered one save; they are recorded as this checkpoint's
+                // earlier requests, so the newest of them must be the save in the slot, and if one lands after a server
+                // retry is verified, the late-write watch knows it. With none, no number is known and the check is skipped.
                 beforeHash = endBeforeHash;
                 pendingRequest = IntPtr.Zero;
+                pendingCounters.Clear();
+                for (ulong id = endCounter + 1; id <= saves.mSaveID && id > endCounter; id++) pendingCounters.Add((id - 1, id));
+                // No lower bound yet: the previous checkpoint's is not this town save's. The first server request
+                // takes its own below.
+                pendingFloor = null; pendingFloorKnown = false;
             }
             else
             {
                 beforeHash = SlotHash();
+                if (saveAttempts == 2)
+                {
+                    // The lower bound for a late write of this town save: the slot before the server's first request
+                    // (attempt 1 is the game's own arrival save, whose requests may already be recorded above).
+                    try { pendingFloor = File.Exists(Slot) ? File.ReadAllBytes(Slot) : null; pendingFloorKnown = true; }
+                    catch { pendingFloor = null; pendingFloorKnown = false; }
+                }
+                ulong counterBefore = saves.mSaveID;
                 if (!saves.SaveGame(slotIndex)) { SaveFailed("the game refused the save request", now); return; }
+                pendingCounters.Add((counterBefore, saves.mSaveID));
                 pendingRequest = saves.mSaveRequest?.Pointer ?? IntPtr.Zero;
             }
             saveInFlight = true;

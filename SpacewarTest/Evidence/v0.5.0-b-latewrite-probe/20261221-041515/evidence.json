@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "step": "13",
+  "scenario": "Stage2ResumeBaseline",
+  "decisions": [
+    "S11"
+  ],
+  "timestampUtc": "2026-12-21T04:17:32.4530979Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "E503AF8A1FC4AD8030F35C18C13E0046800B2C78472E4F1511DE18D15C189CA6",
+    "noahCoopShort": "E503AF8A1FC4",
+    "testDriverSha256": "B279EFEA4079E8D72E821021B41F030399BA9035EDFB1C867F6500B36A5941EF",
+    "testDriverShort": "B279EFEA4079",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "slot-session",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-save-audit",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server",
+      "run2:server",
+      "run3:server",
+      "run4:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 90568,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart -noah-empty-timeout 0.5",
+        "startedUtc": "2026-12-21T04:15:16.4579093Z",
+        "stoppedUtc": "2026-12-21T04:15:48.2349349Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 792.8,
+        "cpuSeconds": 48.7,
+        "respondingSamples": 28,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run2",
+        "role": "server",
+        "pid": 5636,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run2-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart -noah-empty-timeout 0.5",
+        "startedUtc": "2026-12-21T04:15:48.4153346Z",
+        "stoppedUtc": "2026-12-21T04:16:41.7379307Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 689.0,
+        "cpuSeconds": 51.12,
+        "respondingSamples": 41,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run3",
+        "role": "server",
+        "pid": 92176,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run3-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart -noah-empty-timeout 0.5",
+        "startedUtc": "2026-12-21T04:16:41.8797200Z",
+        "stoppedUtc": "2026-12-21T04:17:13.2028859Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 688.5,
+        "cpuSeconds": 29.45,
+        "respondingSamples": 28,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run4",
+        "role": "server",
+        "pid": 90592,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run4-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart -noah-empty-timeout 0.5",
+        "startedUtc": "2026-12-21T04:17:13.3377125Z",
+        "stoppedUtc": "2026-12-21T04:17:30.8920306Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 621.6,
+        "cpuSeconds": 16.97,
+        "respondingSamples": 19,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261221-041515 (Stage2ResumeBaseline, step 13). NoahCoop=E503AF8A1FC4 TestDriver=B279EFEA4079",
+    "command: nextstage 0",
+    "command: nextroom",
+    "command: nextroom"
+  ],
+  "expectations": [
+    "S11 edges: a return just before the timeout resumes play; leaving during a load freezes only once the room is loaded and saved; leaving during a late checkpoint write (an uncleared fight room and a cleared room) waits for it, puts the verified checkpoint back when the earlier request lands after it, then the timeout stops cleanly with a consistent checkpoint and the restart resumes from it; leaving during the uncleared boss fight (deferred checkpoint, step 14) freezes without waiting for it and stops at the previous stage's goal room."
+  ],
+  "observed": {
+    "checks": [],
+    "stage2Resume": [
+      "start 1: Checkpoint verified at startup: the slot and room record match B generation 4, room stage  / Server ready: isolated saves, validated world, town, Noah out of play, no blocking menu an / 2026-12-21T04:16:58.6911510Z Resuming in the checkpoint room stg_0102_n/ma_0102_A_exp_06 (restart began at the stage entrance)",
+      "start 2: Checkpoint verified at startup: the slot and room record match A generation 5, room stage  / Initialization blocked: Slot returned to town instead of its recorded dungeon. Preserve th / 2026-12-21T04:17:25.3770700Z In town (/)"
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "run2-mod.log",
+      "run2-phase.log",
+      "run2-server.log",
+      "run2-trace.log",
+      "run3-mod.log",
+      "run3-phase.log",
+      "run3-server.log",
+      "run3-trace.log",
+      "run4-mod.log",
+      "run4-phase.log",
+      "run4-server.log",
+      "run4-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

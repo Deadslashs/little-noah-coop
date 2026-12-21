@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "step": "13",
+  "scenario": "EmptyEdges",
+  "decisions": [
+    "S11"
+  ],
+  "timestampUtc": "2026-12-21T09:37:04.9168048Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "B9196B9835B7218563643E2900F686415E2C841DC4E6D8281A179867FE799694",
+    "noahCoopShort": "B9196B9835B7",
+    "testDriverSha256": "54FABFDDDB3C8E654C899340B034EAABD3CA21DBA621780D64177D0A561A2DB0",
+    "testDriverShort": "54FABFDDDB3C",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "slot-session",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-save-audit",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 84512,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart -noah-empty-timeout 0.5",
+        "startedUtc": "2026-12-21T09:36:56.3253979Z",
+        "stoppedUtc": "2026-12-21T09:37:03.4799620Z",
+        "exitCode": -1073741819,
+        "peakWorkingSetMB": 197.2,
+        "cpuSeconds": 0.88,
+        "respondingSamples": 6,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261221-093655 (EmptyEdges, step 13). NoahCoop=B9196B9835B7 TestDriver=54FABFDDDB3C"
+  ],
+  "expectations": [
+    "S11 edges: a return just before the timeout resumes play; leaving during a load freezes only once the room is loaded and saved; leaving during a late checkpoint write (an uncleared fight room and a cleared room) waits for it, puts the verified checkpoint back when the earlier request lands after it, then the timeout stops cleanly with a consistent checkpoint and the restart resumes from it; leaving during the uncleared boss fight (deferred checkpoint, step 14) freezes without waiting for it and stops at the previous stage's goal room."
+  ],
+  "observed": {
+    "checks": []
+  },
+  "failures": [
+    "Server process 84512 exited (code -1073741819) while waiting for the first room checkpoint"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

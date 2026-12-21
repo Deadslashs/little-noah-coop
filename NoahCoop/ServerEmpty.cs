@@ -128,6 +128,8 @@ namespace NoahCoop
         {
             var stage = gm.GetStageMng();
             if (stage == null || !stage.GetDungeonId().IsValid() || !haveSavedRoom || awaitingRoom || savePaused) return false;
+            // A new stage's uncleared fight room is not checkpointed until cleared (Step 14): not due, so no wait.
+            if (stage.GetStageId() != savedStage && stage.IsNotClearContent()) return false;
             return stage.GetCurrentMapKey() != savedRoom || stage.GetStageId() != savedStage;
         }
 

@@ -31,6 +31,11 @@ namespace NoahCoop
         internal static bool BossAuditActive { get; set; }
         // Step 02 isolated save audit only: true for the duration of one driver call that opens a chest natively.
         internal static bool SaveAuditOpening { get; set; }
+        // Step 14 isolated stage audit only (S03): the test driver plays the server's Noah through one stage with
+        // controlled inputs, so it keeps its colliders and physics body and is not pinned (doorways, waves and the
+        // run's starting supply then work natively). Hits on it stay ignored and it still collects nothing.
+        // Only the test driver sets this, and only in an isolated server copy and profile.
+        internal static bool StageAuditActive { get; set; }
 
         // Doorways (the game's door placements, target ids door_N, and door objects) send the player character to
         // the next room by position alone, with every collider off (found 2026-12-17, Test-ServerStartup: the
@@ -133,6 +138,7 @@ namespace NoahCoop
         // Every frame, so nothing can leave the Noah off its pin for even one frame of the game's doorway checks.
         internal static void HoldPin()
         {
+            if (StageAuditActive) return;
             var me = Native;
             if (me != null && !me.WasCollected) KeepPinned(me);
         }
@@ -176,6 +182,12 @@ namespace NoahCoop
         {
             var me = Native;
             if (me == null || me.WasCollected) { KeptOut = false; return; }
+            if (StageAuditActive)
+            {
+                KeptOut = false;
+                if (parked != me.Pointer) { parked = me.Pointer; ServerMode.Log($"Stage audit: the server Noah plays under test control and keeps its colliders ({me.gameObject.name})"); }
+                return;
+            }
             // The game moves characters with its own physics; its 2D colliders are what hits, searches,
             // doors and pickups test against. Switch off every collider on the server's Noah, again
             // whenever the game turns one back on.

@@ -1,0 +1,29 @@
+2026-12-21T09:33:07.4537906Z Evidence 20261221-093306 (StopHosting, step 10). NoahCoop=82CF8BE0CDC4 TestDriver=54FABFDDDB3C
+2026-12-21T09:33:07.5054501Z run1 server started without graphics, pid 97384
+2026-12-21T09:33:36.3381466Z ok: choices left in the profile before startup are discarded and do nothing
+2026-12-21T09:33:37.3901978Z ok: a cancel with nothing waiting is ignored
+2026-12-21T09:33:40.4634501Z ok: Give Up asks P1 to confirm a new request, and the status says so
+2026-12-21T09:33:44.5735218Z ok: a wrong token is ignored, and a cancel leaves the save and room record unchanged
+2026-12-21T09:33:44.5938046Z command: nextroom
+2026-12-21T09:33:49.7749839Z ok: the run continues after the cancel
+2026-12-21T09:33:49.7946175Z command: savestate
+2026-12-21T09:33:56.4201220Z command: savestate
+2026-12-21T09:33:56.9697879Z ok: Save & Quit in an uncleared fight is refused where the game disables it; the menu is closed and nothing changes
+2026-12-21T09:33:56.9815823Z command: endrun giveup
+2026-12-21T09:34:08.7128832Z ok: a run that ends by itself is pressed through its results to town, and the town save is recorded with the room record
+2026-12-21T09:34:43.7726921Z ok: hosting goes on after the run end (the developer test starts the next run)
+2026-12-21T09:34:49.9991538Z run1 mod log errors: 0
+2026-12-21T09:34:50.0120240Z ok: Save & Quit presses the game's own menu, keeps the verified save with the room record, and the server stops by itself
+2026-12-21T09:34:50.0373597Z run2 server started without graphics, pid 97556
+2026-12-21T09:35:14.5917865Z ok: the restart verifies the suspended save and resumes the run where it stopped
+2026-12-21T09:35:38.9406843Z run2 mod log errors: 0
+2026-12-21T09:35:38.9471720Z ok: a confirmed Give Up runs the game's own Give Up and results, records the town save, and stops hosting
+2026-12-21T09:35:38.9670681Z run3 server started without graphics, pid 96916
+2026-12-21T09:35:58.3715668Z ok: the restart after Give Up starts in town, verified, without blocking
+2026-12-21T09:36:14.0901520Z run3 mod log errors: 0
+2026-12-21T09:36:14.0993714Z ok: the stop came before town was recorded (before the results were pressed)
+2026-12-21T09:36:14.1200635Z run4 server started without graphics, pid 97252
+2026-12-21T09:36:37.1911243Z ok: after a stop right after the Give Up save, the restart keeps it (no run revived), shows the results and records town
+2026-12-21T09:36:38.2828214Z run4 mod log errors: 0
+2026-12-21T09:36:39.7015458Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-21T09:36:39.8462281Z RESULT: VERIFIED

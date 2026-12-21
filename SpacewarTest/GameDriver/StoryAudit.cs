@@ -100,6 +100,8 @@ internal static class StoryAudit
         BossEnabled = true;
         DriverLoop.Log("AUDIT isolated boss controls enabled");
     }
+    // Step 14: the stage audit (already gated to its own isolated profile) samples the boss the same way.
+    internal static void EnableBossSampling() => BossEnabled = true;
     internal static void SampleBoss(GameManager gm)
     {
         if (failed) return;

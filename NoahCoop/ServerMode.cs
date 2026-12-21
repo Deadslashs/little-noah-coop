@@ -194,6 +194,7 @@ namespace NoahCoop
                 ServerNoah.Tick(now);
 
                 if (quitting && stopStep == StopStep.None) return;   // Step 10: an intentional stop is under way; nothing else acts
+                LateTick(now);   // Step 14 review: a late write of a retried checkpoint (S36), also while frozen (S11)
                 if (StopChoices(gm, now)) return;   // Step 10: the server's own Stop Hosting flow owns the menus
                 if (EmptySession(gm, now)) return;   // Step 13 (S11): an empty session holds play frozen
                 ClosePrompts(gm, now);
@@ -558,6 +559,7 @@ namespace NoahCoop
         // itself back into that room, the way the guest follows the host.
         static bool resumeChecked;
         static bool awaitingRoom;
+        static IntKey128 deferredRoom = new IntKey128 { Value0 = ulong.MaxValue, Value1 = ulong.MaxValue };
         static string RoomFile => Path.Combine(profile, "NoahServer-room.txt");
         static string Key(IntKey128 k) => $"{k.Value0} {k.Value1}";
         static IntKey128 Key(string[] p, int i) => new IntKey128 { Value0 = ulong.Parse(p[i]), Value1 = ulong.Parse(p[i + 1]) };
@@ -619,6 +621,16 @@ namespace NoahCoop
                 }
             }
             if (awaitingRoom) return;
+            // Step 14: a new stage whose first room is an uncleared fight (a boss stage is its boss room alone) is not
+            // saved yet. The game saves no uncleared fight room (its Save & Quit is disabled there): the save it writes
+            // still records the previous stage, so verification would fail and pause the server mid-fight (found
+            // 2026-12-20, Test-StageRun). The checkpoint waits for the game to clear the room; until then the last
+            // valid checkpoint (the previous stage's goal room) stays the one to resume from.
+            if (haveSavedRoom && stage.GetStageId() != savedStage && stage.IsNotClearContent())
+            {
+                if (key != deferredRoom) { deferredRoom = key; Say($"Room checkpoint in {stage.GetStageId()}/{stage.GetCurrentMapId()} waits until the room is cleared: the game saves no uncleared fight room, and the last valid checkpoint stays in the previous stage"); }
+                return;
+            }
             // Step 09: the room record advances only after the save is verified (ServerCheckpoints.cs).
             RoomSave(gm, stage, key, me.transform.position, (int)me.Character.GetCharaWay(), now);
         }

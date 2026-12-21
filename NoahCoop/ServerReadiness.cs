@@ -130,7 +130,7 @@ namespace NoahCoop
             else if (awaitingRoom || !reachedTown) step = "Going to town or the saved room";
             // Do not wait for ClosePrompts' grace period or its first identity check.
             else if (gm.mState.state == GameStateType.Menu) step = "Checking a blocking menu";
-            else if (!ServerNoah.KeptOut) step = "Keeping the server's Noah out of play";
+            else if (!ServerNoah.KeptOut && !ServerNoah.StageAuditActive) step = "Keeping the server's Noah out of play";
             else if (!ServerSteam.LoggedOn) step = everReady ? ServerSteam.LossStep : "Logging in to Steam";
             else if (!ServerSteam.NetworkAvailable) step = "Waiting for Steam networking";
             else if (!ServerSteam.IdPublished) step = "Publishing the server's Steam ID for the lobby";

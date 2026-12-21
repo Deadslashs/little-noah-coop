@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "step": "13",
+  "scenario": "LateWriteProbe",
+  "decisions": [
+    "S11"
+  ],
+  "timestampUtc": "2026-12-21T04:11:37.5898597Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "5B0435B91AC57858544A6AC71F86CDD77C78F31883D01386DF98B729AC529998",
+    "noahCoopShort": "5B0435B91AC5",
+    "testDriverSha256": "745FD9D5AA7FF6B91B5D141EEE668140670F3CF9111C6FF6E683BEF1CD004DEB",
+    "testDriverShort": "745FD9D5AA7F",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "slot-session",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-save-audit",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server",
+      "run2:server",
+      "run3:server",
+      "run4:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 92688,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart -noah-empty-timeout 0.5",
+        "startedUtc": "2026-12-21T04:09:15.5171120Z",
+        "stoppedUtc": "2026-12-21T04:09:47.3499402Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 783.6,
+        "cpuSeconds": 47.23,
+        "respondingSamples": 28,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run2",
+        "role": "server",
+        "pid": 36820,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run2-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart -noah-empty-timeout 0.5",
+        "startedUtc": "2026-12-21T04:09:47.4946964Z",
+        "stoppedUtc": "2026-12-21T04:10:47.8656688Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 691.1,
+        "cpuSeconds": 58.53,
+        "respondingSamples": 60,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run3",
+        "role": "server",
+        "pid": 89068,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run3-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart -noah-empty-timeout 0.5",
+        "startedUtc": "2026-12-21T04:10:48.0267146Z",
+        "stoppedUtc": "2026-12-21T04:11:27.7174624Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 695.3,
+        "cpuSeconds": 37.59,
+        "respondingSamples": 41,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run4",
+        "role": "server",
+        "pid": 79380,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run4-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart -noah-empty-timeout 0.5",
+        "startedUtc": "2026-12-21T04:11:27.8611721Z",
+        "stoppedUtc": "2026-12-21T04:11:35.9515784Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 603.5,
+        "cpuSeconds": 7.66,
+        "respondingSamples": 4,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261221-040914 (LateWriteProbe, step 13). NoahCoop=5B0435B91AC5 TestDriver=745FD9D5AA7F",
+    "command: players 1",
+    "command: failsave late-room-fail 1",
+    "command: failsave delay-write 5",
+    "command: nextroom fight",
+    "command: failsave late-crash",
+    "command: failsave delay-write 5",
+    "command: nextroom fight",
+    "command: players 1",
+    "command: failsave late-crash",
+    "command: failsave delay-write 5",
+    "command: nextroom fight"
+  ],
+  "expectations": [
+    "S11 edges: a return just before the timeout resumes play; leaving during a load freezes only once the room is loaded and saved; leaving during a late checkpoint write (an uncleared fight room and a cleared room) waits for it, puts the verified checkpoint back when the earlier request lands after it, then the timeout stops cleanly with a consistent checkpoint and the restart resumes from it; leaving during the uncleared boss fight (deferred checkpoint, step 14) freezes without waiting for it and stops at the previous stage's goal room."
+  ],
+  "observed": {
+    "checks": [
+      "a late-write repair whose room record is cut off halfway is finished by the watch, and the slot and room record are paired with generation 3 (ma_0101_C_01_01)",
+      "a server stopped as it starts the repair leaves the late write in the slot (slot CDC1D21F4C45, checkpoint 303C861DB877) and 6 marker(s)",
+      "startup recognizes the late write from its marker, restores generation 4 (the late write kept aside), and removes the marker once paired",
+      "an unrelated valid save (another room, from before the checkpoint's first attempt) is left in the slot at startup with the markers kept and nothing replaced"
+    ],
+    "unfinishedRepair": {
+      "room": "ma_0101_C_01_01",
+      "generation": "3",
+      "cutOff": true,
+      "failed": true,
+      "finished": true,
+      "paired": true,
+      "markers": 3
+    },
+    "crashBeforeRepair": {
+      "room": "ma_0101_A_02_01",
+      "generation": "4",
+      "markers": 6,
+      "slot": "CDC1D21F4C45DF675DC925BF7FA0EA048387F0B8E36FC3DB62D9B741DFB5B74F",
+      "checkpoint": "303C861DB877A0E71ABE94111E5B489CBC95B085675BF82F8E324722EAF96CA6",
+      "roomMatches": true
+    },
+    "startupFromMarker": {
+      "startup": "Restored B generation 4, room stage 7448725296514162542 29556 map 6863871967697514545 30787833919778865 seed 568114908: the slot is the checkpoint's own room saved by an earlier request that landed after the checkpoint was verified. The replaced slot and room record are kept in <work>\\sessions\\slot-1\\current\\NoahServer-checkpoints\\replaced-20261221-041049-970",
+      "paired": true,
+      "markersAfter": 0,
+      "replacedKept": 1
+    },
+    "unrelatedSave": {
+      "startup": "The slot is a valid save that A generation 5, room stage 7448725296514162542 29556 map 6864434917667713073 30787833919778865 seed 568114908 does not explain (saved before it). It is not replaced; the existing checks decide",
+      "unrelated": "303C861DB877A0E71ABE94111E5B489CBC95B085675BF82F8E324722EAF96CA6",
+      "slotAtCheck": "303C861DB877A0E71ABE94111E5B489CBC95B085675BF82F8E324722EAF96CA6",
+      "markersBefore": 3,
+      "markersAfter": 3,
+      "replacedKept": 0,
+      "restored": false
+    }
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "run2-mod.log",
+      "run2-phase.log",
+      "run2-server.log",
+      "run2-trace.log",
+      "run3-mod.log",
+      "run3-phase.log",
+      "run3-server.log",
+      "run3-trace.log",
+      "run4-mod.log",
+      "run4-phase.log",
+      "run4-server.log",
+      "run4-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+# NoahCoop 0.5.2 phase probe, started 2026-12-20 21:45:39
+# time | role | event | details
+    0.00 | solo  | start      | state=ReturnTitle reserve=- scene=BootScene dungeon=- seed=0 stage=- map=- player=none remote=none
+    0.17 | solo  | flags      | supply:->off/unpaid/-
+    0.27 | solo  | flags      | scene:BootScene->LogoScene
+    6.22 | solo  | flags      | scene:LogoScene->TitleScene
+    9.73 | solo  | request    | Reserve(EnterDungeon) together=False
+    9.74 | solo  | flags      | supply:off/unpaid/-->off/unpaid/sl0102
+    9.79 | solo  | phase      | state:ReturnTitle->Main (pre=Enter next=Max) reserve:-->EnterDungeon started:False->True freeplay:False->True dungeon:-->d0001 stage:-->stg_0102_n GameManager=NEW player=1F5305687E0(was none)
+    9.80 | solo  | phase      | state:Main->EnterDungeon (pre=Main next=Max) reserve:EnterDungeon->- loading:False->True freeplay:True->False
+    9.83 | solo  | flags      | loading:True->False
+   10.28 | solo  | request    | Reserve(EnterStage) together=False
+   10.28 | solo  | phase      | state:EnterDungeon->EnterStage (pre=EnterDungeon next=Max)
+   10.28 | solo  | request    | Reserve(MapJump) together=False
+   10.28 | solo  | flags      | reserve:-->MapJump loading:False->True
+   10.38 | solo  | flags      | loading:True->False
+   12.04 | solo  | phase      | state:EnterStage->MapJump (pre=EnterStage next=Max) reserve:MapJump->-
+   12.04 | solo  | room       | scene:TitleScene->Empty map:-->ma_0102_A_sta mapkey:-->6
+   12.07 | solo  | flags      | scene:Empty->01_01_Nea_A_Start
+   12.20 | solo  | phase      | state:MapJump->Main (pre=MapJump next=Max) freeplay:False->True
+   14.24 | solo  | request    | Reserve(MapJump) together=False
+   14.24 | solo  | phase      | state:Main->MapJump (pre=Main next=Max) freeplay:True->False seed:0->37089001
+   14.74 | solo  | flags      | scene:01_01_Nea_A_Start->Empty
+   14.75 | solo  | room       | map:ma_0102_A_sta->ma_0102_A_gol_mb mapkey:6->1
+   14.75 | solo  | flags      | scene:Empty->01_01_Nea_A_Goal
+   14.87 | solo  | phase      | state:MapJump->Main (pre=MapJump next=Max) freeplay:False->True
