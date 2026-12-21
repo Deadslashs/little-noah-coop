@@ -1137,15 +1137,17 @@ Also repeat the existing crash, reload, invalid checkpoint, rollback approval an
 
 **Measurement record (2026-12-21, sandbox verified, headless audio-disabled configuration):**
 - **Host baseline:** Intel Core i9-14900KF (32 logical processors, 31.8 GB RAM).
-- **Dedicated phase profile (`Test-ResourceUsage.ps1`, [20261221-194442](../SpacewarTest/Evidence/v0.5.0-b-resources/20261221-194442/steps.log), `NoahCoop.dll` `56DC1A6DF1C6`, `VERIFIED`, 0 mod errors, `unityAudioDisabled: True`, 0 Windows audio sessions/libraries, original saves unchanged):**
+- **Dedicated phase profile (`Test-ResourceUsage.ps1`, [20261221-200313](../SpacewarTest/Evidence/v0.5.0-b-resources/20261221-200313/steps.log), [evidence.json](../SpacewarTest/Evidence/v0.5.0-b-resources/20261221-200313/evidence.json), `NoahCoop.dll` `56DC1A6DF1C6`, `VERIFIED`, 0 mod errors, `unityAudioDisabled: True`, 0 Windows audio sessions/libraries, original saves unchanged):**
+  - Offline checker self-test (`Test-ResourceUsage.ps1 -SelfTest`): `SELFTEST PASS` — verified valid latency extraction (`4101`, `25`), rejection of missing/malformed/zero latency (`-1`), and rejection of mid-phase and late-phase heartbeat stops via `tailBeatGapMs`.
 
-| Phase | Wall (s) | CPU (s) | Avg logical cores (% host) | Working set avg / peak (MB) | Private avg / peak (MB) | Max threads | Responding | Max heartbeat gap (ms) | Steam hello (ms) |
+| Phase | Wall (s) | CPU (s) | Avg logical cores (% host) | Working set avg / peak (MB) | Private avg / peak (MB) | Max threads | Responding | Beats / Max gap / Tail gap | Steam hello (ms) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Idle in town (normal hosting) | 31.36 | 32.09 | 1.02 (3.19%) | 728.2 / 730.9 | 756.7 / 759.0 | 113 | 30 / 30 | 1265 | 4101 (cold P2P) |
-| Active dungeon + 3 room transitions | 31.68 | 30.55 | 0.96 (3.00%) | 778.5 / 790.3 | 808.1 / 822.6 | 79 | 30 / 30 | 2083 | 25 (warm P2P) |
-| Frozen empty session (S11) | 21.06 | 20.77 | 0.99 (3.09%) | 785.8 / 787.7 | 807.3 / 808.1 | 79 | 20 / 20 | 1247 | — |
+| Idle in town (normal hosting) | 30.77 | 50.56 | 1.64 (5.12%) | 729.9 / 731.8 | 759.4 / 760.6 | 114 | 30 / 30 | 30 / 1078 ms / 63 ms | 4060 (cold P2P) |
+| Active dungeon + 3 room transitions | 30.81 | 48.47 | 1.57 (4.91%) | 786.9 / 800.1 | 809.3 / 821.6 | 80 | 30 / 30 | 30 / 1075 ms / 63 ms | 25 (warm P2P) |
+| Frozen empty session (S11) | 20.50 | 31.78 | 1.55 (4.84%) | 785.3 / 785.6 | 807.2 / 807.3 | 80 | 20 / 20 | 20 / 1068 ms / 63 ms | — |
 
-- **Aggregated resource usage across Step 15 regression runs (63 server processes, 3,881 OS responsiveness samples, 0 unresponsive):**
+- *(Earlier run [20261221-194442](../SpacewarTest/Evidence/v0.5.0-b-resources/20261221-194442/steps.log) observed `0.96–1.02` logical cores, `728–790 MB` working set, `4101 ms` cold / `25 ms` warm hello in raw probe logs before latency parsing and trailing-gap checks were tightened.)*
+- **Aggregated resource usage across Step 15 regression runs (63 server processes, 4,401 OS responsiveness samples, 0 unresponsive; 4,481 combined with the 80 Step 16 phase samples):**
 
 | Scenario | Build | Server runs | Peak working set (MB) | Total CPU (s) | Total wall (s) | Avg logical cores | Responding / Unresponsive |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1157,7 +1159,7 @@ Also repeat the existing crash, reload, invalid checkpoint, rollback approval an
 | `Test-StageRun.ps1` ([20261221-173724](../SpacewarTest/Evidence/v0.5.0-b-stage/20261221-173724/evidence.json)) | `40BD6DC8C2A2` | 1 | 859.2 | 667.17 | 618.0 | 1.08 | 1122 / 0 |
 | `Test-ServerFailures.ps1` (`SeedFailure` / `SteamDrop` / `StallWatchdog`) | `56DC1A6DF1C6` | 16 | 817.4 | 1230.24 | 795.9 | 1.55 | 1154 / 0 |
 
-- **S28 decision (native timing):** Keep native simulation timing unchanged. Steady-state headless operation uses ~1.0 logical core (~3% of host) and 728–859 MB working set (~2.7% of host RAM), with 0 unresponsive samples across 3,961 samples, 25 ms warm Steam hello latency, and ≤2.08 s main-thread heartbeat gaps (1.3 s max across 6 watchdog runs in `Test-Watchdog.ps1`). No optimization or tick-rate throttling is warranted in v0.5.0-b. Combined P1-client + server resource usage during a boss fight will be measured in playable integration (v0.5.1-b+) and before release (v0.5.6-b).
+- **S28 decision (native timing):** Keep native simulation timing unchanged. Steady-state headless operation uses ~1.0–1.6 logical cores (~3–5% of host) and 730–859 MB working set (~2.7% of host RAM), with 0 unresponsive samples across 4,481 combined samples, 25 ms warm Steam hello latency, and ≤1.08 s main-thread heartbeat gaps (`63 ms` trailing gap; 1.3 s max across 6 watchdog runs in `Test-Watchdog.ps1`). Freezing an empty session under S11 barely lowers CPU usage (worth tracking for future optimization, not a v0.5.0-b blocker). No optimization or tick-rate throttling is warranted in v0.5.0-b; combined P1-client + server load during a boss fight will be measured in playable integration (v0.5.1-b+) and before release (v0.5.6-b).
 
 ### Server and connection checks
 

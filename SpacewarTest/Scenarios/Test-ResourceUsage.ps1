@@ -5,8 +5,39 @@
 #   3. Frozen empty session (S11, players 1 -> players 0, 20 s)
 # Records per-phase CPU (cores and % of host logical cores), working set & private memory MB,
 # thread count, main-thread heartbeat intervals, OS responding samples, and Steam hello latency.
-param([int]$IdleSeconds = 30, [int]$ActiveSeconds = 30, [int]$FrozenSeconds = 20, [string]$BuildDirectory)
+param([int]$IdleSeconds = 30, [int]$ActiveSeconds = 30, [int]$FrozenSeconds = 20, [string]$BuildDirectory, [switch]$SelfTest)
 $ErrorActionPreference = 'Stop'
+
+function Parse-ProbeElapsedMs([string[]]$lines) {
+    $joined = ($lines -join "`n")
+    if ($joined -match 'PROBE status=ANSWERED\b[^\n]*\belapsedMs=(\d+)\b') {
+        $ms = [int]$Matches[1]
+        if ($ms -gt 0) { return $ms }
+    }
+    return -1
+}
+
+function Test-HeartbeatHealth([int]$seconds, [int]$beatCount, [int]$maxGapMs, [int]$tailGapMs) {
+    $effectiveMax = [math]::Max($maxGapMs, $tailGapMs)
+    $minBeats = [math]::Max(5, [int][math]::Floor($seconds * 0.5))
+    return ($beatCount -ge $minBeats -and $effectiveMax -lt 5000)
+}
+
+if ($SelfTest) {
+    $ok1 = Parse-ProbeElapsedMs @('PROBE status=ANSWERED server=type 4, ...7880 elapsedMs=4101 hellos=12 where=Town0001')
+    $ok2 = Parse-ProbeElapsedMs @('PROBE status=ANSWERED server=type 4, ...7880 elapsedMs=25 hellos=1 where=ma_0101_A_gol')
+    $bad1 = Parse-ProbeElapsedMs @('PROBE status=NO_ANSWER server=type 4, ...7880 elapsedMs=24 hellos=1')
+    $bad2 = Parse-ProbeElapsedMs @('malformed output without latency')
+    $bad3 = Parse-ProbeElapsedMs @('PROBE status=ANSWERED elapsedMs=0')
+    $hbOk = Test-HeartbeatHealth 30 30 1265 900
+    $hbStoppedMid = Test-HeartbeatHealth 30 10 1100 18000
+    $hbStoppedLate = Test-HeartbeatHealth 30 22 1100 7500
+    if ($ok1 -ne 4101 -or $ok2 -ne 25 -or $bad1 -ne -1 -or $bad2 -ne -1 -or $bad3 -ne -1 -or !$hbOk -or $hbStoppedMid -or $hbStoppedLate) {
+        throw "SelfTest failed: ok1=$ok1 ok2=$ok2 bad1=$bad1 bad2=$bad2 bad3=$bad3 hbOk=$hbOk hbStoppedMid=$hbStoppedMid hbStoppedLate=$hbStoppedLate"
+    }
+    Write-Host "SELFTEST PASS: latency extraction (4101, 25), malformed/missing rejection (-1), mid/late heartbeat stop rejection."
+    exit 0
+}
 . "$PSScriptRoot\ServerCommon.ps1"
 if (-not ('AudioSessions' -as [type])) {
     Add-Type -Path (Join-Path $PSScriptRoot 'AudioSessions.cs')
@@ -85,6 +116,8 @@ function Measure-Phase([string]$name, $rec, [string]$heartbeatFile, [int]$second
 
     $proc.Refresh()
     $endWall = Get-Date
+    $tailBeatGapMs = [int][math]::Round(($endWall - $lastBeatSeenAt).TotalMilliseconds)
+    if ($tailBeatGapMs -gt $maxBeatGapMs) { $maxBeatGapMs = $tailBeatGapMs }
     $wallSec = [math]::Round(($endWall - $startWall).TotalSeconds, 2)
     $cpuSec = [math]::Round($proc.TotalProcessorTime.TotalSeconds - $startCpu, 2)
     $avgCores = if ($wallSec -gt 0) { [math]::Round($cpuSec / $wallSec, 2) } else { 0 }
@@ -112,9 +145,10 @@ function Measure-Phase([string]$name, $rec, [string]$heartbeatFile, [int]$second
         unresponsive   = $unresp
         heartbeats     = $beatCount
         maxBeatGapMs   = $maxBeatGapMs
+        tailBeatGapMs  = $tailBeatGapMs
     }
-    Write-ServerStep -Context $ctx -Message ("phase {0}: wall={1}s cpu={2}s ({3} cores / {4}% host) WS={5}/{6}MB Priv={7}/{8}MB threads={9} resp={10}/{11} beats={12} maxGap={13}ms" -f `
-        $name, $wallSec, $cpuSec, $avgCores, $hostCpuPct, $wsAvg, $wsPeak, $privAvg, $privPeak, $threadsMax, $resp, ($resp + $unresp), $beatCount, $maxBeatGapMs)
+    Write-ServerStep -Context $ctx -Message ("phase {0}: wall={1}s cpu={2}s ({3} cores / {4}% host) WS={5}/{6}MB Priv={7}/{8}MB threads={9} resp={10}/{11} beats={12} maxGap={13}ms tailGap={14}ms" -f `
+        $name, $wallSec, $cpuSec, $avgCores, $hostCpuPct, $wsAvg, $wsPeak, $privAvg, $privPeak, $threadsMax, $resp, ($resp + $unresp), $beatCount, $maxBeatGapMs, $tailBeatGapMs)
     return $result
 }
 
@@ -153,7 +187,8 @@ try {
     $p1 = Measure-Phase 'idle-town' $run $heartbeatFile $IdleSeconds
     $probe1 = Invoke-ServerSteamProbe -Context $ctx -Tag 'probe-town' -Arguments @('probe', "`"$steamIdFile`"", '8000') -TimeoutSeconds 30
     if ($probe1.ExitCode -ne 0) { throw "Town probe failed (exit $($probe1.ExitCode))" }
-    $p1.helloMs = if (($probe1.Lines -join ' ') -match 'elapsedMs=(\d+)') { [int]$Matches[1] } else { -1 }
+    $p1.helloMs = Parse-ProbeElapsedMs $probe1.Lines
+    if ($p1.helloMs -le 0) { throw "Town probe returned missing or invalid latency (helloMs=$($p1.helloMs))" }
     Write-ServerStep -Context $ctx -Message "probe-town: helloMs=$($p1.helloMs)"
     $phases += $p1
 
@@ -166,7 +201,8 @@ try {
     $p2 = Measure-Phase 'active-dungeon' $run $heartbeatFile $ActiveSeconds { param($sec) Send-ServerDriverCommand -Context $ctx -Command 'nextroom' }
     $probe2 = Invoke-ServerSteamProbe -Context $ctx -Tag 'probe-dungeon' -Arguments @('probe', "`"$steamIdFile`"", '8000') -TimeoutSeconds 30
     if ($probe2.ExitCode -ne 0) { throw "Dungeon probe failed (exit $($probe2.ExitCode))" }
-    $p2.helloMs = if (($probe2.Lines -join ' ') -match 'elapsedMs=(\d+)') { [int]$Matches[1] } else { -1 }
+    $p2.helloMs = Parse-ProbeElapsedMs $probe2.Lines
+    if ($p2.helloMs -le 0) { throw "Dungeon probe returned missing or invalid latency (helloMs=$($p2.helloMs))" }
     Write-ServerStep -Context $ctx -Message "probe-dungeon: helloMs=$($p2.helloMs)"
     $phases += $p2
 
@@ -190,11 +226,12 @@ try {
     $observed.audioLibrariesLoaded = @($audioModules)
 
     $anyUnresp = @($phases | Where-Object { $_.unresponsive -gt 0 }).Count
-    $anyBadBeat = @($phases | Where-Object { $_.heartbeats -lt 5 -or $_.maxBeatGapMs -ge 5000 }).Count
-    if ($ctx.ModErrorCount -eq 0 -and $observed.unityAudioDisabled -and $audioSessions.Count -eq 0 -and $audioModules.Count -eq 0 -and $anyUnresp -eq 0 -and $anyBadBeat -eq 0) {
+    $anyBadBeat = @($phases | Where-Object { !(Test-HeartbeatHealth ([int][math]::Floor($_.wallSeconds)) $_.heartbeats $_.maxBeatGapMs $_.tailBeatGapMs) }).Count
+    $probesValid = ($p1.helloMs -gt 0 -and $p2.helloMs -gt 0)
+    if ($ctx.ModErrorCount -eq 0 -and $observed.unityAudioDisabled -and $audioSessions.Count -eq 0 -and $audioModules.Count -eq 0 -and $anyUnresp -eq 0 -and $anyBadBeat -eq 0 -and $probesValid) {
         $outcome = 'VERIFIED'
     } else {
-        [void]$failures.Add("Checks failed: modErrors=$($ctx.ModErrorCount), audioDisabled=$($observed.unityAudioDisabled), audioSessions=$($audioSessions.Count), audioLibs=$($audioModules.Count), unrespPhases=$anyUnresp, badBeatPhases=$anyBadBeat")
+        [void]$failures.Add("Checks failed: modErrors=$($ctx.ModErrorCount), audioDisabled=$($observed.unityAudioDisabled), audioSessions=$($audioSessions.Count), audioLibs=$($audioModules.Count), unrespPhases=$anyUnresp, badBeatPhases=$anyBadBeat, probesValid=$probesValid")
     }
 } catch {
     $outcome = 'FAIL'
