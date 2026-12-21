@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "ServerFailure-RefusedSave",
+  "decisions": [
+    "S06",
+    "S07",
+    "S10",
+    "S36"
+  ],
+  "timestampUtc": "2026-12-21T18:59:27.8294539Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+    "noahCoopShort": "56DC1A6DF1C6",
+    "testDriverSha256": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703",
+    "testDriverShort": "17B88C97AAF0",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_FAILURE_AUDIT",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server",
+      "run2:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 93848,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-21T18:58:17.2713167Z",
+        "stoppedUtc": "2026-12-21T18:58:59.5392918Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 793.8,
+        "cpuSeconds": 62.89,
+        "respondingSamples": 69,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run2",
+        "role": "server",
+        "pid": 49028,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run2-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-21T18:58:59.6308438Z",
+        "stoppedUtc": "2026-12-21T18:59:26.3472405Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 671.0,
+        "cpuSeconds": 41.28,
+        "respondingSamples": 42,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261221-185816 (ServerFailure-RefusedSave, step 03). NoahCoop=56DC1A6DF1C6 TestDriver=17B88C97AAF0",
+    "run1 server started without graphics, pid 93848",
+    "command: failsave refuse 1",
+    "command: nextroom",
+    "command: failsave status",
+    "run2 server started without graphics, pid 49028"
+  ],
+  "expectations": [
+    "When SaveDataManager.SaveGame returns false, keep the previous valid save and room metadata paired.",
+    "Retry failed saves automatically in the same room up to three times before advancing room tracking."
+  ],
+  "observed": {
+    "room1": "stg_0101_n/ma_0101_A_sta",
+    "room2": "stg_0101_n/ma_0101_alc_acc",
+    "saveUnchangedOnRefusal": false,
+    "roomMetadataAdvancedOnRefusal": false,
+    "retriedInSameRoom": true,
+    "restartedRoom": "stg_0101_n/ma_0101_alc_acc",
+    "resumeDecision": "Resuming in the checkpoint room stg_0101_n/ma_0101_alc_acc (restart began at the stage entrance)"
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "run2-mod.log",
+      "run2-phase.log",
+      "run2-server.log",
+      "run2-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

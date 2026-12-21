@@ -613,6 +613,14 @@ namespace NoahCoop
                     if (sameDungeon && sameSeed && sameStage && known && to != key)
                     {
                         var pos = new Vector3(float.Parse(p[7], inv), float.Parse(p[8], inv), float.Parse(p[9], inv));
+                        // On reload, native save parameters can still point at town (SaveType Free) in later stages
+                        // such as stg_0102_n. Refresh them while still in the cleared stage entrance before jumping
+                        // to the checkpoint room, so later room saves in this stage stay resumable (Step 15).
+                        if (runsStarted == 0 && stage.IsClearContent())
+                        {
+                            gm.UpdateSaveParam(SaveType.Any, false);
+                            Say("Refreshed native save parameters on reload before resuming the checkpoint room");
+                        }
                         Say($"Resuming in the checkpoint room {stage.GetStageId()}/{stage.GetMapData(to).mapId} (restart began at the stage entrance)");
                         savedRoom = to; savedStage = stage.GetStageId(); haveSavedRoom = true; roomSince = 0;
                         GameUtility.ReserveStageMapJump(to, pos, (ActionWay)int.Parse(p[10]), default);
@@ -635,6 +643,7 @@ namespace NoahCoop
                     deferredStage = stageId;
                     deferredRoom = key;
                     Say($"Room checkpoint in {stageId}/{stage.GetCurrentMapId()} waits until the room is cleared: the game saves no uncleared fight room, and the last valid checkpoint stays in the previous stage");
+                    Say($"Next routes: {NextRoutes(stage)}");
                 }
                 return;
             }

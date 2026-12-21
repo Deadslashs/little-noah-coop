@@ -264,6 +264,8 @@ namespace NoahCoop
             try { data = Decode(bytes); }
             catch (Exception e) { SaveFailed("the slot on disk is not a complete save (" + Plain(e) + ")", now); return; }
             if (data.Header.StageId != pendingStage) { SaveFailed($"the slot on disk was saved in another stage ({data.Header.StageId})", now); return; }
+            if (!IsTownLine(pendingLine) && data.SaveType == (int)SaveType.Free)
+            { SaveFailed("the slot on disk was saved as a town save (SaveType Free) instead of a dungeon checkpoint", now); return; }
             // Step 14 review: the previous checkpoint's late write is not this room's save.
             if (lateRefs.Any(x => IsLateWrite(data, hash, x)))
             { SaveFailed($"the slot on disk is the previous checkpoint's late write (map {data.Header.MapId}, native save time {data.Header.SaveTime})", now); return; }

@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "step": "15",
+  "scenario": "Stage2Restart",
+  "decisions": [
+    "S06",
+    "S20"
+  ],
+  "timestampUtc": "2026-12-21T18:35:15.1132731Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "56DC1A6DF1C6FB4A2EFE3C7F1C230FB6DC482E752E52FBC19AAAA97006437250",
+    "noahCoopShort": "56DC1A6DF1C6",
+    "testDriverSha256": "17B88C97AAF0E7C055CB79B5A93E2A29FE7F6EF38411B9B28A8DA3E7A2A1D703",
+    "testDriverShort": "17B88C97AAF0",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated-repeated-restart",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "run1:server",
+      "run2:server",
+      "run3:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 97128,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\profile\" -noah-test-reference -noah-dev-autostart",
+        "startedUtc": "2026-12-21T18:33:51.0254024Z",
+        "stoppedUtc": "2026-12-21T18:34:34.5995393Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 804.7,
+        "cpuSeconds": 63.86,
+        "respondingSamples": 72,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run2",
+        "role": "server",
+        "pid": 86816,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run2-unity.log\" -noah-server \"<work>\\profile\" -noah-test-reference -noah-dev-autostart",
+        "startedUtc": "2026-12-21T18:34:34.7076987Z",
+        "stoppedUtc": "2026-12-21T18:34:57.5965527Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 687.5,
+        "cpuSeconds": 32.3,
+        "respondingSamples": 38,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run3",
+        "role": "server",
+        "pid": 93700,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run3-unity.log\" -noah-server \"<work>\\profile\" -noah-test-reference -noah-dev-autostart",
+        "startedUtc": "2026-12-21T18:34:57.6547406Z",
+        "stoppedUtc": "2026-12-21T18:35:13.6455217Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 663.8,
+        "cpuSeconds": 23.58,
+        "respondingSamples": 26,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261221-183350 (Stage2Restart, step 15). NoahCoop=56DC1A6DF1C6 TestDriver=17B88C97AAF0",
+    "run1 server started without graphics, pid 97128",
+    "command: nextstage 0",
+    "command: nextroom fight",
+    "run2 server started without graphics, pid 86816",
+    "command: nextroom fight",
+    "run3 server started without graphics, pid 93700"
+  ],
+  "expectations": [
+    "Refresh native save parameters on reload in stg_0102_n before resuming a non-entrance checkpoint room.",
+    "A second restart after saving another fight room in stg_0102_n resumes in that room and never returns to town."
+  ],
+  "observed": {
+    "room1": "stg_0102_n/ma_0102_C_01_01",
+    "room2": "stg_0102_n/ma_0102_C_02_01"
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "run2-mod.log",
+      "run2-phase.log",
+      "run2-server.log",
+      "run2-trace.log",
+      "run3-mod.log",
+      "run3-phase.log",
+      "run3-server.log",
+      "run3-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}
