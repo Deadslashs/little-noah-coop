@@ -56,6 +56,12 @@ pwsh -NoProfile -File SpacewarTest\Start-Dual.ps1 -Stop <session>
 - **Not connected yet.** The players' games do not talk to the server until steps 04-06. They still use the prototype's direct link to each other.
 
 Still to do in v0.5.2-b: extend `EnemyReplication.ps1` to compare the server with each player's game, and run `Test-Pose.ps1` and `Test-Events.ps1` through the server (see [Animation, facing and visibility](#animation-facing-and-visibility-v052-b)).
+### Testing the launcher
+
+Run `Test-LauncherUnits.ps1`, `Test-Launcher.ps1` and `Test-Watchdog.ps1` from `SpacewarTest/Scenarios` without a build path to rebuild the redesigned launcher from the checkout. The UI and watchdog scenarios stage the launcher, plugin and test driver together in `NoahCoopLauncher/obj/launcher-tests`. The offline checks use the package build directly. Run the offline checks with Windows PowerShell 5.1.
+
+The scenarios reject the installed launcher and builds without the roadmap theme. For a specific candidate, pass `-BuildDirectory` with the required files. The isolated UI reads optional artwork and fonts from the checkout’s `docs/roadmap-local` folder. These assets stay out of Git and the release package. Without them the launcher uses Steam artwork when available and system fonts. The three-process startup scenario still launches the games directly.
+
 ### Launcher options
 
 ```powershell

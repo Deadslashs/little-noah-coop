@@ -34,12 +34,12 @@ internal sealed class HostUi
     readonly Timer poll = new Timer { Interval = 1000 };
     bool busy, exiting;
 
-    internal HostUi(Form form, string root, bool development, Control[] lobbyControls, Button host, Label mod, Func<Task> prepare)
+    internal HostUi(Form form, LauncherTheme theme, string root, bool development, Control[] lobbyControls, Button host, Label mod, Func<Task> prepare)
     {
         this.form = form; this.root = root; this.development = development;
         this.lobbyControls = lobbyControls; this.host = host; this.mod = mod; this.prepare = prepare;
         config = HostCoop.Load(root);
-        Build();
+        Build(theme);
         host.Text = "Host Co-op";
         host.Name = "HostCoop";
         host.Click += async (s, e) => await Host();
@@ -50,32 +50,24 @@ internal sealed class HostUi
 
     internal bool Hosting { get { return watchdog != null && !watchdog.HasExited; } }
 
-    static Button MakeButton(string text, string name, int left, int top, int width)
+    void Build(LauncherTheme theme)
     {
-        var b = new Button { Text = text, Name = name, Left = left, Top = top, Width = width, Height = 40,
-            BackColor = Color.FromArgb(46, 68, 88), ForeColor = Color.Ivory, FlatStyle = FlatStyle.Flat };
-        b.FlatAppearance.BorderColor = Color.Wheat;
-        return b;
-    }
-
-    void Build()
-    {
-        panel = new Panel { Left = 24, Top = 290, Width = 602, Height = 104, Visible = false, Name = "HostingPanel" };
-        status = new Label { UseMnemonic = false, Left = 4, Top = 0, Width = 594, Height = 60, Name = "HostStatus" };
-        startRun = MakeButton("Start run", "StartRun", 4, 62, 140);
-        stopHosting = MakeButton("Stop Hosting...", "StopHosting", 150, 62, 150);
-        retry = MakeButton("Retry", "RetryServer", 306, 62, 90);
-        end = MakeButton("End at checkpoint", "EndAtCheckpoint", 402, 62, 160);
-        approve = MakeButton("Approve rollback...", "ApproveRollback", 306, 62, 180);
-        back = MakeButton("Back", "HostBack", 4, 62, 140);
+        panel = new Panel { Left = 51, Top = 272, Width = 628, Height = 137, Visible = false, Name = "HostingPanel", BackColor = Color.White };
+        status = new Label { Font = new Font("Segoe UI", 14, GraphicsUnit.Pixel), AutoEllipsis = true, UseMnemonic = false, Left = 4, Top = 0, Width = 620, Height = 86, Name = "HostStatus" };
+        startRun = theme.ActionButton("Start run", "StartRun", 0, 88, 135, 45, true);
+        stopHosting = theme.ActionButton("Stop Hosting...", "StopHosting", 139, 88, 162, 45, false);
+        retry = theme.ActionButton("Retry", "RetryServer", 305, 88, 108, 45, false);
+        end = theme.ActionButton("End at checkpoint", "EndAtCheckpoint", 417, 88, 211, 45, false);
+        approve = theme.ActionButton("Approve rollback...", "ApproveRollback", 305, 88, 220, 45, false);
+        back = theme.ActionButton("Back", "HostBack", 0, 88, 135, 45, false);
         panel.Controls.AddRange(new Control[] { status, startRun, stopHosting, retry, end, approve, back });
         form.Controls.Add(panel);
         panel.BringToFront();
         // A flat button drawn as a link: it takes keyboard focus, Enter and the button-click message like any button.
-        timeout = new Button { Left = 332, Top = 262, Width = 290, Height = 26, TextAlign = ContentAlignment.MiddleRight, FlatStyle = FlatStyle.Flat, ForeColor = Color.Wheat,
-            BackColor = form.BackColor, Font = new Font(form.Font, FontStyle.Underline), Cursor = Cursors.Hand, Name = "EmptyTimeout" };
+        timeout = new Button { UseCompatibleTextRendering = true, Left = 345, Top = 241, Width = 333, Height = 31, TextAlign = ContentAlignment.MiddleRight, FlatStyle = FlatStyle.Flat, ForeColor = LauncherTheme.Link,
+            BackColor = Color.White, Font = new Font(form.Font, FontStyle.Underline), Cursor = Cursors.Hand, Name = "EmptyTimeout" };
         timeout.FlatAppearance.BorderSize = 0;
-        timeout.FlatAppearance.MouseOverBackColor = timeout.FlatAppearance.MouseDownBackColor = form.BackColor;
+        timeout.FlatAppearance.MouseOverBackColor = timeout.FlatAppearance.MouseDownBackColor = Color.White;
         ShowTimeout();
         timeout.Click += (s, e) => ChooseTimeout();
         form.Controls.Add(timeout);
@@ -120,7 +112,7 @@ internal sealed class HostUi
             var cancel = new Button { Text = "Cancel", Left = 268, Top = 104, Width = 80, DialogResult = DialogResult.Cancel };
             d.Controls.AddRange(new Control[] { info, box, ok, cancel });
             d.AcceptButton = ok; d.CancelButton = cancel;
-            if (d.ShowDialog(form) != DialogResult.OK) return;
+            if (LauncherTheme.Show(d, form) != DialogResult.OK) return;
             string value = new[] { "5", "10", "15", "30", "60", "unlimited" }[box.SelectedIndex];
             try { HostCoop.SaveTimeout(config, value); ShowTimeout(); }
             catch (Exception ex) { MessageBox.Show(form, ex.Message, "Little Noah Co-op"); }
@@ -215,7 +207,7 @@ internal sealed class HostUi
             }
             var cancel = new Button { Text = "Cancel", Left = 508, Top = 210 - 2, Width = 80, Height = 0, DialogResult = DialogResult.Cancel, Visible = false };
             d.Controls.Add(cancel); d.CancelButton = cancel;
-            return d.ShowDialog(form) == DialogResult.OK ? picked : null;
+            return LauncherTheme.Show(d, form) == DialogResult.OK ? picked : null;
         }
     }
 
@@ -236,7 +228,7 @@ internal sealed class HostUi
                 fresh.Click += (sender, e) => { choice = "new"; d.DialogResult = DialogResult.OK; };
                 d.Controls.AddRange(new Control[] { text, resume, fresh, cancel });
                 d.CancelButton = cancel;
-                if (d.ShowDialog(form) != DialogResult.OK) return null;
+                if (LauncherTheme.Show(d, form) != DialogResult.OK) return null;
             }
             if (choice == "resume") return choice;
             if (Ask("Start a new co-op session in slot " + s.Slot + "? The current session is archived, not deleted, and a new world is made from your save.", "Start New Session"))
@@ -435,7 +427,7 @@ internal sealed class HostUi
             give.Click += (s, e) => { choice = "giveup"; d.DialogResult = DialogResult.OK; };
             d.Controls.AddRange(new Control[] { info, save, give, cancel });
             d.CancelButton = cancel;
-            if (d.ShowDialog(form) != DialogResult.OK) return;
+            if (LauncherTheme.Show(d, form) != DialogResult.OK) return;
         }
         if (choice == "suspend")
         {

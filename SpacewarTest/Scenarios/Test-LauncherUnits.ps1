@@ -1,6 +1,6 @@
 # Step 13 review: offline checks of the launcher's own code, loaded from the built NoahCoopLauncher.exe (no game,
 # no server). Run with Windows PowerShell 5.1, which runs on .NET Framework like the launcher:
-#   powershell -NoProfile -File Test-LauncherUnits.ps1 -BuildDirectory <folder with NoahCoopLauncher.exe>
+#   powershell -NoProfile -File Test-LauncherUnits.ps1 [-BuildDirectory <prebuilt folder>]
 #  1. Status comes only from the server the watchdog runs now: a heartbeat from another process is ignored (shown as
 #     starting, no profile, so no command can be sent), and a matching one is used.
 #  1b. (second review) A missing or locked status file reads as unknown, never as a state. A command or a startup stop
@@ -8,8 +8,11 @@
 #     text, a server that became ready or blocked, or an unknown process is refused, and nothing is written or ended.
 #  2. A template is reused only when its files match its record and its compat.txt names this game build. Missing,
 #     incomplete, damaged, unrecorded and other-build templates are reported; setting one aside moves it, keeping it.
-param([Parameter(Mandatory)][string]$BuildDirectory)
+param([string]$BuildDirectory)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\LauncherBuild.ps1"
+$testBuild = Resolve-LauncherTestBuild -BuildDirectory $BuildDirectory -LauncherOnly
+$BuildDirectory = $testBuild.Directory
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $stamp = (Get-Date).ToString('yyyyMMdd-HHmmss')
 $evidence = Join-Path $root "SpacewarTest\Evidence\v0.5.0-b-launcher-units\$stamp"
@@ -23,7 +26,7 @@ function Check([string]$name, [bool]$ok, [string]$detail) {
     Step ("CHECK " + $(if ($ok) { 'PASS' } else { 'FAIL' }) + ": $name - $detail")
 }
 
-$exe = Join-Path $BuildDirectory 'NoahCoopLauncher.exe'
+$exe = $testBuild.Launcher
 Step "launcher $((Get-FileHash $exe).Hash.Substring(0, 12)), .NET $([Environment]::Version), PowerShell $($PSVersionTable.PSVersion)"
 $asm = [Reflection.Assembly]::LoadFile($exe)
 $hc = $asm.GetType('HostCoop')

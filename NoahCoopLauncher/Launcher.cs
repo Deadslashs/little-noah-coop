@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 internal static class Launcher
 {
-    static Image Artwork(string folder, string name)
+    internal static Image Artwork(string folder, string name)
     {
         try
         {
@@ -71,52 +71,24 @@ internal static class Launcher
 
     static void ShowLauncher(string root, bool development)
     {
-        var form = new Form { Text = "Little Noah: Scion of Paradise | Co-op", ClientSize = new Size(650, 438),
+        var form = new Form { Text = "Little Noah: Scion of Paradise | Co-op", ClientSize = new Size(730, 540),
             StartPosition = FormStartPosition.CenterScreen, FormBorderStyle = FormBorderStyle.FixedDialog,
-            MaximizeBox = false, BackColor = Color.FromArgb(33, 45, 65), ForeColor = Color.Ivory,
-            Font = new Font("Segoe UI", 11) };
-        var banner = new Panel { Dock = DockStyle.Top, Height = 206, BackColor = Color.FromArgb(44, 72, 99) };
-        string steam = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam","SteamPath","") as string;
-        string art = Path.Combine(steam ?? "", "appcache", "librarycache", "1883260");
-        var hero = Artwork(art, "library_hero.jpg");
-        var logo = Artwork(art, "logo.png");
-        banner.Paint += (sender, args) =>
-        {
-            var g = args.Graphics;
-            if (hero != null)
-            {
-                float zoom = Math.Max((float)banner.Width / hero.Width, (float)banner.Height / hero.Height);
-                float width = hero.Width * zoom, height = hero.Height * zoom;
-                g.DrawImage(hero, (banner.Width-width)/2, (banner.Height-height)/2, width, height);
-            }
-            using (var shade = new System.Drawing.Drawing2D.LinearGradientBrush(banner.ClientRectangle,
-                Color.FromArgb(190, 15, 25, 38), Color.FromArgb(12, 15, 25, 38), 0f))
-                g.FillRectangle(shade, banner.ClientRectangle);
-            if (logo != null)
-            {
-                float fit = Math.Min(325f / logo.Width, 165f / logo.Height);
-                g.DrawImage(logo, 22, (banner.Height-logo.Height*fit)/2, logo.Width*fit, logo.Height*fit);
-            }
-            else using (var font = new Font("Georgia", 30, FontStyle.Bold))
-                g.DrawString("Little Noah", font, Brushes.Wheat, 22, 65);
-            using (var rule = new Pen(Color.Wheat, 3)) g.DrawLine(rule, 0, banner.Height-2, banner.Width, banner.Height-2);
-        };
-        var title = new Label {Text = "Steam Co-op", Left = 24, Top = 218, AutoSize = true,
-            ForeColor = Color.Wheat, Font = new Font("Georgia", 20, FontStyle.Bold)};
-        var label = new Label {Text = "Host's lobby ID", Left = 26, Top = 264, AutoSize = true};
-        var id = new TextBox { Left = 28, Top = 290, Width = 594, MaxLength = 22, Font = new Font("Segoe UI", 13) };
-        var join = new Button {Text = "Join friend", Left = 28, Top = 337, Width = 290, Height = 48,
-            BackColor = Color.Wheat, ForeColor = Color.FromArgb(31,44,62), FlatStyle = FlatStyle.Flat };
-        var host = new Button {Text = "Host Co-op", Left = 332, Top = 337, Width = 290, Height = 48,
-            BackColor = Color.FromArgb(46,68,88), ForeColor = Color.Ivory, FlatStyle = FlatStyle.Flat };
-        host.FlatAppearance.BorderColor = Color.Wheat;
-        form.Controls.Add(banner);
-        var updates = new LinkLabel { Text = "Checking for updates...", Left = 391, Top = 232, Width = 232,
-            TextAlign = ContentAlignment.MiddleRight, LinkColor = Color.Wheat, ActiveLinkColor = Color.White };
+            MaximizeBox = false };
+        var theme = new LauncherTheme(form, root);
+        var title = new Label { UseCompatibleTextRendering = true, Text = "Steam Co-op", Left = 52, Top = 199, AutoSize = true,
+            BackColor = Color.Transparent, Font = theme.Title };
+        var label = new Label { UseCompatibleTextRendering = true, Text = "Host's lobby ID", Left = 54, Top = 253, AutoSize = true, BackColor = Color.Transparent };
+        var id = new TextBox { Left = 69, Top = 291, Width = 590, MaxLength = 22, BackColor = LauncherTheme.Paper,
+            ForeColor = LauncherTheme.Ink, BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 19, GraphicsUnit.Pixel) };
+        var join = theme.ActionButton("Join friend", "JoinFriend", 54, 342, 300, 56, false);
+        var host = theme.ActionButton("Host Co-op", "HostCoop", 376, 342, 300, 56, true);
+        var updates = new LinkLabel { UseCompatibleTextRendering = true, Text = "Checking for updates...", Left = 363, Top = 201, Width = 311, Height = 30,
+            BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleRight, LinkColor = LauncherTheme.Link,
+            ActiveLinkColor = Color.Maroon, DisabledLinkColor = LauncherTheme.Ink };
         form.Controls.Add(updates);
         form.Text += development ? " (Development)" : " (Release)";
         if (development) { updates.Enabled = false; updates.Text = "Local build | Updates off"; }
-        var mod = new Label { UseMnemonic = false, Left = 28, Top = 394, Width = 594, Height = 32 };
+        var mod = new Label { UseCompatibleTextRendering = true, AutoEllipsis = true, UseMnemonic = false, Left = 56, Top = 424, Width = 618, Height = 58, BackColor = Color.Transparent, TextAlign = ContentAlignment.TopCenter };
         form.Controls.Add(mod);
         Action inspect = () =>
         {
@@ -184,7 +156,7 @@ internal static class Launcher
             var version = ModInstall.Inspect(root, development).Prepare(root);
             ModInstall.CheckRunningGame(root, version, HostCoop.Load(root).ServerCopy);
         };
-        var hosting = new HostUi(form, root, development, new Control[] { label, id, join, host }, host, mod, prepare);
+        var hosting = new HostUi(form, theme, root, development, new Control[] { label, id, join, host }, host, mod, prepare);
         if (showRequest != null)
             System.Threading.ThreadPool.RegisterWaitForSingleObject(showRequest, (state, timedOut) =>
             {

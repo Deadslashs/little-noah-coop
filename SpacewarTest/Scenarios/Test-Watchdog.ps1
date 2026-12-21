@@ -28,11 +28,14 @@
 #     A first start that fails is not restarted at all.
 param([string]$BuildDirectory, [string]$Launcher)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\LauncherBuild.ps1"
+$testBuild = Resolve-LauncherTestBuild -BuildDirectory $BuildDirectory -Launcher $Launcher
+$BuildDirectory = $testBuild.Directory
 . "$PSScriptRoot\ServerCommon.ps1"
 
 $ctx = New-ServerTestContext -Step '11' -Scenario 'Watchdog' -EvidenceCategory 'v0.5.0-b-watchdog' `
     -Decisions @('S17', 'S21', 'S22', 'S23', 'S44') -WorkPrefix 'save' -BuildDirectory $BuildDirectory -Environment @{ NOAH_FAILURE_AUDIT = '1' }
-if (!$Launcher) { $Launcher = Join-Path $BuildDirectory 'NoahCoopLauncher.exe' }
+$Launcher = $testBuild.Launcher
 if (!(Test-Path -LiteralPath $Launcher -PathType Leaf)) { throw "Launcher not found: $Launcher" }
 $serverFilter = 'Watchdog|Stuck|Story scene|Deliberate|Room checkpoint|Checkpoint|Restored|In town|Server ready|Status |blocked|Starting dungeon|unknown menu|Save & Quit|Another co-op server|stale'
 $failures = New-Object System.Collections.ArrayList

@@ -23,6 +23,9 @@
 #             ignores a startup stop for another process and refuses one once it hosts; a starting server stops itself.
 param([string]$BuildDirectory, [string]$Phases = 'closetemplate,first,tray,idle,timeout,prompt,fight,unlimited,holds,template,stop')
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\LauncherBuild.ps1"
+$testBuild = Resolve-LauncherTestBuild -BuildDirectory $BuildDirectory
+$BuildDirectory = $testBuild.Directory
 . "$PSScriptRoot\ServerCommon.ps1"
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $UIA = [System.Windows.Automation.AutomationElement]
@@ -49,7 +52,7 @@ $data = Join-Path $root "SpacewarTest\Dual\LauncherRuns\$stamp"
 $saves = Join-Path $data 'saves'
 $serverCopy = Join-Path $root 'SpacewarTest\Dual\LauncherServer'   # directly under Dual, where the test driver runs (IsIsolatedTestCopy)
 $configFile = Join-Path $testRoot 'BepInEx\config\NoahCoop-host.txt'
-$launcherExe = Join-Path $BuildDirectory 'NoahCoopLauncher.exe'
+$launcherExe = $testBuild.Launcher
 $plugin = Join-Path $testRoot 'BepInEx\plugins\NoahCoop\NoahCoop.dll'
 $pluginBackup = Join-Path $ctx.WorkDir 'host-NoahCoop.dll'
 $slotSave = Join-Path $saves 'SaveData00.sav'
@@ -257,6 +260,7 @@ function Start-Launcher {
     $psi.EnvironmentVariables['NOAH_FAILURE_AUDIT'] = '1'
     # Development mode only: with launchGame=1 the launcher's game launch fails on purpose instead of opening Steam.
     $psi.EnvironmentVariables['NOAH_TEST_LAUNCH_FAIL'] = '1'
+    $psi.EnvironmentVariables['NOAH_TEST_ART'] = Join-Path $root 'docs\roadmap-local'
     $p = [System.Diagnostics.Process]::Start($psi)
     [void]$ctx.ActiveProcesses.Add($p)
     [void](Launchers)
