@@ -27,7 +27,9 @@ internal static class DualSession
         Directory.CreateDirectory(DriverLoop.Dir);
         h.PatchAll(typeof(DualSession));
         Redirect();
-        DualTransport.Start(h,role=="Host",id,int.Parse(Environment.GetEnvironmentVariable("NOAH_PORT")));
+        // NOAH_NATIVE_LOBBY=1 keeps the mod's own Steam lobby code (launcher tests); otherwise the local two-game link replaces it.
+        if(Environment.GetEnvironmentVariable("NOAH_NATIVE_LOBBY")=="1") DriverLoop.Log("Native Steam lobby kept");
+        else DualTransport.Start(h,role=="Host",id,int.Parse(Environment.GetEnvironmentVariable("NOAH_PORT")));
     }
     [HarmonyPrefix,HarmonyPatch(typeof(SaveSystemWindows),nameof(SaveSystemWindows.Awake))]
     static void Redirect() => SaveSystemWindows.PersistentDataPath = SaveRoot;

@@ -295,6 +295,24 @@ internal static class HostCoop
         return 0;
     }
 
+    // v0.5.1-b step 02: one server owns a session. The server refuses a second start itself (its system mutex); this
+    // finds the first one before anything is prepared or changed, and tells P1 why. The mutex exists as long as a
+    // process holds it open, so looking for it never takes it from a server that is starting.
+    internal static void RequireNoServer(Config c)
+    {
+        int pid = StrayServerCopyProcess(c);
+        bool held = false;
+        try
+        {
+            Mutex m;
+            if (Mutex.TryOpenExisting(@"Global\NoahCoopServer", out m)) { m.Dispose(); held = true; }
+        }
+        catch (UnauthorizedAccessException) { held = true; }
+        if (pid == 0 && !held) return;
+        throw new InvalidOperationException("A co-op server is already running on this PC" + (pid != 0 ? " (LittleNoah.exe, process " + pid + ")" : "") +
+            " and still owns its session. Nothing was started or changed.\r\n\r\nClose that server, then choose Host Co-op again. If its launcher is gone, end that process in Task Manager; the session resumes from its last checkpoint.");
+    }
+
     internal static Template ReadTemplate(Config c)
     {
         var d = Fields(Path.Combine(c.Template, "template.txt"));

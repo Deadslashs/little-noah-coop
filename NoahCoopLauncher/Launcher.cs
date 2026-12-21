@@ -69,6 +69,41 @@ internal static class Launcher
     }
     static System.Threading.EventWaitHandle showRequest;
 
+    // The one request P1's game reads when it starts: the lobby to join. Null removes a request no game has read, so
+    // Single Player and Host Co-op never carry out an earlier Join (v0.5.1-b step 02).
+    internal static void SetJoinRequest(string root, string lobby)
+    {
+        string dest = Path.Combine(root, "BepInEx", "config", "NoahCoop.launch");
+        if (lobby != null)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(dest));
+            HostCoop.WriteText(dest, lobby);
+        }
+        else if (File.Exists(dest)) File.Delete(dest);
+    }
+
+    // Opens P1's game through Steam. A test root opens its own copy instead, and only with an isolated profile
+    // (NOAH_TEST_GAME, name=value pairs separated by semicolons), so a test never reaches P1's real saves.
+    internal static void StartGame(string root, bool development)
+    {
+        if (development && Environment.GetEnvironmentVariable("NOAH_TEST_LAUNCH_FAIL") == "1") throw new InvalidOperationException("test: the game launch was made to fail");
+        if (!ModInstall.TestRoot)
+        {
+            Process.Start(new ProcessStartInfo("steam://rungameid/1883260") { UseShellExecute = true });
+            return;
+        }
+        string profile = Environment.GetEnvironmentVariable("NOAH_TEST_GAME");
+        if (string.IsNullOrEmpty(profile) || !profile.Contains("NOAH_SESSION=")) throw new InvalidOperationException("The test root has no isolated game profile.");
+        var info = new ProcessStartInfo(Path.Combine(root, "LittleNoah.exe"), "-screen-fullscreen 0 -screen-width 640 -screen-height 360")
+            { UseShellExecute = false, WorkingDirectory = root };
+        foreach (string pair in profile.Split(';'))
+        {
+            int at = pair.IndexOf('=');
+            if (at > 0) info.EnvironmentVariables[pair.Substring(0, at)] = pair.Substring(at + 1);
+        }
+        Process.Start(info);
+    }
+
     static void ShowLauncher(string root, bool development)
     {
         var form = new Form { Text = "Little Noah: Scion of Paradise | Co-op", ClientSize = new Size(730, 540),
@@ -80,8 +115,9 @@ internal static class Launcher
         var label = new Label { UseCompatibleTextRendering = true, Text = "Host's lobby ID", Left = 54, Top = 253, AutoSize = true, BackColor = Color.Transparent };
         var id = new TextBox { Left = 69, Top = 291, Width = 590, MaxLength = 22, BackColor = LauncherTheme.Paper,
             ForeColor = LauncherTheme.Ink, BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 19, GraphicsUnit.Pixel) };
-        var join = theme.ActionButton("Join friend", "JoinFriend", 54, 342, 300, 56, false);
-        var host = theme.ActionButton("Host Co-op", "HostCoop", 376, 342, 300, 56, true);
+        var join = theme.ActionButton("Join friend", "JoinFriend", 54, 342, 198, 56, false);
+        var solo = theme.ActionButton("Single Player", "SinglePlayer", 266, 342, 198, 56, false);
+        var host = theme.ActionButton("Host Co-op", "HostCoop", 478, 342, 198, 56, true);
         var updates = new LinkLabel { UseCompatibleTextRendering = true, Text = "Checking for updates...", Left = 363, Top = 201, Width = 311, Height = 30,
             BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleRight, LinkColor = LauncherTheme.Link,
             ActiveLinkColor = Color.Maroon, DisabledLinkColor = LauncherTheme.Ink };
@@ -130,7 +166,7 @@ internal static class Launcher
             if (development) return;
             if (asset == null) { await check(true); return; }
             installing = true;
-            updates.Enabled = join.Enabled = host.Enabled = false;
+            updates.Enabled = join.Enabled = solo.Enabled = host.Enabled = false;
             try
             {
                 Updates.EnsureGameClosed();
@@ -142,7 +178,7 @@ internal static class Launcher
             catch (Exception ex)
             {
                 installing = false; updates.Text = "Retry update  " + latest.tag_name;
-                updates.Enabled = join.Enabled = host.Enabled = true;
+                updates.Enabled = join.Enabled = solo.Enabled = host.Enabled = true;
                 MessageBox.Show(form, ex.Message, "Update failed");
             }
         };
@@ -156,7 +192,7 @@ internal static class Launcher
             var version = ModInstall.Inspect(root, development).Prepare(root);
             ModInstall.CheckRunningGame(root, version, HostCoop.Load(root).ServerCopy);
         };
-        var hosting = new HostUi(form, theme, root, development, new Control[] { label, id, join, host }, host, mod, prepare);
+        var hosting = new HostUi(form, theme, root, development, new Control[] { label, id, join, solo, host }, host, mod, prepare);
         if (showRequest != null)
             System.Threading.ThreadPool.RegisterWaitForSingleObject(showRequest, (state, timedOut) =>
             {
@@ -165,7 +201,6 @@ internal static class Launcher
         form.FormClosed += (sender, args) => hosting.Dispose();
         Action launch = async () =>
         {
-            string temp = null;
             try
             {
                 ulong value;
@@ -174,37 +209,43 @@ internal static class Launcher
                     throw new InvalidOperationException("Paste the full numeric Steam lobby ID from the host.");
                 ModInstall.CheckGameFolder(root);
                 installing = true;
-                updates.Enabled = join.Enabled = host.Enabled = false;
+                updates.Enabled = join.Enabled = solo.Enabled = host.Enabled = false;
                 mod.Text = "Checking BepInEx and installing build 793 if needed...";
                 await System.Threading.Tasks.Task.Run(() => BepRuntime.Ensure(root));
                 var version = ModInstall.Inspect(root, development).Prepare(root);
                 ModInstall.CheckRunningGame(root, version, HostCoop.Load(root).ServerCopy);
-                string dir = Path.Combine(root, "BepInEx", "config");
-                Directory.CreateDirectory(dir);
-                string dest = Path.Combine(dir, "NoahCoop.launch");
-                temp = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".tmp");
-                File.WriteAllText(temp, request);
-                if (File.Exists(dest)) File.Replace(temp, dest, null); else File.Move(temp, dest);
-                Process.Start(new ProcessStartInfo("steam://rungameid/1883260") {UseShellExecute = true});
+                SetJoinRequest(root, request);
+                StartGame(root, development);
                 installing = false;
                 form.Close();
             }
             catch (Exception ex) { MessageBox.Show(form, ex.Message, "Little Noah Co-op"); }
             finally
             {
-                if (temp != null && File.Exists(temp)) File.Delete(temp);
                 installing = false;
                 if (!form.IsDisposed)
                 {
                     updates.Enabled = !development;
-                    join.Enabled = host.Enabled = true;
+                    join.Enabled = solo.Enabled = host.Enabled = true;
                     try { inspect(); } catch (Exception ex) { mod.Text = ex.Message; }
                 }
             }
         };
         join.Click += (sender, args) => launch();
+        // v0.5.1-b step 02 (S37): Single Player only opens the game. No server, no watchdog and no join request.
+        solo.Click += (sender, args) =>
+        {
+            try
+            {
+                ModInstall.CheckGameFolder(root);
+                SetJoinRequest(root, null);
+                StartGame(root, development);
+                form.Close();
+            }
+            catch (Exception ex) { MessageBox.Show(form, ex.Message, "Little Noah Co-op"); }
+        };
         form.AcceptButton = join;
-        form.Controls.AddRange(new Control[] {title, label, id, join, host});
+        form.Controls.AddRange(new Control[] {title, label, id, join, solo, host});
         form.Shown += (sender, args) => id.Focus();
         Application.Run(form);
     }

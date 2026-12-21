@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "step": "02",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S09",
+    "S37",
+    "D8"
+  ],
+  "timestampUtc": "2026-12-21T21:27:49.5572043Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "E8236E3D91280CDDB04B98165E5332EAA2252027015591543C3D94F6F9672BAC",
+    "noahCoopShort": "E8236E3D9128",
+    "testDriverSha256": "14EC9121E7659E81CF3D39BB253466F671D9B2DC41EC9067161BDF8DC6E2D37D",
+    "testDriverShort": "14EC9121E765",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "launcher-3:launcher",
+      "player-4:player"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 101820,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-21T21:26:02.2302341Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 72264,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-21T21:26:21.6562764Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "launcher-3",
+        "role": "launcher",
+        "pid": 46052,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-21T21:26:25.0220017Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-4",
+        "role": "player",
+        "pid": 86312,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-21T21:26:45.0869178Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261221-212600 (LauncherHosting, step 02). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Only Host Co-op starts a local server and watchdog. Repeated clicks, a failed start and an occupied session never give a session a second server or change its checkpoints."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "2C16552516AE",
+      "noahCoop": "E8236E3D9128",
+      "driver": "14EC9121E765"
+    },
+    "checks": [
+      {
+        "check": "Single Player opens one game and closes the launcher",
+        "passed": true,
+        "detail": "games 1, launcher closed True"
+      },
+      {
+        "check": "Single Player starts no server",
+        "passed": true,
+        "detail": "servers 0, watchdogs 0, server copy made False"
+      },
+      {
+        "check": "Single Player drops an older join request",
+        "passed": true,
+        "detail": "request left False, game tried to join False"
+      },
+      {
+        "check": "a wrong lobby ID starts nothing",
+        "passed": true,
+        "detail": "OK | Paste the full numeric Steam lobby ID from the host."
+      }
+    ]
+  },
+  "failures": [
+    "Timed out after 60s waiting for P1's game to read the join request"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "The joined lobby does not exist; joining the server is steps 04-06."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "solo-game-mod.log",
+      "solo-game-trace.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

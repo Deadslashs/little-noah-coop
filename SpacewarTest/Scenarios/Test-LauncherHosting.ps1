@@ -1,0 +1,275 @@
+# v0.5.1-b step 02 (S09, S37, D8): Single Player, Join Friend and Host Co-op from the real launcher window, with P1's
+# game opened by the launcher. The launcher runs on the P1 test copy (SpacewarTest\Dual\Host) with its own data folder.
+# P1's game uses an isolated profile under Dual\Host\TestSaves.
+#   solo      Single Player clicked twice opens one game, with no server, and drops an older join request
+#   join      a wrong lobby ID starts nothing; a full one opens the game, which reads it; no server
+#   host      Host Co-op clicked three times, with Single Player and Join clicked too: one server, one watchdog, one game,
+#             opened after the server's Steam login. A second server started on the same session is refused
+#   failed    a start that fails, then a retry: the checkpoints stay as they were and the same session resumes
+#   occupied  hosting against a session another server owns: refused before and after the slot choice, nothing changes
+param([string]$BuildDirectory)
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\LauncherBuild.ps1"
+$testBuild = Resolve-LauncherTestBuild -BuildDirectory $BuildDirectory
+$BuildDirectory = $testBuild.Directory
+. "$PSScriptRoot\ServerCommon.ps1"
+
+$ctx = New-ServerTestContext -Step '02' -Scenario 'LauncherHosting' -EvidenceCategory 'v0.5.1-b-hosting' `
+    -Decisions @('S09', 'S37', 'D8') -WorkPrefix 'hosting' -BuildDirectory $BuildDirectory -SkipServerCopy
+$checks = New-Object System.Collections.ArrayList
+$failures = New-Object System.Collections.ArrayList
+$observed = [ordered]@{}
+$outcome = 'FAIL'
+$root = $ctx.Root
+$testRoot = Join-Path $root 'SpacewarTest\Dual\Host'
+$stamp = Split-Path $ctx.EvidenceDir -Leaf
+$data = Join-Path $root "SpacewarTest\Dual\LauncherRuns\$stamp"
+$pictures = Join-Path $root "SpacewarTest\runs\hosting-$stamp"   # git-ignored: they show the game's artwork
+$serverCopy = Join-Path $root 'SpacewarTest\Dual\LauncherServer'
+$configFile = Join-Path $testRoot 'BepInEx\config\NoahCoop-host.txt'
+$launchFile = Join-Path $testRoot 'BepInEx\config\NoahCoop.launch'
+$store = Join-Path $testRoot 'BepInEx\config\NoahCoop-playthroughs.txt'
+$launcherExe = $testBuild.Launcher
+$session = [guid]::NewGuid().ToString('N')
+$saves = Join-Path $testRoot "TestSaves\$session"
+$template = Join-Path $data 'SeedTemplate'
+$gameLogs = [ordered]@{ 'mod.log' = "$testRoot\BepInEx\LogOutput.log"; 'trace.log' = "$testRoot\SpacewarTest\GameDriver\trace.log" }
+$launcher = $null
+$main = $null
+$serverLogIndex = 0
+$lock = $null
+. "$PSScriptRoot\LauncherCommon.ps1"
+Add-Type -AssemblyName System.Drawing
+Add-Type -Namespace NoahUi -Name Shot -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out Rect r);
+[DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+'@
+
+function Save-Picture([IntPtr]$window, [string]$name) {
+    $r = New-Object NoahUi.Shot+Rect
+    if (![NoahUi.Shot]::GetWindowRect($window, [ref]$r) -or $r.Right -le $r.Left) { Step "no picture of $name (window $window)"; return }
+    $bmp = New-Object Drawing.Bitmap ($r.Right - $r.Left), ($r.Bottom - $r.Top)
+    $g = [Drawing.Graphics]::FromImage($bmp); $dc = $g.GetHdc()
+    [void][NoahUi.Shot]::PrintWindow($window, $dc, 2)
+    $g.ReleaseHdc($dc); $g.Dispose(); $bmp.Save((Join-Path $pictures "$name.png")); $bmp.Dispose()
+}
+function Write-Settings([string]$launchGame = '0') {
+    [IO.File]::WriteAllText($configFile, (@("data=$data", "serverCopy=$serverCopy", "saves=$saves", "template=$template", "launchGame=$launchGame", 'emptyTimeout=15', 'startup=300') -join "`r`n") + "`r`n")
+}
+$hostExe = Join-Path $testRoot 'LittleNoah.exe'
+function Games { Remember @(Get-CimInstance Win32_Process -Filter "Name='LittleNoah.exe'" | Where-Object { $_.ExecutablePath -eq $hostExe }) 'player' }
+function Read-Shared([string]$path) { @(Read-ServerLogLines -Path $path) -join "`n" }
+function Open-Launcher {
+    $script:launcher = Start-Launcher @{ NOAH_TEST_GAME = "NOAH_DUAL=Host;NOAH_SESSION=$session;NOAH_PORT=$(Get-Random -Minimum 31000 -Maximum 46000);NOAH_WIDTH=640;NOAH_HEIGHT=360;NOAH_QA_INPUT=1;NOAH_BRIDGE=0;NOAH_NATIVE_LOBBY=1;NOAH_GOD=1;NOAH_LOAD=1;SteamAppId=1883260;SteamGameId=1883260" }
+    $script:main = Wait-Window $script:launcher.Id '*Co-op*' 30
+}
+function Clear-GameLogs { foreach ($f in $gameLogs.Values) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force } } }
+function Wait-Game([string]$tag) {
+    # The driver moves the save folder before the game reads it. Anything else is stopped at once.
+    [void](Wait-ServerCondition -Context $ctx -Description "$tag`: P1's game on its isolated saves" -Seconds 120 -Condition {
+        $t = Read-Shared $gameLogs['trace.log']
+        if ($t -match 'Save path verified=False') { foreach ($g in Games) { Stop-Process -Id $g.ProcessId -Force }; throw "P1's game is not on its isolated saves" }
+        if ($t -match 'Native Steam lobby kept' -and $t -match "Save path verified=True .*$session") { return $true }; return $null })
+    [void](Wait-ServerCondition -Context $ctx -Description "$tag`: P1's game in play" -Seconds 150 -Condition { if ((Read-Shared $gameLogs['trace.log']) -match 'Seeded save in play') { return $true }; return $null })
+    Start-Sleep 5
+    Save-Picture (Get-Process -Id @(Games)[0].ProcessId).MainWindowHandle "$tag-game"
+}
+function Close-Game([string]$tag) {
+    foreach ($g in Games) {
+        $p = Get-Process -Id $g.ProcessId -ErrorAction SilentlyContinue
+        if ($p) { [void]$p.CloseMainWindow(); if (!$p.WaitForExit(20000)) { Stop-Process -Id $p.Id -Force; [void]$p.WaitForExit(10000) } }
+    }
+    foreach ($n in $gameLogs.Keys) { if (Test-Path -LiteralPath $gameLogs[$n]) { Copy-Item -LiteralPath $gameLogs[$n] -Destination (Join-Path $ctx.EvidenceDir "$tag-game-$n") } }
+}
+# Everything a session needs to resume: its record, every checkpoint and the slot save, plus P1's own slot save.
+function Session-State {
+    $files = @(Get-Item -LiteralPath (Join-Path $sessionDir 'session.txt'), (Join-Path $sessionDir 'current\SaveData00.sav')) + @(Get-ChildItem -LiteralPath (Join-Path $sessionDir 'current\NoahServer-checkpoints') -File | Sort-Object Name)
+    ($files | ForEach-Object { "$($_.Name)=$((Get-FileHash -LiteralPath $_.FullName).Hash.Substring(0, 12))" }) -join ' '
+}
+# Which session this is. Its record also holds the last start time, which every start changes.
+function Session-Id { $r = Fields (Join-Path $sessionDir 'session.txt'); "$($r['playthrough']) $($r['created'])" }
+function Archives { @(Get-ChildItem -LiteralPath $sessionDir -Directory | Where-Object Name -ne 'current').Count }
+function Click($element) { [void][NoahUi.Native]::PostMessage([IntPtr]$element.Current.NativeWindowHandle, 0x00F5, [IntPtr]0, [IntPtr]0) }
+function Stop-Hosting([string]$tag) {
+    [void](Wait-Status $main 'server: ready' 400 'ready')
+    Press (Wait-Id $main 'StopHosting') 'Stop Hosting'
+    Press (Find-Id (Wait-Window $launcher.Id 'Stop Hosting' 10) 'SaveQuit') 'Save & Quit'
+    Wait-Ended 'the server to stop' 120
+    Keep-ServerLog $tag
+    Back-ToLobby
+}
+$pluginFiles = @{}
+
+try {
+    if ((Launchers).Count -gt 0 -or (Watchdogs).Count -gt 0) { throw 'Close every NoahCoopLauncher first.' }
+    if (Test-Path -LiteralPath $configFile) { throw "A host settings file already exists in the test root: $configFile" }
+    if (Test-Path -LiteralPath $serverCopy) { Remove-Item -LiteralPath $serverCopy -Recurse -Force; Step 'removed a server copy left by an earlier launcher test' }
+    New-Item -ItemType Directory -Force $saves, $template, $pictures | Out-Null
+    foreach ($f in 'SaveData00.sav', 'SystemSave.sav') { foreach ($d in $saves, $template) { Copy-Item (Join-Path $ctx.EarlySaves $f) $d } }
+    [IO.File]::WriteAllText("$template\template.txt", "slot=$((Get-FileHash "$template\SaveData00.sav").Hash)`r`nsystem=$((Get-FileHash "$template\SystemSave.sav").Hash)`r`nphase=10030`r`n")
+    [IO.File]::WriteAllText("$template\compat.txt", "gameAssembly=$((Get-FileHash (Join-Path $testRoot 'GameAssembly.dll')).Hash)`r`n")
+    # The same mod and driver for P1's game and the server; the copies' own plugins and playthrough record come back at the end.
+    foreach ($n in 'NoahCoop', 'NoahTestDriver') {
+        $target = Join-Path $testRoot "BepInEx\plugins\$n\$n.dll"; $keep = Join-Path $ctx.WorkDir "$n.dll"
+        Copy-Item -LiteralPath $target -Destination $keep; $pluginFiles[$target] = $keep
+        Copy-Item -LiteralPath (Join-Path $BuildDirectory "$n.dll") -Destination $target -Force
+    }
+    $storeText = if (Test-Path -LiteralPath $store) { [IO.File]::ReadAllText($store) } else { $null }
+    [IO.File]::AppendAllText($store, "$($saves.ToUpperInvariant())|1`t$([guid]::NewGuid().ToString('N'))`t$([DateTimeOffset]::UtcNow.ToString('O'))`r`n")
+    $marker = Join-Path $testRoot '.doorstop_version'
+    $markerAdded = !(Test-Path -LiteralPath $marker)
+    if ($markerAdded) { Copy-Item (Join-Path $root '.doorstop_version') $marker }
+    $ctx.Build.noahCoopSha256 = (Get-FileHash (Join-Path $BuildDirectory 'NoahCoop.dll')).Hash; $ctx.Build.noahCoopShort = $ctx.Build.noahCoopSha256.Substring(0, 12)
+    $ctx.Build.testDriverSha256 = (Get-FileHash (Join-Path $BuildDirectory 'NoahTestDriver.dll')).Hash; $ctx.Build.testDriverShort = $ctx.Build.testDriverSha256.Substring(0, 12)
+    $ctx.TestDriverLoaded = $true
+    $observed.build = [ordered]@{ launcher = (Get-FileHash $launcherExe).Hash.Substring(0, 12); noahCoop = $ctx.Build.noahCoopShort; driver = $ctx.Build.testDriverShort }
+    Write-Settings -launchGame '1'
+    $oldLobby = '109775240917155841'; $lobby = '109775240917155842'   # well-formed lobby IDs that name no lobby
+
+    # ---- solo ----
+    [IO.File]::WriteAllText($launchFile, $oldLobby)
+    Clear-GameLogs; Open-Launcher
+    $solo = Wait-Id $main 'SinglePlayer'
+    Save-Picture ([IntPtr]$main.Current.NativeWindowHandle) 'launcher'
+    Step 'Single Player clicked twice at once'; 1..2 | ForEach-Object { Click $solo }
+    $closed = $launcher.WaitForExit(15000)
+    Wait-Game 'solo'
+    $joined = (Read-Shared $gameLogs['mod.log']) -match '\[online\] Joining lobby'
+    Check 'Single Player opens one game and closes the launcher' ($closed -and @(Games).Count -eq 1) "games $(@(Games).Count), launcher closed $closed"
+    Check 'Single Player starts no server' (@(Servers).Count -eq 0 -and @(Watchdogs).Count -eq 0 -and !(Test-Path -LiteralPath $serverCopy) -and !(Test-Path -LiteralPath $watch)) "servers $(@(Servers).Count), watchdogs $(@(Watchdogs).Count), server copy made $(Test-Path -LiteralPath $serverCopy)"
+    Check 'Single Player drops an older join request' (!$joined -and !(Test-Path -LiteralPath $launchFile)) "request left $(Test-Path -LiteralPath $launchFile), game tried to join $joined"
+    Close-Game 'solo'
+
+    # ---- join ----
+    Clear-GameLogs; Open-Launcher
+    $edit = @($main.FindAll($Tree::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.ClassName -like '*.EDIT.*' })[0]
+    function Set-Lobby([string]$text) { [void][NoahUi.Native]::SendMessage([IntPtr]$edit.Current.NativeWindowHandle, 0x000C, [IntPtr]0, $text) }   # WM_SETTEXT
+    Set-Lobby '12345'
+    Press (Wait-Id $main 'JoinFriend') 'Join friend with a wrong ID'
+    $text = Answer-Box 'Little Noah Co-op' 'OK'
+    Check 'a wrong lobby ID starts nothing' ($text -match 'full numeric Steam lobby ID' -and @(Games).Count -eq 0 -and !(Test-Path -LiteralPath $launchFile)) $text
+    Set-Lobby $lobby
+    $join = Wait-Id $main 'JoinFriend'
+    Step 'Join friend clicked twice at once'; 1..2 | ForEach-Object { Click $join }
+    $closed = $launcher.WaitForExit(30000)
+    Wait-Game 'join'
+    [void](Wait-ServerCondition -Context $ctx -Description 'P1''s game to read the join request' -Seconds 60 -Condition { if ((Read-Shared $gameLogs['mod.log']) -match "\[online\] Joining lobby $lobby") { return $true }; return $null })
+    Check 'Join Friend opens one game, which reads the request' ($closed -and @(Games).Count -eq 1 -and !(Test-Path -LiteralPath $launchFile)) "games $(@(Games).Count), request read, launcher closed $closed"
+    Check 'Join Friend starts no server' (@(Servers).Count -eq 0 -and @(Watchdogs).Count -eq 0 -and !(Test-Path -LiteralPath $serverCopy) -and !(Test-Path -LiteralPath $watch)) "servers $(@(Servers).Count), watchdogs $(@(Watchdogs).Count)"
+    Close-Game 'join'
+
+    # ---- host ----
+    [IO.File]::WriteAllText($launchFile, $oldLobby)
+    Clear-GameLogs; Open-Launcher
+    $hostButton = Wait-Id $main 'HostCoop'; $solo = Find-Id $main 'SinglePlayer'; $join = Find-Id $main 'JoinFriend'
+    Step 'Host Co-op clicked three times, then Single Player and Join friend, all at once'
+    1..3 | ForEach-Object { Click $hostButton }; Click $solo; Click $join
+    $picker = Wait-Window $launcher.Id 'Host Co-op: choose a save slot' 300
+    $pickers = @(Get-Windows $launcher.Id | Where-Object { $_.Current.Name -eq 'Host Co-op: choose a save slot' }).Count
+    Check 'clicks during the preparation start nothing else' ($pickers -eq 1 -and @(Games).Count -eq 0 -and @(Servers).Count -eq 0 -and !$launcher.HasExited) "slot pickers $pickers, games $(@(Games).Count), servers $(@(Servers).Count)"
+    New-Item -ItemType Directory -Force "$serverCopy\BepInEx\plugins\NoahTestDriver", "$serverCopy\SpacewarTest\GameDriver" | Out-Null
+    Copy-Item (Join-Path $BuildDirectory 'NoahTestDriver.dll') "$serverCopy\BepInEx\plugins\NoahTestDriver\" -Force
+    Press (Find-Id $picker 'Slot1') 'slot 1'
+    Wait-Game 'host'
+    [void](Wait-Status $main 'Ready: waiting in town' 400 'ready in town')
+    Save-Picture ([IntPtr]$main.Current.NativeWindowHandle) 'hosting'
+    $sv = @(Servers); $wd = @(Watchdogs); $gm = @(Games)
+    Check 'Host Co-op runs one server, one watchdog and one game' ($sv.Count -eq 1 -and $wd.Count -eq 1 -and $gm.Count -eq 1 -and $sv[0].ParentProcessId -eq $wd[0].ProcessId) "servers $($sv.Count), watchdogs $($wd.Count), games $($gm.Count)"
+    $on = @(ServerLog | Where-Object { $_ -match 'Steam: logged on' })[0]
+    $onAt = [DateTimeOffset]::Parse(($on -split '\s+')[0]).UtcDateTime
+    $gameAt = $gm[0].CreationDate.ToUniversalTime()
+    Check 'P1''s game opens after the server''s Steam login' ($onAt -le $gameAt.AddSeconds(1)) "login $($onAt.ToString('HH:mm:ss.f')), game $($gameAt.ToString('HH:mm:ss.f'))"
+    Check 'hosting drops an older join request' (!((Read-Shared $gameLogs['mod.log']) -match '\[online\] Joining lobby') -and !(Test-Path -LiteralPath $launchFile)) 'no request left, no join tried'
+    Close-Game 'host'
+    Write-Settings
+    # A run, so the session has real room checkpoints to protect.
+    $n = @(ServerLog).Count
+    Press (Wait-Id $main 'StartRun') 'Start run'
+    [void](Wait-Log 'Room checkpoint: stg_.* saved to slot 1: True' 240 'the first room checkpoint' $n)
+    [void](Wait-Status $main 'server: ready' 120 'ready in the run')
+    Start-Sleep 5
+    # A second server on the same session, past the launcher: the server itself refuses.
+    Keep-ServerLog 'hosting'
+    $before = Session-State
+    $serverArgs = (Fields (Join-Path $watch 'watchdog.txt'))['args'] -replace [regex]::Escape((Join-Path $watch 'server-unity.log')), (Join-Path $data 'second-unity.log')
+    $second = Start-Process -FilePath "$serverCopy\LittleNoah.exe" -WorkingDirectory $serverCopy -ArgumentList $serverArgs -WindowStyle Hidden -PassThru; $null = $second.Handle
+    $ended = $second.WaitForExit(90000); if (!$ended) { Stop-Process -Id $second.Id -Force }
+    Start-Sleep 3
+    Check 'a second server on the same session is refused' ($ended -and $second.ExitCode -eq 3 -and @(Servers).Count -eq 1 -and @(Servers)[0].ProcessId -eq $sv[0].ProcessId -and (Session-State) -eq $before) "exit code $($second.ExitCode), owner still pid $($sv[0].ProcessId), checkpoints unchanged $((Session-State) -eq $before)"
+    Check 'the first server keeps hosting' ((Status $main) -match 'server: ready') ((Status $main) -replace "`r?`n", ' | ')
+    Stop-Hosting 'host-stop'
+
+    # ---- failed ----
+    $before = Session-State; $id = Session-Id; $own = (Get-FileHash "$saves\SaveData00.sav").Hash; $archives = Archives
+    Host-Slot 'resume'
+    # Another server takes ownership after the launcher's last look and before this server's own check, which refuses it.
+    $until = (Get-Date).AddSeconds(30)
+    while (!(Get-Process LittleNoah -ErrorAction SilentlyContinue)) { if ((Get-Date) -gt $until) { throw 'the server was not started' }; Start-Sleep -Milliseconds 50 }
+    $lock = New-Object System.Threading.Mutex($false, 'Global\NoahCoopServer')
+    if (!$lock.WaitOne(0)) { throw 'the test was too late to take the session lock' }
+    $st = Wait-Status $main 'Hosting has ended' 90 'the failed start'
+    Check 'a failed start says so and leaves nothing running' ($st -match 'could not start' -and $st -match 'try again' -and @(Servers).Count -eq 0 -and @(Watchdogs).Count -eq 0) ($st -replace "`r?`n", ' | ')
+    Check 'a failed start keeps every checkpoint' ((Session-State) -eq $before) $before
+    Keep-ServerLog 'failed-start'
+    $lock.ReleaseMutex(); $lock.Dispose(); $lock = $null
+    Back-ToLobby
+    Host-Slot 'resume'
+    [void](Wait-Status $main 'server: ready' 400 'ready after the retry')
+    Start-Sleep 5
+    Check 'the retry resumes the same session' ((Session-Id) -eq $id -and (Archives) -eq $archives -and @(Servers).Count -eq 1) "same playthrough and creation time, archives $archives -> $(Archives), servers $(@(Servers).Count)"
+
+    # ---- occupied: this server outlives its launcher and watchdog ----
+    $owner = @(Servers)[0].ProcessId; $before = Session-State
+    foreach ($w in @(Watchdogs)) { Stop-Process -Id $w.ProcessId -Force }
+    $launcher.Kill(); [void]$launcher.WaitForExit(10000)
+    Step "launcher and watchdog ended; the server (pid $owner) still owns the session"
+    Open-Launcher
+    1..2 | ForEach-Object {
+        Press (Wait-Id $main 'HostCoop' 20) "Host Co-op against the occupied session (try $_)"
+        $text = Answer-Box 'Host Co-op' 'OK' 60
+        Check "an occupied session is refused with the reason (try $_)" ($text -match 'already running' -and $text -match "process $owner\b" -and @(Servers).Count -eq 1 -and @(Servers)[0].ProcessId -eq $owner -and @(Watchdogs).Count -eq 0 -and (Session-State) -eq $before) ($text -replace "`r?`n", ' | ')
+    }
+    Stop-Process -Id $owner -Force
+    [void](Wait-ServerCondition -Context $ctx -Description 'the old server to end' -Seconds 20 -Condition { if (@(Servers).Count -eq 0) { return $true }; return $null })
+    # Another server takes ownership while P1 is choosing a slot (its system mutex, held by this test).
+    Press (Wait-Id $main 'HostCoop' 20) 'Host Co-op'
+    $picker = Wait-Window $launcher.Id 'Host Co-op: choose a save slot' 120
+    $lock = New-Object System.Threading.Mutex($false, 'Global\NoahCoopServer')
+    Press (Find-Id $picker 'Slot1') 'slot 1'
+    Press (Find-Id (Wait-Window $launcher.Id 'Co-op session in slot 1' 20) 'ResumeSession') 'Resume Session'
+    $text = Answer-Box 'Host Co-op' 'OK' 20
+    Check 'a server that appeared during the slot choice is found' ($text -match 'already running' -and @(Servers).Count -eq 0 -and @(Watchdogs).Count -eq 0 -and (Session-State) -eq $before) ($text -replace "`r?`n", ' | ')
+    $lock.Dispose(); $lock = $null
+    Host-Slot 'resume'
+    [void](Wait-Status $main 'server: ready' 400 'ready once the session is free')
+    Check 'the freed session resumes under one server' ((Session-Id) -eq $id -and (Archives) -eq $archives -and @(Servers).Count -eq 1 -and @(Watchdogs).Count -eq 1) "servers $(@(Servers).Count), watchdogs $(@(Watchdogs).Count), archives $(Archives)"
+    Stop-Hosting 'final-stop'
+    Check 'the server never wrote P1''s save' ((Get-FileHash "$saves\SaveData00.sav").Hash -eq $own) 'unchanged since P1''s game closed'
+    Close-Window $main; [void]$launcher.WaitForExit(10000)
+    $outcome = if ($failures.Count) { 'FAIL' } else { 'VERIFIED' }
+} catch {
+    [void]$failures.Add($_.Exception.Message); Step "FAILED: $($_.Exception.Message) $(($_.ScriptStackTrace -split "`n")[0])"
+    try { if ($launcher -and !$launcher.HasExited) { Step ("windows: " + (@(Get-Windows $launcher.Id | ForEach-Object { $_.Current.Name }) -join ' / ')) } } catch { }
+    try { Keep-ServerLog 'failure' } catch { }
+} finally {
+    if ($lock) { $lock.Dispose() }
+    foreach ($p in @(Watchdogs) + @(Servers)) { try { Stop-Process -Id $p.ProcessId -Force } catch { } }
+    try { Close-Game 'last' } catch { $ctx.CleanupErrors++ }
+    if ($launcher -and !$launcher.HasExited) { try { $launcher.Kill() } catch { } }
+    Start-Sleep 2
+    try {
+        foreach ($t in $pluginFiles.Keys) { Copy-Item -LiteralPath $pluginFiles[$t] -Destination $t -Force }
+        if ($pluginFiles.Count) { if ($null -ne $storeText) { [IO.File]::WriteAllText($store, $storeText) } elseif (Test-Path -LiteralPath $store) { Remove-Item -LiteralPath $store } }
+        foreach ($f in $configFile, $launchFile) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force } }
+        if ($markerAdded) { Remove-Item -LiteralPath $marker -Force }
+        foreach ($d in $data, $serverCopy, $saves) { if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force } }
+    } catch { Step "cleanup: $($_.Exception.Message)"; $ctx.CleanupErrors++ }
+    $observed.checks = $checks
+    foreach ($r in $script:seenProcesses.Values) { [void]$ctx.StartupOrder.Add("$($r.Tag):$($r.Role)"); [void]$ctx.Processes.Add($r) }
+    $rec = Complete-ServerTestContext -Context $ctx -Outcome $outcome -ProfileMode 'isolated' -SourceSave 'FreshSave copy in an isolated P1 profile' `
+        -Expectations @('Only Host Co-op starts a local server and watchdog. Repeated clicks, a failed start and an occupied session never give a session a second server or change its checkpoints.') `
+        -Observed $observed -Failures ($failures.ToArray()) -SummaryObject $observed `
+        -CoverageGaps @('P1''s game is opened from the test copy, not through Steam.', 'The joined lobby does not exist; joining the server is steps 04-06.')
+    if ($rec.outcome -ne 'VERIFIED') { exit 1 }
+}

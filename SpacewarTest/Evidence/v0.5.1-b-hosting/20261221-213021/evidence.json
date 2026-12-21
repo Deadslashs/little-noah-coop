@@ -1,0 +1,256 @@
+{
+  "schemaVersion": 1,
+  "step": "02",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S09",
+    "S37",
+    "D8"
+  ],
+  "timestampUtc": "2026-12-21T21:34:05.8463988Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "E8236E3D91280CDDB04B98165E5332EAA2252027015591543C3D94F6F9672BAC",
+    "noahCoopShort": "E8236E3D9128",
+    "testDriverSha256": "8882F629164C87021EABC637E3DDA0440318620A023BA68B475F254FCE8CD3AE",
+    "testDriverShort": "8882F629164C",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "launcher-3:launcher",
+      "player-4:player",
+      "launcher-5:launcher",
+      "player-6:player",
+      "server-7:server",
+      "watchdog-8:watchdog",
+      "watchdog-9:watchdog",
+      "server-10:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 99340,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-21T21:30:23.7327218Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 39048,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-21T21:30:42.8491449Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "launcher-3",
+        "role": "launcher",
+        "pid": 104752,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-21T21:31:09.4677602Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-4",
+        "role": "player",
+        "pid": 98896,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-21T21:31:29.5569637Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "launcher-5",
+        "role": "launcher",
+        "pid": 99468,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-21T21:31:32.5905841Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-6",
+        "role": "player",
+        "pid": 100824,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-21T21:32:03.7967908Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-7",
+        "role": "server",
+        "pid": 105664,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261221-213021\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261221-213021\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\c58ed67bc66645bb913e732bce697d44\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261221-213021\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261221-213021\\Watch\\server\"",
+        "startedUtc": "2026-12-21T21:32:04.3015150Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-8",
+        "role": "watchdog",
+        "pid": 106032,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261221-213021\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-21T21:32:04.7768571Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-9",
+        "role": "watchdog",
+        "pid": 99008,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261221-213021\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-21T21:34:02.1734203Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-10",
+        "role": "server",
+        "pid": 103592,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261221-213021\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261221-213021\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\c58ed67bc66645bb913e732bce697d44\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261221-213021\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261221-213021\\Watch\\server\"",
+        "startedUtc": "2026-12-21T21:34:02.5428628Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261221-213021 (LauncherHosting, step 02). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Only Host Co-op starts a local server and watchdog. Repeated clicks, a failed start and an occupied session never give a session a second server or change its checkpoints."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "B1713DDD8DAF",
+      "noahCoop": "E8236E3D9128",
+      "driver": "8882F629164C"
+    },
+    "checks": [
+      {
+        "check": "Single Player opens one game and closes the launcher",
+        "passed": true,
+        "detail": "games 1, launcher closed True"
+      },
+      {
+        "check": "Single Player starts no server",
+        "passed": true,
+        "detail": "servers 0, watchdogs 0, server copy made False"
+      },
+      {
+        "check": "Single Player drops an older join request",
+        "passed": true,
+        "detail": "request left False, game tried to join False"
+      },
+      {
+        "check": "a wrong lobby ID starts nothing",
+        "passed": true,
+        "detail": "OK | Paste the full numeric Steam lobby ID from the host."
+      },
+      {
+        "check": "Join Friend opens one game, which reads the request",
+        "passed": true,
+        "detail": "games 1, request read, launcher closed True"
+      },
+      {
+        "check": "Join Friend starts no server",
+        "passed": true,
+        "detail": "servers 0, watchdogs 0"
+      },
+      {
+        "check": "clicks during the preparation start nothing else",
+        "passed": true,
+        "detail": "slot pickers 1, games 0, servers 0"
+      },
+      {
+        "check": "Host Co-op runs one server, one watchdog and one game",
+        "passed": true,
+        "detail": "servers 1, watchdogs 1, games 1"
+      },
+      {
+        "check": "P1's game opens after the server's Steam login",
+        "passed": true,
+        "detail": "login 21:31:44.4, game 21:31:44.8"
+      },
+      {
+        "check": "hosting drops an older join request",
+        "passed": true,
+        "detail": "no request left, no join tried"
+      },
+      {
+        "check": "a second server on the same session is refused",
+        "passed": true,
+        "detail": "exit code 3, owner still pid 105664, checkpoints unchanged True"
+      },
+      {
+        "check": "the first server keeps hosting",
+        "passed": true,
+        "detail": "Hosting slot server: ready - Ready for players | Steam: server online"
+      }
+    ]
+  },
+  "failures": [
+    "Launcher status did not show the failed start within 90 s (last: Hosting slot server: ready - Ready for players\r\nSteam: server online)"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "The joined lobby does not exist; joining the server is steps 04-06."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-hosting-bepinex.log",
+      "01-hosting-driver-trace.log",
+      "01-hosting-watchdog-status.txt",
+      "01-hosting-watchdog.log",
+      "01-hosting-watchdog.txt",
+      "02-host-stop-bepinex.log",
+      "02-host-stop-driver-trace.log",
+      "02-host-stop-watchdog-status.txt",
+      "02-host-stop-watchdog.log",
+      "02-host-stop-watchdog.txt",
+      "03-failure-bepinex.log",
+      "03-failure-driver-trace.log",
+      "03-failure-watchdog-status.txt",
+      "03-failure-watchdog.log",
+      "03-failure-watchdog.txt",
+      "evidence.json",
+      "host-game-mod.log",
+      "host-game-trace.log",
+      "join-game-mod.log",
+      "join-game-trace.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "server-01-hosting.log",
+      "server-02-host-stop.log",
+      "server-03-failure.log",
+      "solo-game-mod.log",
+      "solo-game-trace.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

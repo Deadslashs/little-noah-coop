@@ -201,6 +201,7 @@ pwsh -NoProfile -File SpacewarTest\Scenarios\Test-Spawns.ps1 -Seconds 150
 | `Test-ServerSaves.ps1` | v0.5.0-b: for an early save (`SpacewarTest/FreshSave`) and P1's current save, the server loaded with the whole save and the server seeded from it must log the same world report (`NoahCoop/ServerWorld.cs`: story phase, the stages each step of each world-map dungeon offers or locks, the triggers the world allows). Then the seeded server crosses `-Stages` stage ends (the driver's `nextstage`, standing in for the players choosing a route; up to the final stage), each must settle with a room checkpoint, story scenes must pass with nobody at the controls, and after a stop as in a crash it must come back in the stage and room it reached with the same next routes. Checks P1's real save unchanged and 0 exceptions. `-Save early|p1|both`. Evidence in `SpacewarTest/Evidence/v0.5.0-b-saves/` (logs only). |
 | `Test-LobbyServer.ps1` | v0.5.0-b: the real server (as in `Test-HeadlessServer.ps1`, no seed) and two stand-ins from `SpacewarTest/SteamServerTest`. `lobby` stands in for P1's game: a friends-only lobby with 2 slots, pointed at the Steam ID the server writes to `NoahServer-steam.txt` in its profile. `join` stands in for P2: it knows only the lobby ID, finds the server through the lobby and must get the server's answer. The server is then stopped as in a crash and started again; it must come back with a new Steam ID, the lobby must be pointed at it, and a second join must reach it. Checks that the server is never a lobby member and a slot stays free for P2, P1's real save unchanged, 0 exceptions. On one PC both stand-ins use P1's account. Evidence in `SpacewarTest/Evidence/v0.5.0-b-lobby/` (Steam IDs masked to their last 4 digits). |
 | `Test-ThreeGames.ps1` | v0.5.1-b step 01: the [three-process setup](#three-process-setup). Forced launch failures next to an unrelated process, an early join, a seeded run and a tutorial run. `-Part Failures,Early,Seeded,Tutorial`. Evidence in `SpacewarTest/Evidence/v0.5.1-b-setup/` (logs only). |
+| `Test-LauncherHosting.ps1` | v0.5.1-b: Single Player, Join friend and Host Co-op from the real launcher window, with P1's game opened by it; repeated clicks, a failed start and an occupied session. Evidence in `SpacewarTest/Evidence/v0.5.1-b-hosting/`; pictures in the ignored `SpacewarTest/runs/`. |
 | `Test-ServerSave.ps1` | v0.5.0-b: one copy without graphics, from the fresh profile, to town and the first dungeon, stopped as in a crash, then reloaded from its own save; checks the stage and room match and P1's real save is unchanged. Evidence in `SpacewarTest/Evidence/v0.5.0-b-save/`. |
 | `Test-HeadlessServer.ps1` | v0.5.0-b: the mod's server mode (`-noah-server`) in the server's own copy (`SpacewarTest/New-ServerCopy.ps1`, Unity audio disabled). Run 1: a fresh profile seeded with P1's world data only, then town and Floating Ruins with no test commands, one room change (the driver's `nextroom`, standing in for a player), stopped as in a crash. Run 2: same command line; must load its own save, not seed again, and return to the room it reached. Checks no audio session or Windows audio library in the server process, P1's real save unchanged, P1's personal data not copied, 0 exceptions. Also checks, in both runs, the anonymous Steam game-server login (its own ID, account type 4); that the dungeon started is one the world progress opened (`d0001`); that the next route choices are the same after the restart; and that the server's Noah has its colliders off. The recorded prototype run marked tutorials seen in its isolated world to suppress prompts. Retain that suppression for the isolated server. Test each player’s native completion separately under S18–19. `-Tour` then visits every other room of the stage (the rooms that would show tutorials included), and each must settle and get a room checkpoint. `-NoSeed` skips the seed. Evidence in `SpacewarTest/Evidence/v0.5.0-b-server/` (logs only, no saves). |
 
@@ -1222,6 +1223,33 @@ Also repeat the existing crash, reload, invalid checkpoint, rollback approval an
 - **Regression.** The two-game launch still works: both games in play, linked, 0 mod errors, original saves unchanged. The mod, driver and `ServerCommon.ps1` did not change, so no server scenario was rerun.
 - **Failed runs kept.** `20261221-205034`: the script could not read a log the game holds open. `20261221-205600`: a game was judged closed milliseconds after it started. Both were faults in the new scripts and are fixed.
 - **Not covered.** The players' games do not connect to the server (steps 04-06), so the early join is a launch plus a probe's hello. The tutorial rooms were skipped through the game's own tutorial end. One PC and one Steam account.
+### v0.5.1-b step 02: one hosted world from the launcher
+
+**Result (2026-12-22, sandbox).** [Test-LauncherHosting.ps1](../SpacewarTest/Scenarios/Test-LauncherHosting.ps1) passed in [20261221-213808](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261221-213808/steps.log): 20 checks, 0 mod errors, 0 hangs, original saves unchanged. Launcher `B96D1157EB2A`, `NoahCoop.dll` `E8236E3D9128` (mod source unchanged since v0.5.0-b), driver `8882F629164C`. Every launch was made by clicking the real launcher window.
+
+| Part | Observed |
+| --- | --- |
+| Single Player | Two clicks opened one game. No server, watchdog or server copy. An older join request was dropped. |
+| Join friend | A wrong lobby ID started nothing. A full one opened one game, which read the request. No server. |
+| Host Co-op | Three clicks, then Single Player and Join friend, gave one slot picker, one server, one watchdog and one game. A second server started directly on the same session exited with code 3 and changed no checkpoint. |
+| Failed start | Another owner took the session lock as the server launched. The launcher reported the failure, nothing was left running and every checkpoint kept its hash. The retry resumed the same session. |
+| Occupied session | With the launcher and watchdog ended and the server still running, Host Co-op named that server and changed nothing, twice. An owner that appeared during the slot choice was found too. Once free, the session resumed under one server. |
+
+**Launcher changes.**
+- **Single Player** is new. It only opens the game.
+- **Older join requests.** Single Player and Host Co-op remove a request no game has read. Before, a game opened within five minutes of a failed join could still act on it.
+- **Launch order.** P1's game opens after the server's Steam login, or after two minutes without one. Step 07 of v0.5.0-b recorded that a second game copy can keep the server out of Steam, and the launcher used to open the game straight away. The old order was not tested again.
+- **While hosting is prepared** the other buttons are off.
+- **Occupied session.** The launcher looks for a running server before preparing anything and again before starting one. The server's own lock still decides.
+
+**Also seen.** A server crashed three seconds into its start had already reported a status, so the watchdog restarted it and it resumed the same run ([20261221-213424](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261221-213424/steps.log)). Only a server that ends before its first status counts as a failed start.
+
+**Regression.** On the same build, `Test-LauncherUnits.ps1` passed (30 of 30) and the full `Test-Launcher.ps1` passed in [20261221-214101](../SpacewarTest/Evidence/v0.5.0-b-launcher/20261221-214101/steps.log) (59 checks, 0 mod errors). Their shared window helpers now live in `LauncherCommon.ps1`. The server, watchdog and two-game launch did not change, so their tests were not rerun.
+
+**Failed runs kept.** Four earlier runs stopped on faults in the new test: the driver's local link replaced the Steam lobby code (now `NOAH_NATIVE_LOBBY=1` keeps it), a session has no checkpoints before its first run, and two forced failures that did not make the start fail.
+
+**Not covered.** P1's game was opened from the test copy, not through Steam. The joined lobby does not exist: joining the server is steps 04-06. A server left without its watchdog can only be ended by hand.
+
 ### Server and connection checks
 
 **Server startup**

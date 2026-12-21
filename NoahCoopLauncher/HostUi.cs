@@ -125,11 +125,13 @@ internal sealed class HostUi
     async Task Host()
     {
         if (busy || Hosting) return;   // repeated clicks start nothing more
-        busy = true; host.Enabled = false;
+        busy = true;
+        foreach (var l in lobbyControls) l.Enabled = false;   // v0.5.1-b step 02: no join or solo start while hosting is prepared
         try
         {
             config = HostCoop.Load(root);
             if (HostCoop.RunningWatchdog(config) != null) { Reattach(); return; }
+            HostCoop.RequireNoServer(config);   // before anything is prepared or changed
             await prepare();
             var c = config;
             Action<string> say = text => { if (!form.IsDisposed) form.BeginInvoke(new Action(() => mod.Text = text)); };
@@ -153,12 +155,30 @@ internal sealed class HostUi
                 if (choice == null) return;
                 fresh = choice == "new";
             }
+            HostCoop.RequireNoServer(c);   // again: P1 may have taken a while to choose
+            Launcher.SetJoinRequest(root, null);
             watchdog = HostCoop.StartWatchdog(c, template, slot, fresh, Application.ExecutablePath);
             ShowHosting();   // Step 13 review: the server is managed from here whatever happens to P1's game launch
-            if (c.LaunchGame && !GameRunning()) LaunchGame();
+            if (c.LaunchGame && !GameRunning() && await ServerOnline()) LaunchGame();
         }
         catch (Exception ex) { MessageBox.Show(form, ex.Message, "Host Co-op"); }
-        finally { busy = false; if (!Hosting && !form.IsDisposed) host.Enabled = true; }
+        finally { busy = false; if (!Hosting && !form.IsDisposed) foreach (var l in lobbyControls) l.Enabled = true; }
+    }
+
+    // v0.5.1-b step 02: another copy of the game started before the server's Steam login can keep the server out of
+    // Steam (v0.5.0-b step 07), so P1's game opens once the server is online. False when hosting ended first. After two
+    // minutes without a login the game opens anyway: the server keeps trying, and P1 can still finish the introduction.
+    async Task<bool> ServerOnline()
+    {
+        mod.Text = "Your game opens once the server is on Steam...";
+        for (int i = 0; i < 240; i++)
+        {
+            if (!Hosting) { mod.Text = "Your game was not opened: hosting has ended."; return false; }
+            if (last != null && last.SteamId != null) { mod.Text = "Server online. Opening your game..."; return true; }
+            await Task.Delay(500);
+        }
+        mod.Text = "The server is not on Steam yet. Opening your game; the server keeps trying.";
+        return true;
     }
 
     // Opens P1's game through Steam. A failure leaves hosting running; P1 can open the game from Steam.
@@ -166,8 +186,8 @@ internal sealed class HostUi
     {
         try
         {
-            if (Environment.GetEnvironmentVariable("NOAH_TEST_LAUNCH_FAIL") == "1" && development) throw new InvalidOperationException("test: the game launch was made to fail");
-            Process.Start(new ProcessStartInfo("steam://rungameid/1883260") { UseShellExecute = true });
+            Launcher.StartGame(root, development);
+            mod.Text = "Load the hosted slot in your game.";
         }
         catch (Exception ex)
         {
@@ -265,8 +285,7 @@ internal sealed class HostUi
     {
         poll.Stop();
         panel.Visible = false;
-        foreach (var c in lobbyControls) c.Visible = true;
-        host.Enabled = true;
+        foreach (var c in lobbyControls) c.Visible = c.Enabled = true;
         watchdog = null;
         tray.Visible = false;
     }
@@ -308,7 +327,7 @@ internal sealed class HostUi
         {
             case "finished": return s.WatchWhy ?? "the server stopped";
             case "gave-up": return "three restarts in a row failed (" + s.WatchWhy + "). Check the server, then host again.";
-            case "startup-failed": return "the server could not start (" + s.WatchWhy + ").";
+            case "startup-failed": return "the server could not start (" + s.WatchWhy + "). Choose Back, then Host Co-op to try again.";
             case "stopped": return "the server was stopped.";
             default: return s.WatchWhy ?? "the watchdog ended.";
         }
