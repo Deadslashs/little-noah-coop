@@ -432,6 +432,9 @@ internal static class HostCoop
         foreach (string old in new[] { WatchStatusFile(c), WatchStopFile(c) }) if (System.IO.File.Exists(old)) System.IO.File.Delete(old);
         var p = Process.Start(new ProcessStartInfo(launcherExe, "--watchdog \"" + settings + "\"") { UseShellExecute = false, CreateNoWindow = true });
         WriteText(WatchPidFile(c), p.Id + Environment.NewLine + p.StartTime.ToUniversalTime().ToString("O") + Environment.NewLine);
+        // v0.5.1-b step 04: P1's game follows the server through this file and leads the lobby to it. It stays after
+        // hosting: a heartbeat that stands still, or a recorded exit, tells the game that nothing is hosted.
+        WriteText(Path.Combine(c.Root, "BepInEx", "config", "NoahCoop-hosting.txt"), "heartbeat=" + HeartbeatFile(c) + Environment.NewLine);
         return p;
     }
 

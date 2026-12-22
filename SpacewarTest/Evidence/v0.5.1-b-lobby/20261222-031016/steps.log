@@ -1,0 +1,32 @@
+2026-12-22T03:10:16.8019442Z Evidence 20261222-031016 (LauncherHosting, step 04). NoahCoop=not-applicable TestDriver=not-loaded
+2026-12-22T03:10:20.3048439Z press: Host Co-op
+2026-12-22T03:10:20.7450535Z press: slot 1
+2026-12-22T03:10:50.1890265Z status: Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online
+2026-12-22T03:10:50.2303219Z P1: lobby ...1859 created: friends only, 2 slots, for the co-op server
+2026-12-22T03:10:50.2505490Z P1: the lobby names the server type 4, ...9224; it reads back True
+2026-12-22T03:10:50.7927651Z P1: route status -> route: status lobby=...1859 members=1/2 serverLobby=True joining=0 attached=False named=...9224 target=...9224 where=Town0001 hosting=False playingOnline=False peer=0
+2026-12-22T03:10:50.8130512Z CHECK PASS: P1's game makes one two-slot lobby that names the hosted server - members 1/2, the lobby names the ID in the server's profile
+2026-12-22T03:10:50.8228228Z CHECK PASS: the lobby came after the server answered P1's game - the server answered after 5.0 s and 6 hello(s)
+2026-12-22T03:10:50.8365828Z log:  Steam: a player's game (type 1, ...3238) answered the server's probe after 0.0 s: the link works both ways (attachment 1)
+2026-12-22T03:10:50.8443578Z CHECK PASS: a probe works in each direction for P1's game - the server answered a hello and P1's game answered the server's probe
+2026-12-22T03:10:51.8356895Z P1: route name none -> route: the lobby now names none
+2026-12-22T03:10:52.3029729Z P2's game opened with the lobby ID, pid 60540
+2026-12-22T03:11:06.5693439Z P2: refused: the lobby's server ID is missing
+2026-12-22T03:11:07.0775482Z P2: route status -> route: status lobby=0 members=0/0 serverLobby=False joining=...1859 attached=False named=0 target=0 where= hosting=False playingOnline=False peer=0
+2026-12-22T03:11:07.0934671Z CHECK PASS: a lobby without a server ID is refused and not entered - attached False, nothing asked
+2026-12-22T03:11:07.6126310Z P1: route name 12345 -> route: the lobby now names 12345
+2026-12-22T03:11:13.1236360Z P2: route status -> route: status lobby=0 members=0/0 serverLobby=False joining=...1859 attached=False named=0 target=0 where= hosting=False playingOnline=False peer=0
+2026-12-22T03:11:13.1356329Z CHECK PASS: an ID that is no game server is refused (a number) - attached False, nothing asked
+2026-12-22T03:11:13.6559662Z P1: route name none -> route: the lobby now names none
+2026-12-22T03:11:18.1716778Z P1: route name 76500000000000001 -> route: the lobby now names 76500000000000001
+2026-12-22T03:11:23.7034280Z P2: route status -> route: status lobby=0 members=0/0 serverLobby=False joining=...1859 attached=False named=0 target=0 where= hosting=False playingOnline=False peer=0
+2026-12-22T03:11:23.7064694Z CHECK PASS: an ID that is no game server is refused (a player's ID) - attached False, nothing asked
+2026-12-22T03:11:24.2273598Z P1: route name ...5274 -> route: the lobby now names ...5274
+2026-12-22T03:11:40.5882776Z P2: refused: the named server type 4, ...5274 does not answer (an old ID, or not ready)
+2026-12-22T03:11:41.1091487Z P2: route status -> route: status lobby=0 members=0/0 serverLobby=False joining=...1859 attached=False named=0 target=...5274 where= hosting=False playingOnline=False peer=0
+2026-12-22T03:11:41.1170234Z CHECK PASS: an old server ID is refused and the lobby is not entered - asked it, no answer, attached False
+2026-12-22T03:11:41.6378697Z P1: route free -> route: the mod looks after the lobby again
+2026-12-22T03:12:42.1170646Z FAILED: Timed out after 60s waiting for P2: attaches to the hosted server at Wait-ServerCondition, <repo>\SpacewarTest\Scenarios\ServerCommon.ps1: line 477
+2026-12-22T03:12:42.1935260Z windows: Little Noah: Scion of Paradise | Co-op (Development: v0.5.1-b · Step 03 · 1d711181+)
+2026-12-22T03:12:47.7366034Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-22T03:12:47.7995107Z RESULT: FAIL

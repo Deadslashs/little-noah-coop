@@ -1,0 +1,385 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using static NoahCoop.SteamLobbyApi;
+
+namespace NoahCoop
+{
+    // v0.5.1-b step 04 (S09, S32, D7): the lobby leads to the co-op server.
+    // P1's game: the launcher's Host Co-op leaves NoahCoop-hosting.txt, which names the server's heartbeat file. While
+    // that heartbeat is fresh the game reads the server's current Steam ID from its profile and asks the server itself.
+    // Only a server that answers (it answers only when ready) gets a lobby, and only its ID is written there. After a
+    // crash the lobby names no server until the restarted one, which has a new ID, answers.
+    // A joining game: reads the lobby without entering it, refuses a missing or malformed ID, and enters only after the
+    // named server has answered. If the server stops answering or the lobby names another one, it starts again from
+    // fresh lobby data. So an old ID never leads to an attachment.
+    // The lobby only locates the server. In such a lobby neither game is the prototype's host and no game-to-game
+    // session starts: Hosting and PlayingOnline stay false, whoever owns the lobby. Playing through the server
+    // starts with admission (step 06).
+    internal static partial class SteamLobby
+    {
+        const string RouteKey = "noah_route", ServerKey = "noah_server";
+        const float AnswerLimit = 15, HeartbeatLimit = 10, LookupLimit = 20, WaitLimit = 180;
+
+        static bool routeCall, serverLobby, leftByPlayer, attached, everAttached;
+        static ulong joinTarget, named, staleId;
+        static float joinStarted, nextRefresh, nextLook, nextHostRead, nextCreate, emptySince;
+        static string said, refused;
+
+        // ---- The hosted server, as this PC's launcher left it ----
+        static bool hosted, hostingEnded;
+        static ulong hostedId;
+        static string HostingFile => Path.Combine(BepInEx.Paths.ConfigPath, "NoahCoop-hosting.txt");
+
+        static bool IsServerId(ulong id) => ((id >> 52) & 15) == 4 && (uint)id != 0;
+        static string Short(ulong id) => $"type {(id >> 52) & 15}, ...{id % 10000:D4}";
+        static void RouteLog(string text) => Plugin.L.LogInfo("[route] " + text);
+        // A status the player sees, once per change.
+        static void Say(string text) { if (said == text) return; said = text; Report(text); }
+
+        static Dictionary<string, string> Fields(string file)
+        {
+            var d = new Dictionary<string, string>();
+            using var f = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var r = new StreamReader(f);
+            for (string line; (line = r.ReadLine()) != null;)
+            {
+                int i = line.IndexOf('=');
+                if (i > 0) d[line.Substring(0, i)] = line.Substring(i + 1).Trim();
+            }
+            return d;
+        }
+
+        static void ReadHosting(float now)
+        {
+            if (now < nextHostRead) return;
+            nextHostRead = now + 1;
+            bool was = hosted;
+            hosted = false; hostedId = 0; hostingEnded = false;
+            try
+            {
+                if (!File.Exists(HostingFile)) { hostingEnded = true; return; }
+                if (!Fields(HostingFile).TryGetValue("heartbeat", out var heartbeat) || !File.Exists(heartbeat)) return;
+                var beat = Fields(heartbeat);
+                beat.TryGetValue("pid", out var pid);
+                // A deliberate exit (Stop Hosting, the empty-session timeout) is recorded beside the heartbeat.
+                var exit = Path.Combine(Path.GetDirectoryName(heartbeat), "NoahServer-exit.txt");
+                if (File.Exists(exit) && Fields(exit).TryGetValue("pid", out var ended) && ended == pid) { hostingEnded = true; return; }
+                if (!beat.TryGetValue("at", out var at) || !beat.TryGetValue("profile", out var profile) ||
+                    !DateTime.TryParse(at, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out var when) ||
+                    Math.Abs((DateTime.UtcNow - when.ToUniversalTime()).TotalSeconds) > HeartbeatLimit) return;
+                hosted = true;
+                var idFile = Path.Combine(profile, "NoahServer-steam.txt");
+                if (File.Exists(idFile) && ulong.TryParse(File.ReadAllText(idFile).Trim(), out var id) && IsServerId(id)) hostedId = id;
+            }
+            // Replaced or locked at this moment: keep the last answer until the next read a second later.
+            catch (IOException) { hosted = was; hostedId = was ? RouteLink.Target : 0; }
+            catch (UnauthorizedAccessException) { hosted = was; hostedId = was ? RouteLink.Target : 0; }
+        }
+
+        static bool Interfaces()
+        {
+            if (!SteamManager.Initialized) return false;
+            mm = SteamNative.SteamAPI_SteamMatchmaking_v009();
+            net = SteamNative.SteamAPI_SteamNetworking_v006();
+            utils = SteamAPI_SteamUtils_v009();
+            var user = SteamNative.SteamAPI_SteamUser_v020();
+            if (mm == IntPtr.Zero || net == IntPtr.Zero || utils == IntPtr.Zero || user == IntPtr.Zero) return false;
+            self = SteamNative.SteamAPI_ISteamUser_GetSteamID(user);
+            return true;
+        }
+
+        // Starts looking for the server a lobby names (Join Friend and the in-game join panel).
+        static void BeginJoin(ulong id)
+        {
+            RouteLink.Drop();
+            joinTarget = id; joinStarted = Time.realtimeSinceStartup;
+            nextRefresh = nextLook = 0; named = staleId = 0; attached = everAttached = false; said = refused = null;
+            Plugin.L.LogInfo($"[online] Joining lobby {id}.");
+            Say("Looking for the host's co-op server...");
+        }
+
+        // True when the server route owns the lobby this frame, so the prototype's own lobby code must not run.
+        static bool RouteTick(bool host, bool leave)
+        {
+            float now = Time.realtimeSinceStartup;
+            if (joinTarget != 0)
+            {
+                if (!Interfaces()) { Say("Steam is not ready."); return true; }
+                if (leave) { EndRoute("Left lobby."); return true; }
+                GuestRoute(now);
+                return true;
+            }
+            if (call != 0 && !routeCall) return false;                 // a prototype request is under way
+            if (lobby != 0 && !serverLobby) return false;              // a prototype lobby
+            ReadHosting(now);
+            if (!hosted && !serverLobby && !routeCall) { if (RouteLink.Target != 0) RouteLink.Drop(); return false; }
+            if (!Interfaces()) return true;
+            if (host) { leftByPlayer = false; if (lobby == 0) Say("The co-op lobby opens as soon as the server is ready."); }
+            if (leave && lobby != 0) { leftByPlayer = true; EndRoute("Left lobby."); return true; }
+            HostRoute(now);
+            return true;
+        }
+
+        static void EndRoute(string why)
+        {
+            if (lobby != 0) { SteamAPI_ISteamMatchmaking_LeaveLobby(mm, lobby); RouteLog($"left lobby {lobby}"); }
+            RouteLink.Drop();
+            lobby = joinTarget = named = 0; serverLobby = attached = false; said = null;
+            // A request still under way answers later and is dropped there: its lobby is left again.
+            if (why != null) Report(why);
+        }
+
+        // The answer to a create or enter request of the route. False while it is pending.
+        static bool RouteResult(out ulong id, out uint status)
+        {
+            id = 0; status = 0;
+            if (!SteamAPI_ISteamUtils_IsAPICallCompleted(utils, call, out var failed)) return false;
+            bool created = callback == LobbyCreated;
+            var result = new byte[created ? 16 : 24];
+            bool ok = !failed && SteamAPI_ISteamUtils_GetAPICallResult(utils, call, result, result.Length, callback, out failed) && !failed;
+            call = 0; routeCall = false;
+            if (!ok) return true;
+            status = BitConverter.ToUInt32(result, created ? 0 : 16);
+            if (status == 1) id = BitConverter.ToUInt64(result, created ? 8 : 0);
+            return true;
+        }
+
+        // ---- P1's game ----
+        static void HostRoute(float now)
+        {
+            if (routeCall)
+            {
+                if (!RouteResult(out ulong made, out uint status)) return;
+                if (made == 0) { RouteLog($"Steam did not create the lobby (status {status}); trying again in 10 s"); nextCreate = now + 10; return; }
+                if (callback != LobbyCreated || leftByPlayer) { SteamAPI_ISteamMatchmaking_LeaveLobby(mm, made); return; }
+                lobby = made; serverLobby = true; hosting = false; named = 0; emptySince = 0; nextLook = 0;
+                SteamAPI_ISteamMatchmaking_SetLobbyData(mm, lobby, RouteKey, "server");
+                RouteLog($"lobby {lobby} created: friends only, {SteamAPI_ISteamMatchmaking_GetLobbyMemberLimit(mm, lobby)} slots, for the co-op server");
+            }
+            if (hostedId != RouteLink.Target) { if (hostedId == 0) RouteLink.Drop(); else RouteLink.Aim(hostedId, now); }
+            RouteLink.Tick(now);
+            bool answers = hosted && hostedId != 0 && RouteLink.Answering(now);
+            if (lobby == 0)
+            {
+                if (!answers || leftByPlayer || now < nextCreate) return;
+                callback = LobbyCreated; nextCreate = now + 10;
+                call = SteamAPI_ISteamMatchmaking_CreateLobby(mm, 1, 2);   // friends only: P1 and P2 (D7)
+                routeCall = call != 0;
+                return;
+            }
+            if (now < nextLook) return;
+            nextLook = now + 0.5f;
+            if (hostingEnded) { EndRoute("Hosting has ended. The co-op lobby is closed."); return; }
+            // Steam drops lobbies when its service goes away (S32): make a new one once the server answers again.
+            if (SteamAPI_ISteamMatchmaking_GetNumLobbyMembers(mm, lobby) == 0)
+            {
+                if (emptySince == 0) emptySince = now;
+                else if (now - emptySince > 5) { RouteLog($"lobby {lobby} no longer exists; a new one follows"); EndRoute(null); }
+                return;
+            }
+            emptySince = 0;
+            if (answers && named != hostedId)
+            {
+                bool again = named != 0 || everAttached;
+                NameServer(hostedId);
+                everAttached = true;
+                Say(again ? "The co-op server is back. The lobby leads to it again." : "Co-op lobby ready. Press F7 for the lobby ID.");
+            }
+            else if (!answers && named != 0)
+            {
+                NameServer(0);
+                Say("The co-op server is not answering. Waiting for it...");
+            }
+        }
+
+        // The ID is written twice, as the lobby's game server and as data: a reader takes it only while both agree,
+        // so it never uses one half of a change. Zero names no server.
+        static void NameServer(ulong id)
+        {
+            SteamAPI_ISteamMatchmaking_SetLobbyData(mm, lobby, ServerKey, "none");
+            SteamAPI_ISteamMatchmaking_SetLobbyGameServer(mm, lobby, 0, 0, id);
+            if (id != 0) SteamAPI_ISteamMatchmaking_SetLobbyData(mm, lobby, ServerKey, id.ToString());
+            named = id;
+            RouteLog(id == 0 ? "the lobby names no server now" : $"the lobby names the server {Short(id)}; it reads back {ReadNamed(lobby, out _) == id}");
+        }
+
+        // The server a lobby names, or 0 with the reason.
+        static ulong ReadNamed(ulong from, out string why)
+        {
+            string text = SteamAPI_ISteamMatchmaking_GetLobbyData(mm, from, ServerKey) is var p && p != IntPtr.Zero
+                ? System.Runtime.InteropServices.Marshal.PtrToStringUTF8(p) : null;
+            bool has = SteamAPI_ISteamMatchmaking_GetLobbyGameServer(mm, from, out _, out _, out ulong id) && id != 0;
+            why = null;
+            if (string.IsNullOrEmpty(text) || text == "none") { why = "missing"; return 0; }
+            if (!ulong.TryParse(text, out var said) || !IsServerId(said)) { why = "malformed"; return 0; }
+            if (!has || id != said) { why = "changing"; return 0; }
+            return id;
+        }
+
+        // ---- A joining game ----
+        static void GuestRoute(float now)
+        {
+            if (routeCall)
+            {
+                if (!RouteResult(out ulong entered, out uint status)) return;
+                if (entered == 0)
+                {
+                    EndRoute(status == 2 ? "Join failed. Lobby no longer exists. Ask for a fresh ID." : status == 4 ? "Join failed. The lobby is full." : $"Join failed (Steam status {status}).");
+                    return;
+                }
+                if (entered != joinTarget) { SteamAPI_ISteamMatchmaking_LeaveLobby(mm, entered); return; }
+                lobby = entered; serverLobby = true; hosting = false;
+                RouteLog($"entered lobby {lobby}, {SteamAPI_ISteamMatchmaking_GetNumLobbyMembers(mm, lobby)} of {SteamAPI_ISteamMatchmaking_GetLobbyMemberLimit(mm, lobby)} members");
+            }
+            RouteLink.Tick(now);
+            if (now >= nextRefresh) { nextRefresh = now + 2; SteamAPI_ISteamMatchmaking_RequestLobbyData(mm, joinTarget); }
+            if (now < nextLook) return;
+            nextLook = now + 0.25f;
+
+            var data = SteamAPI_ISteamMatchmaking_GetLobbyData(mm, joinTarget, RouteKey);
+            string route = data == IntPtr.Zero ? "" : System.Runtime.InteropServices.Marshal.PtrToStringUTF8(data);
+            if (route == "direct" && lobby == 0)
+            {
+                // A lobby made with F7 and no server: the two-game prototype, as before.
+                ulong id = joinTarget;
+                EndRoute(null);
+                RouteLog("the lobby was made for the two-game prototype, without a server");
+                callback = LobbyEntered; call = SteamAPI_ISteamMatchmaking_JoinLobby(mm, id);
+                Report(call == 0 ? "Steam rejected the lobby request." : "Waiting for Steam.");
+                return;
+            }
+            if (route != "server")
+            {
+                if (everAttached) Lost("the lobby is gone");
+                if (now - joinStarted > LookupLimit)
+                {
+                    RouteLog("refused: Steam knows no such lobby, or it names no route");
+                    EndRoute("No co-op server found. The lobby is closed or was made by another mod version. Ask for a fresh ID.");
+                }
+                return;
+            }
+
+            ulong server = ReadNamed(joinTarget, out var why);
+            if (server == 0)
+            {
+                Lost($"the lobby's server ID is {why}");
+                if (refused != why) { refused = why; RouteLog($"refused: the lobby's server ID is {why}"); }
+                if (RouteLink.Target != 0) RouteLink.Drop();
+                Say("The host's co-op server is not ready yet. Waiting for it...");
+                if (!everAttached && now - joinStarted > WaitLimit) EndRoute("The host's co-op server did not become ready. Try again later.");
+                return;
+            }
+            refused = null;
+            if (server != RouteLink.Target)
+            {
+                if (RouteLink.Target != 0) Lost("the lobby names another server");
+                RouteLog($"the lobby names the server {Short(server)}; asking it");
+                RouteLink.Aim(server, now);
+            }
+            if (!RouteLink.Answering(now))
+            {
+                Lost("the server stopped answering");
+                if (RouteLink.Waited(now) > AnswerLimit && staleId != server)
+                {
+                    staleId = server;
+                    RouteLog($"refused: the named server {Short(server)} does not answer (an old ID, or not ready)");
+                    Say("The host's co-op server does not answer. Checking the lobby again...");
+                }
+                if (!everAttached && now - joinStarted > WaitLimit) EndRoute("The host's co-op server does not answer. Try again later.");
+                return;
+            }
+            if (attached) return;
+            if (lobby == 0)
+            {
+                callback = LobbyEntered;
+                call = SteamAPI_ISteamMatchmaking_JoinLobby(mm, joinTarget);
+                routeCall = call != 0;
+                if (!routeCall) EndRoute("Steam rejected the lobby request.");
+                return;
+            }
+            attached = everAttached = true; staleId = 0;
+            RouteLog($"attached to the server {Short(server)} through lobby {lobby}; its world is at {RouteLink.Where}");
+            ClosePanel();
+            Say("Found the host's co-op server.");
+        }
+
+        static void Lost(string why)
+        {
+            if (!attached) return;
+            attached = false;
+            RouteLog($"detached: {why}; reading the lobby again");
+        }
+    }
+
+    // The probe both ways between a player's game and the server, on the server's channel (see ServerSteam):
+    // hello -> answer, and the server's own probe -> this game's answer. Each hello carries 8 bytes that name this
+    // attachment and a counter; only answers from the server asked, to this attachment, count.
+    internal static class RouteLink
+    {
+        const int Channel = 90;
+        static readonly byte[] buffer = new byte[96];
+        static readonly byte[] hello = new byte[20];
+        static IntPtr net;
+        static float aimedAt, answeredAt, nextSend;
+        static long count;
+        static bool probed;
+        internal static ulong Target { get; private set; }
+        internal static string Where { get; private set; }
+
+        internal static bool Answering(float now) => Target != 0 && answeredAt > 0 && now - answeredAt <= 15;
+        internal static float Waited(float now) => now - Math.Max(aimedAt, answeredAt);
+
+        internal static void Aim(ulong server, float now)
+        {
+            Drop();
+            Target = server; aimedAt = now; nextSend = 0;
+            hello[0] = 78; hello[1] = 83; hello[2] = 1; hello[3] = 1;
+            Array.Copy(Guid.NewGuid().ToByteArray(), 0, hello, 4, 8);
+        }
+
+        internal static void Drop()
+        {
+            if (Target != 0 && net != IntPtr.Zero) SteamAPI_ISteamNetworking_CloseP2PChannelWithUser(net, Target, Channel);
+            Target = 0; answeredAt = 0; count = 0; probed = false; Where = null;
+        }
+
+        // Its own method so the test driver can sort packets when two test games share one Steam account.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static bool Receive(out uint size, out ulong from) =>
+            SteamAPI_ISteamNetworking_ReadP2PPacket(net, buffer, (uint)buffer.Length, out size, out from, Channel);
+
+        internal static void Tick(float now)
+        {
+            if (Target == 0) return;
+            net = SteamNative.SteamAPI_SteamNetworking_v006();
+            if (net == IntPtr.Zero) return;
+            for (int i = 0; i < 16 && Receive(out uint size, out ulong from); i++)
+            {
+                if (from != Target || size < 20 || buffer[0] != 78 || buffer[1] != 83 || buffer[2] != 1) continue;
+                if (buffer[3] == 2)
+                {
+                    bool mine = true;
+                    for (int k = 4; k < 12; k++) mine &= buffer[k] == hello[k];
+                    if (!mine) continue;
+                    if (answeredAt == 0) Plugin.L.LogInfo($"[route] the server answered after {now - aimedAt:F1} s and {count} hello(s)");
+                    answeredAt = now;
+                    Where = System.Text.Encoding.UTF8.GetString(buffer, 20, (int)size - 20);
+                }
+                else if (buffer[3] == 3 && size == 20)
+                {
+                    var echo = new byte[20];
+                    Array.Copy(buffer, echo, 20); echo[3] = 4;
+                    bool sent = SteamAPI_ISteamNetworking_SendP2PPacket(net, Target, echo, 20, 2, Channel);
+                    if (!probed) { probed = true; Plugin.L.LogInfo($"[route] the server probed this game; answered: {sent}"); }
+                }
+            }
+            if (now < nextSend) return;
+            nextSend = now + (Answering(now) && now - answeredAt < 6 ? 3 : 1);
+            BitConverter.GetBytes(++count).CopyTo(hello, 12);
+            SteamAPI_ISteamNetworking_AcceptP2PSessionWithUser(net, Target);
+            SteamAPI_ISteamNetworking_SendP2PPacket(net, Target, hello, 20, 2, Channel);
+        }
+    }
+}

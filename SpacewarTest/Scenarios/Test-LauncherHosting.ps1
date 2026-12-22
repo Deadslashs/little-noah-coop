@@ -8,16 +8,18 @@
 #   occupied  hosting against a session another server owns: refused before and after the slot choice, nothing changes
 #   -Part Tutorial (v0.5.1-b step 03; S09, S18, S19): P1 is already playing the introduction in their own game when Host
 #             Co-op is clicked. The server waits, follows P1's first save and becomes ready. Nothing is restarted
-param([string]$BuildDirectory, [ValidateSet('Hosting', 'Tutorial')][string]$Part = 'Hosting')
+#   -Part Lobby (v0.5.1-b step 04; S09, S32, D7): P1's game makes the lobby for the hosted server; P2's game (Dual\Guest)
+#             finds the server through it. Missing, malformed and old IDs, a lost Steam login, a crash and Stop Hosting
+param([string]$BuildDirectory, [ValidateSet('Hosting', 'Tutorial', 'Lobby')][string]$Part = 'Hosting')
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\LauncherBuild.ps1"
 $testBuild = Resolve-LauncherTestBuild -BuildDirectory $BuildDirectory
 $BuildDirectory = $testBuild.Directory
 . "$PSScriptRoot\ServerCommon.ps1"
 
-$ctx = New-ServerTestContext -Step $(if ($Part -eq 'Tutorial') { '03' } else { '02' }) -Scenario 'LauncherHosting' `
-    -EvidenceCategory $(if ($Part -eq 'Tutorial') { 'v0.5.1-b-tutorial' } else { 'v0.5.1-b-hosting' }) `
-    -Decisions $(if ($Part -eq 'Tutorial') { @('S09', 'S18', 'S19', 'S37') } else { @('S09', 'S37', 'D8') }) -WorkPrefix 'hosting' -BuildDirectory $BuildDirectory -SkipServerCopy
+$ctx = New-ServerTestContext -Step @{ Hosting = '02'; Tutorial = '03'; Lobby = '04' }[$Part] -Scenario 'LauncherHosting' `
+    -EvidenceCategory "v0.5.1-b-$($Part.ToLowerInvariant())" `
+    -Decisions @{ Hosting = @('S09', 'S37', 'D8'); Tutorial = @('S09', 'S18', 'S19', 'S37'); Lobby = @('S09', 'S32', 'D7') }[$Part] -WorkPrefix 'hosting' -BuildDirectory $BuildDirectory -SkipServerCopy
 $checks = New-Object System.Collections.ArrayList
 $failures = New-Object System.Collections.ArrayList
 $observed = [ordered]@{}
@@ -63,7 +65,7 @@ $hostExe = Join-Path $testRoot 'LittleNoah.exe'
 function Games { Remember @(Get-CimInstance Win32_Process -Filter "Name='LittleNoah.exe'" | Where-Object { $_.ExecutablePath -eq $hostExe }) 'player' }
 function Read-Shared([string]$path) { @(Read-ServerLogLines -Path $path) -join "`n" }
 function Open-Launcher {
-    $script:launcher = Start-Launcher @{ NOAH_TEST_GAME = "NOAH_DUAL=Host;NOAH_SESSION=$session;NOAH_PORT=$(Get-Random -Minimum 31000 -Maximum 46000);NOAH_WIDTH=640;NOAH_HEIGHT=360;NOAH_QA_INPUT=1;NOAH_BRIDGE=0;NOAH_NATIVE_LOBBY=1;NOAH_GOD=1;NOAH_LOAD=1;SteamAppId=1883260;SteamGameId=1883260" }
+    $script:launcher = Start-Launcher @{ NOAH_TEST_GAME = "NOAH_DUAL=Host;NOAH_SESSION=$session;NOAH_PORT=$(Get-Random -Minimum 31000 -Maximum 46000);NOAH_WIDTH=640;NOAH_HEIGHT=360;NOAH_QA_INPUT=1;NOAH_BRIDGE=0;NOAH_NATIVE_LOBBY=1$(if ($Part -eq 'Lobby') { ";NOAH_ROUTE_PORT=$routePort" });NOAH_GOD=1;NOAH_LOAD=1;SteamAppId=1883260;SteamGameId=1883260" }
     $script:main = Wait-Window $script:launcher.Id '*Co-op*' 30
 }
 function Clear-GameLogs { foreach ($f in $gameLogs.Values) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force } } }
@@ -102,6 +104,9 @@ function Stop-Hosting([string]$tag) {
     Back-ToLobby
 }
 $pluginFiles = @{}
+$hostingFile = Join-Path $testRoot 'BepInEx\config\NoahCoop-hosting.txt'   # written by the launcher for P1's game
+$routePort = Get-Random -Minimum 20000 -Maximum 30000   # sorts the two games' packets (RouteAudit.cs)
+$guestLogs = [ordered]@{}; $guestSaves = $null; $guestRequest = $null; $p2 = $null
 
 try {
     if ((Launchers).Count -gt 0 -or (Watchdogs).Count -gt 0) { throw 'Close every NoahCoopLauncher first.' }
@@ -112,11 +117,11 @@ try {
     [IO.File]::WriteAllText("$template\template.txt", "slot=$((Get-FileHash "$template\SaveData00.sav").Hash)`r`nsystem=$((Get-FileHash "$template\SystemSave.sav").Hash)`r`nphase=10030`r`n")
     [IO.File]::WriteAllText("$template\compat.txt", "gameAssembly=$((Get-FileHash (Join-Path $testRoot 'GameAssembly.dll')).Hash)`r`n")
     # The same mod and driver for P1's game and the server; the copies' own plugins and playthrough record come back at the end.
-    foreach ($n in 'NoahCoop', 'NoahTestDriver') {
-        $target = Join-Path $testRoot "BepInEx\plugins\$n\$n.dll"; $keep = Join-Path $ctx.WorkDir "$n.dll"
+    foreach ($copy in @($testRoot) + @($(if ($Part -eq 'Lobby') { Join-Path $root 'SpacewarTest\Dual\Guest' }) | Where-Object { $_ })) { foreach ($n in 'NoahCoop', 'NoahTestDriver') {
+        $target = Join-Path $copy "BepInEx\plugins\$n\$n.dll"; $keep = Join-Path $ctx.WorkDir "$(Split-Path $copy -Leaf)-$n.dll"
         Copy-Item -LiteralPath $target -Destination $keep; $pluginFiles[$target] = $keep
         Copy-Item -LiteralPath (Join-Path $BuildDirectory "$n.dll") -Destination $target -Force
-    }
+    } }
     $storeText = if (Test-Path -LiteralPath $store) { [IO.File]::ReadAllText($store) } else { $null }
     # A new file has no playthrough ID until P1's game writes its first save.
     if ($Part -ne 'Tutorial') { [IO.File]::AppendAllText($store, "$($saves.ToUpperInvariant())|1`t$([guid]::NewGuid().ToString('N'))`t$([DateTimeOffset]::UtcNow.ToString('O'))`r`n") }
@@ -130,7 +135,7 @@ try {
     Write-Settings -launchGame '1'
     $oldLobby = '109775240917155841'; $lobby = '109775240917155842'   # well-formed lobby IDs that name no lobby
 
-    if ($Part -eq 'Tutorial') { . "$PSScriptRoot\HostDuringTutorial.ps1" } else {
+    if ($Part -eq 'Tutorial') { . "$PSScriptRoot\HostDuringTutorial.ps1" } elseif ($Part -eq 'Lobby') { . "$PSScriptRoot\LobbyToServer.ps1" } else {
     # ---- join ----
     Clear-GameLogs; Open-Launcher
     Save-Picture ([IntPtr]$main.Current.NativeWindowHandle) 'launcher'
@@ -247,21 +252,25 @@ try {
 } finally {
     if ($lock) { $lock.Dispose() }
     foreach ($p in @(Watchdogs) + @(Servers)) { try { Stop-Process -Id $p.ProcessId -Force } catch { } }
+    if ($p2) {
+        try { if (!$p2.HasExited) { [void]$p2.CloseMainWindow(); if (!$p2.WaitForExit(20000)) { Stop-Process -Id $p2.Id -Force; [void]$p2.WaitForExit(10000) } } } catch { $ctx.CleanupErrors++ }
+        foreach ($n in $guestLogs.Keys) { if (Test-Path -LiteralPath $guestLogs[$n]) { Copy-Item -LiteralPath $guestLogs[$n] -Destination (Join-Path $ctx.EvidenceDir "p2-game-$n") } }
+    }
     try { Close-Game 'last' } catch { $ctx.CleanupErrors++ }
     if ($launcher -and !$launcher.HasExited) { try { $launcher.Kill() } catch { } }
     Start-Sleep 2
     try {
         foreach ($t in $pluginFiles.Keys) { Copy-Item -LiteralPath $pluginFiles[$t] -Destination $t -Force }
         if ($pluginFiles.Count) { if ($null -ne $storeText) { [IO.File]::WriteAllText($store, $storeText) } elseif (Test-Path -LiteralPath $store) { Remove-Item -LiteralPath $store } }
-        foreach ($f in $configFile, $launchFile) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force } }
+        foreach ($f in @($configFile, $launchFile, $hostingFile, $guestRequest) | Where-Object { $_ }) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force } }
         if ($markerAdded) { Remove-Item -LiteralPath $marker -Force }
-        foreach ($d in $data, $serverCopy, $saves) { if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force } }
+        foreach ($d in @($data, $serverCopy, $saves, $guestSaves) | Where-Object { $_ }) { if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force } }
     } catch { Step "cleanup: $($_.Exception.Message)"; $ctx.CleanupErrors++ }
     $observed.checks = $checks
     foreach ($r in $script:seenProcesses.Values) { [void]$ctx.StartupOrder.Add("$($r.Tag):$($r.Role)"); [void]$ctx.Processes.Add($r) }
     $rec = Complete-ServerTestContext -Context $ctx -Outcome $outcome -ProfileMode 'isolated' -SourceSave $(if ($Part -eq 'Tutorial') { 'new file in an isolated P1 profile' } else { 'FreshSave copy in an isolated P1 profile' }) `
-        -Expectations $(if ($Part -eq 'Tutorial') { @('Hosting started during P1''s introduction waits, then initializes from P1''s first save in the same server process, without restarting P1''s game.') } else { @('Only Host Co-op starts a local server and watchdog. Repeated clicks, a failed start and an occupied session never give a session a second server or change its checkpoints.') }) `
+        -Expectations $(if ($Part -eq 'Tutorial') { @('Hosting started during P1''s introduction waits, then initializes from P1''s first save in the same server process, without restarting P1''s game.') } elseif ($Part -eq 'Lobby') { @('P1''s game leads a two-slot lobby to the hosted server. A joining game attaches only to the server ID the lobby names now, once that server answers, also after a lost Steam login and a crash.') } else { @('Only Host Co-op starts a local server and watchdog. Repeated clicks, a failed start and an occupied session never give a session a second server or change its checkpoints.') }) `
         -Observed $observed -Failures ($failures.ToArray()) -SummaryObject $observed `
-        -CoverageGaps @('P1''s game is opened from the test copy, not through Steam.', $(if ($Part -eq 'Tutorial') { 'The tutorial rooms were skipped through the game''s own tutorial end. Joining the server is steps 04-06.' } else { 'The joined lobby does not exist; joining the server is steps 04-06.' }))
+        -CoverageGaps @('P1''s game is opened from the test copy, not through Steam.', $(if ($Part -eq 'Tutorial') { 'The tutorial rooms were skipped through the game''s own tutorial end. Joining the server is steps 04-06.' } elseif ($Part -eq 'Lobby') { 'Both games use one Steam account on one PC, so the second lobby slot and a change of lobby owner were not exercised. The join request file was written by the test: the launcher refuses to join while a game runs on the same PC. Who may join is step 05.' } else { 'The joined lobby does not exist; joining the server is steps 04-06.' }))
     if ($rec.outcome -ne 'VERIFIED') { exit 1 }
 }

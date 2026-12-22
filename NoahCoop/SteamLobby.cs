@@ -7,7 +7,7 @@ using static NoahCoop.SteamLobbyApi;
 namespace NoahCoop
 {
     // Two-member Steam lobby and a versioned handshake on a mod-specific channel.
-    internal static class SteamLobby
+    internal static partial class SteamLobby
     {
         const int Channel = 73;
         const int LobbyCreated = 513, LobbyEntered = 504;
@@ -22,7 +22,7 @@ namespace NoahCoop
         internal static bool LauncherGuest { get; private set; }
         static bool hosting;
         internal static bool Hosting { get => TestPeer.Active || hosting; private set => hosting = value; }
-        internal static bool CanTest => lobby == 0 && call == 0 && peer == 0;
+        internal static bool CanTest => lobby == 0 && call == 0 && peer == 0 && joinTarget == 0;
         internal static bool PlayingOnline => TestPeer.Active || (confirmed && peer != 0);
         internal static ulong LobbyId => TestPeer.Active ? TestPeer.Id : lobby;
         // Session state (v0.5.1): small, change-driven, so always reliable.
@@ -133,7 +133,7 @@ namespace NoahCoop
                 line.fontSize = Mathf.RoundToInt(26 * scale);
                 line.alignment = TextAnchor.MiddleCenter; line.wordWrap = false; line.richText = false;
                 float fade = Mathf.Clamp01(noticeUntil - Time.realtimeSinceStartup);
-                var area = new Rect(0, 26 * scale, Screen.width, 40 * scale);
+                var area = new Rect(0, 10 * scale, Screen.width, 72 * scale);   // the HUD font is taller than its size: a 40 high box cut off its descenders
                 float o = Mathf.Max(1f, 2f * scale);
                 GUI.contentColor = new Color(Outline.r, Outline.g, Outline.b, fade);
                 for (int dx = -1; dx <= 1; dx++)
@@ -313,9 +313,9 @@ namespace NoahCoop
                     if (pad.buttonSouth.wasPressedThisFrame) joinRequested = true;
                 }
             }
-            if ((host || guestKey) && lobby == 0 && call == 0) LauncherGuest = false;
+            if ((host || guestKey) && lobby == 0 && call == 0 && joinTarget == 0) LauncherGuest = false;
             var request = ReadLauncherRequest();
-            if (request != null && lobby == 0 && call == 0)
+            if (request != null && lobby == 0 && call == 0 && joinTarget == 0)
             {
                 if (request == "host") host = true;
                 else if (ulong.TryParse(request, out var requestedId) && IsLobbyId(requestedId))
@@ -329,12 +329,19 @@ namespace NoahCoop
             bool join = joinRequested;
             joinRequested = false;
             if (host || guestKey) OpenPanel(guestKey);
-            if (guestKey && call == 0 && lobby == 0)
+            if (guestKey && call == 0 && lobby == 0 && joinTarget == 0)
             {
                 Report("Paste or enter a lobby ID, then press Join.");
             }
-            if (call == 0 && lobby == 0 && !host && !join) return;
-            if (call == 0 && (host || join))
+            // v0.5.1-b step 04: the lobby decides whether this leads to a co-op server or to the two-game prototype.
+            if (join && call == 0 && lobby == 0)
+            {
+                if (ulong.TryParse(joinId, out var id) && IsLobbyId(id)) BeginJoin(id);
+                else Report("Enter or paste the host's numeric lobby ID.");
+            }
+            if (RouteTick(host, leave)) return;
+            if (call == 0 && lobby == 0 && !host) return;
+            if (call == 0 && host)
             {
                 if (lobby != 0) return;
                 if (!SteamManager.Initialized) { Report("Steam is not ready."); return; }
@@ -345,19 +352,8 @@ namespace NoahCoop
                 if (mm == IntPtr.Zero || net == IntPtr.Zero || utils == IntPtr.Zero || user == IntPtr.Zero)
                 { Report("Steam interfaces unavailable."); return; }
                 self = SteamNative.SteamAPI_ISteamUser_GetSteamID(user);
-                if (host)
-                {
-                    callback = LobbyCreated;
-                    call = SteamAPI_ISteamMatchmaking_CreateLobby(mm, 1, 2); // Friends only
-                }
-                else
-                {
-                    if (!ulong.TryParse(joinId, out var id) || !IsLobbyId(id))
-                    { Report("Enter or paste the host's numeric lobby ID."); return; }
-                    callback = LobbyEntered;
-                    Plugin.L.LogInfo($"[online] Joining lobby {id}.");
-                    call = SteamAPI_ISteamMatchmaking_JoinLobby(mm, id);
-                }
+                callback = LobbyCreated;
+                call = SteamAPI_ISteamMatchmaking_CreateLobby(mm, 1, 2); // Friends only
                 Report(call == 0 ? "Steam rejected the lobby request." : "Waiting for Steam.");
             }
 
@@ -377,6 +373,7 @@ namespace NoahCoop
                     return;
                 }
                 lobby = BitConverter.ToUInt64(result, created ? 8 : 0); Hosting = created;
+                if (created) SteamAPI_ISteamMatchmaking_SetLobbyData(mm, lobby, RouteKey, "direct");
                 Plugin.L.LogInfo($"[online] Lobby {lobby}. F5 leaves.");
                 Report(created ? "Waiting for your friend to join." : "Joined. Checking connection to host...");
                 nextPoll = 0;
@@ -467,6 +464,12 @@ namespace NoahCoop
         [DllImport(Dll)] internal static extern ulong SteamAPI_ISteamMatchmaking_JoinLobby(IntPtr mm, ulong id);
         [DllImport(Dll)] internal static extern void SteamAPI_ISteamMatchmaking_LeaveLobby(IntPtr mm, ulong id);
         [DllImport(Dll)] internal static extern int SteamAPI_ISteamMatchmaking_GetNumLobbyMembers(IntPtr mm, ulong id);
+        [DllImport(Dll)] internal static extern int SteamAPI_ISteamMatchmaking_GetLobbyMemberLimit(IntPtr mm, ulong id);
+        [DllImport(Dll)] internal static extern void SteamAPI_ISteamMatchmaking_SetLobbyGameServer(IntPtr mm, ulong id, uint ip, ushort port, ulong server);
+        [DllImport(Dll)] [return: MarshalAs(UnmanagedType.I1)] internal static extern bool SteamAPI_ISteamMatchmaking_GetLobbyGameServer(IntPtr mm, ulong id, out uint ip, out ushort port, out ulong server);
+        [DllImport(Dll)] [return: MarshalAs(UnmanagedType.I1)] internal static extern bool SteamAPI_ISteamMatchmaking_RequestLobbyData(IntPtr mm, ulong id);
+        [DllImport(Dll)] internal static extern IntPtr SteamAPI_ISteamMatchmaking_GetLobbyData(IntPtr mm, ulong id, [MarshalAs(UnmanagedType.LPUTF8Str)] string key);
+        [DllImport(Dll)] [return: MarshalAs(UnmanagedType.I1)] internal static extern bool SteamAPI_ISteamMatchmaking_SetLobbyData(IntPtr mm, ulong id, [MarshalAs(UnmanagedType.LPUTF8Str)] string key, [MarshalAs(UnmanagedType.LPUTF8Str)] string value);
         [DllImport(Dll)] internal static extern ulong SteamAPI_ISteamMatchmaking_GetLobbyMemberByIndex(IntPtr mm, ulong id, int index);
         [DllImport(Dll)] [return: MarshalAs(UnmanagedType.I1)] internal static extern bool SteamAPI_ISteamUtils_IsAPICallCompleted(IntPtr utils, ulong call, [MarshalAs(UnmanagedType.I1)] out bool failed);
         [DllImport(Dll)] [return: MarshalAs(UnmanagedType.I1)] internal static extern bool SteamAPI_ISteamUtils_GetAPICallResult(IntPtr utils, ulong call, [Out] byte[] result, int size, int callback, [MarshalAs(UnmanagedType.I1)] out bool failed);

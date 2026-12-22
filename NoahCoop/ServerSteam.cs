@@ -241,13 +241,28 @@ namespace NoahCoop
             }
         }
 
+        // v0.5.1-b step 04: probes the server sent and has no answer to yet (challenge -> player and send time), and the
+        // attachments already logged (the first 8 bytes of a game's hello name one).
+        static readonly System.Collections.Generic.Dictionary<Guid, (ulong Player, float At)> probes = new();
+        static readonly System.Collections.Generic.HashSet<ulong> probed = new System.Collections.Generic.HashSet<ulong>();
+        static int ignored;
+
         // Hello = N S 1 1 + a 16-byte challenge; answer = N S 1 2 + the same challenge + the current map.
+        // With each answer goes the server's own probe, N S 1 3 + its challenge, which the game sends back as N S 1 4.
+        // Nothing else on this channel does anything: owning the lobby gives a player no control of the world.
         internal static void Answer()
         {
             if (!NetworkAvailable || !LoggedOn) return;
             for (int i = 0; i < 16 && SteamAPI_ISteamNetworking_ReadP2PPacket(net, packet, (uint)packet.Length, out uint len, out ulong from, Channel); i++)
             {
-                if (len != 20 || packet[0] != 78 || packet[1] != 83 || packet[2] != 1 || packet[3] != 1) continue;
+                bool ours = len == 20 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1;
+                if (ours && packet[3] == 4) { ProbeAnswered(from); continue; }
+                if (!ours || packet[3] != 1)
+                {
+                    if (++ignored == 1 || ignored % 100 == 0)
+                        ServerMode.Log($"Steam: ignored a packet from a player ({Mask(from)}) that is neither a hello nor a probe answer ({ignored} so far)");
+                    continue;
+                }
                 // S09: no answer until every readiness check holds; a Steam login alone is not enough.
                 if (!ServerMode.Ready)
                 {
@@ -264,9 +279,33 @@ namespace NoahCoop
                 Array.Copy(map, 0, reply, 20, n - 20);
                 bool sent = SteamAPI_ISteamNetworking_SendP2PPacket(net, from, reply, (uint)n, 2, Channel);
                 answered++;
+                Probe(from);
                 if (players.Add(from))
                     ServerMode.Log($"Steam: hello from a player ({Mask(from)}) through the server's own Steam ID; answered with the current map {ServerMode.Where}: {sent}");
             }
+        }
+
+        static void Probe(ulong to)
+        {
+            float now = UnityEngine.Time.realtimeSinceStartup;
+            if (probes.Count >= 64)
+                foreach (var old in System.Linq.Enumerable.ToArray(probes)) if (now - old.Value.At > 10) probes.Remove(old.Key);
+            if (probes.Count >= 64) return;
+            // The first half repeats the attachment's name from the hello, so the log can tell attachments apart.
+            var ask = new byte[20];
+            Array.Copy(packet, ask, 12); ask[3] = 3;
+            Array.Copy(Guid.NewGuid().ToByteArray(), 0, ask, 12, 8);
+            probes[new Guid(new ReadOnlySpan<byte>(ask, 4, 16))] = (to, now);
+            SteamAPI_ISteamNetworking_SendP2PPacket(net, to, ask, 20, 2, Channel);
+        }
+
+        static void ProbeAnswered(ulong from)
+        {
+            var key = new Guid(new ReadOnlySpan<byte>(packet, 4, 16));
+            if (!probes.TryGetValue(key, out var asked) || asked.Player != from) return;
+            probes.Remove(key);
+            if (probed.Count < 256 && probed.Add(BitConverter.ToUInt64(packet, 4)))
+                ServerMode.Log($"Steam: a player's game ({Mask(from)}) answered the server's probe after {UnityEngine.Time.realtimeSinceStartup - asked.At:F1} s: the link works both ways (attachment {probed.Count})");
         }
 
         // For P1's game (later the launcher) on the same PC: the ID the lobby must point to. Written at once and

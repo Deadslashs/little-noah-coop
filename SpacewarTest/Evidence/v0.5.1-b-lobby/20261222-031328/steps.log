@@ -1,0 +1,36 @@
+2026-12-22T03:13:29.0453920Z Evidence 20261222-031328 (LauncherHosting, step 04). NoahCoop=not-applicable TestDriver=not-loaded
+2026-12-22T03:13:32.5965518Z press: Host Co-op
+2026-12-22T03:13:33.0280132Z press: slot 1
+2026-12-22T03:14:02.4091688Z status: Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online
+2026-12-22T03:14:02.4364551Z P1: lobby ...3029 created: friends only, 2 slots, for the co-op server
+2026-12-22T03:14:02.4608862Z P1: the lobby names the server type 4, ...8824; it reads back True
+2026-12-22T03:14:02.9902849Z P1: route status -> route: status lobby=...3029 members=1/2 serverLobby=True joining=0 attached=False named=...8824 target=...8824 where=Town0001 hosting=False playingOnline=False peer=0
+2026-12-22T03:14:03.0035419Z CHECK PASS: P1's game makes one two-slot lobby that names the hosted server - members 1/2, the lobby names the ID in the server's profile
+2026-12-22T03:14:03.0135627Z CHECK PASS: the lobby came after the server answered P1's game - the server answered after 6.0 s and 7 hello(s)
+2026-12-22T03:14:03.0275797Z log:  Steam: a player's game (type 1, ...3238) answered the server's probe after 0.0 s: the link works both ways (attachment 1)
+2026-12-22T03:14:03.0357452Z CHECK PASS: a probe works in each direction for P1's game - the server answered a hello and P1's game answered the server's probe
+2026-12-22T03:14:04.0240252Z P1: route name none -> route: the lobby now names none
+2026-12-22T03:14:04.5014708Z P2's game opened with the lobby ID, pid 107064
+2026-12-22T03:14:18.6780484Z P2: refused: the lobby's server ID is missing
+2026-12-22T03:14:19.2043781Z P2: route status -> route: status lobby=0 members=0/0 serverLobby=False joining=...3029 attached=False named=0 target=0 where= hosting=False playingOnline=False peer=0
+2026-12-22T03:14:19.2108455Z CHECK PASS: a lobby without a server ID is refused and not entered - attached False, nothing asked
+2026-12-22T03:14:19.7387249Z P1: route name 12345 -> route: the lobby now names 12345
+2026-12-22T03:14:25.2660459Z P2: route status -> route: status lobby=0 members=0/0 serverLobby=False joining=...3029 attached=False named=0 target=0 where= hosting=False playingOnline=False peer=0
+2026-12-22T03:14:25.2841458Z CHECK PASS: an ID that is no game server is refused (a number) - attached False, nothing asked
+2026-12-22T03:14:25.8127870Z P1: route name none -> route: the lobby now names none
+2026-12-22T03:14:30.3452081Z P1: route name 76500000000000001 -> route: the lobby now names 76500000000000001
+2026-12-22T03:14:35.8738899Z P2: route status -> route: status lobby=0 members=0/0 serverLobby=False joining=...3029 attached=False named=0 target=0 where= hosting=False playingOnline=False peer=0
+2026-12-22T03:14:35.8824977Z CHECK PASS: an ID that is no game server is refused (a player's ID) - attached False, nothing asked
+2026-12-22T03:14:36.4046581Z P1: route name ...4874 -> route: the lobby now names ...4874
+2026-12-22T03:14:52.8349208Z P2: refused: the named server type 4, ...4874 does not answer (an old ID, or not ready)
+2026-12-22T03:14:53.3528224Z P2: route status -> route: status lobby=0 members=0/0 serverLobby=False joining=...3029 attached=False named=0 target=...4874 where= hosting=False playingOnline=False peer=0
+2026-12-22T03:14:53.3624409Z CHECK PASS: an old server ID is refused and the lobby is not entered - asked it, no answer, attached False
+2026-12-22T03:14:53.8838794Z P1: route free -> route: the mod looks after the lobby again
+2026-12-22T03:14:54.9334795Z P2: attached to the server type 4, ...8824 through lobby ...3029; its world is at Town0001
+2026-12-22T03:14:55.4529439Z P2: route status -> route: status lobby=...3029 members=1/2 serverLobby=True joining=...3029 attached=True named=0 target=...8824 where=Town0001 hosting=False playingOnline=False peer=0
+2026-12-22T03:14:55.4622283Z CHECK PASS: Join Friend resolves the current server ID and attaches - same ID as the server's profile, world at Town0001
+2026-12-22T03:14:55.4719235Z log:  Steam: a player's game (type 1, ...3238) answered the server's probe after 0.0 s: the link works both ways (attachment 2)
+2026-12-22T03:14:55.4861325Z FAILED: Cannot process argument transformation on parameter 'ok'. Cannot convert value "System.Object[]" to type "System.Boolean". Boolean parameters accept only Boolean values and numbers, such as $True, $False, 1 or 0. at <ScriptBlock>, <repo>\SpacewarTest\Scenarios\LobbyToServer.ps1: line 106
+2026-12-22T03:14:55.5747434Z windows: Little Noah: Scion of Paradise | Co-op (Development: v0.5.1-b · Step 03 · 1d711181+)
+2026-12-22T03:15:00.9516120Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-22T03:15:01.0373970Z RESULT: FAIL

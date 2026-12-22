@@ -1,0 +1,118 @@
+using System;
+using System.Net;
+using System.Net.Sockets;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using HarmonyLib;
+
+// v0.5.1-b step 04, QA only: looks at and disturbs the lobby's route to the co-op server.
+//   route status            what this game's lobby code holds and what the lobby itself says
+//   route name <text>       P1's game: writes this server ID ("none", malformed or old) into its lobby and keeps it there
+//   route free              P1's game: the mod looks after the lobby again
+//   route logoff            the server, only in the launcher tests' own disposable copy: logs it off Steam once (S32)
+//   route leave             leaves the lobby and stops looking for a server, as F5 does
+//   route forge             sends this game's own made-up commands and prototype host packets to the server
+internal static class RouteAudit
+{
+    const BindingFlags Any = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+    static Type Mod(string name) => Type.GetType("NoahCoop." + name + ", NoahCoop", true);
+    static object F(string name) => AccessTools.Field(Mod("SteamLobby"), name).GetValue(null);
+    static object P(string type, string name) => AccessTools.Property(Mod(type), name).GetValue(null);
+    static object Api(string name, params object[] args) => Mod("SteamLobbyApi").GetMethod(name, Any).Invoke(null, args);
+    static void Set(string name, object value) => AccessTools.Field(Mod("SteamLobby"), name).SetValue(null, value);
+
+    // Two test games on one PC share one Steam account, and Steam gives a packet to whichever game reads first. Each
+    // game passes the packets that name the other's attachment on to it (NOAH_ROUTE_PORT: P1's port, P2's is the next).
+    static UdpClient relay;
+    static IPEndPoint other;
+    static byte[] buffer, hello;
+    internal static void Install(Harmony h)
+    {
+        if (!int.TryParse(Environment.GetEnvironmentVariable("NOAH_ROUTE_PORT"), out int port)) return;
+        bool host = Environment.GetEnvironmentVariable("NOAH_DUAL") == "Host";
+        relay = new UdpClient(new IPEndPoint(IPAddress.Loopback, host ? port : port + 1));
+        other = new IPEndPoint(IPAddress.Loopback, host ? port + 1 : port);
+        buffer = (byte[])AccessTools.Field(Mod("RouteLink"), "buffer").GetValue(null);
+        hello = (byte[])AccessTools.Field(Mod("RouteLink"), "hello").GetValue(null);
+        h.Patch(AccessTools.Method(Mod("RouteLink"), "Receive"), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(Sort)));
+        DriverLoop.Log("route: packets are sorted between two games on one Steam account");
+    }
+    static void Sort(ref bool __result, ref uint __0, ref ulong __1)
+    {
+        if (__result)
+        {
+            if (__0 < 20 || hello.AsSpan(4, 8).SequenceEqual(buffer.AsSpan(4, 8))) return;
+            var b = new byte[8 + __0];
+            BitConverter.GetBytes(__1).CopyTo(b, 0); Array.Copy(buffer, 0, b, 8, (int)__0);
+            try { relay.Send(b, b.Length, other); } catch (SocketException) { }
+            __0 = 0;   // the mod skips an empty packet
+            return;
+        }
+        try
+        {
+            if (relay.Available == 0) return;
+            IPEndPoint from = null; var b = relay.Receive(ref from);
+            if (b.Length < 28 || b.Length - 8 > buffer.Length || !hello.AsSpan(4, 8).SequenceEqual(b.AsSpan(12, 8))) return;
+            __1 = BitConverter.ToUInt64(b, 0); __0 = (uint)(b.Length - 8); Array.Copy(b, 8, buffer, 0, b.Length - 8); __result = true;
+        }
+        catch (SocketException) { }   // the other game is not open
+    }
+
+    internal static bool Handle(string cmd)
+    {
+        if (!cmd.StartsWith("route ", StringComparison.Ordinal)) return false;
+        try { Do(cmd.Substring(6).Trim()); }
+        catch (Exception e) { DriverLoop.Log("route: failed: " + e.GetBaseException().Message); }
+        return true;
+    }
+
+    [DllImport("steam_api64")] static extern IntPtr SteamAPI_SteamGameServer_v013();
+    [DllImport("steam_api64")] static extern void SteamAPI_ISteamGameServer_LogOff(IntPtr s);
+    static void LogOff()
+    {
+        var copy = System.IO.Path.Combine("SpacewarTest", "Dual", "LauncherServer");
+        if (!System.IO.Path.TrimEndingDirectorySeparator(BepInEx.Paths.GameRootPath).EndsWith(System.IO.Path.DirectorySeparatorChar + copy, StringComparison.OrdinalIgnoreCase) ||
+            !(bool)P("ServerMode", "Active")) { DriverLoop.Log("route: logoff refused outside the launcher tests' server copy"); return; }
+        SteamAPI_ISteamGameServer_LogOff(SteamAPI_SteamGameServer_v013());
+        DriverLoop.Log("route: asked Steam to log the server off");
+    }
+
+    static void Do(string what)
+    {
+        if (what == "logoff") { LogOff(); return; }
+        if (what == "leave") { AccessTools.Method(Mod("SteamLobby"), "EndRoute").Invoke(null, new object[] { "Left lobby." }); DriverLoop.Log("route: left"); return; }
+        var lobby = (ulong)F("lobby"); var mm = (IntPtr)F("mm");
+        if (what.StartsWith("name ", StringComparison.Ordinal))
+        {
+            string text = what.Substring(5).Trim();
+            if (lobby == 0) { DriverLoop.Log("route: no lobby to change"); return; }
+            Set("nextLook", float.MaxValue);   // the mod no longer corrects the lobby
+            ulong.TryParse(text, out var id);
+            Api("SteamAPI_ISteamMatchmaking_SetLobbyData", mm, lobby, "noah_server", text);
+            Api("SteamAPI_ISteamMatchmaking_SetLobbyGameServer", mm, lobby, 0u, (ushort)0, id);
+            DriverLoop.Log("route: the lobby now names " + text);
+            return;
+        }
+        if (what == "free") { Set("named", 0UL); Set("nextLook", 0f); DriverLoop.Log("route: the mod looks after the lobby again"); return; }
+        if (what == "forge") { Forge(); return; }
+        int members = lobby != 0 ? (int)Api("SteamAPI_ISteamMatchmaking_GetNumLobbyMembers", mm, lobby) : 0;
+        int limit = lobby != 0 ? (int)Api("SteamAPI_ISteamMatchmaking_GetLobbyMemberLimit", mm, lobby) : 0;
+        DriverLoop.Log($"route: status lobby={lobby} members={members}/{limit} serverLobby={F("serverLobby")} joining={F("joinTarget")} attached={F("attached")} named={F("named")} " +
+                       $"target={P("RouteLink", "Target")} where={P("RouteLink", "Where")} hosting={P("SteamLobby", "Hosting")} playingOnline={P("SteamLobby", "PlayingOnline")} peer={F("peer")}");
+    }
+
+    static void Forge()
+    {
+        var server = (ulong)P("RouteLink", "Target"); var net = (IntPtr)F("net");
+        if (server == 0) { DriverLoop.Log("route: no server to send to"); return; }
+        int sent = 0;
+        void Send(byte[] data, int channel) { if ((bool)Api("SteamAPI_ISteamNetworking_SendP2PPacket", net, server, data, (uint)data.Length, 2, channel)) sent++; }
+        // Every unused message type of the server's own channel, a hello of the wrong length, and commands as text.
+        for (int type = 5; type < 60; type++) { var b = new byte[20]; b[0] = 78; b[1] = 83; b[2] = 1; b[3] = (byte)type; Send(b, 90); }
+        Send(new byte[] { 78, 83, 1, 1 }, 90);
+        foreach (var text in new[] { "NoahServer.start", "NoahServer.suspend", "NoahServer.giveup", "start", "host" }) Send(System.Text.Encoding.UTF8.GetBytes(text), 90);
+        // The two-game prototype's channels, where a host's word would move the other game.
+        for (int channel = 73; channel <= 81; channel++) { var b = new byte[64]; b[8] = (byte)'N'; b[9] = (byte)'S'; b[10] = 1; Send(b, channel); }
+        DriverLoop.Log($"route: forged {sent} packets to the server");
+    }
+}

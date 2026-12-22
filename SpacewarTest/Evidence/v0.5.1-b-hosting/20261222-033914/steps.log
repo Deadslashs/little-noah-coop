@@ -1,0 +1,75 @@
+2026-12-22T03:39:15.0075267Z Evidence 20261222-033914 (LauncherHosting, step 02). NoahCoop=not-applicable TestDriver=not-loaded
+2026-12-22T03:39:17.4752230Z press: Join friend with a wrong ID
+2026-12-22T03:39:17.9224038Z dialog 'Little Noah Co-op': OK | Paste the full numeric Steam lobby ID from the host.
+2026-12-22T03:39:17.9293247Z press: OK in 'Little Noah Co-op'
+2026-12-22T03:39:18.6893057Z CHECK PASS: a wrong lobby ID starts nothing - OK | Paste the full numeric Steam lobby ID from the host.
+2026-12-22T03:39:18.6978238Z Join friend clicked twice at once
+2026-12-22T03:39:38.3622317Z CHECK PASS: Join Friend opens one game, which reads the request - games 1, request read, launcher closed True
+2026-12-22T03:39:39.5186670Z CHECK PASS: Join Friend starts no server - servers 0, watchdogs 0
+2026-12-22T03:39:40.5690176Z Host Co-op clicked three times, then Join friend, all at once
+2026-12-22T03:39:42.2680950Z CHECK PASS: clicks during the preparation start nothing else - slot pickers 1, games 0, servers 0
+2026-12-22T03:39:42.2763099Z press: slot 1
+2026-12-22T03:40:11.6747461Z status: Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online
+2026-12-22T03:40:12.9601939Z CHECK PASS: Host Co-op runs one server, one watchdog and one game - servers 1, watchdogs 1, games 1
+2026-12-22T03:40:12.9774897Z CHECK PASS: P1's game opens after the server's Steam login - login 03:39:51.7, game 03:39:52.6
+2026-12-22T03:40:12.9942041Z CHECK PASS: hosting drops an older join request - no request left, no join tried
+2026-12-22T03:40:13.8843981Z press: Start run
+2026-12-22T03:40:23.9797326Z log:  Room checkpoint: stg_0101_n/ma_0101_A_sta saved to slot 1: True; verified 18186 bytes, checkpoint A generation 1, stage backup; hits ignored 0, enemy turns skipped 45142, gold refused 0, pickups refused 0, put back at pin 0, coin and mana gathering refused 61302, gets refused 0
+2026-12-22T03:40:23.9911511Z status: Hosting slot server: ready - Ready for players | Steam: server online
+2026-12-22T03:40:34.0733749Z CHECK PASS: a second server on the same session is refused - exit code 3, owner still pid 103116, checkpoints unchanged True
+2026-12-22T03:40:34.0865457Z CHECK PASS: the first server keeps hosting - Hosting slot server: ready - Ready for players | Steam: server online
+2026-12-22T03:40:34.0952381Z status: Hosting slot server: ready - Ready for players | Steam: server online
+2026-12-22T03:40:34.1016897Z press: Stop Hosting
+2026-12-22T03:40:34.6298477Z press: Save & Quit
+2026-12-22T03:40:37.4386481Z press: Back
+2026-12-22T03:40:37.8633791Z press: Host Co-op
+2026-12-22T03:40:38.2900394Z slot 1: Slot 1: save from 13 Dec 2026 19:27  |  co-op session: suspended in stg_0101_n / ma_0101_A_sta
+2026-12-22T03:40:38.2955118Z press: slot 1
+2026-12-22T03:40:38.7192944Z S08 prompt: This slot has a co-op session. |  | Where: stg_0101_n / ma_0101_A_sta | State: suspended in stg_0101_n / ma_0101_A_sta | Difficulty: 1 | Checkpoint time: 22 Dec 2026 06:40 | Players: none yet (players join from v0.5.1-b) | 
+2026-12-22T03:40:38.7252209Z press: Resume Session
+2026-12-22T03:40:41.1893538Z status: Hosting has ended: the server could not start (exited unexpectedly (code 3)). Choose Back, then Host Co-op to try again.
+2026-12-22T03:40:41.9578555Z CHECK PASS: a failed start says so and leaves nothing running - Hosting has ended: the server could not start (exited unexpectedly (code 3)). Choose Back, then Host Co-op to try again.
+2026-12-22T03:40:41.9653672Z CHECK PASS: a failed start keeps every checkpoint - session.txt=A156F774FA1E SaveData00.sav=0AC82F1C9266 A.sav=654FA38AC65E A.txt=F0886C6F0F39 B.sav=0AC82F1C9266 B.txt=F85E619759C9 stage.sav=654FA38AC65E stage.txt=5B3368C9D776
+2026-12-22T03:40:41.9778603Z press: Back
+2026-12-22T03:40:42.3919653Z press: Host Co-op
+2026-12-22T03:40:42.8197167Z slot 1: Slot 1: save from 13 Dec 2026 19:27  |  co-op session: suspended in stg_0101_n / ma_0101_A_sta
+2026-12-22T03:40:42.8251846Z press: slot 1
+2026-12-22T03:40:43.2612180Z S08 prompt: This slot has a co-op session. |  | Where: stg_0101_n / ma_0101_A_sta | State: suspended in stg_0101_n / ma_0101_A_sta | Difficulty: 1 | Checkpoint time: 22 Dec 2026 06:40 | Players: none yet (players join from v0.5.1-b) | 
+2026-12-22T03:40:43.2672987Z press: Resume Session
+2026-12-22T03:40:58.6132880Z status: Hosting slot server: ready - Ready for players | Steam: server online
+2026-12-22T03:41:04.4481275Z CHECK PASS: the retry resumes the same session - same playthrough and creation time, archives 1 -> 1, servers 1
+2026-12-22T03:41:05.3178846Z launcher and watchdog ended; the server (pid 108268) still owns the session
+2026-12-22T03:41:05.7534688Z press: Host Co-op against the occupied session (try 1)
+2026-12-22T03:41:06.1836845Z dialog 'Host Co-op': OK | A co-op server is already running on this PC (LittleNoah.exe, process 108268) and still owns its session. Nothing was started or changed.
+
+Close that server, then choose Host Co-op again. If its launcher is gone, end that process in Task Manager; the session resumes from its last checkpoint.
+2026-12-22T03:41:06.1894195Z press: OK in 'Host Co-op'
+2026-12-22T03:41:07.4278412Z CHECK PASS: an occupied session is refused with the reason (try 1) - OK | A co-op server is already running on this PC (LittleNoah.exe, process 108268) and still owns its session. Nothing was started or changed. |  | Close that server, then choose Host Co-op again. If its launcher is gone, end that process in Task Manager; the session resumes from its last checkpoint.
+2026-12-22T03:41:07.4367828Z press: Host Co-op against the occupied session (try 2)
+2026-12-22T03:41:07.8646068Z dialog 'Host Co-op': OK | A co-op server is already running on this PC (LittleNoah.exe, process 108268) and still owns its session. Nothing was started or changed.
+
+Close that server, then choose Host Co-op again. If its launcher is gone, end that process in Task Manager; the session resumes from its last checkpoint.
+2026-12-22T03:41:07.8700363Z press: OK in 'Host Co-op'
+2026-12-22T03:41:09.4474982Z CHECK PASS: an occupied session is refused with the reason (try 2) - OK | A co-op server is already running on this PC (LittleNoah.exe, process 108268) and still owns its session. Nothing was started or changed. |  | Close that server, then choose Host Co-op again. If its launcher is gone, end that process in Task Manager; the session resumes from its last checkpoint.
+2026-12-22T03:41:09.8337486Z press: Host Co-op
+2026-12-22T03:41:10.2625636Z press: slot 1
+2026-12-22T03:41:10.6826928Z press: Resume Session
+2026-12-22T03:41:11.1151894Z dialog 'Host Co-op': OK | A co-op server is already running on this PC and still owns its session. Nothing was started or changed.
+
+Close that server, then choose Host Co-op again. If its launcher is gone, end that process in Task Manager; the session resumes from its last checkpoint.
+2026-12-22T03:41:11.1205446Z press: OK in 'Host Co-op'
+2026-12-22T03:41:12.2047568Z CHECK PASS: a server that appeared during the slot choice is found - OK | A co-op server is already running on this PC and still owns its session. Nothing was started or changed. |  | Close that server, then choose Host Co-op again. If its launcher is gone, end that process in Task Manager; the session resumes from its last checkpoint.
+2026-12-22T03:41:12.2127499Z press: Host Co-op
+2026-12-22T03:41:12.6449479Z slot 1: Slot 1: save from 13 Dec 2026 19:27  |  co-op session: interrupted run in stg_0101_n / ma_0101_A_sta
+2026-12-22T03:41:12.6495148Z press: slot 1
+2026-12-22T03:41:13.0746922Z S08 prompt: This slot has a co-op session. |  | Where: stg_0101_n / ma_0101_A_sta | State: interrupted run in stg_0101_n / ma_0101_A_sta | Difficulty: 1 | Checkpoint time: 22 Dec 2026 06:40 | Players: none yet (players join from v0.5.1-b) | 
+2026-12-22T03:41:13.0802705Z press: Resume Session
+2026-12-22T03:41:28.4140316Z status: Hosting slot server: ready - Ready for players | Steam: server online
+2026-12-22T03:41:30.0801885Z CHECK PASS: the freed session resumes under one server - servers 1, watchdogs 1, archives 1
+2026-12-22T03:41:30.0906860Z status: Hosting slot server: ready - Ready for players | Steam: server online
+2026-12-22T03:41:30.0989828Z press: Stop Hosting
+2026-12-22T03:41:30.5270336Z press: Save & Quit
+2026-12-22T03:41:33.4521502Z press: Back
+2026-12-22T03:41:33.8725830Z CHECK PASS: the server never wrote P1's save - unchanged since P1's game closed
+2026-12-22T03:41:37.7055648Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-22T03:41:37.9783138Z RESULT: VERIFIED
