@@ -25,7 +25,12 @@ namespace NoahCoop
         static bool routeCall, serverLobby, leftByPlayer, attached, everAttached;
         static ulong joinTarget, named, staleId;
         static float joinStarted, nextRefresh, nextLook, nextHostRead, nextCreate, emptySince;
-        static string said, refused;
+        static string said, refused, faultSaid;
+        // P1's game: what it last wrote is only believed once the lobby itself reads back right (see Publish).
+        const ulong Unwritten = ulong.MaxValue;
+        static bool written;
+        static ulong announced;
+        static float nextWrite, routeSeen;
 
         // ---- The hosted server, as this PC's launcher left it ----
         static bool hosted, hostingEnded;
@@ -95,7 +100,7 @@ namespace NoahCoop
         {
             RouteLink.Drop();
             joinTarget = id; joinStarted = Time.realtimeSinceStartup;
-            nextRefresh = nextLook = 0; named = staleId = 0; attached = everAttached = false; said = refused = null;
+            nextRefresh = nextLook = routeSeen = 0; named = staleId = 0; attached = everAttached = false; said = refused = null;
             Plugin.L.LogInfo($"[online] Joining lobby {id}.");
             Say("Looking for the host's co-op server...");
         }
@@ -154,8 +159,8 @@ namespace NoahCoop
                 if (!RouteResult(out ulong made, out uint status)) return;
                 if (made == 0) { RouteLog($"Steam did not create the lobby (status {status}); trying again in 10 s"); nextCreate = now + 10; return; }
                 if (callback != LobbyCreated || leftByPlayer) { SteamAPI_ISteamMatchmaking_LeaveLobby(mm, made); return; }
-                lobby = made; serverLobby = true; hosting = false; named = 0; emptySince = 0; nextLook = 0;
-                SteamAPI_ISteamMatchmaking_SetLobbyData(mm, lobby, RouteKey, "server");
+                lobby = made; serverLobby = true; hosting = false; emptySince = nextLook = nextWrite = 0; nextRefresh = now + 10;
+                named = Unwritten; announced = 0; written = everAttached = false; faultSaid = null;
                 RouteLog($"lobby {lobby} created: friends only, {SteamAPI_ISteamMatchmaking_GetLobbyMemberLimit(mm, lobby)} slots, for the co-op server");
             }
             if (hostedId != RouteLink.Target) { if (hostedId == 0) RouteLink.Drop(); else RouteLink.Aim(hostedId, now); }
@@ -180,29 +185,63 @@ namespace NoahCoop
                 return;
             }
             emptySince = 0;
-            if (answers && named != hostedId)
+            // Steam's own copy, so a write that was taken here but never arrived is seen too.
+            if (now >= nextRefresh) { nextRefresh = now + 10; SteamAPI_ISteamMatchmaking_RequestLobbyData(mm, lobby); }
+
+            // Every look compares the lobby itself with what it should say, whatever was written before.
+            ulong want = answers ? hostedId : 0;
+            string fault = Fault(want);
+            if (fault != null)
             {
-                bool again = named != 0 || everAttached;
-                NameServer(hostedId);
+                if (named == want && now < nextWrite) return;
+                if (named == want && faultSaid == null) RouteLog($"the lobby is wrong: {fault}; writing it again");
+                nextWrite = now + 2;
+                NameServer(want);
+                fault = Fault(want);
+                if (fault != null)
+                {
+                    if (faultSaid != fault) { faultSaid = fault; RouteLog($"Steam did not take the lobby's server: {fault}; trying again every 2 s"); }
+                    announced = 0;
+                    Say(want == 0 ? "The co-op server is not answering. Waiting for it..." : "Steam has not updated the co-op lobby yet. Trying again...");
+                    return;
+                }
+                RouteLog(want == 0 ? "the lobby names no server now" : $"the lobby names the server {Short(want)}; it reads back True");
+            }
+            faultSaid = null;
+            if (want == 0) { announced = 0; Say("The co-op server is not answering. Waiting for it..."); }
+            else if (announced != want)
+            {
+                announced = want;
+                Say(everAttached ? "The co-op server is back. The lobby leads to it again." : "Co-op lobby ready. Press F7 for the lobby ID.");
                 everAttached = true;
-                Say(again ? "The co-op server is back. The lobby leads to it again." : "Co-op lobby ready. Press F7 for the lobby ID.");
             }
-            else if (!answers && named != 0)
-            {
-                NameServer(0);
-                Say("The co-op server is not answering. Waiting for it...");
-            }
+        }
+
+        // What is wrong with the lobby when it should name this server (zero: none), or null.
+        static string Fault(ulong want)
+        {
+            if (named != want) return "not written yet";
+            if (!written) return "Steam refused the write";
+            var p = SteamAPI_ISteamMatchmaking_GetLobbyData(mm, lobby, RouteKey);
+            if (p == IntPtr.Zero || System.Runtime.InteropServices.Marshal.PtrToStringUTF8(p) != "server") return "its route mark is missing";
+            ulong id = ReadNamed(lobby, out var why);
+            if (id == want && (want != 0 || why == "missing")) return null;
+            return id != 0 ? "it names another server" : $"its server ID is {why}";
         }
 
         // The ID is written twice, as the lobby's game server and as data: a reader takes it only while both agree,
         // so it never uses one half of a change. Zero names no server.
-        static void NameServer(ulong id)
+        static void NameServer(ulong id) { named = id; written = Publish(id); }
+
+        // Its own method so the test driver can refuse the write, as Steam may.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static bool Publish(ulong id)
         {
-            SteamAPI_ISteamMatchmaking_SetLobbyData(mm, lobby, ServerKey, "none");
+            bool ok = SteamAPI_ISteamMatchmaking_SetLobbyData(mm, lobby, ServerKey, "none");
             SteamAPI_ISteamMatchmaking_SetLobbyGameServer(mm, lobby, 0, 0, id);
-            if (id != 0) SteamAPI_ISteamMatchmaking_SetLobbyData(mm, lobby, ServerKey, id.ToString());
-            named = id;
-            RouteLog(id == 0 ? "the lobby names no server now" : $"the lobby names the server {Short(id)}; it reads back {ReadNamed(lobby, out _) == id}");
+            ok &= SteamAPI_ISteamMatchmaking_SetLobbyData(mm, lobby, RouteKey, "server");
+            if (id != 0) ok &= SteamAPI_ISteamMatchmaking_SetLobbyData(mm, lobby, ServerKey, id.ToString());
+            return ok;
         }
 
         // The server a lobby names, or 0 with the reason.
@@ -253,7 +292,7 @@ namespace NoahCoop
             if (route != "server")
             {
                 if (everAttached) Lost("the lobby is gone");
-                if (now - joinStarted > LookupLimit)
+                if (now - Math.Max(joinStarted, routeSeen) > LookupLimit)
                 {
                     RouteLog("refused: Steam knows no such lobby, or it names no route");
                     EndRoute("No co-op server found. The lobby is closed or was made by another mod version. Ask for a fresh ID.");
@@ -261,6 +300,7 @@ namespace NoahCoop
                 return;
             }
 
+            routeSeen = now;
             ulong server = ReadNamed(joinTarget, out var why);
             if (server == 0)
             {

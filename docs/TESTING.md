@@ -1288,7 +1288,7 @@ Also repeat the existing crash, reload, invalid checkpoint, rollback approval an
 **Not covered.** The driver breaks the conditions and ends the tutorial rooms through the game's own tutorial end. The hello comes from the network probe; players' games join the server from step 04.
 ### v0.5.1-b step 04: route the lobby to the server
 
-**Result (2026-12-22, sandbox).** Final build: `NoahCoop.dll` `55980AE108A5`, driver `2411FE20ABA1`, launcher `1FCE201E2084`. Original saves unchanged in every run.
+**Result (2026-12-22, sandbox).** Build before the correction below: `NoahCoop.dll` `55980AE108A5`, driver `2411FE20ABA1`, launcher `1FCE201E2084`. Original saves unchanged in every run.
 
 `Test-LauncherHosting.ps1 -Part Lobby` runs the hosted server, P1's real game and a second real game that knows only the lobby ID. It passed on the final build ([17 checks](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261222-034532/steps.log)) and in three runs on the build before it ([1](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261222-032118/steps.log), [2](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261222-032520/steps.log), [3](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261222-033635/steps.log)). The only mod change between them is the height of the status line, which cut off letters.
 
@@ -1305,6 +1305,14 @@ Also repeat the existing crash, reload, invalid checkpoint, rollback approval an
 
 **Failed runs.** All four were faults of the test. In [the first](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261222-031016/steps.log), both games shared one Steam account, and Steam gave P1's packets to P2's game. The test driver now sorts them. [One](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261222-031328/steps.log) was a script error. In [two](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261222-031521/steps.log) [more](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261222-031816/steps.log) the simulated login loss was refused by the driver's own safety check. It now has a command that works only in the launcher tests' server copy.
 
+**Correction after review (2026-12-22).** Build `NoahCoop.dll` `4F5117E93CAF`, driver `14427728EFB1`, launcher `559140E98DAC`. The review found that P1's game believed its own write: it reported the lobby ready without checking it and never looked at the lobby's data again. The earlier runs hid this, because the driver's `route free` reset the remembered ID and so forced a new write.
+
+- **Repair.** Every half second P1's game compares the lobby itself with what it should say, and writes it again when it differs, at most every 2 s. It asks Steam for a fresh copy of the data every 10 s.
+- **Ready only when true.** The lobby is reported ready only after the right ID reads back. Until then P1 is told that it is trying again.
+- **Joining game.** It used to give up at once when the route mark vanished more than 20 s after it started looking, even while attached. It now waits 20 s from the last time it saw the mark.
+- **Test.** `route free` no longer resets anything. The test damages the lobby in four ways (no ID, another server's ID, two IDs that disagree, no route mark) and refuses the write that names a restarted server.
+
+It passed twice, 22 checks each ([1](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261222-044520/steps.log), [2](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261222-044903/steps.log)). Regressions on this build: the Hosting ([17](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261222-045245/steps.log)) and Tutorial ([12](../SpacewarTest/Evidence/v0.5.1-b-tutorial/20261222-045507/steps.log)) parts and `Test-LauncherUnits` (30). The server's code did not change, so the server regressions above were not repeated. The refused write is simulated inside the mod; Steam itself was not made to refuse one. A write that Steam accepts but loses was not produced either.
 **Not covered.** One Steam account and one PC: the second lobby slot was never taken by another account, and lobby ownership never moved to P2. The test wrote the join request file, because the launcher refuses to join while a game runs on the same PC. Who may join is step 05, and playing through the server starts with step 06.
 ### Server and connection checks
 

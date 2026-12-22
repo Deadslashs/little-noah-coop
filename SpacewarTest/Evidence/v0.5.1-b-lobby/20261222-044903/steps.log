@@ -1,0 +1,103 @@
+2026-12-22T04:49:03.3685228Z Evidence 20261222-044903 (LauncherHosting, step 04). NoahCoop=not-applicable TestDriver=not-loaded
+2026-12-22T04:49:06.3724009Z press: Host Co-op
+2026-12-22T04:49:06.8009717Z press: slot 1
+2026-12-22T04:49:36.3069120Z status: Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online
+2026-12-22T04:49:36.3278961Z P1: lobby ...9803 created: friends only, 2 slots, for the co-op server
+2026-12-22T04:49:36.3518232Z P1: the lobby names the server type 4, ...8472; it reads back True
+2026-12-22T04:49:36.8872243Z P1: route status -> route: status lobby=...9803 members=1/2 serverLobby=True joining=0 attached=False named=...8472 says=...8472 target=...8472 where=Town0001 hosting=False playingOnline=False peer=0
+2026-12-22T04:49:36.9002129Z CHECK PASS: P1's game makes one two-slot lobby that names the hosted server - members 1/2, the lobby names the ID in the server's profile
+2026-12-22T04:49:36.9099636Z CHECK PASS: the lobby came after the server answered P1's game - the server answered after 6.1 s and 7 hello(s)
+2026-12-22T04:49:36.9239443Z log:  Steam: a player's game (type 1, ...3238) answered the server's probe after 0.0 s: the link works both ways (attachment 1)
+2026-12-22T04:49:36.9319528Z CHECK PASS: a probe works in each direction for P1's game - the server answered a hello and P1's game answered the server's probe
+2026-12-22T04:49:37.9077002Z P1: route name none -> route: the lobby now names none
+2026-12-22T04:49:38.3726865Z P2's game opened with the lobby ID, pid 95900
+2026-12-22T04:49:52.5757578Z P2: refused: the lobby's server ID is missing
+2026-12-22T04:49:53.0963755Z P2: route status -> route: status lobby=0 members=0/0 serverLobby=False joining=...9803 attached=False named=0 says=nothing target=0 where= hosting=False playingOnline=False peer=0
+2026-12-22T04:49:53.1063639Z CHECK PASS: a lobby without a server ID is refused and not entered - attached False, nothing asked
+2026-12-22T04:49:53.6262844Z P1: route name 12345 -> route: the lobby now names 12345
+2026-12-22T04:49:54.6491852Z P2: refused: the lobby's server ID is malformed
+2026-12-22T04:49:55.1629568Z P2: route status -> route: status lobby=0 members=0/0 serverLobby=False joining=...9803 attached=False named=0 says=nothing target=0 where= hosting=False playingOnline=False peer=0
+2026-12-22T04:49:55.1739153Z CHECK PASS: an ID that is no game server is refused (a number) - attached False, nothing asked
+2026-12-22T04:49:55.6956145Z P1: route name none -> route: the lobby now names none
+2026-12-22T04:49:56.7371141Z P2: refused: the lobby's server ID is missing
+2026-12-22T04:49:57.2576447Z P1: route name 76500000000000001 -> route: the lobby now names 76500000000000001
+2026-12-22T04:49:58.8027210Z P2: refused: the lobby's server ID is malformed
+2026-12-22T04:49:59.3245579Z P2: route status -> route: status lobby=0 members=0/0 serverLobby=False joining=...9803 attached=False named=0 says=nothing target=0 where= hosting=False playingOnline=False peer=0
+2026-12-22T04:49:59.3344773Z CHECK PASS: an ID that is no game server is refused (a player's ID) - attached False, nothing asked
+2026-12-22T04:49:59.8587905Z P1: route name ...2714 -> route: the lobby now names ...2714
+2026-12-22T04:50:16.6531071Z P2: refused: the named server type 4, ...2714 does not answer (an old ID, or not ready)
+2026-12-22T04:50:17.1760236Z P2: route status -> route: status lobby=0 members=0/0 serverLobby=False joining=...9803 attached=False named=0 says=nothing target=...2714 where= hosting=False playingOnline=False peer=0
+2026-12-22T04:50:17.1859769Z CHECK PASS: an old server ID is refused and the lobby is not entered - asked it, no answer, attached False
+2026-12-22T04:50:17.7136703Z P1: route free -> route: the mod looks after the lobby again
+2026-12-22T04:50:18.7514237Z P2: attached to the server type 4, ...8472 through lobby ...9803; its world is at Town0001
+2026-12-22T04:50:19.2744597Z P2: route status -> route: status lobby=...9803 members=1/2 serverLobby=True joining=...9803 attached=True named=0 says=...8472 target=...8472 where=Town0001 hosting=False playingOnline=False peer=0
+2026-12-22T04:50:19.2833233Z CHECK PASS: Join Friend resolves the current server ID and attaches - same ID as the server's profile, world at Town0001
+2026-12-22T04:50:19.2915428Z log:  Steam: a player's game (type 1, ...3238) answered the server's probe after 0.0 s: the link works both ways (attachment 2)
+2026-12-22T04:50:19.3011128Z CHECK PASS: a probe works in each direction for P2's game - the server answered a hello and P2's game answered the server's probe
+2026-12-22T04:50:39.8685719Z P1: route break id -> route: damaged the lobby; it now says missing
+2026-12-22T04:50:39.8881095Z P1: the lobby is wrong: its server ID is missing; writing it again
+2026-12-22T04:50:39.8969824Z P1: the lobby names the server type 4, ...8472; it reads back True
+2026-12-22T04:50:45.4240117Z P2: route status -> route: status lobby=...9803 members=1/2 serverLobby=True joining=...9803 attached=True named=0 says=...8472 target=...8472 where=Town0001 hosting=False playingOnline=False peer=0
+2026-12-22T04:50:45.9426999Z P1: route status -> route: status lobby=...9803 members=1/2 serverLobby=True joining=0 attached=False named=...8472 says=...8472 target=...8472 where=Town0001 hosting=False playingOnline=False peer=0
+2026-12-22T04:50:45.9504249Z CHECK PASS: the lobby is repaired without help (its server ID is missing) - same lobby, right ID for both games, P2 attached
+2026-12-22T04:50:46.4737723Z P1: route break old -> route: damaged the lobby; it now says ...2714
+2026-12-22T04:50:48.0144460Z P1: the lobby is wrong: it names another server; writing it again
+2026-12-22T04:50:48.0235288Z P1: the lobby names the server type 4, ...8472; it reads back True
+2026-12-22T04:50:53.5572736Z P2: route status -> route: status lobby=...9803 members=1/2 serverLobby=True joining=...9803 attached=True named=0 says=...8472 target=...8472 where=Town0001 hosting=False playingOnline=False peer=0
+2026-12-22T04:50:54.0738212Z P1: route status -> route: status lobby=...9803 members=1/2 serverLobby=True joining=0 attached=False named=...8472 says=...8472 target=...8472 where=Town0001 hosting=False playingOnline=False peer=0
+2026-12-22T04:50:54.0826455Z CHECK PASS: the lobby is repaired without help (it names another server) - same lobby, right ID for both games, P2 attached
+2026-12-22T04:50:54.6002605Z P1: route break server -> route: damaged the lobby; it now says changing
+2026-12-22T04:50:56.1509964Z P1: the lobby is wrong: its server ID is changing; writing it again
+2026-12-22T04:50:56.1599433Z P1: the lobby names the server type 4, ...8472; it reads back True
+2026-12-22T04:51:01.6813023Z P2: route status -> route: status lobby=...9803 members=1/2 serverLobby=True joining=...9803 attached=True named=0 says=...8472 target=...8472 where=Town0001 hosting=False playingOnline=False peer=0
+2026-12-22T04:51:02.1954490Z P1: route status -> route: status lobby=...9803 members=1/2 serverLobby=True joining=0 attached=False named=...8472 says=...8472 target=...8472 where=Town0001 hosting=False playingOnline=False peer=0
+2026-12-22T04:51:02.2073775Z CHECK PASS: the lobby is repaired without help (its server ID is changing) - same lobby, right ID for both games, P2 attached
+2026-12-22T04:51:02.7295946Z P1: route break mark -> route: damaged the lobby; it now says no-mark
+2026-12-22T04:51:04.2507029Z P1: the lobby is wrong: its route mark is missing; writing it again
+2026-12-22T04:51:04.2602364Z P1: the lobby names the server type 4, ...8472; it reads back True
+2026-12-22T04:51:09.7923835Z P2: route status -> route: status lobby=...9803 members=1/2 serverLobby=True joining=...9803 attached=True named=0 says=...8472 target=...8472 where=Town0001 hosting=False playingOnline=False peer=0
+2026-12-22T04:51:10.3108551Z P1: route status -> route: status lobby=...9803 members=1/2 serverLobby=True joining=0 attached=False named=...8472 says=...8472 target=...8472 where=Town0001 hosting=False playingOnline=False peer=0
+2026-12-22T04:51:10.3195311Z CHECK PASS: the lobby is repaired without help (its route mark is missing) - same lobby, right ID for both games, P2 attached
+2026-12-22T04:51:13.8502471Z P1: route status -> route: status lobby=...9803 members=1/2 serverLobby=True joining=0 attached=False named=...8472 says=...8472 target=...8472 where=Town0001 hosting=False playingOnline=False peer=0
+2026-12-22T04:51:14.3655647Z P1: route forge -> route: forged 70 packets to the server
+2026-12-22T04:51:14.8792846Z P2: route forge -> route: forged 70 packets to the server
+2026-12-22T04:51:20.8976889Z CHECK PASS: the lobby's owner cannot control the world - forged commands ignored; bb5b98ad78174306b4cb92a8ce594423 2026-12-22T04:49:21.2473013Z state= where= save=53962A1FD655
+2026-12-22T04:51:20.9041743Z CHECK PASS: neither game became the prototype's host or guest - Hosting and PlayingOnline are false in both games
+2026-12-22T04:51:20.9189449Z driver: route logoff
+2026-12-22T04:51:24.0055488Z P1: the lobby names no server now
+2026-12-22T04:51:24.0224580Z P2: detached: the lobby's server ID is missing; reading the lobby again
+2026-12-22T04:51:33.7634324Z P1: the lobby names the server type 4, ...8472; it reads back True
+2026-12-22T04:51:34.8024278Z P2: attached to the server type 4, ...8472 through lobby ...9803; its world is at Town0001
+2026-12-22T04:51:35.3139440Z P2: route status -> route: status lobby=...9803 members=1/2 serverLobby=True joining=...9803 attached=True named=0 says=...8472 target=...8472 where=Town0001 hosting=False playingOnline=False peer=0
+2026-12-22T04:51:35.8870407Z CHECK PASS: the route comes back after the server's Steam login was lost - same process, lobby and both games back
+2026-12-22T04:51:36.3824176Z server pid 83844 killed, as in a crash
+2026-12-22T04:51:39.9867993Z P1: the lobby names no server now
+2026-12-22T04:51:40.5060985Z P1: route refuse on -> route: lobby writes refused=True
+2026-12-22T04:51:51.7933394Z P1: Steam did not take the lobby's server: Steam refused the write; trying again every 2 s
+2026-12-22T04:51:58.3258648Z P1: route status -> route: status lobby=...9803 members=1/2 serverLobby=True joining=0 attached=False named=...6600 says=missing target=...6600 where=Town0001 hosting=False playingOnline=False peer=0
+2026-12-22T04:51:58.8408064Z P2: route status -> route: status lobby=...9803 members=1/2 serverLobby=True joining=...9803 attached=False named=0 says=missing target=0 where= hosting=False playingOnline=False peer=0
+2026-12-22T04:51:58.8514587Z CHECK PASS: a refused write is not reported as ready - P1 is told it is trying again, P2 waits
+2026-12-22T04:51:59.3722786Z P1: route refuse off -> route: lobby writes refused=False
+2026-12-22T04:52:01.9496528Z P1: the lobby names the server type 4, ...6600; it reads back True
+2026-12-22T04:52:02.9952132Z P2: attached to the server type 4, ...6600 through lobby ...9803; its world is at Town0001
+2026-12-22T04:52:03.5166530Z P2: route status -> route: status lobby=...9803 members=1/2 serverLobby=True joining=...9803 attached=True named=0 says=...6600 target=...6600 where=Town0001 hosting=False playingOnline=False peer=0
+2026-12-22T04:52:04.0348456Z P1: route status -> route: status lobby=...9803 members=1/2 serverLobby=True joining=0 attached=False named=...6600 says=...6600 target=...6600 where=Town0001 hosting=False playingOnline=False peer=0
+2026-12-22T04:52:05.0172900Z CHECK PASS: the watchdog's restarted server has a new Steam ID - new process, new ID
+2026-12-22T04:52:05.0265688Z CHECK PASS: the same lobby was refreshed before P2 attached again - detached > the lobby names the server > the server answered > attached
+2026-12-22T04:52:05.0371039Z CHECK PASS: the old ID was never used again - attached only to the new ID
+2026-12-22T04:52:05.0508321Z status: Hosting slot server: ready - Ready: waiting in town for P1's start command | Watchdog restarts: 1 | Steam: server online
+2026-12-22T04:52:05.0584695Z press: Stop Hosting
+2026-12-22T04:52:05.5499380Z press: Save & Quit
+2026-12-22T04:52:08.7265600Z press: Back
+2026-12-22T04:52:10.1771602Z P1: left lobby ...9803
+2026-12-22T04:52:20.9611464Z P2: detached: the server stopped answering; reading the lobby again
+2026-12-22T04:52:33.4809715Z P1: route status -> route: status lobby=0 members=0/0 serverLobby=False joining=0 attached=False named=0 says=nothing target=0 where= hosting=False playingOnline=False peer=0
+2026-12-22T04:52:33.9964138Z P2: route status -> route: status lobby=...9803 members=1/2 serverLobby=True joining=...9803 attached=False named=0 says=...6600 target=...6600 where=Town0001 hosting=False playingOnline=False peer=0
+2026-12-22T04:52:34.0033284Z CHECK PASS: Stop Hosting closes the lobby and nothing opens another - P1 left it, P2 is attached to nothing
+2026-12-22T04:52:34.5268118Z P2: route leave -> route: left
+2026-12-22T04:52:38.6446219Z P2: the lobby was made for the two-game prototype, without a server
+2026-12-22T04:52:39.1695975Z P1: route status -> route: status lobby=...6326 members=1/2 serverLobby=False joining=0 attached=False named=0 says=no-mark target=0 where= hosting=True playingOnline=False peer=0
+2026-12-22T04:52:39.6814486Z P2: route status -> route: status lobby=...6326 members=1/2 serverLobby=False joining=0 attached=False named=0 says=no-mark target=0 where= hosting=False playingOnline=False peer=0
+2026-12-22T04:52:39.6864321Z CHECK PASS: a two-game lobby without a server still works - P1 hosts it, P2 entered it, no server asked
+2026-12-22T04:52:44.9968972Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-22T04:52:45.2217517Z RESULT: VERIFIED

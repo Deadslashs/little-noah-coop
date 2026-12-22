@@ -8,7 +8,9 @@ using HarmonyLib;
 // v0.5.1-b step 04, QA only: looks at and disturbs the lobby's route to the co-op server.
 //   route status            what this game's lobby code holds and what the lobby itself says
 //   route name <text>       P1's game: writes this server ID ("none", malformed or old) into its lobby and keeps it there
-//   route free              P1's game: the mod looks after the lobby again
+//   route free              P1's game: the mod looks after the lobby again (only its pause ends; nothing it remembers is reset)
+//   route break <what>      P1's game: damages the lobby once and leaves the mod to notice: id, old, server or mark
+//   route refuse on|off     P1's game: the mod's writes to the lobby fail, as when Steam refuses them
 //   route logoff            the server, only in the launcher tests' own disposable copy: logs it off Steam once (S32)
 //   route leave             leaves the lobby and stops looking for a server, as F5 does
 //   route forge             sends this game's own made-up commands and prototype host packets to the server
@@ -93,12 +95,53 @@ internal static class RouteAudit
             DriverLoop.Log("route: the lobby now names " + text);
             return;
         }
-        if (what == "free") { Set("named", 0UL); Set("nextLook", 0f); DriverLoop.Log("route: the mod looks after the lobby again"); return; }
+        if (what == "free") { Set("nextLook", 0f); DriverLoop.Log("route: the mod looks after the lobby again"); return; }
         if (what == "forge") { Forge(); return; }
+        if (what.StartsWith("break ", StringComparison.Ordinal))
+        {
+            if (lobby == 0) { DriverLoop.Log("route: no lobby to change"); return; }
+            void Data(string key, string value) => Api("SteamAPI_ISteamMatchmaking_SetLobbyData", mm, lobby, key, value);
+            void Server(ulong id) => Api("SteamAPI_ISteamMatchmaking_SetLobbyGameServer", mm, lobby, 0u, (ushort)0, id);
+            ulong old = (ulong)F("named") ^ 4242;
+            switch (what.Substring(6).Trim())
+            {
+                case "id": Data("noah_server", "none"); break;
+                case "old": Data("noah_server", old.ToString()); Server(old); break;
+                case "server": Server(old); break;
+                case "mark": Data("noah_route", ""); break;
+                default: DriverLoop.Log("route: break what?"); return;
+            }
+            DriverLoop.Log($"route: damaged the lobby; it now says {Says(lobby)}");
+            return;
+        }
+        if (what is "refuse on" or "refuse off")
+        {
+            if (!refusePatched)
+            {
+                new Harmony("noah.test.publish").Patch(AccessTools.Method(Mod("SteamLobby"), "Publish"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(PublishPrefix)));
+                refusePatched = true;
+            }
+            refuse = what == "refuse on";
+            DriverLoop.Log($"route: lobby writes refused={refuse}");
+            return;
+        }
         int members = lobby != 0 ? (int)Api("SteamAPI_ISteamMatchmaking_GetNumLobbyMembers", mm, lobby) : 0;
         int limit = lobby != 0 ? (int)Api("SteamAPI_ISteamMatchmaking_GetLobbyMemberLimit", mm, lobby) : 0;
-        DriverLoop.Log($"route: status lobby={lobby} members={members}/{limit} serverLobby={F("serverLobby")} joining={F("joinTarget")} attached={F("attached")} named={F("named")} " +
+        DriverLoop.Log($"route: status lobby={lobby} members={members}/{limit} serverLobby={F("serverLobby")} joining={F("joinTarget")} attached={F("attached")} named={F("named")} says={(lobby != 0 ? Says(lobby) : "nothing")} " +
                        $"target={P("RouteLink", "Target")} where={P("RouteLink", "Where")} hosting={P("SteamLobby", "Hosting")} playingOnline={P("SteamLobby", "PlayingOnline")} peer={F("peer")}");
+    }
+
+    static bool refuse, refusePatched;
+    static bool PublishPrefix(ref bool __result) { if (!refuse) return true; __result = false; return false; }
+
+    // What the lobby itself says: the ID a joining game would use, or why it would use none.
+    static string Says(ulong lobby)
+    {
+        var mark = (IntPtr)Api("SteamAPI_ISteamMatchmaking_GetLobbyData", (IntPtr)F("mm"), lobby, "noah_route");
+        if (mark == IntPtr.Zero || Marshal.PtrToStringUTF8(mark) != "server") return "no-mark";
+        var args = new object[] { lobby, null };
+        var id = (ulong)AccessTools.Method(Mod("SteamLobby"), "ReadNamed").Invoke(null, args);
+        return id != 0 ? id.ToString() : (string)args[1];
     }
 
     static void Forge()

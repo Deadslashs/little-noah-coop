@@ -1,0 +1,69 @@
+{
+  "build": {
+    "launcher": "559140E98DAC",
+    "noahCoop": "4F5117E93CAF",
+    "driver": "14427728EFB1"
+  },
+  "checks": [
+    {
+      "check": "P1 is playing the introduction, with no save yet and nothing hosted",
+      "passed": true,
+      "detail": "free play in ma_tutorial_01"
+    },
+    {
+      "check": "a slot without a save can be hosted and waits for the introduction",
+      "passed": true,
+      "detail": "Slot 1: no save yet (new file)  |  no co-op session yet; Hosting slot server: waiting - Waiting for P1 to finish the introduction | Steam: not yet logged on"
+    },
+    {
+      "check": "the server reaches Steam although P1's game was already open",
+      "passed": true,
+      "detail": "1 s after it began waiting"
+    },
+    {
+      "check": "P1's open game is kept: one server, one watchdog, no second game",
+      "passed": true,
+      "detail": "servers 1, games 1"
+    },
+    {
+      "check": "a hello during the introduction is declined",
+      "passed": true,
+      "detail": "no answer; the server logged the refusal"
+    },
+    {
+      "check": "no world exists while P1 plays",
+      "passed": true,
+      "detail": "no session, save or seed"
+    },
+    {
+      "check": "the server initializes from P1's first save by itself",
+      "passed": true,
+      "detail": "ready 13 s after the save"
+    },
+    {
+      "check": "nothing was restarted",
+      "passed": true,
+      "detail": "server 103040, game 62800"
+    },
+    {
+      "check": "ready came last, after the save folder and the world were verified",
+      "passed": true,
+      "detail": "Save path moved > Initialization verified > Server ready"
+    },
+    {
+      "check": "the ready server answers",
+      "passed": true,
+      "detail": "hello answered through the session's Steam ID"
+    },
+    {
+      "check": "the server only read P1's save",
+      "passed": true,
+      "detail": "unchanged"
+    },
+    {
+      "check": "P1's game keeps running after hosting stops",
+      "passed": true,
+      "detail": "pid 62800"
+    }
+  ]
+}

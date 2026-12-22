@@ -106,6 +106,20 @@ Check 'Join Friend resolves the current server ID and attaches' ((Field $st 'tar
 Check 'a probe works in each direction for P2''s game' ([bool](@(Route 'P2') -match 'the server probed this game; answered: True')) 'the server answered a hello and P2''s game answered the server''s probe'
 Save-Picture (Get-Process -Id $p2.Id).MainWindowHandle 'p2-attached'
 
+# ---- The lobby's data goes wrong while the server is well: P1's game notices and repairs it by itself ----
+$repair = [ordered]@{ id = 'its server ID is missing'; old = 'it names another server'; server = 'its server ID is changing'; mark = 'its route mark is missing' }
+Start-Sleep 20   # longer attached than a joining game looks for a lobby, so a short gap must not end its search
+foreach ($what in $repair.Keys) {
+    $n1 = @(Route 'P1').Count
+    [void](Ask 'P1' "route break $what")
+    [void](Wait-Route 'P1' "the lobby is wrong: $($repair[$what]); writing it again" 15 'notices the damage' $n1)
+    [void](Wait-Route 'P1' 'the lobby names the server .*reads back True' 15 'repairs it' $n1)
+    Start-Sleep 5   # past the joining game's next read of the lobby
+    [void](Wait-ServerCondition -Context $ctx -Description 'P2 attached to the server' -Seconds 30 -Condition { $script:st = Ask 'P2' 'route status'; if ((Field $st 'attached') -eq 'True' -and (Field $st 'says') -eq $id1) { return $true }; return $null })
+    $p1s = Ask 'P1' 'route status'
+    Check "the lobby is repaired without help ($($repair[$what]))" ((Field $p1s 'says') -eq $id1 -and (Field $p1s 'lobby') -eq $lobbyId -and (Field $st 'target') -eq $id1 -and (Field $st 'lobby') -eq $lobbyId) 'same lobby, right ID for both games, P2 attached'
+}
+
 # ---- Owning the lobby gives no control ----
 Start-Sleep 3
 $world = World; $lines = @(ServerLog).Count
@@ -133,7 +147,16 @@ Keep-ServerLog 'before-crash'
 Stop-Process -Id $dead -Force
 Step "server pid $dead killed, as in a crash"
 [void](Wait-Route 'P1' 'the lobby names no server now' 60 'takes the dead server out of the lobby' $n1)
-[void](Wait-Route 'P1' 'the lobby names the server .*reads back True' 300 'names the restarted server' $n1)
+# Steam refuses the write that names the restarted server: P1's game must not call the lobby ready, and must try again.
+function Said { @((Read-Shared $gameLogs['mod.log']) -split "`r?`n" | Where-Object { $_ -match '\[online\]' }) }
+[void](Ask 'P1' 'route refuse on'); $s1 = @(Said).Count
+[void](Wait-Route 'P1' 'Steam did not take the lobby''s server: Steam refused the write' 300 'sees the refused write' $n1)
+Start-Sleep 6
+$during = @(Said | Select-Object -Skip $s1); $p1s = Ask 'P1' 'route status'; $st = Ask 'P2' 'route status'
+Check 'a refused write is not reported as ready' (!($during -match 'leads to it again|lobby ready') -and [bool]($during -match 'Steam has not updated the co-op lobby yet') -and (Field $p1s 'says') -eq 'missing' -and (Field $st 'attached') -eq 'False') 'P1 is told it is trying again, P2 waits'
+[void](Ask 'P1' 'route refuse off')
+[void](Wait-Route 'P1' 'the lobby names the server .*reads back True' 30 'names the restarted server once Steam takes it' $n1)
+[void](Wait-ServerCondition -Context $ctx -Description 'P1 told that the lobby is back' -Seconds 10 -Condition { if (@(Said | Select-Object -Skip $s1) -match 'leads to it again') { return $true }; return $null })
 [void](Wait-Route 'P2' 'attached to the server' 90 'attaches to the restarted server' $n2)
 $id2 = Server-Id
 $st = Ask 'P2' 'route status'; $p1s = Ask 'P1' 'route status'
