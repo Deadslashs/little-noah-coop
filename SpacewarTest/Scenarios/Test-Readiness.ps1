@@ -77,6 +77,8 @@ try {
     [void](Wait-ServerCondition -Context $ctx -ProcessRecord $run -Description 'the first ready' -Seconds 30 -Condition { (Server) -match 'Server ready' })
     function Test-Answer([string]$when) {
         $g = Wait-Failing ''
+        # A condition is restored one frame before the server judges it, so the driver can answer in between. Nothing else is given more time.
+        if ((Field $g 'ready') -ne 'True') { $g = Wait-Failing '' }
         $p = Invoke-ServerSteamProbe -Context $ctx -Tag "answer-$($when -replace '\W+', '-')" -Arguments @('probe', "`"$idFile`"", '10000') -TimeoutSeconds 40
         Check "with every condition met the server is ready and answers ($when)" ((Field $g 'ready') -eq 'True' -and $p.ExitCode -eq 0 -and ($p.Lines -match 'PROBE status=ANSWERED')) (Field $g 'status')
     }

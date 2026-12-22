@@ -170,7 +170,10 @@ namespace NoahCoop
             {
                 MenuArt.DrawOr(MenuArt.Field, Area(130, 112, 700, 84), scale * .7f);
                 MenuArt.Text(Area(150, 112, 660, 84), lobby.ToString(), 42 * scale, MenuArt.Ink, true);
-                if (MenuArt.Press(Area(270, 212, 420, 78), copied ? "Copied" : "Copy lobby ID", Icon("y", "sankaku"), "Ctrl+C", scale, true)) CopyId();
+                bool canReady = CanReady;
+                if (canReady && MenuArt.Press(Area(488, 206, 342, 78), RouteLink.GuestReady ? "Not ready" : "Ready", Icon("x", "shikaku"), "R", scale, !RouteLink.GuestReady)) RouteLink.SetReady(!RouteLink.GuestReady);
+                if (ReadyLine.Length > 0 && ReadyLine != status) MenuArt.Text(Area(60, 288, 840, 36), ReadyLine, 21 * scale, MenuArt.Faint);
+                if (MenuArt.Press(canReady ? Area(130, 206, 342, 78) : Area(270, 206, 420, 78), copied ? "Copied" : canReady ? "Copy ID" : "Copy lobby ID", Icon("y", "sankaku"), "Ctrl+C", scale, !canReady)) CopyId();
             }
             else if (joinPanel && call == 0)
             {
@@ -262,6 +265,7 @@ namespace NoahCoop
             {
                 if (kb.escapeKey.wasPressedThisFrame) ClosePanel();
                 else if (lobby != 0 && kb.ctrlKey.isPressed && kb.cKey.wasPressedThisFrame) CopyId();
+                else if (CanReady && kb.rKey.wasPressedThisFrame) RouteLink.SetReady(!RouteLink.GuestReady);
                 else if (joinPanel && lobby == 0 && call == 0)
                 {
                     if (kb.ctrlKey.isPressed && kb.vKey.wasPressedThisFrame) PasteId();
@@ -277,6 +281,7 @@ namespace NoahCoop
             {
                 if (pad.buttonEast.wasPressedThisFrame) ClosePanel();
                 else if (lobby != 0 && pad.buttonNorth.wasPressedThisFrame) CopyId();
+                else if (CanReady && pad.buttonWest.wasPressedThisFrame) RouteLink.SetReady(!RouteLink.GuestReady);
                 else if (joinPanel && lobby == 0 && call == 0)
                 {
                     if (pad.buttonWest.wasPressedThisFrame) PasteId();

@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S09",
+    "S18",
+    "S19",
+    "S37"
+  ],
+  "timestampUtc": "2026-12-22T12:17:56.4595502Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "59D3935902F9EE87521B62417CCB401963A539A8950904FFE90ED038211246CB",
+    "noahCoopShort": "59D3935902F9",
+    "testDriverSha256": "A7130777015D58F79D7124F80089574A6BB51D2463FB2ECE8C3808E26BE9E662",
+    "testDriverShort": "A7130777015D",
+    "steamProbeSha256": "BF70BC03B34795660C49C08F9AAE422D9CAB10FB0A796E6D51A91B8EBD59291B",
+    "steamProbeShort": "BF70BC03B347"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "new file in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "hello-waiting:steam-probe",
+      "hello-ready:steam-probe",
+      "player-1:player",
+      "launcher-2:launcher",
+      "server-3:server",
+      "watchdog-4:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "hello-waiting",
+        "role": "steam-probe",
+        "pid": 108512,
+        "arguments": "probe \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-121607\\Sessions\\slot-1\\waiting\\NoahServer-steam.txt\" 8000 expect-no-answer",
+        "startedUtc": "2026-12-22T12:17:08.6078484Z",
+        "stoppedUtc": "2026-12-22T12:17:16.8442481Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "hello-ready",
+        "role": "steam-probe",
+        "pid": 63144,
+        "arguments": "probe \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-121607\\Sessions\\slot-1\\current\\NoahServer-steam.txt\" 8000",
+        "startedUtc": "2026-12-22T12:17:42.0819908Z",
+        "stoppedUtc": "2026-12-22T12:17:42.6008782Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "player-1",
+        "role": "player",
+        "pid": 110780,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-22T12:16:11.1709847Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "launcher-2",
+        "role": "launcher",
+        "pid": 84408,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-22T12:16:49.3890436Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-3",
+        "role": "server",
+        "pid": 111344,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-121607\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-121607\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\d60949274ef14003aef9d34691b387d6\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-121607\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-121607\\Watch\\server\"",
+        "startedUtc": "2026-12-22T12:17:07.6637764Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-4",
+        "role": "watchdog",
+        "pid": 109460,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-121607\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-22T12:17:08.5582380Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261222-121607 (LauncherHosting, step 03). NoahCoop=not-applicable TestDriver=not-loaded",
+    "SteamServerTest.exe BF70BC03B347",
+    "probe hello-waiting: exit 0; 2026-12-22T12:17:16.8285213Z PROBE status=NO_ANSWER server=type 4, ...5240 elapsedMs=8002 hellos=23 / 2026-12-22T12:17:16.8290700Z Done.",
+    "probe hello-ready: exit 0; 2026-12-22T12:17:42.5879943Z PROBE status=ANSWERED server=type 4, ...5240 elapsedMs=378 hellos=2 where=Town0001 / 2026-12-22T12:17:42.5883290Z Done."
+  ],
+  "expectations": [
+    "Hosting started during P1's introduction waits, then initializes from P1's first save in the same server process, without restarting P1's game."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "FC4EB4D24FD4",
+      "noahCoop": "59D3935902F9",
+      "driver": "A7130777015D"
+    },
+    "checks": [
+      {
+        "check": "P1 is playing the introduction, with no save yet and nothing hosted",
+        "passed": true,
+        "detail": "free play in ma_tutorial_01"
+      },
+      {
+        "check": "a slot without a save can be hosted and waits for the introduction",
+        "passed": true,
+        "detail": "Slot 1: no save yet (new file)  |  no co-op session yet; Hosting slot server: waiting - Waiting for P1 to finish the introduction | Steam: not yet logged on"
+      },
+      {
+        "check": "the server reaches Steam although P1's game was already open",
+        "passed": true,
+        "detail": "2 s after it began waiting"
+      },
+      {
+        "check": "P1's open game is kept: one server, one watchdog, no second game",
+        "passed": true,
+        "detail": "servers 1, games 1"
+      },
+      {
+        "check": "a hello during the introduction is declined",
+        "passed": true,
+        "detail": "no answer; the server logged the refusal"
+      },
+      {
+        "check": "no world exists while P1 plays",
+        "passed": true,
+        "detail": "no session, save or seed"
+      },
+      {
+        "check": "the server initializes from P1's first save by itself",
+        "passed": true,
+        "detail": "ready 14 s after the save"
+      },
+      {
+        "check": "nothing was restarted",
+        "passed": true,
+        "detail": "server 111344, game 110780"
+      },
+      {
+        "check": "ready came last, after the save folder and the world were verified",
+        "passed": true,
+        "detail": "Save path moved > Initialization verified > Server ready"
+      },
+      {
+        "check": "the ready server answers",
+        "passed": true,
+        "detail": "hello answered through the session's Steam ID"
+      },
+      {
+        "check": "the server only read P1's save",
+        "passed": true,
+        "detail": "unchanged"
+      },
+      {
+        "check": "P1's game keeps running after hosting stops",
+        "passed": true,
+        "detail": "pid 110780"
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "The tutorial rooms were skipped through the game's own tutorial end. Joining the server is steps 04-06."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-tutorial-bepinex.log",
+      "01-tutorial-driver-trace.log",
+      "01-tutorial-watchdog-status.txt",
+      "01-tutorial-watchdog.log",
+      "01-tutorial-watchdog.txt",
+      "evidence.json",
+      "hello-ready.err",
+      "hello-ready.log",
+      "hello-waiting.err",
+      "hello-waiting.log",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-phase.log",
+      "last-game-trace.log",
+      "server-01-tutorial.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

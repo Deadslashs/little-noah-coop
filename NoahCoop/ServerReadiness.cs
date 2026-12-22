@@ -89,16 +89,18 @@ namespace NoahCoop
         internal static string StatusStep => statusLine?.Replace("|", ": ") ?? "starting";
         static string StatusFile => Path.Combine(profile, "NoahServer-status.txt");
 
+        static string statusParty, statusSince;
         static void SetStatus(string state, string step)
         {
             string line = $"{state}|{step}";
-            if (line == statusLine || profile == null) return;
-            statusLine = line;
-            Say(state == "starting" ? $"Startup: {step}" : $"Status {state}: {step}");
+            string party = ServerSlots.Published;   // step 07: the launcher shows P1 who is here and whether P2 is ready
+            if (profile == null || (line == statusLine && party == statusParty)) return;
+            if (line != statusLine) { statusLine = line; statusSince = DateTime.UtcNow.ToString("O"); Say(state == "starting" ? $"Startup: {step}" : $"Status {state}: {step}"); }
+            statusParty = party;
             if (!profileVerified) return;
             try
             {
-                string text = $"state={state}{Environment.NewLine}step={step}{Environment.NewLine}since={DateTime.UtcNow:O}{Environment.NewLine}";
+                string text = $"state={state}{Environment.NewLine}step={step}{Environment.NewLine}{party}since={statusSince}{Environment.NewLine}";
                 var temp = StatusFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
                 File.WriteAllText(temp, text);
                 File.Move(temp, StatusFile, true);

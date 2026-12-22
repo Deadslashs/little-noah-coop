@@ -1,0 +1,91 @@
+using System;
+using System.Linq;
+using Game;
+using HarmonyLib;
+
+namespace NoahCoop
+{
+    // v0.5.1-b step 07 (S02, S10): only P1 starts a run, one command per run; P2's "ready" is advice and holds nothing up.
+    //   game -> server   N S 1 10 + attachment + counter + run (4 bytes) + 1 or 0     P2 is ready or not
+    //                    N S 1 11 + attachment + counter + run (4 bytes)              P1 starts a run
+    //   server -> game   N S 1 12 + the same attachment and counter + a StartCode     the answer to 11
+    // Both name the number of runs the sender knows of. A command meant for an earlier run therefore does nothing, however
+    // late or often it arrives. The server decides who P1 is by the account that holds slot 1, not by what the game says.
+    // The launcher's Start run button writes NoahServer.start as before (ServerStartCommand).
+    internal enum StartCode : byte { None, Accepted, NotHost, NotWaiting, Running }
+
+    internal static class RunStart
+    {
+        // Leaving town the game's own way (running off the airship's edge) asks for EnterDungeon, as anything else that starts a run does. In the co-op world
+        // that is P1's start command to the server and nothing at all for P2; this game itself stays in town.
+        [HarmonyPrefix, HarmonyPatch(typeof(GameStateTarget), nameof(GameStateTarget.Reserve))]
+        static bool Depart(BaseStateTarget __0)
+        {
+            if (__0 == null || __0.Type != StateTargetType.EnterDungeon || RouteLink.Admission != JoinCode.Admitted) return true;
+            var gm = ProbeBehaviour.Manager;
+            if (gm == null || gm.WasCollected || !gm.IsGameStarted() || gm.GetStageMng() is not { } st || st.GetDungeonId().IsValid()) return true;
+            if (RouteLink.Slot == 1) RouteLink.StartRun();
+            else SteamLobby.Notice("Only the host can start a run.");
+            Plugin.L.LogInfo($"[route] this game's own departure stays in town; it is P{RouteLink.Slot} in the co-op world");
+            return false;
+        }
+
+        internal static string Explain(StartCode code) => code switch
+        {
+            StartCode.Accepted => "The co-op run is starting.",
+            StartCode.NotHost => "Only the host can start a run.",
+            StartCode.Running => "The co-op run has already started.",
+            _ => "The co-op server cannot start a run yet. Try again in a moment.",
+        };
+    }
+
+    internal static partial class ServerSlots
+    {
+        // What every player and the launcher are told: who is in, whether P2 is ready, the number of runs and where the world is.
+        static string Party => $"players={string.Join(",", slots.Where(s => s.Connected).Select(s => s.Number))}\nready={(slots[1].Ready ? "2" : "")}\nrun={ServerMode.Runs}\nworld={(run ? "run" : "town")}";
+        internal static string Published { get; private set; } = "";
+        static void TellAll()
+        {
+            Published = $"players={string.Join(",", slots.Where(s => s.Connected).Select(s => s.Number))}{Environment.NewLine}guest={(!slots[1].Connected ? "absent" : slots[1].Ready ? "ready" : "not ready")}{Environment.NewLine}";
+            foreach (var s in slots) if (s.Connected && s.From != 0) Tell(s.From, BitConverter.GetBytes(s.Attachment), 0, JoinCode.Admitted, s.Number);
+        }
+
+        // The slot this very connection holds, or null.
+        static Slot Holder(ulong from, byte[] packet)
+        {
+            ulong attachment = BitConverter.ToUInt64(packet, 4);
+            if (ServerAccess.Current(from, attachment, out _, out _) == JoinCode.None || !ServerAccess.Counts(attachment)) return null;
+            return slots.FirstOrDefault(s => s.Connected && s.Attachment == attachment);
+        }
+
+        internal static void SetReady(ulong from, byte[] packet)
+        {
+            var s = Holder(from, packet);
+            bool ready = packet[24] == 1;
+            if (s == null || s.Number != 2 || run || BitConverter.ToInt32(packet, 20) != ServerMode.Runs || s.Ready == ready) return;
+            s.Ready = ready;
+            ServerMode.Log($"Slots: P2 is {(ready ? "ready" : "not ready")}. P1 starts the run either way");
+            TellAll();
+        }
+
+        internal static void Start(ulong from, byte[] packet)
+        {
+            var s = Holder(from, packet);
+            var code = s == null || s.Number != 1 ? StartCode.NotHost
+                : run || BitConverter.ToInt32(packet, 20) != ServerMode.Runs ? StartCode.Running
+                : ServerMode.StartFromGame() ? StartCode.Accepted : StartCode.NotWaiting;
+            ServerMode.Log($"Start command from {(s == null ? "a game without a slot" : Name(s) + "'s game")}: {code}{(code == StartCode.NotWaiting ? $" ({ServerMode.StatusStep})" : "")}");
+            var reply = new byte[24];
+            Array.Copy(packet, reply, 20); reply[3] = 12; reply[20] = (byte)code;
+            ServerSteam.Send(from, reply);
+        }
+    }
+
+    internal static partial class ServerMode
+    {
+        internal static int Runs => runsStarted;
+        static bool gameStart;
+        // P1's game asks while the server waits in town: taken by the next EnterDungeon, never kept for later.
+        internal static bool StartFromGame() => gameStart = Ready && AcceptingStart && !Stopping;
+    }
+}

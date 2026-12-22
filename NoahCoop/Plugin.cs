@@ -50,6 +50,7 @@ namespace NoahCoop
             h.PatchAll(typeof(Probes));
             h.PatchAll(typeof(ChestSync));
             h.PatchAll(typeof(WorldSync));
+        h.PatchAll(typeof(RunStart));
             h.PatchAll(typeof(RemoteSummons));
             h.PatchAll(typeof(SecondPlayer));
             PhaseProbe.Init();

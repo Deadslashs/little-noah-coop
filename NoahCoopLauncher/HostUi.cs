@@ -73,7 +73,7 @@ internal sealed class HostUi
         form.Controls.Add(timeout);
         timeout.BringToFront();
         // Each command goes to the server shown when P1 clicked (Step 13 review: never to a replacement).
-        startRun.Click += (s, e) => Send(last, "NoahServer.start", "", "Start command sent to the server.");
+        startRun.Click += (s, e) => Send(last, "NoahServer.start", "", StartSent);
         retry.Click += (s, e) => Send(last, "NoahServer.retry", "", "Retry sent to the server.");
         end.Click += (s, e) =>
         {
@@ -92,6 +92,8 @@ internal sealed class HostUi
         tray.ContextMenuStrip = menu;
         tray.DoubleClick += (s, e) => ShowWindow();
     }
+
+    const string StartSent = "Start command sent to the server.", BackInTown = "Back in town. Start the next run when you like.";
 
     void ShowTimeout()
     {
@@ -308,9 +310,12 @@ internal sealed class HostUi
             text = "Hosting slot server: " + server + (s.Step != null ? " - " + s.Step : "") +
                    (s.Restarts > 0 ? "\r\nWatchdog restarts: " + s.Restarts : "") +
                    "\r\nSteam: " + (s.SteamId != null ? "server online" : server == "unavailable" ? "Steam login lost; reconnecting" : "not yet logged on") +
+                   (server == "ready" && s.Guest != null ? "\r\nP2: " + (s.Guest == "absent" ? "not here" : s.Guest) : "") +
                    (s.Watch == "restarting" ? "\r\nThe watchdog is restarting the server: " + s.WatchWhy : "");
         if (status.Text != text) status.Text = text;
         bool inTown = s.Step != null && s.Step.StartsWith("Ready: waiting in town for P1's start command", StringComparison.Ordinal);
+        if (inTown && !startRun.Visible && mod.Text == StartSent) mod.Text = BackInTown;
+        else if (!inTown && startRun.Visible && mod.Text == BackInTown) mod.Text = "";   // the next run, also when started from P1's game
         startRun.Visible = hosting && inTown && s.Profile != null;
         stopHosting.Visible = hosting;
         retry.Visible = hosting && (server == "blocked" || (server == "paused" && s.Step != null && s.Step.StartsWith("Waiting for P1: saving failed", StringComparison.Ordinal)));

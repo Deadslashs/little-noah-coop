@@ -266,6 +266,9 @@ namespace NoahCoop
                 // Coming in and leaving (step 06). Asked too early, a game is told so.
                 if (ours && packet[3] == 7 && ServerSlots.Request(from, packet)) continue;
                 if (ours && packet[3] == 9 && ServerSlots.Leave(from, packet)) continue;
+                // Ready and start (step 07).
+                if (len == 25 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 10) { ServerSlots.SetReady(from, packet); continue; }
+                if (len == 24 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 11) { ServerSlots.Start(from, packet); continue; }
                 // A request for access counts only on a ready server, like a hello (S09).
                 if (len > 20 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 5 && (!ServerMode.Ready || ServerAccess.Handle(from, packet, (int)len))) continue;
                 if (!ours || packet[3] != 1)

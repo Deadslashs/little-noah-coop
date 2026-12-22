@@ -20,6 +20,7 @@ using HarmonyLib;
 //                           stand-in player; sandbox=P is P1's account again, but kept apart from P1's own game
 //   route again             attaches to the same server anew, as a reconnecting game does
 //   route ticket bad|none   replaces this game's Steam ticket once
+//   route start [old]       this game sends the start command, whoever it is; "old" names a run before the last (step 07)
 //   route hold on|off       this game leaves the server's world and does not ask to come in again until "off" (step 06)
 //   route extra B|A <s>     this game also speaks for one more stand-in player over its own attachment and ticket for <s> seconds
 //   slots status            the server, launcher tests' copy only: its two player slots, their characters and its own Noah
@@ -337,6 +338,14 @@ internal static class RouteAudit
     {
         if (what == "again") { AccessTools.Method(Mod("RouteLink"), "Drop").Invoke(null, null); DriverLoop.Log("route: attaching anew"); return; }
         if (what == "logoff") { LogOff(); return; }
+        if (what is "start" or "start old")
+        {
+            AccessTools.Method(Mod("RouteLink"), "StartRun").Invoke(null, null);
+            var runs = AccessTools.Field(Mod("RouteLink"), "startRun");
+            if (what == "start old") runs.SetValue(null, (int)runs.GetValue(null) - 1);
+            DriverLoop.Log($"route: sends the start command, runs known {runs.GetValue(null)}");
+            return;
+        }
         if (what is "hold on" or "hold off")
         {
             held = what == "hold on";
@@ -404,7 +413,15 @@ internal static class RouteAudit
         int members = lobby != 0 ? (int)Api("SteamAPI_ISteamMatchmaking_GetNumLobbyMembers", mm, lobby) : 0;
         int limit = lobby != 0 ? (int)Api("SteamAPI_ISteamMatchmaking_GetLobbyMemberLimit", mm, lobby) : 0;
         DriverLoop.Log($"route: status lobby={lobby} members={members}/{limit} serverLobby={F("serverLobby")} joining={F("joinTarget")} attached={F("attached")} named={F("named")} says={(lobby != 0 ? Says(lobby) : "nothing")} " +
-                       $"target={P("RouteLink", "Target")} where={P("RouteLink", "Where")} hosting={P("SteamLobby", "Hosting")} playingOnline={P("SteamLobby", "PlayingOnline")} peer={F("peer")} access={P("RouteLink", "Access")} world={P("RouteLink", "Admission")} slot={P("RouteLink", "Slot")} party=[{P("RouteLink", "Party")}] slotsSeen=[{string.Join(",", slotsSeen)}] tutorial={AccessTools.Method(Mod("JoinTerms"), "OwnTutorial").Invoke(null, null)}");
+                       $"target={P("RouteLink", "Target")} where={P("RouteLink", "Where")} hosting={P("SteamLobby", "Hosting")} playingOnline={P("SteamLobby", "PlayingOnline")} peer={F("peer")} access={P("RouteLink", "Access")} world={P("RouteLink", "Admission")} slot={P("RouteLink", "Slot")} party=[{P("RouteLink", "Party")}] ready={P("RouteLink", "GuestReady")} inRun={P("RouteLink", "InRun")} runs={AccessTools.Field(Mod("RouteLink"), "run").GetValue(null)} play={Play()} slotsSeen=[{string.Join(",", slotsSeen)}] tutorial={AccessTools.Method(Mod("JoinTerms"), "OwnTutorial").Invoke(null, null)}");
+    }
+
+    // Where this game's own world is and whether its Noah can be moved.
+    static string Play()
+    {
+        var gm = Il2CppSystem.Object.ReferenceEquals(DriverLoop.Gm, null) ? null : DriverLoop.Gm;
+        if (gm?.GetStageMng() is not { } st) return "none";
+        return $"{(st.GetDungeonId().IsValid() ? "dungeon" : "town")},{gm.mState.state},{(gm.IsFreePlay() ? "free" : "held")}";
     }
 
     static bool refuse, refusePatched;

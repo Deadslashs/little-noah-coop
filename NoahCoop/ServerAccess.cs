@@ -27,7 +27,7 @@ namespace NoahCoop
     // What both sides compare, sent as key=value lines so that later versions can still read each other's.
     internal static class JoinTerms
     {
-        internal const int Protocol = 2;   // 2: slots (step 06)
+        internal const int Protocol = 3;   // 2: slots (step 06), 3: ready and start (step 07)
         // Other mod versions tested to play together with this one. Same protocol alone is not enough (S35).
         static readonly string[] CompatibleMods = { };
 

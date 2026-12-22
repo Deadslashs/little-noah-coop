@@ -225,16 +225,28 @@ namespace NoahCoop
             }
             // Then what is new in the world itself: a refusal, or the guest coming and going.
             string party = RouteLink.Admission == JoinCode.Admitted ? RouteLink.Party : RouteLink.Admission.ToString();
-            if (party == hostParty) return;
-            if (RouteLink.Admission == JoinCode.Admitted)
+            bool admitted = RouteLink.Admission == JoinCode.Admitted, ready = RouteLink.GuestReady, inRun = RouteLink.InRun;
+            if (party != hostParty)
             {
-                if (party == "1,2") Say("Your friend is in the co-op world as P2.");
-                else if (hostParty == "1,2") Say("Your friend left the co-op world.");
+                if (admitted)
+                {
+                    if (party == "1,2") Say("Your friend is in the co-op world as P2.");
+                    else if (hostParty == "1,2") Say("Your friend left the co-op world.");
+                }
+                else if (RouteLink.Admission > JoinCode.Admitted) Say(RouteLink.ExplainAdmission());
             }
-            else if (RouteLink.Admission > JoinCode.Admitted) Say(RouteLink.ExplainAdmission());
-            hostParty = party;
+            else if (inRun != hostInRun) Say(inRun ? "The co-op run has started." : "The co-op world is back in town.");
+            else if (ready != hostReady && admitted && !inRun) Say(ready ? "Your friend is ready." : "Your friend is not ready yet.");
+            hostParty = party; hostReady = ready; hostInRun = inRun;
         }
         static string hostParty;
+        static bool hostReady, hostInRun;
+
+        // The panel's ready button (P2, in town) and what it says about P2 (both).
+        internal static bool CanReady => lobby != 0 && RouteLink.Admission == JoinCode.Admitted && RouteLink.Slot == 2 && !RouteLink.InRun;
+        static string ReadyLine => RouteLink.Admission != JoinCode.Admitted ? "" : RouteLink.InRun ? "A run is under way."
+            : RouteLink.Slot == 2 ? (RouteLink.GuestReady ? "You are ready. The host starts the run." : "Tell the host when you are ready. The host can start at any time.")
+            : RouteLink.Party != "1,2" ? "You can start a run alone." : RouteLink.GuestReady ? "Your friend is ready." : "Your friend is not ready yet. You can still start.";
 
         // What is wrong with the lobby when it should name this server (zero: none), or null.
         static string Fault(ulong want)
@@ -363,7 +375,7 @@ namespace NoahCoop
             if (attached)
             {
                 if (RouteLink.Admission == JoinCode.Admitted)
-                    Say(RouteLink.Party == "1,2" ? $"You are in the co-op world as P{RouteLink.Slot}." : $"You are in the co-op world as P{RouteLink.Slot}. The host's game is not in it.");
+                    Say(RouteLink.InRun ? "The co-op run has started." : RouteLink.GuestReady && RouteLink.Party == "1,2" ? "You are ready. The host starts the run." : RouteLink.Party == "1,2" ? $"You are in the co-op world as P{RouteLink.Slot}. Press F6 when ready." : $"You are in the co-op world as P{RouteLink.Slot}. The host's game is not in it.");
                 else if (RouteLink.Admission > JoinCode.Admitted) Say(RouteLink.ExplainAdmission());
                 return;
             }
@@ -415,7 +427,39 @@ namespace NoahCoop
         internal static int Slot { get; private set; }
         internal static string Party { get; private set; } = "";
         internal static string ExplainAdmission() => JoinTerms.Explain(Admission, JoinTerms.Read(Request() ?? ""), host);
-        static void Out() { Admission = JoinCode.None; Slot = 0; Party = ""; }
+        static void Out() { Admission = JoinCode.None; Slot = 0; Party = ""; GuestReady = InRun = false; wantReady = null; startId = 0; }
+        // Step 07: whether P2 says it is ready, the number of runs the server has started and whether one is on.
+        internal static bool GuestReady { get; private set; }
+        internal static bool InRun { get; private set; }
+        static int run, startRun, startTries;   // startRun: the runs P1 knew of when giving the command; tries repeat it unchanged
+        static bool? wantReady;
+        static long startId;
+        static float nextReady, nextStart;
+        internal static void SetReady(bool ready) { if (Slot == 2 && !InRun) { wantReady = ready; nextReady = 0; } }
+        internal static void StartRun()
+        {
+            if (startId != 0) return;   // the last one is still unanswered
+            startId = ++count; startRun = run; startTries = 0; nextStart = 0;
+        }
+        static byte[] Command(byte type, long id, int runs, int size)
+        {
+            var b = new byte[size];
+            Array.Copy(hello, b, 12); b[3] = type; BitConverter.GetBytes(id).CopyTo(b, 12); BitConverter.GetBytes(runs).CopyTo(b, 20);
+            return b;
+        }
+        static void SendCommands(float now)
+        {
+            if (Admission != JoinCode.Admitted) return;
+            if (wantReady is { } ready)
+            {
+                if (ready == GuestReady) wantReady = null;
+                else if (now >= nextReady) { nextReady = now + 3; var b = Command(10, ++count, run, 25); b[24] = (byte)(ready ? 1 : 0); SteamAPI_ISteamNetworking_SendP2PPacket(net, Target, b, 25, 2, Channel); }
+            }
+            if (startId == 0 || now < nextStart) return;
+            if (startTries++ == 3) { startId = 0; SteamLobby.Report("The co-op server did not answer. Try again."); return; }
+            nextStart = now + 3;
+            SteamAPI_ISteamNetworking_SendP2PPacket(net, Target, Command(11, startId, startRun, 24), 24, 2, Channel);
+        }
         internal static string Explain() => Access == JoinCode.Allowed ? "You may join this co-op world." : JoinTerms.Explain(Access, JoinTerms.Read(Request() ?? ""), host);
         internal static ulong Target { get; private set; }
         internal static string Where { get; private set; }
@@ -514,11 +558,25 @@ namespace NoahCoop
                     if (code != Access) { Access = code; if (code != JoinCode.Checking) Plugin.L.LogInfo($"[route] the server says: {code}"); }
                     continue;
                 }
+                if (from == Target && size == 24 && buffer[0] == 78 && buffer[1] == 83 && buffer[2] == 1 && buffer[3] == 12 && buffer.AsSpan(4, 8).SequenceEqual(hello.AsSpan(4, 8)))
+                {
+                    if (startId == 0 || BitConverter.ToInt64(buffer, 12) != startId) continue;
+                    startId = 0;
+                    Plugin.L.LogInfo($"[route] the server's answer to the start command: {(StartCode)buffer[20]}");
+                    SteamLobby.Report(RunStart.Explain((StartCode)buffer[20]));
+                    continue;
+                }
                 if (from == Target && size >= 24 && buffer[0] == 78 && buffer[1] == 83 && buffer[2] == 1 && buffer[3] == 8 && buffer.AsSpan(4, 8).SequenceEqual(hello.AsSpan(4, 8)))
                 {
                     if (!WantIn) continue;   // answered after this game left
                     var code = (JoinCode)buffer[12];
-                    string party = JoinTerms.Get(JoinTerms.Read(System.Text.Encoding.UTF8.GetString(buffer, 14, (int)size - 14).TrimEnd('\0')), "players");
+                    var told = JoinTerms.Read(System.Text.Encoding.UTF8.GetString(buffer, 14, (int)size - 14).TrimEnd('\0'));
+                    string party = JoinTerms.Get(told, "players");
+                    bool ready = JoinTerms.Get(told, "ready") == "2", inRun = JoinTerms.Get(told, "world") == "run";
+                    int.TryParse(JoinTerms.Get(told, "run"), out int runs);
+                    if (runs != run || inRun) wantReady = null;   // it was meant for the run before
+                    if (ready != GuestReady || inRun != InRun || runs != run) Plugin.L.LogInfo($"[route] P2 ready: {ready}; runs started: {runs}; the world is in {(inRun ? "a run" : "town")}");
+                    GuestReady = ready; InRun = inRun; run = runs;
                     if (code != Admission || buffer[13] != Slot || party != Party)
                         Plugin.L.LogInfo($"[route] the server's world: {code}{(buffer[13] > 0 ? $", this game is P{buffer[13]}" : "")}; players in it: {(party.Length > 0 ? party : "none")}");
                     Admission = code; Slot = buffer[13]; Party = party;
@@ -542,7 +600,7 @@ namespace NoahCoop
                     if (!probed) { probed = true; Plugin.L.LogInfo($"[route] the server probed this game; answered: {sent}"); }
                 }
             }
-            if (Answering(now)) Ask(now);
+            if (Answering(now)) { Ask(now); SendCommands(now); }
             if (now < nextSend) return;
             nextSend = now + (Answering(now) && now - answeredAt < 6 ? 3 : 1);
             BitConverter.GetBytes(++count).CopyTo(hello, 12);

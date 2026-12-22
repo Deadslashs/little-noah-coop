@@ -73,6 +73,7 @@ namespace NoahCoop
         // discarded, never kept for later.
         static void ScreenStartCommand(GameManager gm)
         {
+            if (gameStart && !AcceptingStart) { gameStart = false; Say("P1's start command came too late: the server no longer waits in town"); }
             if (devAutostart || !profileVerified || profile == null) return;
             if (!File.Exists(StartFile))
             {
@@ -97,6 +98,7 @@ namespace NoahCoop
         static bool TakeStartCommand()
         {
             if (!AcceptingStart || discardPending) return false;
+            if (gameStart) { gameStart = false; return true; }
             try
             {
                 if (!File.Exists(StartFile)) return false;

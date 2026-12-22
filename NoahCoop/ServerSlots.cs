@@ -19,15 +19,15 @@ namespace NoahCoop
     // run is v0.5.5-b. In town a player who left or fell silent gives the slot up.
     // Requests are N S 1 7 + the attachment + a counter, leaving is N S 1 9 likewise. The answer is N S 1 8 + the same
     // attachment + a JoinCode + the slot + lines, sent to the account that asked.
-    internal static class ServerSlots
+    internal static partial class ServerSlots
     {
         internal const float Silence = 15, Reconnect = 60;
 
         sealed class Slot
         {
             internal int Number;
-            internal ulong Player, Attachment;
-            internal bool Connected;
+            internal ulong Player, Attachment, From;
+            internal bool Connected, Ready;
             internal float Seen;
             internal BattleCharaData Chara;
         }
@@ -40,12 +40,12 @@ namespace NoahCoop
         // the start command returns without one and it follows by the next frame. The reservation (S16) must not depend on that.
         static bool run, runSeen;
         static float idleSince;
-        internal static void RunStarts() { run = true; runSeen = false; idleSince = 0; ClearCharacters("a run starts"); }
+        internal static void RunStarts() { run = true; runSeen = false; idleSince = 0; ClearCharacters("a run starts"); slots[1].Ready = false; TellAll(); }
         static bool InDungeon(GameManager gm) => gm?.GetStageMng() is { } st && st.GetDungeonId().IsValid();
         static bool InRun(GameManager gm) => run || InDungeon(gm);
         static void FollowRun(GameManager gm, float now)
         {
-            if (InDungeon(gm)) { run = runSeen = true; return; }
+            if (InDungeon(gm)) { bool began = !run; run = runSeen = true; if (began) TellAll(); return; }
             if (!run) return;
             if (!InTown(gm)) { idleSince = 0; return; }
             if (idleSince == 0) idleSince = now;
@@ -53,6 +53,7 @@ namespace NoahCoop
             if (!runSeen && now - idleSince < 10) return;
             if (!runSeen) ServerMode.Log("Slots: the run did not start; the world is still in town");
             run = false;
+            TellAll();
         }
 
         static string Name(Slot s) => $"P{s.Number}";
@@ -66,19 +67,25 @@ namespace NoahCoop
             float now = Time.realtimeSinceStartup;
             var code = access != JoinCode.Allowed ? access : Admit(player, attachment, number, now, out _);
             var mine = code == JoinCode.Admitted ? slots.First(s => s.Player == player) : null;
-            if (mine != null) mine.Seen = now;
+            if (mine != null) { mine.Seen = now; mine.From = from; }
             if (!shown.TryGetValue(attachment, out var last) || last != code)
             {
                 if (shown.Count >= 256) shown.Clear();
                 shown[attachment] = code;
                 if (code != JoinCode.Admitted) ServerMode.Log($"Slots: attachment {number} stays out: {code}{(code == JoinCode.NotReady ? $" ({ServerMode.StatusStep})" : "")}; {Summary}");
             }
-            var text = Encoding.UTF8.GetBytes($"players={string.Join(",", slots.Where(s => s.Connected).Select(s => s.Number))}");
-            var reply = new byte[Math.Max(24, 14 + text.Length)];
-            Array.Copy(packet, reply, 12); reply[3] = 8; reply[12] = (byte)code; reply[13] = (byte)(mine?.Number ?? 0);
-            text.CopyTo(reply, 14);
-            ServerSteam.Send(from, reply);
+            Tell(from, packet, 4, code, mine?.Number ?? 0);
             return true;
+        }
+
+        static void Tell(ulong to, byte[] attachment, int at, JoinCode code, int number)
+        {
+            var text = Encoding.UTF8.GetBytes(Party);
+            var reply = new byte[Math.Max(24, 14 + text.Length)];
+            reply[0] = 78; reply[1] = 83; reply[2] = 1; reply[3] = 8; Array.Copy(attachment, at, reply, 4, 8);
+            reply[12] = (byte)code; reply[13] = (byte)number;
+            text.CopyTo(reply, 14);
+            ServerSteam.Send(to, reply);
         }
 
         static JoinCode Admit(ulong player, ulong attachment, int number, float now, out Slot slot)
@@ -99,7 +106,7 @@ namespace NoahCoop
                 if (slot.Player != 0) { slot = null; return JoinCode.Full; }
             }
             bool back = slot.Player != 0;
-            slot.Player = player; slot.Attachment = attachment; slot.Connected = true; slot.Seen = now;
+            slot.Player = player; slot.Attachment = attachment; slot.Connected = true; slot.Seen = now; slot.From = 0; slot.Ready = false;
             ServerMode.Log($"Slots: {Name(slot)} {(back ? "is connected again" : "came in")} as attachment {number}; {Summary}");
             Count();
             return JoinCode.Admitted;
@@ -118,7 +125,7 @@ namespace NoahCoop
 
         static void Disconnect(Slot s, string why)
         {
-            s.Connected = false; s.Attachment = 0;
+            s.Connected = false; s.Attachment = s.From = 0; s.Ready = false;
             RemoveCharacter(s, why);
             bool kept = InRun(Manager);
             if (!kept) s.Player = 0;
@@ -128,6 +135,7 @@ namespace NoahCoop
 
         static void Count()
         {
+            TellAll();
             int n = slots.Count(s => s.Connected);
             if (n == connected) return;
             connected = n;

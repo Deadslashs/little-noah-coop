@@ -57,6 +57,7 @@ The first time you click **Host a lobby** or **Join friend**, the launcher downl
 | Copy lobby ID (host panel) | Ctrl+C | Triangle |
 | Paste lobby ID (join panel) | Ctrl+V | Square |
 | Join (join panel) | Enter | Cross |
+| Say you are ready, or not (P2, lobby panel in town) | R | Square |
 | Close the panel | Esc | Circle |
 
 In the join panel on a controller, D-pad Up/Down picks a digit, Right adds it and Left erases.

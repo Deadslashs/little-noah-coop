@@ -1,0 +1,99 @@
+{
+  "build": {
+    "launcher": "ECAB3CBBB68C",
+    "noahCoop": "6DB5017E1AD6",
+    "driver": "A7130777015D"
+  },
+  "checks": [
+    {
+      "check": "the launcher starts the server without unattended entry",
+      "passed": true,
+      "detail": "S10: only developer tests pass it"
+    },
+    {
+      "check": "no run starts by itself, P1 alone",
+      "passed": true,
+      "detail": "40 s in town; Ready: waiting in town for P1's start command; players=1 guest=absent"
+    },
+    {
+      "check": "P1 alone starts a run by leaving town in its own game",
+      "passed": true,
+      "detail": "the world map, as in the game itself"
+    },
+    {
+      "check": "a command during a run starts nothing",
+      "passed": true,
+      "detail": "answered: already started"
+    },
+    {
+      "check": "no run starts by itself, after the first run",
+      "passed": true,
+      "detail": "40 s in town; Ready: waiting in town for P1's start command; players=1 guest=absent"
+    },
+    {
+      "check": "an old command starts nothing",
+      "passed": true,
+      "detail": "it named the run before"
+    },
+    {
+      "check": "P2 leaving town in its own game starts nothing",
+      "passed": true,
+      "detail": "not even sent"
+    },
+    {
+      "check": "the server refuses a start command from P2",
+      "passed": true,
+      "detail": "P2's game sent one anyway"
+    },
+    {
+      "check": "test automation cannot start a run in normal hosting",
+      "passed": true,
+      "detail": "S10"
+    },
+    {
+      "check": "P1 starts a run with P2 not ready",
+      "passed": true,
+      "detail": "the launcher's Start run"
+    },
+    {
+      "check": "P1 sees that P2 is ready",
+      "passed": true,
+      "detail": "in the game and in the launcher"
+    },
+    {
+      "check": "no run starts by itself, with P2 ready",
+      "passed": true,
+      "detail": "40 s in town; Ready: waiting in town for P1's start command; players=1,2 guest=ready"
+    },
+    {
+      "check": "P2 can take ready back and give it again",
+      "passed": true,
+      "detail": "the server, P1's game and the launcher follow"
+    },
+    {
+      "check": "P1 starts a run with both ready",
+      "passed": true,
+      "detail": "by the world map"
+    },
+    {
+      "check": "ready does not carry over to the next run",
+      "passed": true,
+      "detail": "Ready: waiting in town for P1's start command; players=1,2 guest=not ready"
+    },
+    {
+      "check": "no run starts by itself, after the last run",
+      "passed": true,
+      "detail": "40 s in town; Ready: waiting in town for P1's start command; players=1,2 guest=not ready"
+    },
+    {
+      "check": "every run had its own command",
+      "passed": true,
+      "detail": "three commands, 3 runs"
+    },
+    {
+      "check": "no Steam ID reached a log",
+      "passed": true,
+      "detail": "server and game logs name slots only"
+    }
+  ]
+}

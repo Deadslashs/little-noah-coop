@@ -1,0 +1,24 @@
+{
+  "build": {
+    "launcher": "FC4EB4D24FD4",
+    "noahCoop": "59D3935902F9",
+    "driver": "A7130777015D"
+  },
+  "checks": [
+    {
+      "check": "the launcher starts the server without unattended entry",
+      "passed": true,
+      "detail": "S10: only developer tests pass it"
+    },
+    {
+      "check": "no run starts by itself, P1 alone",
+      "passed": true,
+      "detail": "40 s in town; Ready: waiting in town for P1's start command; players=1 guest=absent"
+    },
+    {
+      "check": "P1 alone starts a run by leaving town in its own game",
+      "passed": false,
+      "detail": "off the airship's edge, as in the game itself"
+    }
+  ]
+}
