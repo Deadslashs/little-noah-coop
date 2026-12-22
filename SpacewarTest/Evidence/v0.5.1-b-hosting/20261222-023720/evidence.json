@@ -1,0 +1,293 @@
+{
+  "schemaVersion": 1,
+  "step": "02",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S09",
+    "S37",
+    "D8"
+  ],
+  "timestampUtc": "2026-12-22T02:39:46.0691980Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "0EC1A5FC3DB18E525DDC6F11DDE298E426DEDFAAC0A778D15428065390B609B2",
+    "noahCoopShort": "0EC1A5FC3DB1",
+    "testDriverSha256": "D5CDBC07E21E5CD5B38422E339A922794125D4A61D485B1DBF2AFC5F63F39F14",
+    "testDriverShort": "D5CDBC07E21E",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "launcher-3:launcher",
+      "player-4:player",
+      "server-5:server",
+      "watchdog-6:watchdog",
+      "server-7:server",
+      "watchdog-8:watchdog",
+      "launcher-9:launcher",
+      "server-10:server",
+      "watchdog-11:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 102568,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-22T02:37:22.8340871Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 103456,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-22T02:37:45.4057698Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "launcher-3",
+        "role": "launcher",
+        "pid": 90736,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-22T02:37:48.2749743Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-4",
+        "role": "player",
+        "pid": 59992,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-22T02:38:19.3057321Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-5",
+        "role": "server",
+        "pid": 103472,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-023720\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-023720\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\fdbdea3514c044bdb0da2b37da8652a9\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-023720\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-023720\\Watch\\server\"",
+        "startedUtc": "2026-12-22T02:38:19.8624683Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-6",
+        "role": "watchdog",
+        "pid": 100960,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-023720\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-22T02:38:20.3216560Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-7",
+        "role": "server",
+        "pid": 99972,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-023720\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-023720\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\fdbdea3514c044bdb0da2b37da8652a9\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-023720\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-023720\\Watch\\server\"",
+        "startedUtc": "2026-12-22T02:39:12.8030108Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-8",
+        "role": "watchdog",
+        "pid": 43740,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-023720\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-22T02:39:14.0086610Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "launcher-9",
+        "role": "launcher",
+        "pid": 102276,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-22T02:39:14.3815514Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-10",
+        "role": "server",
+        "pid": 103112,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-023720\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-023720\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\fdbdea3514c044bdb0da2b37da8652a9\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-023720\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-023720\\Watch\\server\"",
+        "startedUtc": "2026-12-22T02:39:37.4589580Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-11",
+        "role": "watchdog",
+        "pid": 28880,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-023720\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-22T02:39:37.8569582Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261222-023720 (LauncherHosting, step 02). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Only Host Co-op starts a local server and watchdog. Repeated clicks, a failed start and an occupied session never give a session a second server or change its checkpoints."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "E8C4BC45B6B0",
+      "noahCoop": "0EC1A5FC3DB1",
+      "driver": "D5CDBC07E21E"
+    },
+    "checks": [
+      {
+        "check": "a wrong lobby ID starts nothing",
+        "passed": true,
+        "detail": "OK | Paste the full numeric Steam lobby ID from the host."
+      },
+      {
+        "check": "Join Friend opens one game, which reads the request",
+        "passed": true,
+        "detail": "games 1, request read, launcher closed True"
+      },
+      {
+        "check": "Join Friend starts no server",
+        "passed": true,
+        "detail": "servers 0, watchdogs 0"
+      },
+      {
+        "check": "clicks during the preparation start nothing else",
+        "passed": true,
+        "detail": "slot pickers 1, games 0, servers 0"
+      },
+      {
+        "check": "Host Co-op runs one server, one watchdog and one game",
+        "passed": true,
+        "detail": "servers 1, watchdogs 1, games 1"
+      },
+      {
+        "check": "P1's game opens after the server's Steam login",
+        "passed": true,
+        "detail": "login 02:37:59.5, game 02:38:00.4"
+      },
+      {
+        "check": "hosting drops an older join request",
+        "passed": true,
+        "detail": "no request left, no join tried"
+      },
+      {
+        "check": "a second server on the same session is refused",
+        "passed": true,
+        "detail": "exit code 3, owner still pid 103472, checkpoints unchanged True"
+      },
+      {
+        "check": "the first server keeps hosting",
+        "passed": true,
+        "detail": "Hosting slot server: ready - Ready for players | Steam: server online"
+      },
+      {
+        "check": "a failed start says so and leaves nothing running",
+        "passed": true,
+        "detail": "Hosting has ended: the server could not start (exited unexpectedly (code 3)). Choose Back, then Host Co-op to try again."
+      },
+      {
+        "check": "a failed start keeps every checkpoint",
+        "passed": true,
+        "detail": "session.txt=BED5AE0ADEB6 SaveData00.sav=6CA9CC3850BC A.sav=4112330F7EB1 A.txt=1779428EF41F B.sav=6CA9CC3850BC B.txt=FC795D72C3CF stage.sav=4112330F7EB1 stage.txt=1978E3DCBE8D"
+      },
+      {
+        "check": "the retry resumes the same session",
+        "passed": true,
+        "detail": "same playthrough and creation time, archives 1 -> 1, servers 1"
+      },
+      {
+        "check": "an occupied session is refused with the reason (try 1)",
+        "passed": true,
+        "detail": "OK | A co-op server is already running on this PC (LittleNoah.exe, process 99972) and still owns its session. Nothing was started or changed. |  | Close that server, then choose Host Co-op again. If its launcher is gone, end that process in Task Manager; the session resumes from its last checkpoint."
+      },
+      {
+        "check": "an occupied session is refused with the reason (try 2)",
+        "passed": true,
+        "detail": "OK | A co-op server is already running on this PC (LittleNoah.exe, process 99972) and still owns its session. Nothing was started or changed. |  | Close that server, then choose Host Co-op again. If its launcher is gone, end that process in Task Manager; the session resumes from its last checkpoint."
+      },
+      {
+        "check": "a server that appeared during the slot choice is found",
+        "passed": true,
+        "detail": "OK | A co-op server is already running on this PC and still owns its session. Nothing was started or changed. |  | Close that server, then choose Host Co-op again. If its launcher is gone, end that process in Task Manager; the session resumes from its last checkpoint."
+      },
+      {
+        "check": "the freed session resumes under one server",
+        "passed": true,
+        "detail": "servers 1, watchdogs 1, archives 1"
+      },
+      {
+        "check": "the server never wrote P1's save",
+        "passed": true,
+        "detail": "unchanged since P1's game closed"
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "The joined lobby does not exist; joining the server is steps 04-06."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-hosting-bepinex.log",
+      "01-hosting-driver-trace.log",
+      "01-hosting-watchdog-status.txt",
+      "01-hosting-watchdog.log",
+      "01-hosting-watchdog.txt",
+      "02-host-stop-bepinex.log",
+      "02-host-stop-driver-trace.log",
+      "02-host-stop-watchdog-status.txt",
+      "02-host-stop-watchdog.log",
+      "02-host-stop-watchdog.txt",
+      "03-failed-start-bepinex.log",
+      "03-failed-start-driver-trace.log",
+      "03-failed-start-watchdog-status.txt",
+      "03-failed-start-watchdog.log",
+      "03-failed-start-watchdog.txt",
+      "04-final-stop-bepinex.log",
+      "04-final-stop-driver-trace.log",
+      "04-final-stop-watchdog-status.txt",
+      "04-final-stop-watchdog.log",
+      "04-final-stop-watchdog.txt",
+      "evidence.json",
+      "host-game-mod.log",
+      "host-game-trace.log",
+      "join-game-mod.log",
+      "join-game-trace.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "server-01-hosting.log",
+      "server-02-host-stop.log",
+      "server-03-failed-start.log",
+      "server-04-final-stop.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

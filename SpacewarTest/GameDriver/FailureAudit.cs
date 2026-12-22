@@ -275,6 +275,56 @@ internal static class FailureAudit
         return false;
     }
 
+    // v0.5.1-b step 03 (S09): makes one readiness condition fail while the others hold. Steam, networking and an unknown
+    // menu have their own commands (failsteam, failtutorial).
+    //   world: the server's world initialization in town does not run
+    //   noah:  the server Noah's colliders are switched on and the pass that switches them off does not run
+    //   saves: the game's save path points to a folder outside the server's profile
+    static bool holdWorld, holdNoah, gatePatched;
+    static bool WorldPrefix() => !holdWorld;
+    static bool NoahTickPrefix()
+    {
+        if (!holdNoah) return true;
+        var me = DriverLoop.Gm?.GetPlayerCtrl()?.Character;
+        if (me != null) foreach (var c in me.GetComponentsInChildren<Collider2D>(true)) c.enabled = true;
+        AccessTools.Property(Type.GetType("NoahCoop.ServerNoah, NoahCoop", true), "KeptOut").SetValue(null, false);
+        return false;
+    }
+    static void Gate(string what)
+    {
+        var mode = Type.GetType("NoahCoop.ServerMode, NoahCoop", true);
+        var noah = Type.GetType("NoahCoop.ServerNoah, NoahCoop", true);
+        var steam = Type.GetType("NoahCoop.ServerSteam, NoahCoop", true);
+        if (!gatePatched)
+        {
+            var h = new Harmony("noah.test.gate");
+            h.Patch(AccessTools.Method(mode, "InitializeInTown"), prefix: new HarmonyMethod(typeof(FailureAudit), nameof(WorldPrefix)));
+            h.Patch(AccessTools.Method(noah, "Tick"), prefix: new HarmonyMethod(typeof(FailureAudit), nameof(NoahTickPrefix)));
+            gatePatched = true;
+        }
+        object F(string n) => AccessTools.Field(mode, n).GetValue(null);
+        object P(Type t, string n) => AccessTools.Property(t, n).GetValue(null);
+        string profile = (string)F("profile");
+        bool on = what.EndsWith(" on", StringComparison.Ordinal);
+        if (what.StartsWith("world ", StringComparison.Ordinal)) holdWorld = on;
+        else if (what.StartsWith("noah ", StringComparison.Ordinal)) holdNoah = on;
+        else if (what.StartsWith("saves ", StringComparison.Ordinal))
+        {
+            string away = Path.Combine(Path.GetDirectoryName(profile), "saves-away");
+            Directory.CreateDirectory(away);
+            SaveSystemWindows.PersistentDataPath = on ? away : profile;
+        }
+        else if (what != "status") { DriverLoop.Log("failgate: unknown " + what); return; }
+        var failing = new System.Collections.Generic.List<string>();
+        if (!(bool)F("profileVerified") || !string.Equals(SaveSystemWindows.PersistentDataPath, profile, StringComparison.OrdinalIgnoreCase)) failing.Add("saves");
+        if (!(bool)F("initialized") || (bool)F("awaitingRoom") || !(bool)F("reachedTown")) failing.Add("world");
+        if (!(bool)P(noah, "KeptOut")) failing.Add("noah");
+        if (F("pausedMenu") != null || DriverLoop.Gm?.mState?.state == GameStateType.Menu) failing.Add("menu");
+        if (!(bool)P(steam, "LoggedOn") || !(bool)P(steam, "IdPublished")) failing.Add("steam");
+        if (!(bool)P(steam, "NetworkAvailable")) failing.Add("network");
+        DriverLoop.Log($"failgate: {what}; failing=[{string.Join(",", failing)}] ready={P(mode, "Ready")} everReady={F("everReady")} declined={AccessTools.Field(steam, "declined").GetValue(null)} answered={AccessTools.Field(steam, "answered").GetValue(null)} status=\"{P(mode, "StatusStep")}\" {Where()}");
+    }
+
     static string MaskSteamId(ulong id) => id == 0 ? "0" : $"type {(id >> 52) & 0xF}, ...{id % 10000:D4}";
 
     internal static bool Enable()
@@ -311,6 +361,7 @@ internal static class FailureAudit
         // Step 12 review: refuse the server's first logon attempts from its start (a restart while Steam stays away).
         int refuseAt = Array.IndexOf(args, "-noah-fail-steam-refuse");
         if (refuseAt >= 0 && refuseAt + 1 < args.Length) Handle("failsteam refuse " + int.Parse(args[refuseAt + 1]));
+        if (Array.IndexOf(args, "-noah-fail-world-hold") >= 0) Handle("failgate world on");
         startupCrash = Array.IndexOf(args, "-noah-fail-late-startup-crash") >= 0;
         startupRoomCrash = Array.IndexOf(args, "-noah-fail-late-startup-room-crash") >= 0;
         if (startupCrash || startupRoomCrash)
@@ -758,6 +809,7 @@ internal static class FailureAudit
             {
                 NoahAudit(cmd.Substring(9).Trim());
             }
+            else if (cmd.StartsWith("failgate ", StringComparison.Ordinal)) Gate(cmd.Substring(9).Trim());
             else if (cmd.StartsWith("failstory try ", StringComparison.Ordinal))
             {
                 storyTry = cmd.Substring(14).Trim(); storyTryFrames = 0;

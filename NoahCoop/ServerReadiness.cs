@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using Game;
+using Game.Core;
 using GR;
 using UnityEngine;
 
@@ -81,6 +82,9 @@ namespace NoahCoop
         // NoahServer-status.txt in the profile (state, step, time), for the launcher.
         internal static bool Ready { get; private set; }
         static bool everReady, reachedTown;
+        // v0.5.1-b step 03 (S09): checked live, not only at startup. If the game's save path ever leaves the isolated
+        // profile, the server stops admitting players and does nothing further (Tick) until it points back.
+        static bool SavesIsolated => string.Equals(SaveSystemWindows.PersistentDataPath, profile, StringComparison.OrdinalIgnoreCase);
         static string statusLine;
         internal static string StatusStep => statusLine?.Replace("|", ": ") ?? "starting";
         static string StatusFile => Path.Combine(profile, "NoahServer-status.txt");
@@ -118,6 +122,7 @@ namespace NoahCoop
             if (initialized && !awaitingRoom && (inTown || (settled && haveSavedRoom))) reachedTown = true;
             string step;
             if (blocked) { Ready = false; SetStatus("blocked", "World initialization blocked; see the server log"); return; }
+            if (profileVerified && !SavesIsolated) { SetStatus(everReady ? "unavailable" : "starting", "Saves do not point to the isolated folder"); return; }
             // Waiting is published only once the save folder is verified; until then the status file cannot be written.
             if (AwaitingHost && profileVerified) { Ready = false; SetStatus("waiting", awaitReason); return; }
             if (holdReason != null && profileVerified) { Ready = false; SetStatus("blocked", holdReason); return; }

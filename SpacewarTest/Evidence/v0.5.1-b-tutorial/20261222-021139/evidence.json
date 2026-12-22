@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S09",
+    "S18",
+    "S19",
+    "S37"
+  ],
+  "timestampUtc": "2026-12-22T02:15:45.4803562Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "0EC1A5FC3DB18E525DDC6F11DDE298E426DEDFAAC0A778D15428065390B609B2",
+    "noahCoopShort": "0EC1A5FC3DB1",
+    "testDriverSha256": "D5CDBC07E21E5CD5B38422E339A922794125D4A61D485B1DBF2AFC5F63F39F14",
+    "testDriverShort": "D5CDBC07E21E",
+    "steamProbeSha256": "243AC291EABCFC743A2FEB88398E0DB7F6C21ADE3A54DAADBD89FD1E30E45ED6",
+    "steamProbeShort": "243AC291EABC"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "new file in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "player-1:player"
+    ],
+    "processes": [
+      {
+        "tag": "player-1",
+        "role": "player",
+        "pid": 105132,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-22T02:11:41.8102236Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261222-021139 (LauncherHosting, step 03). NoahCoop=not-applicable TestDriver=not-loaded",
+    "SteamServerTest.exe 243AC291EABC"
+  ],
+  "expectations": [
+    "Hosting started during P1's introduction waits, then initializes from P1's first save in the same server process, without restarting P1's game."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "E8C4BC45B6B0",
+      "noahCoop": "0EC1A5FC3DB1",
+      "driver": "D5CDBC07E21E"
+    },
+    "checks": []
+  },
+  "failures": [
+    "timed out after 200 s waiting for P1's opening scenes to end"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "The tutorial rooms were skipped through the game's own tutorial end. Joining the server is steps 04-06."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "last-game-mod.log",
+      "last-game-phase.log",
+      "last-game-trace.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

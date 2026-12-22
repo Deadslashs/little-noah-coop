@@ -205,7 +205,8 @@ pwsh -NoProfile -File SpacewarTest\Scenarios\Test-Spawns.ps1 -Seconds 150
 | `Test-ServerSaves.ps1` | v0.5.0-b: for an early save (`SpacewarTest/FreshSave`) and P1's current save, the server loaded with the whole save and the server seeded from it must log the same world report (`NoahCoop/ServerWorld.cs`: story phase, the stages each step of each world-map dungeon offers or locks, the triggers the world allows). Then the seeded server crosses `-Stages` stage ends (the driver's `nextstage`, standing in for the players choosing a route; up to the final stage), each must settle with a room checkpoint, story scenes must pass with nobody at the controls, and after a stop as in a crash it must come back in the stage and room it reached with the same next routes. Checks P1's real save unchanged and 0 exceptions. `-Save early|p1|both`. Evidence in `SpacewarTest/Evidence/v0.5.0-b-saves/` (logs only). |
 | `Test-LobbyServer.ps1` | v0.5.0-b: the real server (as in `Test-HeadlessServer.ps1`, no seed) and two stand-ins from `SpacewarTest/SteamServerTest`. `lobby` stands in for P1's game: a friends-only lobby with 2 slots, pointed at the Steam ID the server writes to `NoahServer-steam.txt` in its profile. `join` stands in for P2: it knows only the lobby ID, finds the server through the lobby and must get the server's answer. The server is then stopped as in a crash and started again; it must come back with a new Steam ID, the lobby must be pointed at it, and a second join must reach it. Checks that the server is never a lobby member and a slot stays free for P2, P1's real save unchanged, 0 exceptions. On one PC both stand-ins use P1's account. Evidence in `SpacewarTest/Evidence/v0.5.0-b-lobby/` (Steam IDs masked to their last 4 digits). |
 | `Test-ThreeGames.ps1` | v0.5.1-b step 01: the [three-process setup](#three-process-setup). Forced launch failures next to an unrelated process, an early join, a seeded run and a tutorial run. `-Part Failures,Early,Seeded,Tutorial`. Evidence in `SpacewarTest/Evidence/v0.5.1-b-setup/` (logs only). |
-| `Test-LauncherHosting.ps1` | v0.5.1-b: Join friend and Host Co-op from the real launcher window, with P1's game opened by it; repeated clicks, a failed start and an occupied session. Evidence in `SpacewarTest/Evidence/v0.5.1-b-hosting/`; pictures in the ignored `SpacewarTest/runs/`. |
+| `Test-LauncherHosting.ps1` | v0.5.1-b: Join friend and Host Co-op from the real launcher window, with P1's game opened by it; repeated clicks, a failed start and an occupied session. Evidence in `SpacewarTest/Evidence/v0.5.1-b-hosting/`; pictures in the ignored `SpacewarTest/runs/`. `-Part Tutorial` hosts while P1 is already playing the introduction; evidence in `SpacewarTest/Evidence/v0.5.1-b-tutorial/`. |
+| `Test-Readiness.ps1` | v0.5.1-b step 03: each readiness condition fails alone, before the first ready and after it. The server must stay unready and answer no hello. Evidence in `SpacewarTest/Evidence/v0.5.1-b-readiness/`. |
 | `Test-ServerSave.ps1` | v0.5.0-b: one copy without graphics, from the fresh profile, to town and the first dungeon, stopped as in a crash, then reloaded from its own save; checks the stage and room match and P1's real save is unchanged. Evidence in `SpacewarTest/Evidence/v0.5.0-b-save/`. |
 | `Test-HeadlessServer.ps1` | v0.5.0-b: the mod's server mode (`-noah-server`) in the server's own copy (`SpacewarTest/New-ServerCopy.ps1`, Unity audio disabled). Run 1: a fresh profile seeded with P1's world data only, then town and Floating Ruins with no test commands, one room change (the driver's `nextroom`, standing in for a player), stopped as in a crash. Run 2: same command line; must load its own save, not seed again, and return to the room it reached. Checks no audio session or Windows audio library in the server process, P1's real save unchanged, P1's personal data not copied, 0 exceptions. Also checks, in both runs, the anonymous Steam game-server login (its own ID, account type 4); that the dungeon started is one the world progress opened (`d0001`); that the next route choices are the same after the restart; and that the server's Noah has its colliders off. The recorded prototype run marked tutorials seen in its isolated world to suppress prompts. Retain that suppression for the isolated server. Test each player’s native completion separately under S18–19. `-Tour` then visits every other room of the stage (the rooms that would show tutorials included), and each must settle and get a room checkpoint. `-NoSeed` skips the seed. Evidence in `SpacewarTest/Evidence/v0.5.0-b-server/` (logs only, no saves). |
 
@@ -1254,6 +1255,37 @@ Also repeat the existing crash, reload, invalid checkpoint, rollback approval an
 
 **Not covered.** P1's game was opened from the test copy, not through Steam. The joined lobby does not exist: joining the server is steps 04-06. A server left without its watchdog can only be ended by hand.
 
+### v0.5.1-b step 03: follow P1 through the tutorial
+
+**Result (2026-12-22, sandbox).** `NoahCoop.dll` `0EC1A5FC3DB1`, driver `D5CDBC07E21E`, launcher `E8C4BC45B6B0`. Original saves unchanged in every run.
+
+**Hosting during the introduction (S18, S19).** `Test-LauncherHosting.ps1 -Part Tutorial` passed 12 checks in three runs ([1](../SpacewarTest/Evidence/v0.5.1-b-tutorial/20261222-020458/steps.log), [2](../SpacewarTest/Evidence/v0.5.1-b-tutorial/20261222-020949/steps.log), [3](../SpacewarTest/Evidence/v0.5.1-b-tutorial/20261222-024553/steps.log)). P1 was already playing a new file in their own game when Host Co-op was clicked:
+
+- The slot without a save could be hosted. The server waited, and P1's open game was kept with no second game started.
+- The server logged in to Steam with P1's game already open. Earlier tests had always started the server first.
+- A hello during the introduction was declined, and no session or world existed yet.
+- P1's first save made the same server process ready by itself, about 13 s later. Neither game restarted and P1's save was only read.
+
+**Never ready too early (S09).** [Test-Readiness.ps1](../SpacewarTest/Scenarios/Test-Readiness.ps1) passed 18 checks in [20261222-020658](../SpacewarTest/Evidence/v0.5.1-b-readiness/20261222-020658/steps.log). One server is held short of its first ready while each condition in turn is the only one failing. The server stayed unready and left a real Steam hello unanswered each time.
+
+| Condition | Before the first ready | On a ready server |
+| --- | --- | --- |
+| World loading | checked | not applicable |
+| Server Noah active | checked | checked |
+| Blocking screen | checked | checked |
+| Steam networking | checked | checked |
+| Steam login | checked | step 12 of v0.5.0-b |
+| Save isolation | checked | checked |
+
+**Fixed.** Save isolation was checked once at startup and then trusted. With the game's save path pointed elsewhere, the old mod `CA0B50C7CA56` [reported ready](../SpacewarTest/Evidence/v0.5.1-b-readiness/20261222-020825/steps.log). The server now checks the path every frame, and stops admitting players and acting until it points back. Its Noah also counts as out of play only after a complete pass.
+
+**Regressions** on the same build: `Test-ServerStartup` ([54](../SpacewarTest/Evidence/v0.5.0-b-startup/20261222-021549/steps.log)), `Test-HostIntroduction` ([44](../SpacewarTest/Evidence/v0.5.0-b-introduction/20261222-021913/steps.log)), `Test-StartCommand` ([31](../SpacewarTest/Evidence/v0.5.0-b-start/20261222-022405/steps.log)), `Test-SlotSessions` ([68](../SpacewarTest/Evidence/v0.5.0-b-slots/20261222-022945/steps.log)) and the Hosting part of `Test-LauncherHosting` ([17](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261222-023720/steps.log)). They cover readiness, the server Noah, the save path and its move into the session.
+
+**Open: P1's game froze once.** In [one tutorial run](../SpacewarTest/Evidence/v0.5.1-b-tutorial/20261222-021139/last-game-phase.log) P1's game stopped as the opening scene began, before anything was hosted. Fourteen repeats of that scene did not freeze. The cause is unknown: the hang log was not kept. The test keeps it now.
+
+**Other failed run.** The [first readiness run](../SpacewarTest/Evidence/v0.5.1-b-readiness/20261222-020331/steps.log) gave Steam's first connection too little time. Only the test changed.
+
+**Not covered.** The driver breaks the conditions and ends the tutorial rooms through the game's own tutorial end. The hello comes from the network probe; players' games join the server from step 04.
 ### Server and connection checks
 
 **Server startup**

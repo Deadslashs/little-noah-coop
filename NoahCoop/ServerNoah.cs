@@ -180,8 +180,9 @@ namespace NoahCoop
 
         internal static void Tick(float now)
         {
+            KeptOut = false;   // v0.5.1-b step 03: true again only once this pass has switched everything off
             var me = Native;
-            if (me == null || me.WasCollected) { KeptOut = false; return; }
+            if (me == null || me.WasCollected) return;
             if (StageAuditActive)
             {
                 KeptOut = false;

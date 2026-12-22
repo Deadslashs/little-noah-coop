@@ -6,15 +6,18 @@
 #             opened after the server's Steam login. A second server started on the same session is refused
 #   failed    a start that fails, then a retry: the checkpoints stay as they were and the same session resumes
 #   occupied  hosting against a session another server owns: refused before and after the slot choice, nothing changes
-param([string]$BuildDirectory)
+#   -Part Tutorial (v0.5.1-b step 03; S09, S18, S19): P1 is already playing the introduction in their own game when Host
+#             Co-op is clicked. The server waits, follows P1's first save and becomes ready. Nothing is restarted
+param([string]$BuildDirectory, [ValidateSet('Hosting', 'Tutorial')][string]$Part = 'Hosting')
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\LauncherBuild.ps1"
 $testBuild = Resolve-LauncherTestBuild -BuildDirectory $BuildDirectory
 $BuildDirectory = $testBuild.Directory
 . "$PSScriptRoot\ServerCommon.ps1"
 
-$ctx = New-ServerTestContext -Step '02' -Scenario 'LauncherHosting' -EvidenceCategory 'v0.5.1-b-hosting' `
-    -Decisions @('S09', 'S37', 'D8') -WorkPrefix 'hosting' -BuildDirectory $BuildDirectory -SkipServerCopy
+$ctx = New-ServerTestContext -Step $(if ($Part -eq 'Tutorial') { '03' } else { '02' }) -Scenario 'LauncherHosting' `
+    -EvidenceCategory $(if ($Part -eq 'Tutorial') { 'v0.5.1-b-tutorial' } else { 'v0.5.1-b-hosting' }) `
+    -Decisions $(if ($Part -eq 'Tutorial') { @('S09', 'S18', 'S19', 'S37') } else { @('S09', 'S37', 'D8') }) -WorkPrefix 'hosting' -BuildDirectory $BuildDirectory -SkipServerCopy
 $checks = New-Object System.Collections.ArrayList
 $failures = New-Object System.Collections.ArrayList
 $observed = [ordered]@{}
@@ -105,7 +108,7 @@ try {
     if (Test-Path -LiteralPath $configFile) { throw "A host settings file already exists in the test root: $configFile" }
     if (Test-Path -LiteralPath $serverCopy) { Remove-Item -LiteralPath $serverCopy -Recurse -Force; Step 'removed a server copy left by an earlier launcher test' }
     New-Item -ItemType Directory -Force $saves, $template, $pictures | Out-Null
-    foreach ($f in 'SaveData00.sav', 'SystemSave.sav') { foreach ($d in $saves, $template) { Copy-Item (Join-Path $ctx.EarlySaves $f) $d } }
+    foreach ($f in 'SaveData00.sav', 'SystemSave.sav') { foreach ($d in $(if ($Part -eq 'Tutorial') { $template } else { $saves, $template })) { Copy-Item (Join-Path $ctx.EarlySaves $f) $d } }
     [IO.File]::WriteAllText("$template\template.txt", "slot=$((Get-FileHash "$template\SaveData00.sav").Hash)`r`nsystem=$((Get-FileHash "$template\SystemSave.sav").Hash)`r`nphase=10030`r`n")
     [IO.File]::WriteAllText("$template\compat.txt", "gameAssembly=$((Get-FileHash (Join-Path $testRoot 'GameAssembly.dll')).Hash)`r`n")
     # The same mod and driver for P1's game and the server; the copies' own plugins and playthrough record come back at the end.
@@ -115,7 +118,8 @@ try {
         Copy-Item -LiteralPath (Join-Path $BuildDirectory "$n.dll") -Destination $target -Force
     }
     $storeText = if (Test-Path -LiteralPath $store) { [IO.File]::ReadAllText($store) } else { $null }
-    [IO.File]::AppendAllText($store, "$($saves.ToUpperInvariant())|1`t$([guid]::NewGuid().ToString('N'))`t$([DateTimeOffset]::UtcNow.ToString('O'))`r`n")
+    # A new file has no playthrough ID until P1's game writes its first save.
+    if ($Part -ne 'Tutorial') { [IO.File]::AppendAllText($store, "$($saves.ToUpperInvariant())|1`t$([guid]::NewGuid().ToString('N'))`t$([DateTimeOffset]::UtcNow.ToString('O'))`r`n") }
     $marker = Join-Path $testRoot '.doorstop_version'
     $markerAdded = !(Test-Path -LiteralPath $marker)
     if ($markerAdded) { Copy-Item (Join-Path $root '.doorstop_version') $marker }
@@ -126,6 +130,7 @@ try {
     Write-Settings -launchGame '1'
     $oldLobby = '109775240917155841'; $lobby = '109775240917155842'   # well-formed lobby IDs that name no lobby
 
+    if ($Part -eq 'Tutorial') { . "$PSScriptRoot\HostDuringTutorial.ps1" } else {
     # ---- join ----
     Clear-GameLogs; Open-Launcher
     Save-Picture ([IntPtr]$main.Current.NativeWindowHandle) 'launcher'
@@ -232,6 +237,7 @@ try {
     Check 'the freed session resumes under one server' ((Session-Id) -eq $id -and (Archives) -eq $archives -and @(Servers).Count -eq 1 -and @(Watchdogs).Count -eq 1) "servers $(@(Servers).Count), watchdogs $(@(Watchdogs).Count), archives $(Archives)"
     Stop-Hosting 'final-stop'
     Check 'the server never wrote P1''s save' ((Get-FileHash "$saves\SaveData00.sav").Hash -eq $own) 'unchanged since P1''s game closed'
+    }
     Close-Window $main; [void]$launcher.WaitForExit(10000)
     $outcome = if ($failures.Count) { 'FAIL' } else { 'VERIFIED' }
 } catch {
@@ -253,9 +259,9 @@ try {
     } catch { Step "cleanup: $($_.Exception.Message)"; $ctx.CleanupErrors++ }
     $observed.checks = $checks
     foreach ($r in $script:seenProcesses.Values) { [void]$ctx.StartupOrder.Add("$($r.Tag):$($r.Role)"); [void]$ctx.Processes.Add($r) }
-    $rec = Complete-ServerTestContext -Context $ctx -Outcome $outcome -ProfileMode 'isolated' -SourceSave 'FreshSave copy in an isolated P1 profile' `
-        -Expectations @('Only Host Co-op starts a local server and watchdog. Repeated clicks, a failed start and an occupied session never give a session a second server or change its checkpoints.') `
+    $rec = Complete-ServerTestContext -Context $ctx -Outcome $outcome -ProfileMode 'isolated' -SourceSave $(if ($Part -eq 'Tutorial') { 'new file in an isolated P1 profile' } else { 'FreshSave copy in an isolated P1 profile' }) `
+        -Expectations $(if ($Part -eq 'Tutorial') { @('Hosting started during P1''s introduction waits, then initializes from P1''s first save in the same server process, without restarting P1''s game.') } else { @('Only Host Co-op starts a local server and watchdog. Repeated clicks, a failed start and an occupied session never give a session a second server or change its checkpoints.') }) `
         -Observed $observed -Failures ($failures.ToArray()) -SummaryObject $observed `
-        -CoverageGaps @('P1''s game is opened from the test copy, not through Steam.', 'The joined lobby does not exist; joining the server is steps 04-06.')
+        -CoverageGaps @('P1''s game is opened from the test copy, not through Steam.', $(if ($Part -eq 'Tutorial') { 'The tutorial rooms were skipped through the game''s own tutorial end. Joining the server is steps 04-06.' } else { 'The joined lobby does not exist; joining the server is steps 04-06.' }))
     if ($rec.outcome -ne 'VERIFIED') { exit 1 }
 }

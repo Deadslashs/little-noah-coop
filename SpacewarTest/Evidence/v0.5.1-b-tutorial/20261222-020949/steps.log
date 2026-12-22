@@ -1,0 +1,28 @@
+2026-12-22T02:09:49.5777388Z Evidence 20261222-020949 (LauncherHosting, step 03). NoahCoop=not-applicable TestDriver=not-loaded
+2026-12-22T02:09:51.6302778Z SteamServerTest.exe 243AC291EABC
+2026-12-22T02:09:52.0550462Z P1's game opened on a new file, pid 97240
+2026-12-22T02:10:29.8013413Z CHECK PASS: P1 is playing the introduction, with no save yet and nothing hosted - free play in ma_tutorial_01
+2026-12-22T02:10:30.2830129Z press: Host Co-op during the introduction
+2026-12-22T02:10:30.7579454Z press: slot 1
+2026-12-22T02:10:39.9138645Z status: Hosting slot server: waiting - Waiting for P1 to finish the introduction | Steam: not yet logged on
+2026-12-22T02:10:39.9183814Z CHECK PASS: a slot without a save can be hosted and waits for the introduction - Slot 1: no save yet (new file)  |  no co-op session yet; Hosting slot server: waiting - Waiting for P1 to finish the introduction | Steam: not yet logged on
+2026-12-22T02:10:41.9747806Z status: Hosting slot server: waiting - Waiting for P1 to finish the introduction: P1's slot has no save yet | Steam: server online
+2026-12-22T02:10:41.9808845Z CHECK PASS: the server reaches Steam although P1's game was already open - 2 s after it began waiting
+2026-12-22T02:10:48.2995028Z CHECK PASS: P1's open game is kept: one server, one watchdog, no second game - servers 1, games 1
+2026-12-22T02:10:56.6205706Z probe hello-waiting: exit 0; 2026-12-22T02:10:56.5882609Z PROBE status=NO_ANSWER server=type 4, ...0648 elapsedMs=8019 hellos=23 / 2026-12-22T02:10:56.5887110Z Done.
+2026-12-22T02:10:56.6283898Z CHECK PASS: a hello during the introduction is declined - no answer; the server logged the refusal
+2026-12-22T02:10:56.6352899Z CHECK PASS: no world exists while P1 plays - no session, save or seed
+2026-12-22T02:11:19.2499904Z status: Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online
+2026-12-22T02:11:19.2574765Z CHECK PASS: the server initializes from P1's first save by itself - ready 13 s after the save
+2026-12-22T02:11:21.0198269Z CHECK PASS: nothing was restarted - server 81804, game 97240
+2026-12-22T02:11:21.0305875Z CHECK PASS: ready came last, after the save folder and the world were verified - Save path moved > Initialization verified > Server ready
+2026-12-22T02:11:21.2432476Z probe hello-ready: exit 0; 2026-12-22T02:11:21.2166906Z PROBE status=ANSWERED server=type 4, ...0648 elapsedMs=34 hellos=1 where=Town0001 / 2026-12-22T02:11:21.2170281Z Done.
+2026-12-22T02:11:21.2515569Z CHECK PASS: the ready server answers - hello answered through the session's Steam ID
+2026-12-22T02:11:26.3555036Z CHECK PASS: the server only read P1's save - unchanged
+2026-12-22T02:11:26.3641217Z status: Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online
+2026-12-22T02:11:26.3721156Z press: Stop Hosting
+2026-12-22T02:11:26.8293246Z press: Save & Quit
+2026-12-22T02:11:30.1322572Z press: Back
+2026-12-22T02:11:30.5534519Z CHECK PASS: P1's game keeps running after hosting stops - pid 97240
+2026-12-22T02:11:34.8994898Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-22T02:11:35.0529955Z RESULT: VERIFIED

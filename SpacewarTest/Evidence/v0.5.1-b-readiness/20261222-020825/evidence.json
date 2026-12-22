@@ -1,0 +1,482 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "ReadinessGate",
+  "decisions": [
+    "S09"
+  ],
+  "timestampUtc": "2026-12-22T02:09:45.1889955Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "CA0B50C7CA56FF29883EEEB3B75A1C606CE3C13AF13B357DF9EFA89A26AD1B62",
+    "noahCoopShort": "CA0B50C7CA56",
+    "testDriverSha256": "D5CDBC07E21E5CD5B38422E339A922794125D4A61D485B1DBF2AFC5F63F39F14",
+    "testDriverShort": "D5CDBC07E21E",
+    "steamProbeSha256": "243AC291EABCFC743A2FEB88398E0DB7F6C21ADE3A54DAADBD89FD1E30E45ED6",
+    "steamProbeShort": "243AC291EABC"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "gate:server",
+      "before-world:steam-probe",
+      "before-noah:steam-probe",
+      "before-menu:steam-probe",
+      "before-network:steam-probe",
+      "before-steam:steam-probe",
+      "before-saves:steam-probe",
+      "answer-first-ready:steam-probe",
+      "after-noah:steam-probe",
+      "answer-after-the-server-Noah:steam-probe",
+      "after-saves:steam-probe",
+      "after-network:steam-probe",
+      "after-menu:steam-probe",
+      "answer-after-every-condition:steam-probe"
+    ],
+    "processes": [
+      {
+        "tag": "gate",
+        "role": "server",
+        "pid": 85272,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\gate-unity.log\" -noah-server \"<work>\\p1\" -noah-seed \"<work>\\seed\\SaveData00.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-failure-audit -noah-fail-world-hold",
+        "startedUtc": "2026-12-22T02:08:27.1198989Z",
+        "stoppedUtc": "2026-12-22T02:09:43.7719835Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 763.8,
+        "cpuSeconds": 124.55,
+        "respondingSamples": 139,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "before-world",
+        "role": "steam-probe",
+        "pid": 105884,
+        "arguments": "probe \"<work>\\server-id.txt\" 9000 expect-no-answer",
+        "startedUtc": "2026-12-22T02:08:40.7353237Z",
+        "stoppedUtc": "2026-12-22T02:08:50.0146397Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "before-noah",
+        "role": "steam-probe",
+        "pid": 98216,
+        "arguments": "probe \"<work>\\server-id.txt\" 2500 expect-no-answer",
+        "startedUtc": "2026-12-22T02:08:52.2315474Z",
+        "stoppedUtc": "2026-12-22T02:08:54.8848180Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "before-menu",
+        "role": "steam-probe",
+        "pid": 102928,
+        "arguments": "probe \"<work>\\server-id.txt\" 2500 expect-no-answer",
+        "startedUtc": "2026-12-22T02:08:59.0739756Z",
+        "stoppedUtc": "2026-12-22T02:09:01.7248842Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "before-network",
+        "role": "steam-probe",
+        "pid": 104464,
+        "arguments": "probe \"<work>\\server-id.txt\" 2500 expect-no-answer",
+        "startedUtc": "2026-12-22T02:09:04.8631200Z",
+        "stoppedUtc": "2026-12-22T02:09:07.5140914Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "before-steam",
+        "role": "steam-probe",
+        "pid": 46276,
+        "arguments": "probe \"<work>\\server-id.txt\" 2500 expect-no-answer",
+        "startedUtc": "2026-12-22T02:09:10.7996704Z",
+        "stoppedUtc": "2026-12-22T02:09:13.4559430Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "before-saves",
+        "role": "steam-probe",
+        "pid": 100460,
+        "arguments": "probe \"<work>\\server-id.txt\" 2500 expect-no-answer",
+        "startedUtc": "2026-12-22T02:09:21.3934375Z",
+        "stoppedUtc": "2026-12-22T02:09:21.5620623Z",
+        "exitCode": 3
+      },
+      {
+        "tag": "answer-first-ready",
+        "role": "steam-probe",
+        "pid": 21516,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 10000",
+        "startedUtc": "2026-12-22T02:09:23.2558516Z",
+        "stoppedUtc": "2026-12-22T02:09:23.4053173Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "after-noah",
+        "role": "steam-probe",
+        "pid": 65516,
+        "arguments": "probe \"<work>\\server-id.txt\" 2500 expect-no-answer",
+        "startedUtc": "2026-12-22T02:09:24.9693424Z",
+        "stoppedUtc": "2026-12-22T02:09:27.6152146Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "answer-after-the-server-Noah",
+        "role": "steam-probe",
+        "pid": 100256,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 10000",
+        "startedUtc": "2026-12-22T02:09:29.2583571Z",
+        "stoppedUtc": "2026-12-22T02:09:29.4440419Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "after-saves",
+        "role": "steam-probe",
+        "pid": 26160,
+        "arguments": "probe \"<work>\\server-id.txt\" 2500 expect-no-answer",
+        "startedUtc": "2026-12-22T02:09:31.1199970Z",
+        "stoppedUtc": "2026-12-22T02:09:31.2888052Z",
+        "exitCode": 3
+      },
+      {
+        "tag": "after-network",
+        "role": "steam-probe",
+        "pid": 104848,
+        "arguments": "probe \"<work>\\server-id.txt\" 2500 expect-no-answer",
+        "startedUtc": "2026-12-22T02:09:32.9754635Z",
+        "stoppedUtc": "2026-12-22T02:09:35.6339994Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "after-menu",
+        "role": "steam-probe",
+        "pid": 82588,
+        "arguments": "probe \"<work>\\server-id.txt\" 2500 expect-no-answer",
+        "startedUtc": "2026-12-22T02:09:37.8088834Z",
+        "stoppedUtc": "2026-12-22T02:09:40.4619002Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "answer-after-every-condition",
+        "role": "steam-probe",
+        "pid": 105880,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 10000",
+        "startedUtc": "2026-12-22T02:09:42.5671816Z",
+        "stoppedUtc": "2026-12-22T02:09:42.7372326Z",
+        "exitCode": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261222-020825 (ReadinessGate, step 03). NoahCoop=CA0B50C7CA56 TestDriver=D5CDBC07E21E",
+    "SteamServerTest.exe 243AC291EABC",
+    "gate server started without graphics, pid 85272",
+    "command: failgate status",
+    "probe before-world: exit 0; 2026-12-22T02:08:49.9938156Z PROBE status=NO_ANSWER server=type 4, ...0328 elapsedMs=9014 hellos=25 / 2026-12-22T02:08:49.9942560Z Done.",
+    "command: failgate status",
+    "command: failgate noah on",
+    "command: failgate world off",
+    "command: failgate status",
+    "probe before-noah: exit 0; 2026-12-22T02:08:54.8664606Z PROBE status=NO_ANSWER server=type 4, ...0328 elapsedMs=2508 hellos=7 / 2026-12-22T02:08:54.8668423Z Done.",
+    "command: failgate status",
+    "command: failtutorial open unknown",
+    "command: failgate noah off",
+    "command: failgate status",
+    "command: failgate status",
+    "probe before-menu: exit 0; 2026-12-22T02:09:01.7063313Z PROBE status=NO_ANSWER server=type 4, ...0328 elapsedMs=2504 hellos=7 / 2026-12-22T02:09:01.7067470Z Done.",
+    "command: failgate status",
+    "command: failsteam network-off",
+    "command: failtutorial close",
+    "command: failgate status",
+    "command: failgate status",
+    "probe before-network: exit 0; 2026-12-22T02:09:07.4930727Z PROBE status=NO_ANSWER server=type 4, ...0328 elapsedMs=2501 hellos=7 / 2026-12-22T02:09:07.4934645Z Done.",
+    "command: failgate status",
+    "command: failsteam refuse 50",
+    "command: failsteam logoff",
+    "command: failgate status",
+    "command: failsteam network-on",
+    "command: failgate status",
+    "probe before-steam: exit 0; 2026-12-22T02:09:13.4376951Z PROBE status=NO_ANSWER server=type 4, ...0328 elapsedMs=2509 hellos=7 / 2026-12-22T02:09:13.4380849Z Done.",
+    "command: failgate status",
+    "command: failgate saves on",
+    "command: failsteam refuse 0",
+    "command: failgate status",
+    "command: failgate status",
+    "command: failgate status",
+    "command: failgate status",
+    "command: failgate status",
+    "command: failgate status",
+    "command: failgate status",
+    "command: failgate status",
+    "probe before-saves: exit 3; 2026-12-22T02:09:21.5450453Z PROBE status=ANSWERED server=type 4, ...0328 elapsedMs=23 hellos=1 where=Town0001 / 2026-12-22T02:09:21.5453867Z Done.",
+    "command: failgate status",
+    "command: failgate saves off",
+    "command: failgate status",
+    "probe answer-first-ready: exit 0; 2026-12-22T02:09:23.3879054Z PROBE status=ANSWERED server=type 4, ...0328 elapsedMs=4 hellos=1 where=Town0001 / 2026-12-22T02:09:23.3882109Z Done.",
+    "command: failgate noah on",
+    "command: failgate status",
+    "command: failgate status",
+    "probe after-noah: exit 0; 2026-12-22T02:09:27.5971554Z PROBE status=NO_ANSWER server=type 4, ...0328 elapsedMs=2501 hellos=7 / 2026-12-22T02:09:27.5975323Z Done.",
+    "command: failgate status",
+    "command: failgate noah off",
+    "command: failgate status",
+    "probe answer-after-the-server-Noah: exit 0; 2026-12-22T02:09:29.4268373Z PROBE status=ANSWERED server=type 4, ...0328 elapsedMs=33 hellos=1 where=Town0001 / 2026-12-22T02:09:29.4271861Z Done.",
+    "command: failnoah status",
+    "command: failgate saves on",
+    "command: failgate status",
+    "probe after-saves: exit 3; 2026-12-22T02:09:31.2727045Z PROBE status=ANSWERED server=type 4, ...0328 elapsedMs=23 hellos=1 where=Town0001 / 2026-12-22T02:09:31.2730263Z Done.",
+    "command: failgate status",
+    "command: failgate saves off",
+    "command: failsteam network-off",
+    "command: failgate status",
+    "probe after-network: exit 0; 2026-12-22T02:09:35.6165874Z PROBE status=NO_ANSWER server=type 4, ...0328 elapsedMs=2508 hellos=7 / 2026-12-22T02:09:35.6169981Z Done.",
+    "command: failgate status",
+    "command: failsteam network-on",
+    "command: failtutorial open unknown",
+    "command: failgate status",
+    "probe after-menu: exit 0; 2026-12-22T02:09:40.4440392Z PROBE status=NO_ANSWER server=type 4, ...0328 elapsedMs=2505 hellos=7 / 2026-12-22T02:09:40.4444487Z Done.",
+    "command: failgate status",
+    "command: failtutorial close",
+    "command: failgate status",
+    "command: failgate status",
+    "probe answer-after-every-condition: exit 0; 2026-12-22T02:09:42.7171522Z PROBE status=ANSWERED server=type 4, ...0328 elapsedMs=21 hellos=1 where=Town0001 / 2026-12-22T02:09:42.7175213Z Done."
+  ],
+  "expectations": [
+    "Any single failing condition keeps the server unready and hellos unanswered; it is ready only once all hold."
+  ],
+  "observed": {
+    "checks": [
+      {
+        "check": "before ready: only 'world' failing keeps the server unready",
+        "passed": true,
+        "detail": "state=starting step=Validating the world; hellos declined 25, answered 0"
+      },
+      {
+        "check": "before ready: only 'noah' failing keeps the server unready",
+        "passed": true,
+        "detail": "state=starting step=Keeping the server's Noah out of play; hellos declined 7, answered 0"
+      },
+      {
+        "check": "before ready: only 'menu' failing keeps the server unready",
+        "passed": true,
+        "detail": "state=paused step=Waiting for P1: a menu the server does not know is open (TutorialMenu id TutorialMenu state Opened, tutorial tut_not_in_game); hellos declined 7, answered 0"
+      },
+      {
+        "check": "before ready: only 'network' failing keeps the server unready",
+        "passed": true,
+        "detail": "state=starting step=Waiting for Steam networking; hellos declined 0, answered 0"
+      },
+      {
+        "check": "before ready: only 'steam' failing keeps the server unready",
+        "passed": true,
+        "detail": "state=starting step=Logging in to Steam; hellos declined 0, answered 0"
+      },
+      {
+        "check": "before ready: only 'saves' failing keeps the server unready",
+        "passed": false,
+        "detail": "state=ready step=Ready for players; hellos declined 0, answered 0"
+      },
+      {
+        "check": "the server never reported ready while a condition was failing",
+        "passed": false,
+        "detail": "ready lines 2"
+      },
+      {
+        "check": "with every condition met the server is ready and answers (first ready)",
+        "passed": true,
+        "detail": "ready: Ready for players"
+      },
+      {
+        "check": "after ready: only 'noah' failing keeps the server unready",
+        "passed": true,
+        "detail": "state=unavailable step=Keeping the server's Noah out of play; hellos declined 7, answered 0"
+      },
+      {
+        "check": "with every condition met the server is ready and answers (after the server Noah)",
+        "passed": true,
+        "detail": "ready: Ready for players"
+      },
+      {
+        "check": "the server Noah is switched off again",
+        "passed": true,
+        "detail": "colliders on 0/2"
+      },
+      {
+        "check": "after ready: only 'saves' failing keeps the server unready",
+        "passed": false,
+        "detail": "state=ready step=Ready for players; hellos declined 0, answered 0"
+      },
+      {
+        "check": "after ready: only 'network' failing keeps the server unready",
+        "passed": true,
+        "detail": "state=unavailable step=Waiting for Steam networking; hellos declined 0, answered 0"
+      },
+      {
+        "check": "after ready: only 'menu' failing keeps the server unready",
+        "passed": true,
+        "detail": "state=paused step=Waiting for P1: a menu the server does not know is open (TutorialMenu id TutorialMenu state Opened, tutorial tut_not_in_game); hellos declined 7, answered 0"
+      },
+      {
+        "check": "with every condition met the server is ready and answers (after every condition)",
+        "passed": true,
+        "detail": "ready: Ready for players"
+      },
+      {
+        "check": "nothing was saved outside the isolated folder",
+        "passed": true,
+        "detail": "files outside 0"
+      },
+      {
+        "check": "P1's save was only read",
+        "passed": true,
+        "detail": "unchanged"
+      },
+      {
+        "check": "one server process throughout",
+        "passed": true,
+        "detail": "pid 85272"
+      }
+    ],
+    "gates": [
+      {
+        "phase": "before",
+        "condition": "world",
+        "before": "2026-12-22T02:08:40.3711837Z failgate: status; failing=[world] ready=False everReady=False declined=0 answered=0 status=\"starting: Validating the world\" state=Main room=/Town0001 free=True",
+        "after": "2026-12-22T02:08:50.1658848Z failgate: status; failing=[world] ready=False everReady=False declined=25 answered=0 status=\"starting: Validating the world\" state=Main room=/Town0001 free=True",
+        "published": "state=starting step=Validating the world",
+        "declined": 25
+      },
+      {
+        "phase": "before",
+        "condition": "noah",
+        "before": "2026-12-22T02:08:51.7696725Z failgate: status; failing=[noah] ready=False everReady=False declined=25 answered=0 status=\"starting: Keeping the server's Noah out of play\" state=Main room=/Town0001 free=True",
+        "after": "2026-12-22T02:08:54.9823367Z failgate: status; failing=[noah] ready=False everReady=False declined=32 answered=0 status=\"starting: Keeping the server's Noah out of play\" state=Main room=/Town0001 free=True",
+        "published": "state=starting step=Keeping the server's Noah out of play",
+        "declined": 7
+      },
+      {
+        "phase": "before",
+        "condition": "menu",
+        "before": "2026-12-22T02:08:58.5889946Z failgate: status; failing=[menu] ready=False everReady=False declined=32 answered=0 status=\"paused: Waiting for P1: a menu the server does not know is open (TutorialMenu id TutorialMenu state Opened, tutorial tut_not_in_game)\" state=Menu room=/Town0001 free=False",
+        "after": "2026-12-22T02:09:01.7967446Z failgate: status; failing=[menu] ready=False everReady=False declined=39 answered=0 status=\"paused: Waiting for P1: a menu the server does not know is open (TutorialMenu id TutorialMenu state Opened, tutorial tut_not_in_game)\" state=Menu room=/Town0001 free=False",
+        "published": "state=paused step=Waiting for P1: a menu the server does not know is open (TutorialMenu id TutorialMenu state Opened, tutorial tut_not_in_game)",
+        "declined": 7
+      },
+      {
+        "phase": "before",
+        "condition": "network",
+        "before": "2026-12-22T02:09:04.4019966Z failgate: status; failing=[network] ready=False everReady=False declined=39 answered=0 status=\"starting: Waiting for Steam networking\" state=Main room=/Town0001 free=True",
+        "after": "2026-12-22T02:09:07.6092570Z failgate: status; failing=[network] ready=False everReady=False declined=39 answered=0 status=\"starting: Waiting for Steam networking\" state=Main room=/Town0001 free=True",
+        "published": "state=starting step=Waiting for Steam networking",
+        "declined": 0
+      },
+      {
+        "phase": "before",
+        "condition": "steam",
+        "before": "2026-12-22T02:09:10.4154893Z failgate: status; failing=[steam] ready=False everReady=False declined=39 answered=0 status=\"starting: Logging in to Steam\" state=Main room=/Town0001 free=True",
+        "after": "2026-12-22T02:09:13.6211847Z failgate: status; failing=[steam] ready=False everReady=False declined=39 answered=0 status=\"starting: Logging in to Steam\" state=Main room=/Town0001 free=True",
+        "published": "state=starting step=Logging in to Steam",
+        "declined": 0
+      },
+      {
+        "phase": "before",
+        "condition": "saves",
+        "before": "2026-12-22T02:09:21.0368116Z failgate: status; failing=[saves] ready=True everReady=True declined=39 answered=14 status=\"ready: Ready for players\" state=Main room=/Town0001 free=True",
+        "after": "2026-12-22T02:09:21.6374607Z failgate: status; failing=[saves] ready=True everReady=True declined=39 answered=15 status=\"ready: Ready for players\" state=Main room=/Town0001 free=True",
+        "published": "state=ready step=Ready for players",
+        "declined": 0
+      },
+      {
+        "phase": "after",
+        "condition": "noah",
+        "before": "2026-12-22T02:09:24.4422878Z failgate: status; failing=[noah] ready=False everReady=True declined=39 answered=16 status=\"unavailable: Keeping the server's Noah out of play\" state=Main room=/Town0001 free=True",
+        "after": "2026-12-22T02:09:27.6509056Z failgate: status; failing=[noah] ready=False everReady=True declined=46 answered=16 status=\"unavailable: Keeping the server's Noah out of play\" state=Main room=/Town0001 free=True",
+        "published": "state=unavailable step=Keeping the server's Noah out of play",
+        "declined": 7
+      },
+      {
+        "phase": "after",
+        "condition": "saves",
+        "before": "2026-12-22T02:09:30.6557680Z failgate: status; failing=[saves] ready=True everReady=True declined=46 answered=17 status=\"ready: Ready for players\" state=Main room=/Town0001 free=True",
+        "after": "2026-12-22T02:09:31.4579707Z failgate: status; failing=[saves] ready=True everReady=True declined=46 answered=18 status=\"ready: Ready for players\" state=Main room=/Town0001 free=True",
+        "published": "state=ready step=Ready for players",
+        "declined": 0
+      },
+      {
+        "phase": "after",
+        "condition": "network",
+        "before": "2026-12-22T02:09:32.4601233Z failgate: status; failing=[network] ready=False everReady=True declined=46 answered=18 status=\"unavailable: Waiting for Steam networking\" state=Main room=/Town0001 free=True",
+        "after": "2026-12-22T02:09:35.6681160Z failgate: status; failing=[network] ready=False everReady=True declined=46 answered=18 status=\"unavailable: Waiting for Steam networking\" state=Main room=/Town0001 free=True",
+        "published": "state=unavailable step=Waiting for Steam networking",
+        "declined": 0
+      },
+      {
+        "phase": "after",
+        "condition": "menu",
+        "before": "2026-12-22T02:09:37.4719772Z failgate: status; failing=[menu] ready=False everReady=True declined=46 answered=25 status=\"unavailable: Checking a blocking menu\" state=Menu room=/Town0001 free=False",
+        "after": "2026-12-22T02:09:40.4805262Z failgate: status; failing=[menu] ready=False everReady=True declined=53 answered=25 status=\"paused: Waiting for P1: a menu the server does not know is open (TutorialMenu id TutorialMenu state Opened, tutorial tut_not_in_game)\" state=Menu room=/Town0001 free=False",
+        "published": "state=paused step=Waiting for P1: a menu the server does not know is open (TutorialMenu id TutorialMenu state Opened, tutorial tut_not_in_game)",
+        "declined": 7
+      }
+    ]
+  },
+  "failures": [
+    "before ready: only 'saves' failing keeps the server unready - state=ready step=Ready for players; hellos declined 0, answered 0",
+    "the server never reported ready while a condition was failing - ready lines 2",
+    "after ready: only 'saves' failing keeps the server unready - state=ready step=Ready for players; hellos declined 0, answered 0"
+  ],
+  "coverageGaps": [
+    "Conditions are broken by the isolated test driver. The hello is the network probe's; players' games join from step 04."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "after-menu.err",
+      "after-menu.log",
+      "after-network.err",
+      "after-network.log",
+      "after-noah.err",
+      "after-noah.log",
+      "after-saves.err",
+      "after-saves.log",
+      "answer-after-every-condition.err",
+      "answer-after-every-condition.log",
+      "answer-after-the-server-Noah.err",
+      "answer-after-the-server-Noah.log",
+      "answer-first-ready.err",
+      "answer-first-ready.log",
+      "before-menu.err",
+      "before-menu.log",
+      "before-network.err",
+      "before-network.log",
+      "before-noah.err",
+      "before-noah.log",
+      "before-saves.err",
+      "before-saves.log",
+      "before-steam.err",
+      "before-steam.log",
+      "before-world.err",
+      "before-world.log",
+      "evidence.json",
+      "gate-mod.log",
+      "gate-phase.log",
+      "gate-server.log",
+      "gate-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}
