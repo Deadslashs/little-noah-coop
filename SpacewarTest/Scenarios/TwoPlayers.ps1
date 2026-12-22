@@ -53,6 +53,7 @@ Check 'each player has a character of their own' (@($ids | Select-Object -Unique
 [void](Wait-ServerCondition -Context $ctx -Description 'both players are told' -Seconds 15 -Condition { if ((Said 'P1') -match 'Your friend is in the co-op world as P2' -and (Said 'P2') -match 'You are in the co-op world as P2') { return $true }; return $null })
 Save-Picture (Get-Process -Id @(Games)[0].ProcessId).MainWindowHandle 'p1-two-players'; Save-Picture (Get-Process -Id $p2.Id).MainWindowHandle 'p2-two-players'
 
+if ($RunOnly) { Step 'RunOnly: readiness, duplicate, third player, tutorial and empty-session checks and the first run are left out'; Send-Invitation $playerB } else {
 [void](Driver 'failgate status' 'failgate: ')   # the controls are ready before the first condition breaks
 foreach ($c in @(
     @('world', 'failgate unready on', 'failgate unready off'), @('noah', 'failgate noah on', 'failgate noah off'),
@@ -135,8 +136,11 @@ Wait-World 'P1' 'Admitted' 'P1 back'; Wait-World 'P2' 'Admitted' 'P2 back'
 Wait-Slots $bothIn 'both in after the empty session'
 Check 'players can come back into an empty session' ($true) 'frozen without players, going on with them'
 
+}
+
 # ---- A run: slots stay with their players, nobody comes in ----
 [void](Wait-Status $main 'Ready: waiting in town' 60 'ready for a run')
+if (!$RunOnly) {
 $n = @(ServerLog).Count
 Press (Wait-Id $main 'StartRun') 'Start run'
 [void](Wait-Log 'Room checkpoint: stg_.* saved to slot 1: True' 240 'the first room checkpoint' $n)
@@ -148,5 +152,34 @@ Wait-Slots 'slot2=A in2=False' 'P2 left during the run'
 [void](Ask 'P2' 'route hold off')
 Wait-World 'P2' 'InRun' 'live entry is v0.5.5-b'
 Check 'a slot stays with its player during a run' ((Extra 'B' 'InRun') -and (Slots) -match 'slot2=A in2=False') 'neither given away nor re-entered'
+}
+
+# ---- Leaving while a run starts: the slot is kept from the start command on (S16) ----
+function End-Run([string]$what) {
+    $n = @(ServerLog).Count
+    [void](Driver 'endrun giveup' 'endrun: ')
+    [void](Wait-Log 'Slots: P2''s slot is free again: the world is back in town' 120 "back in town after $what" $n)
+    [void](Wait-Status $main 'Ready: waiting in town' 90 'ready for another run')
+    Wait-World 'P2' 'Admitted' 'in town again'; Wait-Slots $bothIn 'both in after the run'
+    Check "a slot kept through $what is free again in town" ($true) 'and its player comes back in'
+}
+if (!$RunOnly) { End-Run 'the first run' }
+# First as the game is, then with its dungeon ID hidden from the slots for 5 s, so that the world still looks like town.
+foreach ($how in 'as the game is', 'with no dungeon ID yet') {
+    [void](Driver 'slots drop' 'slot-watch: watching')
+    if ($how -ne 'as the game is') { [void](Driver 'slots blind' 'slot-watch: watching') }
+    $n = @(ServerLog).Count; $w = @(Read-ServerLogLines -Path $serverTrace).Count
+    Press (Wait-Id $main 'StartRun') 'Start run'
+    [void](Wait-Log 'Starting dungeon' 30 'the run starts' $n)
+    $b = Extra 'B' 'InRun' 12
+    [void](Wait-Log 'Room checkpoint: stg_.* saved to slot 1: True' 240 'the first room checkpoint' $n)
+    $seen = @(Read-ServerLogLines -Path $serverTrace | Select-Object -Skip $w | Where-Object { $_ -match 'slot-watch: ' } | ForEach-Object { $_ -replace '^\S+ slot-watch: ', '' })
+    $seen | ForEach-Object { Step "watch: $_" }
+    $new = @(ServerLog | Select-Object -Skip $n)
+    Check "leaving on the first check after the start command keeps the slot, $how" ([bool]($seen -match 'P2 left \(True\)') -and (Slots) -match 'slot2=A in2=False' -and !($seen -match 'slot2=(nobody|B|other)') -and !($new -match 'slot is free')) 'on every check up to the first room'
+    Check "a third player gets nothing meanwhile, $how" $b $extra
+    Wait-World 'P2' 'InRun' 'its slot waits for it'
+    if ($how -eq 'as the game is') { End-Run 'the second run' }
+}
 Stop-Hosting 'slots'
 Check 'no Steam ID reached a log' (!(@(Get-ChildItem -LiteralPath $ctx.EvidenceDir -File | Select-String -Pattern $playerA, $playerB, '7656119\d{10}').Count)) 'server and game logs name attachments and slots only'

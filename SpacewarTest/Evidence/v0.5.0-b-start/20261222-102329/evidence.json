@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "step": "08",
+  "scenario": "StartCommand",
+  "decisions": [
+    "S02",
+    "S04",
+    "S10"
+  ],
+  "timestampUtc": "2026-12-22T10:24:57.5934370Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "DA73F1FF4CE09216B1D0884B10A9C752ED499C802CCBE4E41613046CA659EA3C",
+    "noahCoopShort": "DA73F1FF4CE0",
+    "testDriverSha256": "50E7D80FCBB2CF14AE8321389B30F47A0B68488DA116E378478F98B47E79A3FB",
+    "testDriverShort": "50E7D80FCBB2",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated+slot-session",
+    "sourceSave": "early+fresh seed",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-failure-audit",
+      "-noah-playthrough-store"
+    ],
+    "startupOrder": [
+      "host:server"
+    ],
+    "processes": [
+      {
+        "tag": "host",
+        "role": "server",
+        "pid": 86204,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\host-unity.log\" -noah-server \"<work>\\p1\" -noah-seed \"<work>\\host\\SaveData00.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-failure-audit",
+        "startedUtc": "2026-12-22T10:23:30.3932055Z",
+        "stoppedUtc": "2026-12-22T10:24:56.2668162Z",
+        "exitCode": -1073741819,
+        "peakWorkingSetMB": 822.6,
+        "cpuSeconds": 128.17,
+        "respondingSamples": 97,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261222-102329 (StartCommand, step 08). NoahCoop=DA73F1FF4CE0 TestDriver=50E7D80FCBB2",
+    "host server started without graphics, pid 86204",
+    "command: failsteam network-off",
+    "command: failsteam network-on",
+    "command: failmenu unknown",
+    "command: failmenu close",
+    "command: tryentry"
+  ],
+  "expectations": [
+    "Normal hosting waits in town until P1's start command and counts a command only while its status says so; commands during startup, without networking, during a blocking menu, during a run, while a run ends, while waiting for P1's save, repeated, or left locked are discarded and never start a later run; test automation cannot start a run; three runs need three commands; a suspended dungeon resumes under normal hosting without a command."
+  ],
+  "observed": {
+    "checks": [
+      "the server runs as normal hosting",
+      "a command during startup is discarded (the server has not reached town yet)",
+      "ready in town, no run starts without a command (20 s)",
+      "a command without networking is discarded (the server is not ready (unavailable: Waiting for Steam networking))",
+      "after networking returns, no run starts",
+      "a command while a blocking menu opens is discarded (the server is not ready (unavailable: Checking a blocking menu))",
+      "a command while a blocking menu holds play is discarded (a menu the server does not know is open)",
+      "after the menu closes, no run starts",
+      "a dungeon start from the test driver is refused"
+    ],
+    "network": "2026-12-22T10:24:09.8275358Z Start command ignored: the server is not ready (unavailable: Waiting for Steam networking). Give it again once the server waits in town",
+    "menu": "2026-12-22T10:24:24.8866865Z Start command ignored: the server is not ready (unavailable: Checking a blocking menu). Give it again once the server waits in town"
+  },
+  "failures": [
+    "Server process 86204 exited (code -1073741819) while waiting for run 1's first room"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "host-mod.log",
+      "host-phase.log",
+      "host-server.log",
+      "host-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

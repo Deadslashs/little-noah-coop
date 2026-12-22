@@ -36,6 +36,25 @@ namespace NoahCoop
         static int connected;
         static float nextCharacters, nextSpawn;
 
+        // A run lasts from its start command until the world is back in town, whatever the game's dungeon ID says in between:
+        // the start command returns without one and it follows by the next frame. The reservation (S16) must not depend on that.
+        static bool run, runSeen;
+        static float idleSince;
+        internal static void RunStarts() { run = true; runSeen = false; idleSince = 0; ClearCharacters("a run starts"); }
+        static bool InDungeon(GameManager gm) => gm?.GetStageMng() is { } st && st.GetDungeonId().IsValid();
+        static bool InRun(GameManager gm) => run || InDungeon(gm);
+        static void FollowRun(GameManager gm, float now)
+        {
+            if (InDungeon(gm)) { run = runSeen = true; return; }
+            if (!run) return;
+            if (!InTown(gm)) { idleSince = 0; return; }
+            if (idleSince == 0) idleSince = now;
+            // Without a dungeon yet, town may only be the moment before it. After 10 s the start has failed.
+            if (!runSeen && now - idleSince < 10) return;
+            if (!runSeen) ServerMode.Log("Slots: the run did not start; the world is still in town");
+            run = false;
+        }
+
         static string Name(Slot s) => $"P{s.Number}";
 
         // A request to come in. False when it names no attachment of this account.
@@ -70,7 +89,7 @@ namespace NoahCoop
             // The same account again, while its first connection still counts: it never gets a second slot.
             if (slot != null && slot.Connected && now - slot.Seen <= Silence && ServerAccess.Counts(slot.Attachment)) return JoinCode.AlreadyIn;
             var gm = Manager;
-            if (gm?.GetStageMng() is { } st && st.GetDungeonId().IsValid()) return JoinCode.InRun;
+            if (InRun(gm)) return JoinCode.InRun;
             if (!InTown(gm)) return JoinCode.NotReady;
             bool host = player == ServerAccess.Host();
             if (!host && ServerAccess.HostTutorialUnfinished()) return JoinCode.HostTutorial;   // S18: both, not only the guest's
@@ -101,9 +120,9 @@ namespace NoahCoop
         {
             s.Connected = false; s.Attachment = 0;
             RemoveCharacter(s, why);
-            bool run = Manager?.GetStageMng() is { } st && st.GetDungeonId().IsValid();
-            if (!run) s.Player = 0;
-            ServerMode.Log($"Slots: {Name(s)} {why}; {(run ? "the slot stays with that account during the run" : "the slot is free")}; {Summary}");
+            bool kept = InRun(Manager);
+            if (!kept) s.Player = 0;
+            ServerMode.Log($"Slots: {Name(s)} {why}; {(kept ? "the slot stays with that account during the run" : "the slot is free")}; {Summary}");
             Count();
         }
 
@@ -122,7 +141,8 @@ namespace NoahCoop
         {
             float now = Time.realtimeSinceStartup;
             var gm = Manager;
-            bool town = InTown(gm);
+            FollowRun(gm, now);
+            bool town = !run && InTown(gm);
             foreach (var s in slots)
             {
                 if (s.Player == 0) continue;
@@ -145,7 +165,7 @@ namespace NoahCoop
         // reaches it (step 09) it stands in town without colliders and takes part in nothing; it does not go on runs.
         static GameManager Manager => ProbeBehaviour.Manager is { } gm && !gm.WasCollected ? gm : null;
         static bool InTown(GameManager gm) =>
-            gm != null && gm.IsGameStarted() && !gm.IsLoading() && gm.GetStageMng() is { } st && !st.GetDungeonId().IsValid() && !gm.GetStateTarget().IsReserve();
+            gm != null && gm.IsGameStarted() && !gm.IsLoading() && gm.GetStageMng() != null && !InDungeon(gm) && !gm.GetStateTarget().IsReserve();
 
         static bool Listed(GameManager gm, BattleCharaData c)
         {

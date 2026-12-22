@@ -1381,6 +1381,17 @@ It passed twice, 22 checks each ([1](../SpacewarTest/Evidence/v0.5.1-b-lobby/202
 - If P1 takes an invitation back during a run, that guest's game lets go of the server although the slot stays reserved. Step 08 settles reservations during a run.
 - Coming back into a running run is v0.5.5-b.
 
+**Correction after review (2026-12-22).** Build `NoahCoop.dll` `DA73F1FF4CE0`, driver `50E7D80FCBB2`; one code comment was corrected afterwards. The review of commit `f2b39530` found that a player who leaves during the change from town to a dungeon was judged by the game's dungeon ID alone, and that no test covered it.
+
+- **What the game does.** The start command returns while the ID is still empty, and the ID is there by the next frame. The slots are checked once per frame. In every measured start they already saw the ID at their first check, so the slot was kept even before this correction. That was the game's timing, not a rule of ours.
+- **Change.** A run now begins for the slots with the start command itself and lasts until the world is back in town. If no dungeon follows within 10 s in town, the start counts as failed and the normal town rules return. That failure path has not been run.
+- **Test.** P2 leaves at the first check after the start command, once as the game is and once with the ID hidden from the slots for 5 s, so that the world looks like town. Both times P2's slot was kept up to the first room and an invited third player got nothing. A [control build](../SpacewarTest/Evidence/v0.5.1-b-slots/20261222-100221/steps.log) without the new rule lost the slot in the second case, so the test does catch the fault.
+
+`Test-LauncherHosting.ps1 -Part Slots` passed with [33 checks](../SpacewarTest/Evidence/v0.5.1-b-slots/20261222-100503/steps.log). `-RunOnly` runs just the run-start part. Regressions on the same build: the Access ([38](../SpacewarTest/Evidence/v0.5.1-b-access/20261222-101100/steps.log)), Lobby ([22](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261222-101719/steps.log)) and Hosting ([17](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261222-102105/steps.log)) parts and `Test-LauncherUnits` (30). `Test-StartCommand` failed once through the server crash below and [passed](../SpacewarTest/Evidence/v0.5.0-b-start/20261222-102631/steps.log) when repeated.
+
+**Failed runs of the correction.** [The first](../SpacewarTest/Evidence/v0.5.1-b-slots/20261222-095835/steps.log) used the unchanged mod to look for the gap. Its failures were faults of the new test: it never invited the third player and expected the ID to appear later than it does.
+
+**Open: the server crash from step 05 came back.** In [a Test-StartCommand run](../SpacewarTest/Evidence/v0.5.0-b-start/20261222-102329/steps.log) the server died at 10:24:51 while entering the first room, with no player connected. It is the same access violation at `UnityPlayer.dll+0x879834` with the same call stack as in step 05, before the slot code existed. These are the only two crashes at that address Windows has on record. In both dumps Unity's animation graph update (PlayableGraph) stored a function pointer on the main thread's stack, and a moment later its upper half had been overwritten with the number 1.0. The routine itself does not write there, so the likely cause is a stray write by another thread; which one is unknown. Whether the mod plays a part is not established either.
 ### Server and connection checks
 
 **Server startup**

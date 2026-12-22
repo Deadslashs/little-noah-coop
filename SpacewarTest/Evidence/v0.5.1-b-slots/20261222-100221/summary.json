@@ -1,0 +1,49 @@
+{
+  "build": {
+    "launcher": "C22B18A36C30",
+    "noahCoop": "307CDB8119A7",
+    "driver": "50E7D80FCBB2"
+  },
+  "checks": [
+    {
+      "check": "P1 comes into slot 1 with a character",
+      "passed": true,
+      "detail": "slot 2 is free"
+    },
+    {
+      "check": "both games are in one ready world, each in its own slot",
+      "passed": true,
+      "detail": "P1 in slot 1, P2 in slot 2, one server"
+    },
+    {
+      "check": "each player has a character of their own",
+      "passed": true,
+      "detail": "two characters, neither is the server's Noah; they take part in nothing yet"
+    },
+    {
+      "check": "leaving on the first check after the start command keeps the slot, as the game is",
+      "passed": true,
+      "detail": "on every check up to the first room"
+    },
+    {
+      "check": "a third player gets nothing meanwhile, as the game is",
+      "passed": true,
+      "detail": "B access=Checking; B world=Checking slot=0; B access=Allowed; B world=InRun slot=0; B ended"
+    },
+    {
+      "check": "a slot kept through the second run is free again in town",
+      "passed": true,
+      "detail": "and its player comes back in"
+    },
+    {
+      "check": "leaving on the first check after the start command keeps the slot, with no dungeon ID yet",
+      "passed": false,
+      "detail": "on every check up to the first room"
+    },
+    {
+      "check": "a third player gets nothing meanwhile, with no dungeon ID yet",
+      "passed": true,
+      "detail": "B access=Checking; B world=Checking slot=0; B access=Allowed; B world=NotReady slot=0; B world=InRun slot=0; B ended"
+    }
+  ]
+}

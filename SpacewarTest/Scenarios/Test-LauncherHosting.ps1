@@ -14,7 +14,7 @@
 #             invitation and each player's own tutorial, one at a time (WhoCanJoin.ps1)
 #   -Part Slots (v0.5.1-b step 06; S09, S16, S18, S33, D7): both games come into the world: two slots, one character each;
 #             early, duplicate and third players stay out (TwoPlayers.ps1)
-param([string]$BuildDirectory, [ValidateSet('Hosting', 'Tutorial', 'Lobby', 'Access', 'Slots')][string]$Part = 'Hosting')
+param([string]$BuildDirectory, [ValidateSet('Hosting', 'Tutorial', 'Lobby', 'Access', 'Slots')][string]$Part = 'Hosting', [switch]$RunOnly)   # RunOnly: the Slots part without its readiness, duplicate and tutorial checks
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\LauncherBuild.ps1"
 $testBuild = Resolve-LauncherTestBuild -BuildDirectory $BuildDirectory

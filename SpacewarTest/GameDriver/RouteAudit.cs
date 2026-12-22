@@ -23,6 +23,9 @@ using HarmonyLib;
 //   route hold on|off       this game leaves the server's world and does not ask to come in again until "off" (step 06)
 //   route extra B|A <s>     this game also speaks for one more stand-in player over its own attachment and ticket for <s> seconds
 //   slots status            the server, launcher tests' copy only: its two player slots, their characters and its own Noah
+//   slots watch             the server, same copy: from now on logs every change of the world's phase together with who holds slot 2
+//   slots drop              the server, same copy: P2's connection leaves on the first frame after the next run start
+//   slots blind             the server, same copy: the slots see no dungeon ID for the first 5 s of the next run
 //   access friend A yes|no  the server, launcher tests' copy only: whether stand-in A or B is P1's Steam friend
 //   access sessions         the server, same copy: how many connections Steam has confirmed, stand-ins apart, and of how many accounts
 //   access check            the server, same copy: one real friend and one stranger against the real friends list, and
@@ -146,6 +149,9 @@ internal static class RouteAudit
         h.Patch(AccessTools.Method(access, "Unconfirm"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(UnconfirmPrefix)));
         h.Patch(AccessTools.Method(access, "Decide"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(DecidePrefix)));
         h.Patch(AccessTools.Method(access, "Account"), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(AccountPostfix)));
+        h.Patch(AccessTools.Method(Mod("ServerMode"), "ReserveOwnDungeon"), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(RunReserved)));
+        h.Patch(AccessTools.Method(Mod("ServerSlots"), "InDungeon"), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(InDungeonPostfix)));
+        h.Patch(AccessTools.Method(Mod("ServerSlots"), "Tick"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(SlotsBefore)), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(SlotsAfter)));
         accessPatched = true;
     }
     static readonly System.Collections.Generic.HashSet<ulong> friends = new System.Collections.Generic.HashSet<ulong>();
@@ -202,8 +208,48 @@ internal static class RouteAudit
         DriverLoop.Log($"access: stand-in {words[1]} is P1's friend: {friends.Contains(Id(words[1]))}");
     }
 
-    static void Slots()
+    // The moments between a run's start command and the dungeon: what the world looks like, and P2 leaving just then.
+    static bool watching, dropArmed, reserved;
+    static string phase;
+    static bool blindArmed;
+    static float blindUntil;
+    static void RunReserved()
     {
+        reserved = true;
+        var st = DriverLoop.Gm?.GetStageMng();
+        DriverLoop.Log($"slot-watch: the start command returned with dungeon={(st != null && st.GetDungeonId().IsValid() ? st.GetDungeonId().ToString() : "none")} in frame {UnityEngine.Time.frameCount}");
+        if (blindArmed) { blindArmed = false; blindUntil = UnityEngine.Time.realtimeSinceStartup + 5; }
+    }
+    // The slots see no dungeon ID, and so a world that looks like town, for the first 5 s of a run.
+    static void InDungeonPostfix(ref bool __result) { if (UnityEngine.Time.realtimeSinceStartup < blindUntil) __result = false; }
+    static object SlotTwo(string field) { var s = ((Array)AccessTools.Field(Mod("ServerSlots"), "slots").GetValue(null)).GetValue(1); return AccessTools.Field(s.GetType(), field).GetValue(s); }
+    static string Phase()
+    {
+        var gm = DriverLoop.Gm; var st = gm?.GetStageMng(); ulong p = (ulong)SlotTwo("Player");
+        string where = st == null ? "stage=none" : $"dungeon={(st.GetDungeonId().IsValid() ? st.GetDungeonId().ToString() : "none")} reserved={gm.GetStateTarget().IsReserve()} loading={gm.IsLoading()} started={gm.IsGameStarted()}";
+        return $"{where} slot2={(p == 0 ? "nobody" : p == Id("A") ? "A" : p == Id("B") ? "B" : "other")} in2={SlotTwo("Connected")}";
+    }
+    static void SlotsBefore()
+    {
+        if (!reserved) return;
+        reserved = false;
+        if (!dropArmed) return;
+        dropArmed = false;
+        ulong attachment = (ulong)SlotTwo("Attachment");
+        var visitor = ((System.Collections.IDictionary)AccessTools.Field(Mod("ServerAccess"), "visitors").GetValue(null))[attachment];
+        var packet = new byte[20]; packet[0] = 78; packet[1] = 83; packet[2] = 1; packet[3] = 9; BitConverter.GetBytes(attachment).CopyTo(packet, 4);
+        string before = Phase();
+        var done = AccessTools.Method(Mod("ServerSlots"), "Leave").Invoke(null, new object[] { AccessTools.Field(visitor.GetType(), "Player").GetValue(visitor), packet });
+        DriverLoop.Log($"slot-watch: P2 left ({done}) at {before}");
+    }
+    static void SlotsAfter()
+    {
+        if (!watching) return;
+        string now = Phase();
+        if (now != phase) { phase = now; DriverLoop.Log($"slot-watch: frame {UnityEngine.Time.frameCount} {now}"); }
+    }
+
+    static void Slots()    {
         if (!InServerCopy()) { DriverLoop.Log("slots: refused outside the launcher tests' server copy"); return; }
         var own = DriverLoop.Gm?.GetPlayerCtrl()?.Character;
         var text = new System.Text.StringBuilder("slots: status");
@@ -252,6 +298,15 @@ internal static class RouteAudit
 
     internal static bool Handle(string cmd)
     {
+        if (cmd is "slots watch" or "slots drop" or "slots blind")
+        {
+            if (!InServerCopy()) { DriverLoop.Log("slots: refused outside the launcher tests' server copy"); return true; }
+            PatchAccess(); watching = true;
+            if (cmd == "slots drop") dropArmed = true;
+            if (cmd == "slots blind") blindArmed = true;
+            DriverLoop.Log($"slot-watch: watching; at the next run start P2 leaves: {dropArmed}, the dungeon ID stays hidden from the slots: {blindArmed}");
+            return true;
+        }
         if (cmd == "slots status")
         {
             try { Slots(); } catch (Exception e) { DriverLoop.Log("slots: failed: " + e.GetBaseException().Message); }

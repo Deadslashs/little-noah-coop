@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "step": "06",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S09",
+    "S16",
+    "S18",
+    "S33",
+    "D7"
+  ],
+  "timestampUtc": "2026-12-22T10:04:40.4710713Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "307CDB8119A7527502F391A8DC870A759795CEDFC2EF39B43622597481203056",
+    "noahCoopShort": "307CDB8119A7",
+    "testDriverSha256": "50E7D80FCBB2CF14AE8321389B30F47A0B68488DA116E378478F98B47E79A3FB",
+    "testDriverShort": "50E7D80FCBB2",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server",
+      "watchdog-5:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 99468,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-22T10:02:25.3418039Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 112504,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-22T10:02:56.6017159Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 91404,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-22T10:02:59.8156175Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 108884,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-100221\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-100221\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\ac3d1f440a9f4fedb29792d85d586008\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-100221\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-100221\\Watch\\server\"",
+        "startedUtc": "2026-12-22T10:03:18.2364764Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-5",
+        "role": "watchdog",
+        "pid": 111260,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-100221\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-22T10:04:35.3859592Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261222-100221 (LauncherHosting, step 06). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Two players come into one ready world in town, each bound to one slot and one character. Early, duplicate, third and mid-run requests get no slot, and the server's own copy is never a player."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "C22B18A36C30",
+      "noahCoop": "307CDB8119A7",
+      "driver": "50E7D80FCBB2"
+    },
+    "checks": [
+      {
+        "check": "P1 comes into slot 1 with a character",
+        "passed": true,
+        "detail": "slot 2 is free"
+      },
+      {
+        "check": "both games are in one ready world, each in its own slot",
+        "passed": true,
+        "detail": "P1 in slot 1, P2 in slot 2, one server"
+      },
+      {
+        "check": "each player has a character of their own",
+        "passed": true,
+        "detail": "two characters, neither is the server's Noah; they take part in nothing yet"
+      },
+      {
+        "check": "leaving on the first check after the start command keeps the slot, as the game is",
+        "passed": true,
+        "detail": "on every check up to the first room"
+      },
+      {
+        "check": "a third player gets nothing meanwhile, as the game is",
+        "passed": true,
+        "detail": "B access=Checking; B world=Checking slot=0; B access=Allowed; B world=InRun slot=0; B ended"
+      },
+      {
+        "check": "a slot kept through the second run is free again in town",
+        "passed": true,
+        "detail": "and its player comes back in"
+      },
+      {
+        "check": "leaving on the first check after the start command keeps the slot, with no dungeon ID yet",
+        "passed": false,
+        "detail": "on every check up to the first room"
+      },
+      {
+        "check": "a third player gets nothing meanwhile, with no dungeon ID yet",
+        "passed": true,
+        "detail": "B access=Checking; B world=Checking slot=0; B access=Allowed; B world=NotReady slot=0; B world=InRun slot=0; B ended"
+      }
+    ]
+  },
+  "failures": [
+    "leaving on the first check after the start command keeps the slot, with no dungeon ID yet - on every check up to the first room",
+    "Timed out after 30s waiting for P2: InRun (its slot waits for it)"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account: P2 and a third player are judged as stand-ins, and the second lobby member was not exercised. Characters stand still in town: input and movement are step 09, coming back into a run is v0.5.5-b."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-failure-bepinex.log",
+      "01-failure-driver-trace.log",
+      "01-failure-watchdog-status.txt",
+      "01-failure-watchdog.log",
+      "01-failure-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-failure.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}
