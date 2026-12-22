@@ -1439,6 +1439,21 @@ Regressions on the same build: the Slots ([33](../SpacewarTest/Evidence/v0.5.1-b
 
 **Open: a third server crash (2026-12-22).** In [that SteamDrop run](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261222-135353/steps.log) the server died at 13:59:08 in the first room, with no player connected, at another address (`UnityPlayer.dll+0x6A4EDA`) but in the same animation graph update as the two crashes under step 06. The dump shows the routine reading a pointer from its stack, using it, and reading the same place again a moment later. The second read gave zero, while the memory still holds the right pointer. No code of the mod is on that call stack. As before, this points to the test PC's processor. The processor test under step 06 found a faulty core, which very likely explains all three crashes. They stay open until the tests run clean on sound hardware.
 
+### Second PC: first runs on another processor
+
+**Result (2026-12-22, sandbox).** Development now also runs on a second PC (i9-13900KF, 64 GB RAM). Windows on it has no logged processor error, but its processor was not stress-tested. The mod and driver sources are those of step 07's corrected build. This PC compiled them itself with .NET SDK 11, so the hashes differ: `NoahCoop.dll` `0AE70BE912E5`, driver `316D787080E4`. Both builds had no warnings. The saves come from the same `FreshSave`. Original saves unchanged in every test.
+
+| Test | Result |
+| --- | --- |
+| `Test-StartCommand` | Passed, 31 checks ([log](../SpacewarTest/Evidence/v0.5.0-b-start/20261222-161202/steps.log)) |
+| `Test-ServerFailures -Case SteamDrop` | Passed, 16 checks ([log](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261222-161822/steps.log)) |
+| `Test-ThreeGames -Part Seeded` | [Failed](../SpacewarTest/Evidence/v0.5.1-b-setup/20261222-160335/steps.log) through the freeze below, then [passed](../SpacewarTest/Evidence/v0.5.1-b-setup/20261222-162540/steps.log), 17 checks |
+
+- **The open server crashes.** The two tests in which all three crashes happened ran once each here without one. That fits the faulty core, but the crash was rare on the first PC too. The crashes stay open until the tests run clean over many hours.
+- **Open: P1's game froze again.** In the failed three-game run P1's game stopped 27 s after its start, about 9 s after reaching town. The mod's hang log puts the main thread in the game, not in the mod. It never recovered. The launch command then hung too, until the test gave up after 8 min. P2's game and the server kept responding. A memory dump shows the main thread waiting inside `UnityPlayer.dll`, with no mod code on its stack. The cause is unknown, and so is any link to the freeze under step 03. The dump stays on that PC and is not stored here.
+- **Not reproduced.** The tester had clicked in P1's window just before. The next run, left alone, did not freeze. Neither did two watched runs with some clicks and window switches, but no click during startup was recorded, so that case is untested.
+- **Not run here.** `Test-LauncherHosting` (all parts), the launcher tests, and the other parts of `Test-ThreeGames`.
+
 ### Server and connection checks
 
 **Server startup**

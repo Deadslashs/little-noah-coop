@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "ThreeGames",
+  "decisions": [
+    "S01",
+    "S10"
+  ],
+  "timestampUtc": "2026-12-22T16:27:33.2167817Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "0AE70BE912E56C01681BA0B397917BEF0E0B180D9359F2A9C2A370AE574CAA30",
+    "noahCoopShort": "0AE70BE912E5",
+    "testDriverSha256": "316D787080E4813BDDC84B27EE6E848B5DB2C1F1221C66E560F1419571212134",
+    "testDriverShort": "316D787080E4",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "three separate copies and profiles",
+    "sourceSave": "early+new file",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "seeded:Server",
+      "seeded:Host",
+      "seeded:Guest"
+    ],
+    "processes": [
+      {
+        "tag": "seeded",
+        "role": "Server",
+        "pid": 34092,
+        "arguments": "-batchmode -nographics -logFile \"<repo>\\SpacewarTest\\runs\\three-712498ce2127455fb904fcb587ec2648\\Server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\Server\\Profiles\\three-712498ce2127455fb904fcb587ec2648\\sessions\" -noah-slot 1 -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\712498ce2127455fb904fcb587ec2648\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\Server\\Profiles\\three-712498ce2127455fb904fcb587ec2648\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\"",
+        "startedUtc": "12/22/2026 16:25:41",
+        "stoppedUtc": "12/22/2026 16:27:31",
+        "exitCode": "stopped"
+      },
+      {
+        "tag": "seeded",
+        "role": "Host",
+        "pid": 9244,
+        "arguments": "-screen-fullscreen 0 -screen-width 936 -screen-height 526 -logFile \"<repo>\\SpacewarTest\\runs\\three-712498ce2127455fb904fcb587ec2648\\Host-unity.log\"",
+        "startedUtc": "12/22/2026 16:26:01",
+        "stoppedUtc": "12/22/2026 16:27:31",
+        "exitCode": "already closed"
+      },
+      {
+        "tag": "seeded",
+        "role": "Guest",
+        "pid": 40816,
+        "arguments": "-screen-fullscreen 0 -screen-width 936 -screen-height 526 -logFile \"<repo>\\SpacewarTest\\runs\\three-712498ce2127455fb904fcb587ec2648\\Guest-unity.log\"",
+        "startedUtc": "12/22/2026 16:26:09",
+        "stoppedUtc": "12/22/2026 16:27:31",
+        "exitCode": "already closed"
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261222-162540 (ThreeGames, step 01). NoahCoop=0AE70BE912E5 TestDriver=316D787080E4",
+    "seeded: Start-Dual.ps1 -Server -Candidate",
+    "command: nextroom",
+    "command: nextroom"
+  ],
+  "expectations": [
+    "One command starts the server first and both games when their conditions hold; a failed launch stops only its own processes; the server never writes a player's save; original saves stay unchanged."
+  ],
+  "observed": {
+    "parts": [
+      "Seeded"
+    ],
+    "checks": [
+      "seeded: one command starts all three",
+      "seeded: the server starts first and both games wait until it is ready",
+      "seeded: three processes run from three separate copies",
+      "seeded: neither player's save changed while the server started alone",
+      "seeded-town: both windows were filmed for 6 s",
+      "seeded-serverrun: both windows were filmed for 6 s",
+      "seeded: the server saved its own world in two rooms",
+      "seeded: neither player's save changed while the server saved",
+      "seeded: Host closes normally from its window",
+      "seeded: Guest closes normally from its window",
+      "seeded: with both games closed, the server saves only its own world",
+      "seeded: the server keeps running after both games close",
+      "seeded: every process of the run is stopped",
+      "seeded: P1's real saves and the seed save are unchanged",
+      "seeded: all three copies ran the same recorded build",
+      "seeded: its test profiles and playthrough ID are removed after capture",
+      "seeded: every started game's logs are collected"
+    ],
+    "runs": {
+      "seeded": {
+        "session": "712498ce2127455fb904fcb587ec2648",
+        "mode": "seeded",
+        "earlyJoin": false,
+        "failLaunch": "",
+        "state": "stopped",
+        "error": null,
+        "startupOrder": [
+          "Server",
+          "Host",
+          "Guest"
+        ],
+        "builds": {
+          "Server": {
+            "mod": "0AE70BE912E56C01681BA0B397917BEF0E0B180D9359F2A9C2A370AE574CAA30",
+            "driver": "316D787080E4813BDDC84B27EE6E848B5DB2C1F1221C66E560F1419571212134"
+          },
+          "Host": {
+            "mod": "0AE70BE912E56C01681BA0B397917BEF0E0B180D9359F2A9C2A370AE574CAA30",
+            "driver": "316D787080E4813BDDC84B27EE6E848B5DB2C1F1221C66E560F1419571212134"
+          },
+          "Guest": {
+            "mod": "0AE70BE912E56C01681BA0B397917BEF0E0B180D9359F2A9C2A370AE574CAA30",
+            "driver": "316D787080E4813BDDC84B27EE6E848B5DB2C1F1221C66E560F1419571212134"
+          }
+        },
+        "originals": {
+          "before": {
+            "real": {
+              "SaveData00.sav": "275694B5A99A7B62A0BECBF3DA5FF234D249DC7C6481342A15D4DC0EFE4C36D6",
+              "SystemSave.sav": "B5932BDE23EA6636A30F4BF8206CC5F429474A101E2BCC9BFA53D0D2EFE6AE9E"
+            },
+            "seed": {
+              "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+              "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+            }
+          },
+          "after": {
+            "real": {
+              "SaveData00.sav": "275694B5A99A7B62A0BECBF3DA5FF234D249DC7C6481342A15D4DC0EFE4C36D6",
+              "SystemSave.sav": "B5932BDE23EA6636A30F4BF8206CC5F429474A101E2BCC9BFA53D0D2EFE6AE9E"
+            },
+            "seed": {
+              "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+              "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+            }
+          },
+          "unchanged": true
+        },
+        "savesAtLaunch": {
+          "Host": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Guest": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          }
+        },
+        "savesAtReady": {
+          "Host": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Guest": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          }
+        },
+        "savesAtStop": {
+          "Server": {
+            "slot-1\\current\\NoahServer-checkpoints\\A.sav": "831C3C49DFD627FF22D7C41E37D0FC39B6B72615A7ACC74ED7D2F587D1BDE920",
+            "slot-1\\current\\NoahServer-checkpoints\\B.sav": "483D3BD800085D97C51D78DB2CF71EB3B9B07E139C60C276AFDD92EBF83D19D8",
+            "slot-1\\current\\NoahServer-checkpoints\\stage.sav": "349994F8FF0094B321EABBF02858CD65AD327E471C7B9CC990A2ED3F0FA50ADA",
+            "slot-1\\current\\SaveData00.sav": "831C3C49DFD627FF22D7C41E37D0FC39B6B72615A7ACC74ED7D2F587D1BDE920",
+            "slot-1\\current\\SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD",
+            "slot-1\\waiting\\SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "slot-1\\waiting\\SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Host": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Guest": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          }
+        }
+      }
+    },
+    "expectedErrors": []
+  },
+  "failures": [],
+  "coverageGaps": [
+    "The players' games do not connect to the server yet (steps 04-06). They still use the prototype's direct link to each other.",
+    "The tutorial rooms were skipped through the game's own tutorial end. One PC and one Steam account."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "seeded-events.log",
+      "seeded-guest-hang.log",
+      "seeded-guest-mod.log",
+      "seeded-guest-phase.log",
+      "seeded-guest-trace.log",
+      "seeded-host-hang.log",
+      "seeded-host-mod.log",
+      "seeded-host-phase.log",
+      "seeded-host-trace.log",
+      "seeded-server-hang.log",
+      "seeded-server-mod.log",
+      "seeded-server-phase.log",
+      "seeded-server-server.log",
+      "seeded-server-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

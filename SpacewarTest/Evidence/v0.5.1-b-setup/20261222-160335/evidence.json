@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "ThreeGames",
+  "decisions": [
+    "S01",
+    "S10"
+  ],
+  "timestampUtc": "2026-12-22T16:12:02.2434078Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "0AE70BE912E56C01681BA0B397917BEF0E0B180D9359F2A9C2A370AE574CAA30",
+    "noahCoopShort": "0AE70BE912E5",
+    "testDriverSha256": "316D787080E4813BDDC84B27EE6E848B5DB2C1F1221C66E560F1419571212134",
+    "testDriverShort": "316D787080E4",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "three separate copies and profiles",
+    "sourceSave": "early+new file",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "cleanup:Server",
+      "cleanup:Host",
+      "cleanup:Guest"
+    ],
+    "processes": [
+      {
+        "tag": "cleanup",
+        "role": "Server",
+        "pid": 88408,
+        "arguments": "-batchmode -nographics -logFile \"<repo>\\SpacewarTest\\runs\\three-474ee704b18a41af9e6a12643b44a8fd\\Server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\Server\\Profiles\\three-474ee704b18a41af9e6a12643b44a8fd\\sessions\" -noah-slot 1 -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\474ee704b18a41af9e6a12643b44a8fd\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\Server\\Profiles\\three-474ee704b18a41af9e6a12643b44a8fd\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\"",
+        "startedUtc": "12/22/2026 16:03:36",
+        "stoppedUtc": "12/22/2026 16:12:00",
+        "exitCode": "stopped"
+      },
+      {
+        "tag": "cleanup",
+        "role": "Host",
+        "pid": 89548,
+        "arguments": "-screen-fullscreen 0 -screen-width 936 -screen-height 526 -logFile \"<repo>\\SpacewarTest\\runs\\three-474ee704b18a41af9e6a12643b44a8fd\\Host-unity.log\"",
+        "startedUtc": "12/22/2026 16:03:59",
+        "stoppedUtc": "12/22/2026 16:12:00",
+        "exitCode": "stopped"
+      },
+      {
+        "tag": "cleanup",
+        "role": "Guest",
+        "pid": 55072,
+        "arguments": "-screen-fullscreen 0 -screen-width 936 -screen-height 526 -logFile \"<repo>\\SpacewarTest\\runs\\three-474ee704b18a41af9e6a12643b44a8fd\\Guest-unity.log\"",
+        "startedUtc": "12/22/2026 16:04:08",
+        "stoppedUtc": "12/22/2026 16:12:00",
+        "exitCode": "closed"
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261222-160335 (ThreeGames, step 01). NoahCoop=0AE70BE912E5 TestDriver=316D787080E4",
+    "seeded: Start-Dual.ps1 -Server -Candidate"
+  ],
+  "expectations": [
+    "One command starts the server first and both games when their conditions hold; a failed launch stops only its own processes; the server never writes a player's save; original saves stay unchanged."
+  ],
+  "observed": {
+    "parts": [
+      "Seeded"
+    ],
+    "checks": [
+      "cleanup: every process of the run is stopped",
+      "cleanup: P1's real saves and the seed save are unchanged",
+      "cleanup: all three copies ran the same recorded build",
+      "cleanup: its test profiles and playthrough ID are removed after capture",
+      "cleanup: every started game's logs are collected"
+    ],
+    "runs": {
+      "cleanup": {
+        "session": "474ee704b18a41af9e6a12643b44a8fd",
+        "mode": "seeded",
+        "earlyJoin": false,
+        "failLaunch": "",
+        "state": "stopped",
+        "error": null,
+        "startupOrder": [
+          "Server",
+          "Host",
+          "Guest"
+        ],
+        "builds": {
+          "Server": {
+            "mod": "0AE70BE912E56C01681BA0B397917BEF0E0B180D9359F2A9C2A370AE574CAA30",
+            "driver": "316D787080E4813BDDC84B27EE6E848B5DB2C1F1221C66E560F1419571212134"
+          },
+          "Host": {
+            "mod": "0AE70BE912E56C01681BA0B397917BEF0E0B180D9359F2A9C2A370AE574CAA30",
+            "driver": "316D787080E4813BDDC84B27EE6E848B5DB2C1F1221C66E560F1419571212134"
+          },
+          "Guest": {
+            "mod": "0AE70BE912E56C01681BA0B397917BEF0E0B180D9359F2A9C2A370AE574CAA30",
+            "driver": "316D787080E4813BDDC84B27EE6E848B5DB2C1F1221C66E560F1419571212134"
+          }
+        },
+        "originals": {
+          "before": {
+            "real": {
+              "SaveData00.sav": "275694B5A99A7B62A0BECBF3DA5FF234D249DC7C6481342A15D4DC0EFE4C36D6",
+              "SystemSave.sav": "B5932BDE23EA6636A30F4BF8206CC5F429474A101E2BCC9BFA53D0D2EFE6AE9E"
+            },
+            "seed": {
+              "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+              "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+            }
+          },
+          "after": {
+            "real": {
+              "SaveData00.sav": "275694B5A99A7B62A0BECBF3DA5FF234D249DC7C6481342A15D4DC0EFE4C36D6",
+              "SystemSave.sav": "B5932BDE23EA6636A30F4BF8206CC5F429474A101E2BCC9BFA53D0D2EFE6AE9E"
+            },
+            "seed": {
+              "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+              "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+            }
+          },
+          "unchanged": true
+        },
+        "savesAtLaunch": {
+          "Host": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Guest": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          }
+        },
+        "savesAtReady": {
+          "Host": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Guest": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          }
+        },
+        "savesAtStop": {
+          "Server": {
+            "slot-1\\current\\SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "slot-1\\current\\SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD",
+            "slot-1\\waiting\\SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "slot-1\\waiting\\SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Host": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          },
+          "Guest": {
+            "SaveData00.sav": "53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779",
+            "SystemSave.sav": "6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD"
+          }
+        }
+      }
+    },
+    "expectedErrors": []
+  },
+  "failures": [
+    "FAILED: the launch command did not finish"
+  ],
+  "coverageGaps": [
+    "The players' games do not connect to the server yet (steps 04-06). They still use the prototype's direct link to each other.",
+    "The tutorial rooms were skipped through the game's own tutorial end. One PC and one Steam account."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 1,
+    "files": [
+      "cleanup-events.log",
+      "cleanup-guest-hang.log",
+      "cleanup-guest-mod.log",
+      "cleanup-guest-phase.log",
+      "cleanup-guest-trace.log",
+      "cleanup-host-hang.log",
+      "cleanup-host-mod.log",
+      "cleanup-host-phase.log",
+      "cleanup-host-trace.log",
+      "cleanup-server-hang.log",
+      "cleanup-server-mod.log",
+      "cleanup-server-phase.log",
+      "cleanup-server-server.log",
+      "cleanup-server-trace.log",
+      "evidence.json",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}
