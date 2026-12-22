@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "step": "06",
+  "scenario": "StackWrites",
+  "decisions": [
+    "S09"
+  ],
+  "timestampUtc": "2026-12-22T11:01:35.9073634Z",
+  "verificationLevel": "sandbox",
+  "outcome": "PASS",
+  "build": {
+    "noahCoopSha256": "397B5666C4729944331873509ED3BB13D3369E602230FF940D00D7777EB3D000",
+    "noahCoopShort": "397B5666C472",
+    "testDriverSha256": "E44D46E5AA94BBCB7CAAF966657C35B32A40D639E4B085A17BD1430F5EEC1DE9",
+    "testDriverShort": "E44D46E5AA94",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "watch:server"
+    ],
+    "processes": [
+      {
+        "tag": "watch",
+        "role": "server",
+        "pid": 112516,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\watch-unity.log\" -noah-server \"<work>\\p1\" -noah-seed \"<work>\\seed\\SaveData00.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD",
+        "startedUtc": "2026-12-22T10:59:55.2836233Z",
+        "stoppedUtc": "2026-12-22T11:01:34.4246242Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 791.0,
+        "cpuSeconds": 47.42,
+        "respondingSamples": 40,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261222-105953 (StackWrites, step 06). NoahCoop=397B5666C472 TestDriver=E44D46E5AA94",
+    "watch server started without graphics, pid 112516",
+    "command: stackwatch <work>\\watched.txt"
+  ],
+  "expectations": [
+    "Records every write by another thread to the pointer on the main thread's stack."
+  ],
+  "observed": {},
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "steps.log",
+      "summary.txt",
+      "watch-mod.log",
+      "watch-phase.log",
+      "watch-server.log",
+      "watch-trace.log"
+    ]
+  }
+}

@@ -326,6 +326,21 @@ public partial class DriverLoop : MonoBehaviour
             var st=Gm?.GetStateTarget(); if(st==null){Log("town: no game");return;}
             st.Reserve(new EndDungeonTarget(EndDungeonType.Tutorial)); Log("town: asked the game to end the tutorial"); return;
         }
+        if(cmd.StartsWith("stackwatch ")){
+            // QA only (Probe-StackWrites.ps1): the control for its watch. Another thread writes the watched four bytes back
+            // unchanged, at the address the debugger leaves in the given file.
+            var from=cmd.Substring(11).Trim();
+            if(!DriverPlugin.IsIsolatedTestCopy()){Log("stackwatch: refused outside the server copy");return;}
+            new System.Threading.Thread(()=>{
+                int wrote=0;
+                for(int i=0;i<400 && wrote<20;i++){
+                    System.Threading.Thread.Sleep(50);
+                    try{ if(!File.Exists(from))continue; var at=(IntPtr)Convert.ToInt64(File.ReadAllText(from).Trim(),16); System.Runtime.InteropServices.Marshal.WriteInt32(at,System.Runtime.InteropServices.Marshal.ReadInt32(at)); wrote++; }catch(IOException){}catch(FormatException){}
+                }
+                Log("stackwatch: control thread wrote "+wrote+" times");
+            }){IsBackground=true,Name="stackwatch control"}.Start();
+            Log("stackwatch: control thread waits for an address"); return;
+        }
         if(cmd=="tryentry"){
             // QA only (step 08): test automation asks the game to start the story dungeon from town, through the same
             // native call the server uses. Normal hosting must refuse it; developer tests allow it.
