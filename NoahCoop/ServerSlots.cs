@@ -15,8 +15,8 @@ namespace NoahCoop
     //   slot 2   one guest. While it is held, nobody else gets it
     // A slot belongs to a Steam account, not to a connection, and has one character of its own in the server's world.
     // The server's own Noah is no player: it has no slot, no attachment and no Steam account that could ask for one.
-    // Players come in while the world is in town. During a run a slot stays with its account (S16); coming back into a
-    // run is v0.5.5-b. In town a player who left or fell silent gives the slot up.
+    // Players come in while the world is in town. During a run a slot stays with its account (S16), also across a restart
+    // (ServerReservation); coming back into a run is v0.5.5-b. In town a player who left or fell silent gives the slot up.
     // Requests are N S 1 7 + the attachment + a counter, leaving is N S 1 9 likewise. The answer is N S 1 8 + the same
     // attachment + a JoinCode + the slot + lines, sent to the account that asked.
     internal static partial class ServerSlots
@@ -40,19 +40,19 @@ namespace NoahCoop
         // the start command returns without one and it follows by the next frame. The reservation (S16) must not depend on that.
         static bool run, runSeen;
         static float idleSince;
-        internal static void RunStarts() { run = true; runSeen = false; idleSince = 0; ClearCharacters("a run starts"); slots[1].Ready = false; TellAll(); }
+        internal static void RunStarts(string id) { run = true; runSeen = false; idleSince = 0; ClearCharacters("a run starts"); slots[1].Ready = false; Bind(id); TellAll(); }
         static bool InDungeon(GameManager gm) => gm?.GetStageMng() is { } st && st.GetDungeonId().IsValid();
         static bool InRun(GameManager gm) => run || InDungeon(gm);
         static void FollowRun(GameManager gm, float now)
         {
-            if (InDungeon(gm)) { bool began = !run; run = runSeen = true; if (began) TellAll(); return; }
+            if (InDungeon(gm)) { bool began = !run; run = runSeen = true; Recall(); Record(now); if (began) TellAll(); return; }
             if (!run) return;
             if (!InTown(gm)) { idleSince = 0; return; }
             if (idleSince == 0) idleSince = now;
             // Without a dungeon yet, town may only be the moment before it. After 10 s the start has failed.
             if (!runSeen && now - idleSince < 10) return;
             if (!runSeen) ServerMode.Log("Slots: the run did not start; the world is still in town");
-            run = false;
+            run = false; toRecord = null; heldUntil = now + 15;
             TellAll();
         }
 
@@ -96,7 +96,7 @@ namespace NoahCoop
             // The same account again, while its first connection still counts: it never gets a second slot.
             if (slot != null && slot.Connected && now - slot.Seen <= Silence && ServerAccess.Counts(slot.Attachment)) return JoinCode.AlreadyIn;
             var gm = Manager;
-            if (InRun(gm)) return JoinCode.InRun;
+            if (InRun(gm)) return slot != null ? JoinCode.Reserved : JoinCode.InRun;   // recognized, but live entry is v0.5.5-b
             if (!InTown(gm)) return JoinCode.NotReady;
             bool host = player == ServerAccess.Host();
             if (!host && ServerAccess.HostTutorialUnfinished()) return JoinCode.HostTutorial;   // S18: both, not only the guest's
@@ -154,7 +154,7 @@ namespace NoahCoop
             foreach (var s in slots)
             {
                 if (s.Player == 0) continue;
-                if (!s.Connected) { if (town) { ServerMode.Log($"Slots: {Name(s)}'s slot is free again: the world is back in town without that player"); s.Player = 0; } continue; }
+                if (!s.Connected) { if (town && !Held(s, now)) { ServerMode.Log($"Slots: {Name(s)}'s slot is free again: the world is back in town without that player"); s.Player = 0; } continue; }
                 if (!hearing) { s.Seen = now + Silence; continue; }
                 // The same player's game may be on its way back over a new connection, which Steam has to confirm first.
                 float silent = now - s.Seen;

@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "step": "08",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S16",
+    "S33",
+    "S34",
+    "D8"
+  ],
+  "timestampUtc": "2026-12-22T16:55:11.2012504Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "8A9D6DD30EF4FC4E1214F9D8424E08B93F7B553844BED34E6A3730C554C27E76",
+    "noahCoopShort": "8A9D6DD30EF4",
+    "testDriverSha256": "7467FF4FE35D077BD264FB9EEA5BB5B11B9F0693F0092F3550E33BF6E7AB0FCA",
+    "testDriverShort": "7467FF4FE35D",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [],
+    "processes": []
+  },
+  "actions": [
+    "Evidence 20261222-165501 (LauncherHosting, step 08). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "A run stays with the two accounts that began it: after P2 closed its game, after P1 took the invitation back and after a server crash P2 is recognized and nobody else gets the slot. In town P1 may change guests."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "66223032DB26",
+      "noahCoop": "8A9D6DD30EF4",
+      "driver": "7467FF4FE35D"
+    },
+    "checks": []
+  },
+  "failures": [
+    "At <repo>\\SpacewarTest\\Scenarios\\KeepSlots.ps1:30 char:61\r\n+ … [void](Wait-ServerCondition -Context $ctx -Description \"$who: $code ( …\r\n+                                                           ~~~~~\r\nVariable reference is not valid. ':' was not followed by a valid variable name character. Consider using ${} to delimit the name."
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account: the guests A and B are judged as stand-ins, one after the other from the same game. Identity only: characters and items after a restart are v0.5.3-b, coming back into a run is v0.5.5-b. Runs end through the driver's own request to the game."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

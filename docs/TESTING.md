@@ -1282,7 +1282,7 @@ Also repeat the existing crash, reload, invalid checkpoint, rollback approval an
 
 **Regressions** on the same build: `Test-ServerStartup` ([54](../SpacewarTest/Evidence/v0.5.0-b-startup/20261222-021549/steps.log)), `Test-HostIntroduction` ([44](../SpacewarTest/Evidence/v0.5.0-b-introduction/20261222-021913/steps.log)), `Test-StartCommand` ([31](../SpacewarTest/Evidence/v0.5.0-b-start/20261222-022405/steps.log)), `Test-SlotSessions` ([68](../SpacewarTest/Evidence/v0.5.0-b-slots/20261222-022945/steps.log)) and the Hosting part of `Test-LauncherHosting` ([17](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261222-023720/steps.log)). They cover readiness, the server Noah, the save path and its move into the session.
 
-**Open: P1's game froze once.** In [one tutorial run](../SpacewarTest/Evidence/v0.5.1-b-tutorial/20261222-021139/last-game-phase.log) P1's game stopped as the opening scene began, before anything was hosted. Fourteen repeats of that scene did not freeze. The cause is unknown: the hang log was not kept. The test keeps it now.
+**P1's game froze once: very likely a graphics driver error.** In [one tutorial run](../SpacewarTest/Evidence/v0.5.1-b-tutorial/20261222-021139/last-game-phase.log) P1's game stopped as the opening scene began, before anything was hosted. Fourteen repeats of that scene did not freeze. The hang log was not kept; the test keeps it now. Windows logged two NVIDIA driver errors (`nvlddmkm` 153) at 02:11:58 and 02:12:00 UTC, 19 s after that run began. See [the freezes](#game-freezes-graphics-driver-errors).
 
 **Other failed run.** The [first readiness run](../SpacewarTest/Evidence/v0.5.1-b-readiness/20261222-020331/steps.log) gave Steam's first connection too little time. Only the test changed.
 
@@ -1399,7 +1399,7 @@ It passed twice, 22 checks each ([1](../SpacewarTest/Evidence/v0.5.1-b-lobby/202
 - **Half a store.** The lower half of the pointer was right and the upper half was 1.0. The probe saw that an old 1.0 can already lie there before the store. A program cannot store half of such a value; a faulty processor can.
 - **The test PC has logged processor faults.** Windows recorded three corrected errors between July and September 2026, two internal parity errors and one TLB error, all on the same core. Unrelated programs on it have also crashed with memory faults.
 - **Processor test: one faulty core.** An ordinary program (compression, arithmetic, sorting, storing and reading back values), without the game or the mod, ran on one core at a time. On the core with the logged errors it died with an access violation in three of three runs, after about 155, 32 and 61 s with both threads busy. In the first of these the program's log check was not tied to that core; the other two ran wholly on it. A neighbouring core and an ordinary core each ran 4 min clean, with about 57,000 and 55,000 correct results. The other cores were not tested this long, and Windows logged no new hardware error. The test ran outside this repository, so its script and output are not stored here.
-- **What this means for the crash:** the faulty core very likely explains it, but which core the server was on is not known. It stays open until the same tests run clean over many hours on sound hardware, or the crash repeats there.
+- **What this means for the crash:** it is put down to the test PC's faulty processor, not to the mod, the server or the game. Which core the server was on is not known, so this is the best explanation rather than proof. It is closed, and reopens only if the crash happens on sound hardware.
 - **In play** the watchdog restarts a crashed server from its last checkpoint (v0.5.0-b step 11). Nothing in the mod was changed for this.
 ### v0.5.1-b step 07: start each run manually
 
@@ -1432,13 +1432,41 @@ It passed twice, 22 checks each ([1](../SpacewarTest/Evidence/v0.5.1-b-lobby/202
 
 - **Confirmed.** The new test on the [reviewed build](../SpacewarTest/Evidence/v0.5.1-b-start/20261222-131739/steps.log): a command given during the first run and delivered back in town was accepted and started a run.
 - **Change.** Each time the server begins to wait in town it takes a new number and tells the games. A start command must name the present one. There is none during a run, on the way back or while anything holds the server up, and each command uses its number up. The co-op protocol is now version 4.
-- **Test.** The driver holds a real command back in P1's game and delivers it later. Three late commands were refused and started nothing: given during a run, given before a run, and given before an interruption by a menu. A command delivered 5 s late within its own waiting period still started its run. `-Part Start` passed with [23 checks](../SpacewarTest/Evidence/v0.5.1-b-start/20261222-132104/steps.log).
+- **Test.** The driver holds a real command back in P1's game and delivers it later. Three late commands were refused and started nothing: given during a run, given before a run, and given before an interruption by a menu. A command delivered 5 s late within its own waiting period still started its run. `-Part Start` passed with [22 checks](../SpacewarTest/Evidence/v0.5.1-b-start/20261222-132104/steps.log).
 - **The launcher's Start run** was not affected: it writes a file on the same PC, which the server deletes unused whenever it is not waiting.
 
 Regressions on the same build: the Slots ([33](../SpacewarTest/Evidence/v0.5.1-b-slots/20261222-133351/steps.log)), Access ([38](../SpacewarTest/Evidence/v0.5.1-b-access/20261222-133951/steps.log)), Lobby ([22](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261222-134613/steps.log)) and Hosting ([17](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261222-135003/steps.log)) parts, `Test-StartCommand` ([log](../SpacewarTest/Evidence/v0.5.0-b-start/20261222-132804/steps.log)), `Test-Readiness` ([18](../SpacewarTest/Evidence/v0.5.1-b-readiness/20261222-135227/steps.log)) and `Test-ServerFailures -Case SteamDrop`, which failed once through the crash below and [passed](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261222-135945/steps.log) when repeated. The tutorial, three-game and launcher tests were not repeated: nothing they use changed.
 
-**Open: a third server crash (2026-12-22).** In [that SteamDrop run](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261222-135353/steps.log) the server died at 13:59:08 in the first room, with no player connected, at another address (`UnityPlayer.dll+0x6A4EDA`) but in the same animation graph update as the two crashes under step 06. The dump shows the routine reading a pointer from its stack, using it, and reading the same place again a moment later. The second read gave zero, while the memory still holds the right pointer. No code of the mod is on that call stack. As before, this points to the test PC's processor. The processor test under step 06 found a faulty core, which very likely explains all three crashes. They stay open until the tests run clean on sound hardware.
+**A third server crash (2026-12-22): the test PC's processor.** In [that SteamDrop run](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261222-135353/steps.log) the server died at 13:59:08 in the first room, with no player connected, at another address (`UnityPlayer.dll+0x6A4EDA`) but in the same animation graph update as the two crashes under step 06. The dump shows the routine reading a pointer from its stack, using it, and reading the same place again a moment later. The second read gave zero, while the memory still holds the right pointer. No code of the mod is on that call stack. As before, this points to the test PC's processor, in which the test under step 06 found a faulty core. All three crashes are put down to it and reopen only if one happens on sound hardware.
 
+### v0.5.1-b step 08: keep both slots reserved
+
+**Result (2026-12-22, sandbox).** Build `NoahCoop.dll` `B38AE342535D`, driver `7467FF4FE35D`. Original saves unchanged in every run.
+
+`Test-LauncherHosting.ps1 -Part Reserve` runs the hosted server, P1's real game and a second real game as the guest. It passed [20 checks](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261222-180337/steps.log), and 20 [before](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261222-170436/steps.log) one message was shortened. On a [build from before this step](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261222-171217/steps.log) it failed: no record, the guest put out when its invitation was taken back, and not recognized on its return.
+
+- **The record (S16).** P1's start command writes down which two Steam accounts the run belongs to, before the run exists.
+- **Voluntary exit.** P2 closed its game during a run and started it again. It was recognized although P1 had taken its invitation back meanwhile. No kick control was added (S34), and taking an invitation back no longer puts a player out of a run.
+- **Server restart.** The server was killed during the run. The watchdog's new server came back in that run with both slots reserved and recognized P1 and P2, without an invitation and with an empty test friends list.
+- **No substitute.** Another invited friend was refused during the run, after P2 left and after the restart.
+- **P1 changes guests between runs.** Back in town the first guest, no longer invited, stayed out. The second came in, and the next run was recorded as theirs. The first was then refused in it.
+- **Back in town** the run's own guest got the slot although another invited player asked for it every second. A guest who is not there, or no longer invited, keeps no claim.
+- **Which run came back.** A crash in saved town reserved nothing. A crash after a run had ended, but before town was saved, brought that run back with its own two players.
+- **A damaged record** is kept under another name and gives nobody a slot. Both players came in normally once the world was back in town.
+- No Steam ID appears in the evidence.
+
+**Regressions** on the same build: the Slots ([33](../SpacewarTest/Evidence/v0.5.1-b-slots/20261222-171648/steps.log)), Access ([38](../SpacewarTest/Evidence/v0.5.1-b-access/20261222-172301/steps.log)), Start ([22](../SpacewarTest/Evidence/v0.5.1-b-start/20261222-172916/steps.log)), Lobby ([22](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261222-173613/steps.log)) and Hosting ([17](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261222-174008/steps.log)) parts, `Test-StartCommand` ([31](../SpacewarTest/Evidence/v0.5.0-b-start/20261222-174239/steps.log)), `Test-SlotSessions` ([68](../SpacewarTest/Evidence/v0.5.0-b-slots/20261222-174828/steps.log)), `Test-ServerFailures -Case SteamDrop` ([16](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261222-175603/steps.log)) and `Test-LauncherUnits` (30). Slots now expects a returning P2 to be told that its place is kept and to get its slot back in town.
+
+**Failed runs.** None was a fault of the mod.
+- [First](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261222-165039/steps.log) and [third](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261222-165523/steps.log): the test read an old log line, waited for the wrong answer, expected another room name, and crashed the server a fourth time before the watchdog counted from zero again (S21). The steady running that resets that count is 20 s in this test, 10 min otherwise.
+- [Second](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261222-165501/steps.log): a typing error in the test. Nothing was tested.
+- [Fourth](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261222-170253/steps.log): P1's game froze through a [graphics driver error](#game-freezes-graphics-driver-errors) before the first check.
+
+**Not covered.**
+- Both games share one Steam account, so both guests are stand-ins played by the same game.
+- Identity only. Characters and items after a restart are v0.5.3-b, and coming back into a run is v0.5.5-b.
+- The retry when the record cannot be written was not forced to happen.
+- Runs were ended through the game's own Give Up request.
 ### Second PC: first runs on another processor
 
 **Result (2026-12-22, sandbox).** Development now also runs on a second PC (i9-13900KF, 64 GB RAM). Windows on it has no logged processor error, but its processor was not stress-tested. The mod and driver sources are those of step 07's corrected build. This PC compiled them itself with .NET SDK 11, so the hashes differ: `NoahCoop.dll` `0AE70BE912E5`, driver `316D787080E4`. Both builds had no warnings. The saves come from the same `FreshSave`. Original saves unchanged in every test.
@@ -1449,13 +1477,27 @@ Regressions on the same build: the Slots ([33](../SpacewarTest/Evidence/v0.5.1-b
 | `Test-ServerFailures -Case SteamDrop` | Passed, 16 checks ([log](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261222-161822/steps.log)) |
 | `Test-ThreeGames -Part Seeded` | [Failed](../SpacewarTest/Evidence/v0.5.1-b-setup/20261222-160335/steps.log) through the freeze below, then [passed](../SpacewarTest/Evidence/v0.5.1-b-setup/20261222-162540/steps.log), 17 checks |
 
-- **The open server crashes.** The two tests in which all three crashes happened ran once each here without one. That fits the faulty core, but the crash was rare on the first PC too. The crashes stay open until the tests run clean over many hours.
-- **Open: P1's game froze again.** In the failed three-game run P1's game stopped 27 s after its start, about 9 s after reaching town. The mod's hang log puts the main thread in the game, not in the mod. It never recovered. The launch command then hung too, until the test gave up after 8 min. P2's game and the server kept responding. A memory dump shows the main thread waiting inside `UnityPlayer.dll`, with no mod code on its stack. The cause is unknown, and so is any link to the freeze under step 03. The dump stays on that PC and is not stored here.
+- **The server crashes.** The two tests in which all three crashes happened ran once each here without one. That fits the first PC's faulty core, but the crash was rare there too, so two runs prove little.
+- **P1's game froze again: very likely a graphics driver error.** In the failed three-game run P1's game stopped 27 s after its start, about 9 s after reaching town. The mod's hang log puts the main thread in the game, not in the mod. It never recovered. The launch command then hung too, until the test gave up after 8 min. P2's game and the server kept responding. A memory dump shows the main thread waiting inside `UnityPlayer.dll`, with no mod code on its stack. The dump stays on that PC and is not stored here. Windows logged an NVIDIA driver error 12 ms before P1's last log line. See [the freezes](#game-freezes-graphics-driver-errors).
 - **Not reproduced.** The tester had clicked in P1's window just before. The next run, left alone, did not freeze. Neither did two watched runs with some clicks and window switches, but no click during startup was recorded, so that case is untested.
 - **Not run here.** `Test-LauncherHosting` (all parts), the launcher tests, and the other parts of `Test-ThreeGames`.
 
-### Server and connection checks
+### Game freezes: graphics driver errors
 
+**Finding (2026-12-22, read from Windows' logs on both PCs).** When P1's game froze shortly after its start, Windows had logged an NVIDIA driver error (`nvlddmkm` event 153) at that moment. The mod's own code was not running in the one freeze that was dumped.
+
+| Run | Driver errors (UTC) | What happened |
+| --- | --- | --- |
+| [Tutorial](../SpacewarTest/Evidence/v0.5.1-b-tutorial/20261222-021139/last-game-phase.log), first PC | 02:11:58, 02:12:00 | P1's game froze as the opening scene began |
+| [Three games](../SpacewarTest/Evidence/v0.5.1-b-setup/20261222-160335/steps.log), second PC | 16:04:23, 16:04:26 | P1's game froze in town; its last line is 12 ms after the second error |
+| [Reserve](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261222-170253/steps.log), first PC | 17:03:23, 17:03:25 | P1's game stopped answering in town |
+
+- Two hosting runs on the first PC (21 December 21:30, 22 December 01:51) also have the error in their time span. One failed and one has no result; what stopped them was not looked into again.
+- The two PCs have different cards and driver versions (RTX 5060 with 610.88, RTX 3090 with 621.14), so one bad driver release or one bad card does not explain it. The second PC has logged the error since July across several driver versions, mostly outside these tests.
+- **Not known:** what sets the error off, and whether the game or the test setup makes it more likely.
+- **For tests:** a freeze with this event in its time span says nothing about the mod. Repeat the run, on the other PC if it happens again.
+
+### Server and connection checks
 **Server startup**
 - The server logs into Steam anonymously and never takes a player slot. Found 2026-12-14: the game itself also needs its own Steam player login, so the desktop Steam client stays required on P1's PC; the anonymous game server runs next to it in the same process. Checked 2026-12-14 (`Test-LobbyServer.ps1`, 2 of 2): a lobby with 2 slots points to the server's Steam ID and stays at 1 member; a player who knows only the lobby ID reaches the server through it.
 - Validate the isolated world and reach town without forced scene skips. Verify eligibility before starting the selected dungeon. Use a controlled input to request the run. Unknown blocking menus pause with diagnostics.

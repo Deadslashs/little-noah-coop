@@ -3,35 +3,6 @@
 # character. Both use one Steam account, so P2 stands in as player A; a third player (B) is spoken for by P2's game over its
 # own attachment and ticket (RouteAudit.cs). Readiness is broken on the server itself, one condition at a time.
 . "$PSScriptRoot\TwoGames.ps1"
-$playerA = '76561201960265729'; $playerB = '76561201960265730'   # stand-ins; not accounts of ours
-$serverTrace = "$serverCopy\SpacewarTest\GameDriver\trace.log"
-function Send-Invitation([string]$text) {
-    $n = @(ServerLog).Count
-    [IO.File]::WriteAllText((Join-Path $current 'NoahServer.invite'), $text)
-    [void](Wait-Log 'Access: P1 (invited|took back)' 20 'the invitation file' $n)
-}
-function Slots { [void](Driver 'slots status' 'slots: '); @(Read-ServerLogLines -Path $serverTrace | Where-Object { $_ -match 'slots: ' })[-1] -replace '^\S+ ', '' }
-function Said([string]$who) { @((Read-Shared $(if ($who -eq 'P1') { $gameLogs['mod.log'] } else { $guestLogs['mod.log'] })) -split "`r?`n" | Where-Object { $_ -match '\[online\]' }) }
-# What the server tells a game about coming in.
-function Wait-World([string]$who, [string]$code, [string]$why, [int]$seconds = 30) {
-    [void](Wait-ServerCondition -Context $ctx -Description "$who`: $code ($why)" -Seconds $seconds -Condition { $script:st = Ask $who 'route status'; if ((Field $st 'world') -eq $code) { return $true }; return $null })
-}
-function Wait-Slots([string]$pattern, [string]$why, [int]$seconds = 30) {
-    [void](Wait-ServerCondition -Context $ctx -Description "the server's slots: $why" -Seconds $seconds -Condition { $script:sl = Slots; if ($sl -match $pattern) { return $true }; return $null })
-    Step $sl
-}
-$bothIn = 'slot1=P1 in1=True character1=(?!none)\S+ slot2=A in2=True character2=(?!none)\S+ separate=2'
-# A third player, for as long as it takes to be answered.
-function Extra([string]$name, [string]$expect, [int]$seconds = 12) {
-    $trace = "$guestRoot\SpacewarTest\GameDriver\trace.log"
-    $n = @(Read-ServerLogLines -Path $trace).Count
-    [void](Ask 'P2' "route extra $name $seconds")
-    [void](Wait-ServerCondition -Context $ctx -Description "stand-in $name`: finished asking" -Seconds ($seconds + 15) -Condition { if (@(Read-ServerLogLines -Path $trace | Select-Object -Skip $n) -match "route-extra: $name ended") { return $true }; return $null })
-    $all = @(Read-ServerLogLines -Path $trace | Select-Object -Skip $n | Where-Object { $_ -match 'route-extra: ' } | ForEach-Object { $_ -replace '^\S+ route-extra: ', '' })
-    Step ($all -join '; ')
-    $script:extra = $all -join '; '
-    return ($all -match "world=$expect ") -and !(($all -match 'world=Admitted') -and $expect -ne 'Admitted')
-}
 
 # ---- P1 alone ----
 Host-ForTwo
@@ -150,7 +121,7 @@ Check 'nobody comes in during a run' (Extra 'B' 'InRun') $extra
 [void](Ask 'P2' 'route hold on')
 Wait-Slots 'slot2=A in2=False' 'P2 left during the run'
 [void](Ask 'P2' 'route hold off')
-Wait-World 'P2' 'InRun' 'live entry is v0.5.5-b'
+Wait-World 'P2' 'Reserved' 'recognized; live entry is v0.5.5-b'
 Check 'a slot stays with its player during a run' ((Extra 'B' 'InRun') -and (Slots) -match 'slot2=A in2=False') 'neither given away nor re-entered'
 }
 
@@ -158,10 +129,10 @@ Check 'a slot stays with its player during a run' ((Extra 'B' 'InRun') -and (Slo
 function End-Run([string]$what) {
     $n = @(ServerLog).Count
     [void](Driver 'endrun giveup' 'endrun: ')
-    [void](Wait-Log 'Slots: P2''s slot is free again: the world is back in town' 120 "back in town after $what" $n)
+    [void](Wait-Log 'Slots: P2 is connected again' 120 "back in town after $what" $n)
     [void](Wait-Status $main 'Ready: waiting in town' 90 'ready for another run')
     Wait-World 'P2' 'Admitted' 'in town again'; Wait-Slots $bothIn 'both in after the run'
-    Check "a slot kept through $what is free again in town" ($true) 'and its player comes back in'
+    Check "a slot kept through $what is its player's again in town" ($true) 'P2 was waiting and came back in'
 }
 if (!$RunOnly) { End-Run 'the first run' }
 # First as the game is, then with its dungeon ID hidden from the slots for 5 s, so that the world still looks like town.
@@ -178,7 +149,7 @@ foreach ($how in 'as the game is', 'with no dungeon ID yet') {
     $new = @(ServerLog | Select-Object -Skip $n)
     Check "leaving on the first check after the start command keeps the slot, $how" ([bool]($seen -match 'P2 left \(True\)') -and (Slots) -match 'slot2=A in2=False' -and !($seen -match 'slot2=(nobody|B|other)') -and !($new -match 'slot is free')) 'on every check up to the first room'
     Check "a third player gets nothing meanwhile, $how" $b $extra
-    Wait-World 'P2' 'InRun' 'its slot waits for it'
+    Wait-World 'P2' 'Reserved' 'its slot waits for it'
     if ($how -eq 'as the game is') { End-Run 'the second run' }
 }
 Stop-Hosting 'slots'

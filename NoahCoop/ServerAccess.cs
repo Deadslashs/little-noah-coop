@@ -18,16 +18,18 @@ namespace NoahCoop
     //   versions     the co-op protocol and the game build must be the same; another mod version must be listed as compatible
     //   identity     Steam itself confirms the ticket belongs to the account that sent it. One connection per account counts:
     //                the newest. The one it replaced is told so and stays out while the newer one is there
-    //   permission   P1 needs none. A guest must be P1's Steam friend and be invited by P1; neither replaces the other
+    //   permission   P1 needs none. A guest must be P1's Steam friend and be invited by P1; neither replaces the other.
+    //                A guest who belongs to the run that is on needs neither again (step 08, S16)
     //   tutorial     each player's own, read natively in their own game and never changed
     // This only answers. ServerSlots lets a player in, and checks all of this again at that moment (step 06).
     internal enum JoinCode : byte { None, Allowed, Checking, Protocol, GameBuild, ModVersion, Identity, NotFriend, NotInvited, NoSave, Tutorial, Replaced,
-        Admitted, NotReady, InRun, Full, AlreadyIn, HostTutorial }   // step 06, ServerSlots
+        Admitted, NotReady, InRun, Full, AlreadyIn, HostTutorial,   // step 06, ServerSlots
+        Reserved }                                                  // step 08: a player of the run that is on
 
     // What both sides compare, sent as key=value lines so that later versions can still read each other's.
     internal static class JoinTerms
     {
-        internal const int Protocol = 4;   // 2: slots (step 06), 3: ready and start (step 07), 4: a start names its waiting period
+        internal const int Protocol = 5;   // 2: slots (step 06), 3: ready and start (step 07), 4: a start names its waiting period, 5: reserved (step 08)
         // Other mod versions tested to play together with this one. Same protocol alone is not enough (S35).
         static readonly string[] CompatibleMods = { };
 
@@ -104,6 +106,7 @@ namespace NoahCoop
                 case JoinCode.Replaced: return "Your Steam account is now connected from another game. Only one of them can play.";
                 case JoinCode.NotReady: return "The host's co-op server is not ready. Waiting for it...";
                 case JoinCode.InRun: return "The co-op world is in a run. You can come in once it is back in town.";
+                case JoinCode.Reserved: return "Your place is kept. You can come in once the world is back in town.";
                 case JoinCode.Full: return "The co-op world is full. Two players are already in it.";
                 case JoinCode.AlreadyIn: return "Your Steam account is already in this co-op world from another game.";
                 case JoinCode.HostTutorial: return "The host has not finished the tutorial yet. Waiting...";
@@ -184,7 +187,7 @@ namespace NoahCoop
         {
             ulong host = Host();
             if (host == 0) return JoinCode.Checking;
-            if (player == host) return JoinCode.Allowed;
+            if (player == host || ServerSlots.Reserved(player)) return JoinCode.Allowed;
             if (!IsFriend(player)) return JoinCode.NotFriend;
             return Invited(player) ? JoinCode.Allowed : JoinCode.NotInvited;
         }
@@ -227,6 +230,8 @@ namespace NoahCoop
             var code = Current(v.Player, attachment, out _, out _);
             return code is JoinCode.Allowed or JoinCode.Checking or JoinCode.NoSave or JoinCode.Identity or JoinCode.Replaced ? JoinCode.None : code;
         }
+        // Whether a game of this account is asking right now and is not refused (step 08).
+        internal static bool Waiting(ulong player) => visitors.ToArray().Any(x => Time.realtimeSinceStartup - x.Value.Seen <= 5 && !replaced.ContainsKey(x.Key) && Account(x.Key) == player && Refused(x.Key) == JoinCode.None);
         // P1's game is connected and says its own tutorial is unfinished. A closed one says nothing: the server's world
         // itself comes from a save that is past the tutorial (S18, step 03).
         internal static bool HostTutorialUnfinished()

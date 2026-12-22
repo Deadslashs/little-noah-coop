@@ -67,3 +67,34 @@ function Start-P2([string]$say) {
         if ($t -match 'Save path verified=False') { Stop-Process -Id $p2.Id -Force; throw 'P2''s game is not on its isolated saves' }
         if ($t -match "Save path verified=True .*$session" -and $t -match 'Seeded save in play') { return $true }; return $null })
 }
+
+# ---- Two players in one world (the Slots and Reserve parts) ----
+$playerA = '76561201960265729'; $playerB = '76561201960265730'   # stand-ins; not accounts of ours
+$serverTrace = "$serverCopy\SpacewarTest\GameDriver\trace.log"
+function Send-Invitation([string]$text) {
+    $n = @(ServerLog).Count
+    [IO.File]::WriteAllText((Join-Path $current 'NoahServer.invite'), $text)
+    [void](Wait-Log 'Access: P1 (invited|took back)' 20 'the invitation file' $n)
+}
+function Slots { [void](Driver 'slots status' 'slots: '); @(Read-ServerLogLines -Path $serverTrace | Where-Object { $_ -match 'slots: ' })[-1] -replace '^\S+ ', '' }
+function Said([string]$who) { @((Read-Shared $(if ($who -eq 'P1') { $gameLogs['mod.log'] } else { $guestLogs['mod.log'] })) -split "`r?`n" | Where-Object { $_ -match '\[online\]' }) }
+# What the server tells a game about coming in.
+function Wait-World([string]$who, [string]$code, [string]$why, [int]$seconds = 30) {
+    [void](Wait-ServerCondition -Context $ctx -Description "$who`: $code ($why)" -Seconds $seconds -Condition { $script:st = Ask $who 'route status'; if ((Field $st 'world') -eq $code) { return $true }; return $null })
+}
+function Wait-Slots([string]$pattern, [string]$why, [int]$seconds = 30) {
+    [void](Wait-ServerCondition -Context $ctx -Description "the server's slots: $why" -Seconds $seconds -Condition { $script:sl = Slots; if ($sl -match $pattern) { return $true }; return $null })
+    Step $sl
+}
+$bothIn = 'slot1=P1 in1=True character1=(?!none)\S+ slot2=A in2=True character2=(?!none)\S+ separate=2'
+# A third player, for as long as it takes to be answered.
+function Extra([string]$name, [string]$expect, [int]$seconds = 12) {
+    $trace = "$guestRoot\SpacewarTest\GameDriver\trace.log"
+    $n = @(Read-ServerLogLines -Path $trace).Count
+    [void](Ask 'P2' "route extra $name $seconds")
+    [void](Wait-ServerCondition -Context $ctx -Description "stand-in $name`: finished asking" -Seconds ($seconds + 15) -Condition { if (@(Read-ServerLogLines -Path $trace | Select-Object -Skip $n) -match "route-extra: $name ended") { return $true }; return $null })
+    $all = @(Read-ServerLogLines -Path $trace | Select-Object -Skip $n | Where-Object { $_ -match 'route-extra: ' } | ForEach-Object { $_ -replace '^\S+ route-extra: ', '' })
+    Step ($all -join '; ')
+    $script:extra = $all -join '; '
+    return ($all -match "world=$expect ") -and !(($all -match 'world=Admitted') -and $expect -ne 'Admitted')
+}

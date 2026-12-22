@@ -1,0 +1,40 @@
+2026-12-22T17:56:04.4888023Z Evidence 20261222-175603 (ServerFailure-SteamDrop, step 03). NoahCoop=B38AE342535D TestDriver=7467FF4FE35D
+2026-12-22T17:56:06.0569439Z SteamServerTest.exe D515B1FACC10
+2026-12-22T17:56:06.1240740Z run1 server started without graphics, pid 100832
+2026-12-22T17:56:18.6358178Z waiting 102 s so the outages begin past the 90 s first-logon limit
+2026-12-22T17:58:05.1409578Z probe probe-before: exit 0; 2026-12-22T17:58:05.0907768Z PROBE status=ANSWERED server=type 4, ...9944 elapsedMs=4143 hellos=12 where=ma_0101_A_sta / 2026-12-22T17:58:05.0911233Z Done.
+2026-12-22T17:58:05.1543798Z command: failsteam logoff
+2026-12-22T17:58:12.9060169Z probe probe-old-id: exit 2; 2026-12-22T17:58:12.8837001Z PROBE status=NO_ANSWER server=type 4, ...9944 elapsedMs=7015 hellos=20 / 2026-12-22T17:58:12.8841183Z Done.
+2026-12-22T17:58:17.2772351Z probe probe-after: exit 0; 2026-12-22T17:58:17.2549507Z PROBE status=ANSWERED server=type 4, ...9944 elapsedMs=4 hellos=1 where=ma_0101_A_sta / 2026-12-22T17:58:17.2552463Z Done.
+2026-12-22T17:58:17.3058856Z command: failsteam refuse 4
+2026-12-22T17:58:17.8550977Z command: failsteam logoff
+2026-12-22T18:00:43.9802886Z probe probe-after-kept-away: exit 0; 2026-12-22T18:00:43.9585975Z PROBE status=ANSWERED server=type 4, ...9944 elapsedMs=4127 hellos=12 where=ma_0101_A_sta / 2026-12-22T18:00:43.9590525Z Done.
+2026-12-22T18:00:43.9893670Z command: failsteam status
+2026-12-22T18:00:44.5430156Z command: failsteam lockid 15
+2026-12-22T18:00:45.0874682Z command: failsteam refuse 1
+2026-12-22T18:00:45.6287247Z command: failsteam logoff
+2026-12-22T18:01:07.6263028Z command: failsteam logoff
+2026-12-22T18:01:08.1911646Z command: failsteam lockid 25
+2026-12-22T18:01:35.9453721Z probe probe-after-locked-write: exit 0; 2026-12-22T18:01:35.9229848Z PROBE status=ANSWERED server=type 4, ...9944 elapsedMs=4 hellos=1 where=ma_0101_A_sta / 2026-12-22T18:01:35.9232691Z Done.
+2026-12-22T18:01:37.0764022Z run1 mod log errors: 0
+2026-12-22T18:01:37.0935028Z run2 server started without graphics, pid 114524
+2026-12-22T18:03:15.2132265Z probe probe-run2: exit 0; 2026-12-22T18:03:15.1900282Z PROBE status=ANSWERED server=type 4, ...0584 elapsedMs=4118 hellos=12 where=ma_0101_A_sta / 2026-12-22T18:03:15.1902878Z Done.
+2026-12-22T18:03:16.2428880Z run2 mod log errors: 0
+2026-12-22T18:03:16.2598266Z ok: the first probe answered through the server ID
+2026-12-22T18:03:16.2653075Z ok: while the login is lost the old ID file is removed
+2026-12-22T18:03:16.2685327Z ok: while the login is lost the server reports itself unavailable
+2026-12-22T18:03:16.2715530Z ok: while the login is lost the server's ID does not answer
+2026-12-22T18:03:16.2745910Z ok: the server logged on again by itself after one attempt
+2026-12-22T18:03:16.2779201Z ok: the current server ID is written again and answers
+2026-12-22T18:03:16.2809864Z ok: with Steam kept away, four attempts were refused and the fifth logged on
+2026-12-22T18:03:16.2837753Z ok: the attempts waited 10, 20, 40, then 60 s at the cap
+2026-12-22T18:03:16.2869656Z ok: the status named each attempt
+2026-12-22T18:03:16.2899131Z ok: after Steam returned, the current ID is written again and answers
+2026-12-22T18:03:16.2933348Z ok: with the ID file locked at the loss, the removal failed, was retried and succeeded while the login was still lost
+2026-12-22T18:03:16.2963602Z ok: with the ID file locked at the logon, the server stayed unavailable until the current ID was written, then it answered
+2026-12-22T18:03:16.2993547Z ok: an outage after the first 90 s does not report a first-logon timeout, and the logon names the outage time
+2026-12-22T18:03:16.3029578Z ok: the same server process ran throughout (no restart)
+2026-12-22T18:03:16.3061956Z ok: a killed server leaves its ID file; the next process removes it before its own logon
+2026-12-22T18:03:16.3091047Z ok: the next process logs on after its first-logon limit and writes its own new ID, which answers
+2026-12-22T18:03:17.6669142Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-22T18:03:17.8739262Z RESULT: VERIFIED

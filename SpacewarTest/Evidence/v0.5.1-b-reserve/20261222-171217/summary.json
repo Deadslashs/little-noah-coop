@@ -1,0 +1,34 @@
+{
+  "build": {
+    "launcher": "ED2C7BC28CBC",
+    "noahCoop": "59D3935902F9",
+    "driver": "891435B8E732"
+  },
+  "checks": [
+    {
+      "check": "nothing is reserved before a run",
+      "passed": true,
+      "detail": "the record begins with the start command"
+    },
+    {
+      "check": "the run is recorded as P1's and A's",
+      "passed": false,
+      "detail": "none"
+    },
+    {
+      "check": "taking an invitation back does not put a player out of the run",
+      "passed": false,
+      "detail": "A is still in its slot after 8 s"
+    },
+    {
+      "check": "another invited friend is no substitute",
+      "passed": true,
+      "detail": "B access=Checking; B world=Checking slot=0; B access=Allowed; B world=InRun slot=0; B ended"
+    },
+    {
+      "check": "P2's slot stays reserved after a voluntary exit",
+      "passed": true,
+      "detail": "Slots: P2 has been silent for 39 s; the slot stays with that account during the run; players 1 of 2"
+    }
+  ]
+}

@@ -121,7 +121,7 @@ namespace NoahCoop
         static void ReserveOwnDungeon(int seed)
         {
             ownStart = true;
-            ServerSlots.RunStarts();
+            ServerSlots.RunStarts($"{Key(dungeon)} {seed}");
             try { GameUtility.ReserveDungeon(dungeon, seed); }
             finally { ownStart = false; }
         }
