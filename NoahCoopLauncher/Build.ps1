@@ -14,11 +14,20 @@ if ($version -notmatch '^\d+\.\d+\.\d+$' -or ([version]$version).ToString() -ne 
     throw 'Plugin.Version must be major.minor.patch'
 }
 $hash = (Get-FileHash $dll -Algorithm SHA256).Hash
+. (Join-Path $PSScriptRoot 'DevelopmentVersion.ps1')
+$development = Get-LauncherDevelopmentVersion $root
+$gitTrackedChanges = $development.GitTrackedChanges.ToString().ToLowerInvariant()
 $info = Join-Path $obj 'BuildInfo.g.cs'
 @"
 internal static class BuildInfo {
     internal const string Version = "$version";
     internal const string Sha256 = "$hash";
+    internal const string DevelopmentMilestone = "$($development.Milestone)";
+    internal const int DevelopmentStep = $($development.Step);
+    internal const bool DevelopmentComplete = $($development.Complete.ToString().ToLowerInvariant());
+    internal const string RoadmapSource = "$($development.RoadmapSource)";
+    internal const string GitCommit = "$($development.GitCommit)";
+    internal const bool GitTrackedChanges = $gitTrackedChanges;
 }
 "@ | Set-Content $info -Encoding ASCII
 

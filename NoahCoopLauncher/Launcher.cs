@@ -104,6 +104,21 @@ internal static class Launcher
         Process.Start(info);
     }
 
+    static string DevelopmentBuildLabel()
+    {
+        const string separator = " \u00b7 ";
+        string milestone = BuildInfo.DevelopmentMilestone;
+        int step = BuildInfo.DevelopmentStep;
+        string source = BuildInfo.RoadmapSource;
+        string commit = BuildInfo.GitCommit;
+        bool complete = BuildInfo.DevelopmentComplete;
+        string progress = milestone.Length == 0 ? "Roadmap unknown" : milestone + separator +
+            (complete ? "Complete" : step == 0 ? "No completed steps" : "Step " + step.ToString("00"));
+        if (source == "local snapshot") progress += " (local snapshot)";
+        string revision = commit.Length == 0 ? "commit unknown" : commit.Substring(0, 8);
+        return progress + separator + revision + (BuildInfo.GitTrackedChanges ? "+" : "");
+    }
+
     static void ShowLauncher(string root, bool development)
     {
         var form = new Form { Text = "Little Noah: Scion of Paradise | Co-op", ClientSize = new Size(730, 540),
@@ -121,7 +136,7 @@ internal static class Launcher
             BackColor = Color.Transparent, TextAlign = ContentAlignment.MiddleRight, LinkColor = LauncherTheme.Link,
             ActiveLinkColor = Color.Maroon, DisabledLinkColor = LauncherTheme.Ink };
         form.Controls.Add(updates);
-        form.Text += development ? " (Development)" : " (Release)";
+        form.Text += development ? " (Development: " + DevelopmentBuildLabel() + ")" : " (Release)";
         if (development) { updates.Enabled = false; updates.Text = "Local build | Updates off"; }
         var mod = new Label { UseCompatibleTextRendering = true, AutoEllipsis = true, UseMnemonic = false, Left = 56, Top = 424, Width = 618, Height = 58, BackColor = Color.Transparent, TextAlign = ContentAlignment.TopCenter };
         form.Controls.Add(mod);

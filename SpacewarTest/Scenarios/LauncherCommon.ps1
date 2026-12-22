@@ -204,7 +204,6 @@ function Start-Launcher([hashtable]$Variables = @{ NOAH_TEST_LAUNCH_FAIL = '1' }
     $psi.EnvironmentVariables['NOAH_FAILURE_AUDIT'] = '1'
     # Development mode only: with launchGame=1 the launcher's game launch fails on purpose instead of opening Steam.
     foreach ($n in $Variables.Keys) { $psi.EnvironmentVariables[$n] = $Variables[$n] }
-    $psi.EnvironmentVariables['NOAH_TEST_ART'] = Join-Path $root 'docs\roadmap-local'
     $p = [System.Diagnostics.Process]::Start($psi)
     [void]$ctx.ActiveProcesses.Add($p)
     [void](Launchers)

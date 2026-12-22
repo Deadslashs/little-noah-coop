@@ -5,47 +5,39 @@ using System.IO;
 using System.Drawing.Text;
 using System.Windows.Forms;
 
-// Optional local game artwork. No game files or fonts are included in the package.
+// Read the same menu art in release builds and isolated test copies.
 internal sealed class LauncherTheme : IDisposable
 {
     internal static readonly Color Ink = Color.FromArgb(73, 54, 50);
     internal static readonly Color Paper = Color.FromArgb(255, 248, 232);
     internal static readonly Color Link = Color.FromArgb(124, 61, 26);
-    readonly string folder;
+    readonly GameMenuArt art;
     readonly Image normal, selected;
     readonly Font heading, body;
     readonly PrivateFontCollection fonts = new PrivateFontCollection();
     internal readonly Font Title;
 
-    Font LocalFont(string file, string family, float size, FontStyle fallback)
+    Font LocalFont(string family, float size, FontStyle fallback)
     {
-        string path = Path.Combine(folder, file);
-        if (File.Exists(path))
-        {
-            try
-            {
-                fonts.AddFontFile(path);
-                foreach (var face in fonts.Families)
-                    if (face.Name == family) return new Font(face, size, FontStyle.Regular, GraphicsUnit.Pixel);
-            }
-            catch (ArgumentException) { }
-            catch (IOException) { }
-        }
+        foreach (var face in fonts.Families)
+            if (face.Name == family) return new Font(face, size, FontStyle.Regular, GraphicsUnit.Pixel);
         return new Font("Segoe UI", size, fallback, GraphicsUnit.Pixel);
     }
 
     internal LauncherTheme(Form form, string root)
     {
-        string testArt = ModInstall.TestRoot ? Environment.GetEnvironmentVariable("NOAH_TEST_ART") : null;
-        folder = String.IsNullOrEmpty(testArt) ? Path.Combine(root, "docs", "roadmap-local") : testArt;
         var build = new DirectoryInfo(root);
-        if (!Directory.Exists(folder) && build.Name == "bin" && build.Parent != null &&
-            build.Parent.Name == "NoahCoopLauncher" && build.Parent.Parent != null)
-            folder = Path.Combine(build.Parent.Parent.FullName, "docs", "roadmap-local");
+        if (build.Name == "bin" && build.Parent != null && build.Parent.Name == "NoahCoopLauncher" &&
+            build.Parent.Parent != null && !File.Exists(Path.Combine(root, "LittleNoah.exe")))
+            root = build.Parent.Parent.FullName;
+        string cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "NoahCoop", "Menu");
+        art = GameMenuArt.Load(root, cache);
+        if (art != null) art.AddFonts(fonts);
         normal = Art("UI_tab_normal.png");
         selected = Art("UI_tab_selected.png");
-        heading = LocalFont("FOT-HummingStd-E.otf", "FOT-Humming Std E", 19, FontStyle.Bold);
-        body = LocalFont("FOT-SeuratCapiePro-B.otf", "FOT-SeuratCapie Pro B", 14, FontStyle.Regular);
+        heading = LocalFont("FOT-Humming Std E", 19, FontStyle.Bold);
+        body = LocalFont("FOT-SeuratCapie Pro B", 14, FontStyle.Regular);
         Title = new Font(heading.FontFamily, 26, heading.Style, GraphicsUnit.Pixel);
         form.Font = body;
         form.ForeColor = Ink;
@@ -56,7 +48,7 @@ internal sealed class LauncherTheme : IDisposable
         form.Disposed += (s,e) => { background.Dispose(); Dispose(); };
     }
 
-    Image Art(string name) { return Launcher.Artwork(folder, name); }
+    Image Art(string name) { return art == null ? null : art.Image(name); }
 
     static void Cover(Graphics g, Image image, Rectangle box)
     {
@@ -188,5 +180,6 @@ internal sealed class LauncherTheme : IDisposable
         if (selected!=null) selected.Dispose();
         Title.Dispose(); heading.Dispose(); body.Dispose();
         fonts.Dispose();
+        if (art != null) art.Dispose();
     }
 }

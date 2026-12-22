@@ -60,7 +60,11 @@ Still to do in v0.5.2-b: extend `EnemyReplication.ps1` to compare the server wit
 
 Run `Test-LauncherUnits.ps1`, `Test-Launcher.ps1` and `Test-Watchdog.ps1` from `SpacewarTest/Scenarios` without a build path to rebuild the redesigned launcher from the checkout. The UI and watchdog scenarios stage the launcher, plugin and test driver together in `NoahCoopLauncher/obj/launcher-tests`. The offline checks use the package build directly. Run the offline checks with Windows PowerShell 5.1.
 
-The scenarios reject the installed launcher and builds without the roadmap theme. For a specific candidate, pass `-BuildDirectory` with the required files. The isolated UI reads optional artwork and fonts from the checkout’s `docs/roadmap-local` folder. These assets stay out of Git and the release package. Without them the launcher uses Steam artwork when available and system fonts. The three-process startup scenario still launches the games directly.
+The scenarios reject the installed launcher and builds without the roadmap theme. For a specific candidate, pass `-BuildDirectory` with the required files. The three-process startup scenario still launches the games directly.
+
+Every launcher build reads the published roadmap. The development title shows the active milestone, the last consecutive step at 100% (or Complete), and the Git revision. A plus sign indicates tracked local changes. Offline builds identify the local roadmap snapshot or report unknown progress. Rebuild after publishing a step. The release updater and package filenames keep the numeric plugin version.
+
+The launcher reads eight images and two fonts from the installed Steam game’s UI bundle. It checks the bundle before decoding and stores only the required data under `%LOCALAPPDATA%\NoahCoop\Menu`. A damaged cache is rebuilt. The package contains no game assets. An unsupported game build without a valid cache uses Steam artwork and system fonts. After building, run `SpacewarTest/Scenarios/Test-LauncherTheme.ps1` in Windows PowerShell to check the installed bundle, cache recovery, pixel hashes, font families and version parser without starting a game.
 
 ### Launcher options
 

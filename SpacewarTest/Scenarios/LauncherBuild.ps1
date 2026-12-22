@@ -25,7 +25,9 @@ function Resolve-LauncherTestBuild {
     if ($Launcher -eq (Join-Path $root 'NoahCoopLauncher.exe')) { throw 'Use the project test build, not the installed launcher.' }
     # Load bytes so this check never locks the candidate executable.
     $assembly = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($Launcher))
-    if (!$assembly.GetType('LauncherTheme')) { throw "The selected launcher predates the roadmap redesign: $Launcher" }
+    if (!$assembly.GetType('GameMenuArt') -or !$assembly.GetType('BuildInfo').GetField('DevelopmentStep', [Reflection.BindingFlags]'Static,NonPublic')) {
+        throw "Rebuild the launcher with installed game artwork and roadmap step tracking: $Launcher"
+    }
     if (!$LauncherOnly -and $BuildDirectory) {
         foreach ($file in 'NoahCoop.dll','NoahTestDriver.dll') {
             if (!(Test-Path -LiteralPath (Join-Path $BuildDirectory $file) -PathType Leaf)) { throw "Missing $file in $BuildDirectory" }
