@@ -19,7 +19,7 @@ Save-Picture (Get-Process -Id @(Games)[0].ProcessId).MainWindowHandle 'p1-lobby'
 # ---- A joining game meets a lobby with a missing, malformed and old server ID ----
 [void](Ask 'P1' 'route name none')
 Set-Content -LiteralPath $guestRequest $lobbyId -NoNewline   # what the launcher's Join Friend writes
-Start-P2
+Start-P2 'sandbox=P'   # P1's account again, kept apart from P1's game
 $no = { param($s) (Field $s 'lobby') -eq '0' -and (Field $s 'attached') -eq 'False' }
 [void](Wait-Route 'P2' 'refused: the lobby''s server ID is missing' 30 'refuses a missing ID')
 $st = Ask 'P2' 'route status'

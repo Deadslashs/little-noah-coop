@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "step": "12",
+  "scenario": "LobbyServer",
+  "decisions": [
+    "S09",
+    "S10",
+    "S32"
+  ],
+  "timestampUtc": "2026-12-22T07:50:47.2762055Z",
+  "verificationLevel": "sandbox",
+  "outcome": "PASS",
+  "build": {
+    "noahCoopSha256": "E330E3801F8788ACA59F8F6C832A44B42FB407B8599235860D339ACE629E2DCA",
+    "noahCoopShort": "E330E3801F87",
+    "testDriverSha256": "A594E4F798D75269FB05993E2281BEC28F9BEA37283EF4DC244353D56922E0FB",
+    "testDriverShort": "A594E4F798D7",
+    "steamProbeSha256": "ED83976A99CCF84C5BC94A30E4270608828182ACB1089E60693B25FCD17723CA",
+    "steamProbeShort": "ED83976A99CC"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "fresh-unseeded",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "run1:server",
+      "lobby:steam-probe",
+      "join1:steam-probe",
+      "run2:server",
+      "join2:steam-probe"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 99072,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\profile\" -noah-test-reference -noah-dev-autostart",
+        "startedUtc": "2026-12-22T07:50:04.9662549Z",
+        "stoppedUtc": "2026-12-22T07:50:23.6993408Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 773.8,
+        "cpuSeconds": 27.27,
+        "respondingSamples": 15,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "lobby",
+        "role": "steam-probe",
+        "pid": 105864,
+        "arguments": "lobby \"<work>\\exchange\" \"<work>\\profile\\NoahServer-steam.txt\" 600",
+        "startedUtc": "2026-12-22T07:50:09.1476494Z",
+        "stoppedUtc": "2026-12-22T07:50:44.7853927Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "join1",
+        "role": "steam-probe",
+        "pid": 104224,
+        "arguments": "join \"<work>\\exchange\"",
+        "startedUtc": "2026-12-22T07:50:18.3712816Z",
+        "stoppedUtc": "2026-12-22T07:50:22.6589900Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "run2",
+        "role": "server",
+        "pid": 99388,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run2-unity.log\" -noah-server \"<work>\\profile\" -noah-test-reference -noah-dev-autostart",
+        "startedUtc": "2026-12-22T07:50:23.7808806Z",
+        "stoppedUtc": "2026-12-22T07:50:45.7718072Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 666.2,
+        "cpuSeconds": 32.44,
+        "respondingSamples": 6,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "join2",
+        "role": "steam-probe",
+        "pid": 46304,
+        "arguments": "join \"<work>\\exchange\"",
+        "startedUtc": "2026-12-22T07:50:27.8882034Z",
+        "stoppedUtc": "2026-12-22T07:50:44.7390606Z",
+        "exitCode": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261222-075002 (LobbyServer, step 12). NoahCoop=E330E3801F87 TestDriver=A594E4F798D7",
+    "SteamServerTest.exe ED83976A99CC",
+    "run1 server started without graphics, pid 99072",
+    "probe lobby: started in background, pid 105864",
+    "probe join1: exit 0; 2026-12-22T07:50:22.6382911Z PASS: the server answered through the lobby's Steam ID after 4.1s (9 hello(s)); its world is at Town0001. / 2026-12-22T07:50:22.6387295Z Done.",
+    "run2 server started without graphics, pid 99388",
+    "probe join2: exit 0; 2026-12-22T07:50:44.7203069Z PASS: the server answered through the lobby's Steam ID after 16.7s (34 hello(s)); its world is at ma_0101_A_sta. / 2026-12-22T07:50:44.7205998Z Done.",
+    "probe lobby: exit 0; 2026-12-22T07:50:44.7660408Z At the end: 1 of 2 members (type 1, ...3238); the server is a member: False; pointed 2 time(s). / 2026-12-22T07:50:44.7662798Z Done."
+  ],
+  "expectations": [
+    "Point a 2-slot friends-only lobby at the anonymous game server without occupying P2 slot.",
+    "Discover and reach the server via lobby metadata before and after a forced server restart with a new Steam ID."
+  ],
+  "observed": {
+    "build": "E330E3801F87",
+    "probeBuild": "ED83976A99CC",
+    "serverId1": "5704",
+    "serverId2": "9112",
+    "newIdAfterRestart": true,
+    "lobbyCreated": true,
+    "lobbyPointedRun1": true,
+    "lobbyRepointedRun2": true,
+    "membersSeen": [
+      "Lobby members: 1 of 2 (type 1, ...3238); the server is a member: False; a slot is free for P2: True.",
+      "At the end: 1 of 2 members (type 1, ...3238); the server is a member: False; pointed 2 time(s)."
+    ],
+    "serverNeverMember": true,
+    "slotFreeForP2": true,
+    "join1FoundServer": true,
+    "join1Answered": "PASS: the server answered through the lobby's Steam ID after 4.1s (9 hello(s)); its world is at Town0001.",
+    "join2FoundNewServer": true,
+    "join2Answered": "PASS: the server answered through the lobby's Steam ID after 16.7s (34 hello(s)); its world is at ma_0101_A_sta.",
+    "serverRun1": [
+      "Steam: connection request from a player (type 1, ...3238) to the server's own Steam ID; accepted: True",
+      "Steam: hello from a player (type 1, ...3238) through the server's own Steam ID; answered with the current map Town0001: True"
+    ],
+    "serverRun2": [
+      "Steam: connection request from a player (type 1, ...3238) to the server's own Steam ID; accepted: True",
+      "Steam: hello from a player (type 1, ...3238) declined: the server is not ready (starting: Starting the game)",
+      "Steam: hello from a player (type 1, ...3238) through the server's own Steam ID; answered with the current map ma_0101_A_sta: True"
+    ],
+    "exitCodes": "join1 0, join2 0, lobby 0",
+    "realSaveUnchanged": true,
+    "exceptions": 0
+  },
+  "failures": [],
+  "coverageGaps": [
+    "Both stand-ins run under P1 Steam account on one PC; second account/PC and S33 friendship admission belong to v0.5.1-b.",
+    "S09 readiness gating and in-process S32 service drop are tested separately by Test-ServerFailures.ps1."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "driver-run1.log",
+      "driver-run2.log",
+      "evidence.json",
+      "join1.err",
+      "join1.log",
+      "join2.err",
+      "join2.log",
+      "lobby.err",
+      "lobby.log",
+      "mod-run1.log",
+      "mod-run2.log",
+      "phase-run1.log",
+      "phase-run2.log",
+      "server-run1.log",
+      "server-run2.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

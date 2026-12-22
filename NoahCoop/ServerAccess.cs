@@ -16,11 +16,12 @@ namespace NoahCoop
     // A lobby ID only leads to the server. A game that reached it asks for access with a Steam ticket, its versions and
     // whether its own save is past the introduction. The server checks, in this order:
     //   versions     the co-op protocol and the game build must be the same; another mod version must be listed as compatible
-    //   identity     Steam itself confirms the ticket belongs to the account that sent it
+    //   identity     Steam itself confirms the ticket belongs to the account that sent it. One connection per account counts:
+    //                the newest. The one it replaced is told so and stays out while the newer one is there
     //   permission   P1 needs none. A guest must be P1's Steam friend and be invited by P1; neither replaces the other
     //   tutorial     each player's own, read natively in their own game and never changed
     // This step only answers. Taking a slot in the world is step 06.
-    internal enum JoinCode : byte { None, Allowed, Checking, Protocol, GameBuild, ModVersion, Identity, NotFriend, NotInvited, NoSave, Tutorial }
+    internal enum JoinCode : byte { None, Allowed, Checking, Protocol, GameBuild, ModVersion, Identity, NotFriend, NotInvited, NoSave, Tutorial, Replaced }
 
     // What both sides compare, sent as key=value lines so that later versions can still read each other's.
     internal static class JoinTerms
@@ -66,10 +67,12 @@ namespace NoahCoop
             if (Get(theirs, "protocol") != Get(mine, "protocol")) return JoinCode.Protocol;
             if (Get(theirs, "game") != Get(mine, "game") || Get(theirs, "code") != Get(mine, "code")) return JoinCode.GameBuild;
             string a = Get(mine, "mod"), b = Get(theirs, "mod");
-            // Either side may know the other: the newer version lists the older ones it still plays with.
-            if (a != b && !Get(mine, "accepts").Split(',').Contains(b) && !Get(theirs, "accepts").Split(',').Contains(a)) return JoinCode.ModVersion;
-            return JoinCode.Allowed;
+            // Either side may know the other: the newer version lists the older ones it still plays with. A game that does
+            // not say its version is never compatible, whatever the lists hold.
+            bool named = a.Length > 0 && b.Length > 0;
+            return named && (a == b || Lists(mine, b) || Lists(theirs, a)) ? JoinCode.Allowed : JoinCode.ModVersion;
         }
+        static bool Lists(Dictionary<string, string> d, string mod) => Get(d, "accepts").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(mod);
 
         // Negative when a is the older one, zero when that cannot be told.
         static int Order(string a, string b) => Version.TryParse(a.Contains('.') ? a : a + ".0", out var x) && Version.TryParse(b.Contains('.') ? b : b + ".0", out var y) ? x.CompareTo(y) : 0;
@@ -79,7 +82,8 @@ namespace NoahCoop
         {
             string key = code switch { JoinCode.Protocol => "protocol", JoinCode.GameBuild => "game", _ => "mod" };
             int order = Order(Get(mine, key), Get(host, key));
-            string versions = $"(yours {Get(mine, "mod")}, host {Get(host, "mod")})";
+            static string Named(string mod) => mod.Length > 0 ? mod : "unknown";
+            string versions = $"(yours {Named(Get(mine, "mod"))}, host {Named(Get(host, "mod"))})";
             switch (code)
             {
                 case JoinCode.Protocol:
@@ -96,12 +100,14 @@ namespace NoahCoop
                 case JoinCode.NotInvited: return "The host has not invited you yet. Waiting for the invitation...";
                 case JoinCode.NoSave: return "Load your save first. Waiting for your game...";
                 case JoinCode.Tutorial: return "Finish the tutorial in your own save first. Then you can join.";
+                case JoinCode.Replaced: return "Your Steam account is now connected from another game. Only one of them can play.";
                 case JoinCode.Checking: return "Checking with the host's co-op server...";
                 default: return "The host's co-op server does not let this game join.";
             }
         }
-        // These cannot change while the game is open, so asking again is pointless.
-        internal static bool Final(JoinCode code) => code is JoinCode.Protocol or JoinCode.GameBuild or JoinCode.ModVersion;
+        // These end a guest's attempt: versions cannot change while the game is open, and a newer connection of the same
+        // account is not pushed out again without the player asking.
+        internal static bool Final(JoinCode code) => code is JoinCode.Protocol or JoinCode.GameBuild or JoinCode.ModVersion or JoinCode.Replaced;
 
         // This player's own introduction, by the game's own rule (ServerMode.IntroductionUnfinished), from the save in play.
         internal static string OwnTutorial()
@@ -140,6 +146,7 @@ namespace NoahCoop
         }
         static readonly Dictionary<ulong, Visitor> visitors = new();       // by attachment
         static readonly Dictionary<ulong, ulong> sessions = new();         // player -> the attachment whose ticket Steam holds
+        static readonly Dictionary<ulong, ulong> replaced = new();         // attachment -> its player, whose newer connection holds the session
         static int count;
         static float nextSweep;
 
@@ -175,8 +182,9 @@ namespace NoahCoop
             return Invited(player) ? JoinCode.Allowed : JoinCode.NotInvited;
         }
 
-        static JoinCode Decide(Visitor v, Dictionary<string, string> mine, Dictionary<string, string> asked)
+        static JoinCode Decide(Visitor v, ulong attachment, Dictionary<string, string> mine, Dictionary<string, string> asked)
         {
+            if (replaced.ContainsKey(attachment)) return JoinCode.Replaced;
             var versions = JoinTerms.Compare(mine, asked);
             if (versions != JoinCode.Allowed) return versions;
             if (v.Failed) return JoinCode.Identity;
@@ -208,9 +216,11 @@ namespace NoahCoop
             if (v.Player != from) return true;   // another account cannot speak for this attachment
             v.Seen = now;
             var mine = JoinTerms.Read(versions);
-            if (JoinTerms.Compare(mine, asked) == JoinCode.Allowed) Check(v, attachment, packet, length, now);
+            // A replaced connection counts again only once the newer one is gone, and then with a ticket Steam checks anew.
+            if (replaced.ContainsKey(attachment) && !sessions.ContainsKey(from)) replaced.Remove(attachment);
+            if (!replaced.ContainsKey(attachment) && JoinTerms.Compare(mine, asked) == JoinCode.Allowed) Check(v, attachment, packet, length, now);
 
-            var code = Decide(v, mine, asked);
+            var code = Decide(v, attachment, mine, asked);
             if (code != v.Shown)
             {
                 v.Shown = code;
@@ -234,13 +244,28 @@ namespace NoahCoop
             if (ticket == v.Ticket) return;
             v.Ticket = ticket; v.Verified = v.Failed = false; v.Begun = now;
             if (length == 0) { v.Failed = true; return; }
-            // One session per account: a restarted game replaces its own earlier one.
+            // Steam holds one session per account. Ending it takes away what confirmed the earlier connection too.
             if (sessions.Remove(v.Player)) SteamAPI_ISteamGameServer_EndAuthSession(ServerSteam.Server, v.Player);
             var bytes = new byte[length];
             Array.Copy(packet, 14, bytes, 0, length);
             int result = SteamAPI_ISteamGameServer_BeginAuthSession(ServerSteam.Server, bytes, length, v.Player);
             if (result == 0) sessions[v.Player] = attachment;
             else { v.Failed = true; ServerMode.Log($"Access: Steam refused the ticket of attachment {v.Number} (result {result})"); }
+            // Every earlier connection of the account, not only the one that held the session: at most one may count.
+            foreach (var old in visitors.Where(x => x.Value.Player == v.Player && x.Key != attachment && !replaced.ContainsKey(x.Key)).Select(x => x.Key).ToArray())
+                if (result == 0 || visitors[old].Verified) Unconfirm(old, attachment, result == 0);
+        }
+
+        // The account's earlier session has ended, so an earlier connection is no longer confirmed. If Steam took the newer one's ticket,
+        // that one replaces it; if not, the earlier one is asked for a new ticket. Its own method, so the test driver can keep two
+        // test games on one Steam account apart.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void Unconfirm(ulong earlier, ulong newer, bool taken)
+        {
+            if (!visitors.TryGetValue(earlier, out var old)) return;
+            old.Verified = false; old.Failed = true;   // its ticket cannot be used again: the game has to bring a new one
+            if (taken) replaced[earlier] = old.Player;
+            ServerMode.Log($"Access: attachment {old.Number} is no longer confirmed: the same Steam account connected again as attachment {visitors[newer].Number}{(taken ? " and replaces it" : ", whose ticket was refused")}");
         }
 
         // ValidateAuthTicketResponse_t: the account, then the result (0 = confirmed). Also sent later if it stops being valid.
@@ -262,13 +287,17 @@ namespace NoahCoop
             foreach (var old in visitors.Where(x => now - x.Value.Seen > Forget).ToArray())
             {
                 visitors.Remove(old.Key);
-                if (sessions.TryGetValue(old.Value.Player, out var held) && held == old.Key) { sessions.Remove(old.Value.Player); SteamAPI_ISteamGameServer_EndAuthSession(ServerSteam.Server, old.Value.Player); }
+                if (sessions.TryGetValue(old.Value.Player, out var held) && held == old.Key)
+                {
+                    sessions.Remove(old.Value.Player); SteamAPI_ISteamGameServer_EndAuthSession(ServerSteam.Server, old.Value.Player);
+                    foreach (var r in replaced.Where(r => r.Value == old.Value.Player).ToArray()) replaced.Remove(r.Key);
+                }
             }
             Invite();
         }
 
         // The server's Steam login ended: nothing it confirmed counts any more (S32).
-        internal static void Reset() { visitors.Clear(); sessions.Clear(); }
+        internal static void Reset() { visitors.Clear(); sessions.Clear(); replaced.Clear(); }
 
         // P1's word, as a file in the server's profile on P1's PC, like the start command: a friend's Steam ID invites that
         // friend, "-" and the ID takes it back. No packet can do this. The invitation screen comes in v0.5.6-b.

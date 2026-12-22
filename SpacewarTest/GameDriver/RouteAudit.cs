@@ -16,9 +16,12 @@ using HarmonyLib;
 //   route forget            the same without telling Steam: the test games share one account, so a real leave ends P1's membership too
 //   route forge             sends this game's own made-up commands and prototype host packets to the server
 //   route say <k=v;k=v>     what this game tells the server about itself from now on (protocol, game, code, mod, accepts,
-//                           tutorial; sandbox=A or B makes it a stand-in player). Nothing after "say" ends it
+//                           tutorial; a key without "=" is left out). Nothing after "say" ends it. sandbox=A or B makes it a
+//                           stand-in player; sandbox=P is P1's account again, but kept apart from P1's own game
+//   route again             attaches to the same server anew, as a reconnecting game does
 //   route ticket bad|none   replaces this game's Steam ticket once
 //   access friend A yes|no  the server, launcher tests' copy only: whether stand-in A or B is P1's Steam friend
+//   access sessions         the server, same copy: how many connections Steam has confirmed, stand-ins apart, and of how many accounts
 //   access check            the server, same copy: one real friend and one stranger against the real friends list, and
 //                           the comparison of mod versions
 internal static class RouteAudit
@@ -55,17 +58,43 @@ internal static class RouteAudit
         var lines = new System.Collections.Generic.List<string>(__result.Split('\n'));
         foreach (var part in say.Split(';'))
         {
-            string key = part.Substring(0, part.IndexOf('=') + 1);
+            string key = part.Split('=')[0] + "=";
             lines.RemoveAll(l => l.StartsWith(key, StringComparison.Ordinal));
-            lines.Add(part);
+            if (part.Contains('=')) lines.Add(part);
         }
         __result = string.Join("\n", lines);
     }
 
     // Stand-in players on the server: the two test games share one Steam account, so a request that says sandbox=A is
     // judged as player A. Steam still confirms the real account's ticket.
+    // Steam holds one session per account, so the server would let each game replace the other. That stays off between
+    // two different stand-ins, and only there.
     static bool accessPatched;
     static string standIn;
+    static readonly System.Collections.Generic.Dictionary<ulong, string> standIns = new System.Collections.Generic.Dictionary<ulong, string>();   // by attachment
+    static bool UnconfirmPrefix(ulong __0, ulong __1)
+    {
+        standIns.TryGetValue(__0, out var a); standIns.TryGetValue(__1, out var b);
+        if (a == b) return true;
+        DriverLoop.Log($"access: two test games on one account kept apart ({a ?? "P1"} and {b ?? "P1"})");
+        return false;
+    }
+    internal static void InstallServer()
+    {
+        if (!ServerCopy) return;
+        try { PatchAccess(); DriverLoop.Log("access: stand-in players ready"); }
+        catch (Exception e) { DriverLoop.Log("access: failed: " + e.GetBaseException().Message); }
+    }
+    static void PatchAccess()
+    {
+        if (accessPatched) return;
+        var access = Mod("ServerAccess"); var h = new Harmony("noah.test.access");
+        h.Patch(AccessTools.Method(access, "Handle"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(RequestPrefix)));
+        h.Patch(AccessTools.Method(access, "Permission"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(PermissionPrefix)));
+        h.Patch(AccessTools.Method(access, "IsFriend"), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(FriendPostfix)));
+        h.Patch(AccessTools.Method(access, "Unconfirm"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(UnconfirmPrefix)));
+        accessPatched = true;
+    }
     static readonly System.Collections.Generic.HashSet<ulong> friends = new System.Collections.Generic.HashSet<ulong>();
     static ulong Id(string name) => 76561201960265729UL + (ulong)(name[0] - 'A');
     static void RequestPrefix(byte[] __1, int __2)
@@ -73,19 +102,30 @@ internal static class RouteAudit
         var text = System.Text.Encoding.UTF8.GetString(__1, 0, __2);
         int i = text.IndexOf("sandbox=", StringComparison.Ordinal);
         standIn = i < 0 ? null : text.Substring(i + 8, 1);
+        if (__2 >= 14) standIns[BitConverter.ToUInt64(__1, 4)] = standIn;
     }
-    static void PermissionPrefix(ref ulong __0) { if (standIn != null) __0 = Id(standIn); }
+    static void PermissionPrefix(ref ulong __0) { if (standIn != null && standIn != "P") __0 = Id(standIn); }
     static void FriendPostfix(ulong __0, ref bool __result) { if (__0 == Id("A") || __0 == Id("B")) __result = friends.Contains(__0); }
 
     [DllImport("steam_api64")] static extern int SteamAPI_ISteamFriends_GetFriendCount(IntPtr f, int flags);
     [DllImport("steam_api64")] static extern ulong SteamAPI_ISteamFriends_GetFriendByIndex(IntPtr f, int index, int flags);
-    static bool InServerCopy() =>
-        System.IO.Path.TrimEndingDirectorySeparator(BepInEx.Paths.GameRootPath).EndsWith(System.IO.Path.DirectorySeparatorChar + System.IO.Path.Combine("SpacewarTest", "Dual", "LauncherServer"), StringComparison.OrdinalIgnoreCase)
-        && (bool)P("ServerMode", "Active");
+    static bool InServerCopy() => ServerCopy && (bool)P("ServerMode", "Active");
+    static bool ServerCopy =>
+        System.IO.Path.TrimEndingDirectorySeparator(BepInEx.Paths.GameRootPath).EndsWith(System.IO.Path.DirectorySeparatorChar + System.IO.Path.Combine("SpacewarTest", "Dual", "LauncherServer"), StringComparison.OrdinalIgnoreCase);
     static void Access(string what)
     {
         if (!InServerCopy()) { DriverLoop.Log("access: refused outside the launcher tests' server copy"); return; }
         var access = Mod("ServerAccess");
+        if (what == "sessions")
+        {
+            var all = (System.Collections.IDictionary)AccessTools.Field(access, "visitors").GetValue(null);
+            var held = (System.Collections.IDictionary)AccessTools.Field(access, "sessions").GetValue(null);
+            int confirmed = 0, sandbox = 0;
+            foreach (System.Collections.DictionaryEntry v in all)
+                if ((bool)AccessTools.Field(v.Value.GetType(), "Verified").GetValue(v.Value)) { if (standIns.TryGetValue((ulong)v.Key, out var s) && s != null) sandbox++; else confirmed++; }
+            DriverLoop.Log($"access: sessions connections={all.Count} stand-ins={sandbox} confirmed={confirmed} accounts={held.Count}");
+            return;
+        }
         if (what == "check")
         {
             var steam = (IntPtr)Api("SteamAPI_SteamFriends_v017");
@@ -98,16 +138,10 @@ internal static class RouteAudit
                 return AccessTools.Method(Mod("JoinTerms"), "Compare").Invoke(null, new object[] { D(mine, mineAccepts), D(theirs, theirsAccepts) }).ToString();
             }
             DriverLoop.Log($"access: mods same={Compare("2", "", "2", "")} unlisted={Compare("2", "", "1", "")} host-lists-guest={Compare("2", "0,1", "1", "")} guest-lists-host={Compare("1", "", "2", "0,1")}");
+            DriverLoop.Log($"access: unnamed mods guest={Compare("2", "", "", "")} host={Compare("", "", "2", "")} both={Compare("", "", "", "")} blank-entries={Compare("2", " ,,", "", ",")} listed-anyway={Compare("2", "1", "", "2")}");
             return;
         }
-        if (!accessPatched)
-        {
-            var h = new Harmony("noah.test.access");
-            h.Patch(AccessTools.Method(access, "Handle"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(RequestPrefix)));
-            h.Patch(AccessTools.Method(access, "Permission"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(PermissionPrefix)));
-            h.Patch(AccessTools.Method(access, "IsFriend"), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(FriendPostfix)));
-            accessPatched = true;
-        }
+        PatchAccess();
         var words = what.Split(' ');
         if (words[2] == "yes") friends.Add(Id(words[1])); else friends.Remove(Id(words[1]));
         DriverLoop.Log($"access: stand-in {words[1]} is P1's friend: {friends.Contains(Id(words[1]))}");
@@ -159,6 +193,7 @@ internal static class RouteAudit
 
     static void Do(string what)
     {
+        if (what == "again") { AccessTools.Method(Mod("RouteLink"), "Drop").Invoke(null, null); DriverLoop.Log("route: attaching anew"); return; }
         if (what == "logoff") { LogOff(); return; }
         if (what == "forget") Set("lobby", 0UL);
         if (what is "leave" or "forget") { AccessTools.Method(Mod("SteamLobby"), "EndRoute").Invoke(null, new object[] { "Left lobby." }); DriverLoop.Log("route: left"); return; }

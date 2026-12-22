@@ -409,6 +409,9 @@ namespace NoahCoop
         {
             if (Target != 0 && net != IntPtr.Zero) SteamAPI_ISteamNetworking_CloseP2PChannelWithUser(net, Target, Channel);
             Target = 0; answeredAt = 0; count = 0; probed = false; Where = null;
+            // Steam tells the server that a ticket was cancelled by account only, which would knock out the newer connection
+            // that replaced this one. Such a ticket no longer opens anything, so it is left to end with the game.
+            if (Access == JoinCode.Replaced) { ticketHandle = 0; ticket = null; }
             Access = JoinCode.None; nextAsk = nextTicket = 0;
             CancelTicket();
         }

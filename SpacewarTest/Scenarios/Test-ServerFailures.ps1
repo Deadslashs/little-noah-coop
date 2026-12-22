@@ -971,6 +971,13 @@ function Invoke-SingleFailureCase([string]$SelectedCase) {
         }
     } catch {
         Write-ServerStep -Context $ctx -Message "Unexpected error in ${SelectedCase}: $($_.Exception.Message)"
+        # The server's own logs, before cleanup puts the copy back: a server that died is only explained by them.
+        foreach ($kind in 'Server', 'Phase', 'Hang', 'Mod', 'Trace') {
+            $log = $ctx.Paths.$kind
+            if (!$log -or !(Test-Path -LiteralPath $log)) { continue }
+            $lines = @(Read-ServerLogLines -Path $log | ForEach-Object { Format-ServerEvidenceText -Context $ctx -Text $_ })
+            Set-Content -LiteralPath (Join-Path $ctx.EvidenceDir "error-$($kind.ToLowerInvariant()).log") -Value ($lines -join [Environment]::NewLine) -Encoding UTF8
+        }
         [void]$failures.Add("Unhandled test exception: $($_.Exception.Message)")
         $verdict = 'FAIL'
         throw

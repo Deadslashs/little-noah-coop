@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "ServerFailure-SteamDrop",
+  "decisions": [
+    "S10",
+    "S32"
+  ],
+  "timestampUtc": "2026-12-22T08:00:37.2797938Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "E330E3801F8788ACA59F8F6C832A44B42FB407B8599235860D339ACE629E2DCA",
+    "noahCoopShort": "E330E3801F87",
+    "testDriverSha256": "A594E4F798D75269FB05993E2281BEC28F9BEA37283EF4DC244353D56922E0FB",
+    "testDriverShort": "A594E4F798D7",
+    "steamProbeSha256": "ED83976A99CCF84C5BC94A30E4270608828182ACB1089E60693B25FCD17723CA",
+    "steamProbeShort": "ED83976A99CC"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_FAILURE_AUDIT",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server",
+      "probe-before:steam-probe",
+      "probe-before-retry:steam-probe"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 107672,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-22T07:58:16.9318858Z",
+        "stoppedUtc": null,
+        "exitCode": null,
+        "peakWorkingSetMB": 727.3,
+        "cpuSeconds": 17.92,
+        "respondingSamples": 25,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "probe-before",
+        "role": "steam-probe",
+        "pid": 105236,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 12000",
+        "startedUtc": "2026-12-22T08:00:11.4912731Z",
+        "stoppedUtc": "2026-12-22T08:00:23.7085768Z",
+        "exitCode": 2
+      },
+      {
+        "tag": "probe-before-retry",
+        "role": "steam-probe",
+        "pid": 93048,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 12000",
+        "startedUtc": "2026-12-22T08:00:23.7357536Z",
+        "stoppedUtc": "2026-12-22T08:00:35.8687824Z",
+        "exitCode": 2
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261222-075815 (ServerFailure-SteamDrop, step 03). NoahCoop=E330E3801F87 TestDriver=A594E4F798D7",
+    "SteamServerTest.exe ED83976A99CC",
+    "run1 server started without graphics, pid 107672",
+    "probe probe-before: exit 2; 2026-12-22T08:00:23.6910647Z PROBE status=NO_ANSWER server=type 4, ...3032 elapsedMs=12025 hellos=34 / 2026-12-22T08:00:23.6913866Z Done.",
+    "probe probe-before-retry: exit 2; 2026-12-22T08:00:35.8538113Z PROBE status=NO_ANSWER server=type 4, ...3032 elapsedMs=12003 hellos=34 / 2026-12-22T08:00:35.8543075Z Done.",
+    "command: failsteam logoff"
+  ],
+  "expectations": [
+    "Detect loss of anonymous Steam game-server login while the process stays running (S32).",
+    "Automatically reconnect to Steam and publish the current server Steam ID without a manual process restart (S32).",
+    "Step 12: while the login is lost, remove the ID file and report the server unavailable; the ID does not answer.",
+    "Step 12: when Steam stays away, keep logging on again at growing intervals until it returns, with no restart."
+  ],
+  "observed": {},
+  "failures": [
+    "Unhandled test exception: Server process 107672 exited (code -1073741819) while waiting for driver reply to 'failsteam logoff'"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "probe-before-retry.err",
+      "probe-before-retry.log",
+      "probe-before.err",
+      "probe-before.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

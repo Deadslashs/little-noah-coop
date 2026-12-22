@@ -1,0 +1,94 @@
+{
+  "build": {
+    "launcher": "2D0E6CB59A90",
+    "noahCoop": "E330E3801F87",
+    "driver": "A594E4F798D7"
+  },
+  "checks": [
+    {
+      "check": "a wrong lobby ID starts nothing",
+      "passed": true,
+      "detail": "OK | Paste the full numeric Steam lobby ID from the host."
+    },
+    {
+      "check": "Join Friend opens one game, which reads the request",
+      "passed": true,
+      "detail": "games 1, request read, launcher closed True"
+    },
+    {
+      "check": "Join Friend starts no server",
+      "passed": true,
+      "detail": "servers 0, watchdogs 0"
+    },
+    {
+      "check": "clicks during the preparation start nothing else",
+      "passed": true,
+      "detail": "slot pickers 1, games 0, servers 0"
+    },
+    {
+      "check": "Host Co-op runs one server, one watchdog and one game",
+      "passed": true,
+      "detail": "servers 1, watchdogs 1, games 1"
+    },
+    {
+      "check": "P1's game opens after the server's Steam login",
+      "passed": true,
+      "detail": "login 07:54:34.1, game 07:54:35.2"
+    },
+    {
+      "check": "hosting drops an older join request",
+      "passed": true,
+      "detail": "no request left, no join tried"
+    },
+    {
+      "check": "a second server on the same session is refused",
+      "passed": true,
+      "detail": "exit code 3, owner still pid 102912, checkpoints unchanged True"
+    },
+    {
+      "check": "the first server keeps hosting",
+      "passed": true,
+      "detail": "Hosting slot server: ready - Ready for players | Steam: server online"
+    },
+    {
+      "check": "a failed start says so and leaves nothing running",
+      "passed": true,
+      "detail": "Hosting has ended: the server could not start (exited unexpectedly (code 3)). Choose Back, then Host Co-op to try again."
+    },
+    {
+      "check": "a failed start keeps every checkpoint",
+      "passed": true,
+      "detail": "session.txt=D8217DAAF68F SaveData00.sav=3280855F4333 A.sav=CE7131C7CC97 A.txt=76224AF0E9BF B.sav=3280855F4333 B.txt=99835D4FAD17 stage.sav=CE7131C7CC97 stage.txt=961D770124AE"
+    },
+    {
+      "check": "the retry resumes the same session",
+      "passed": true,
+      "detail": "same playthrough and creation time, archives 1 -> 1, servers 1"
+    },
+    {
+      "check": "an occupied session is refused with the reason (try 1)",
+      "passed": true,
+      "detail": "OK | A co-op server is already running on this PC (LittleNoah.exe, process 108792) and still owns its session. Nothing was started or changed. |  | Close that server, then choose Host Co-op again. If its launcher is gone, end that process in Task Manager; the session resumes from its last checkpoint."
+    },
+    {
+      "check": "an occupied session is refused with the reason (try 2)",
+      "passed": true,
+      "detail": "OK | A co-op server is already running on this PC (LittleNoah.exe, process 108792) and still owns its session. Nothing was started or changed. |  | Close that server, then choose Host Co-op again. If its launcher is gone, end that process in Task Manager; the session resumes from its last checkpoint."
+    },
+    {
+      "check": "a server that appeared during the slot choice is found",
+      "passed": true,
+      "detail": "OK | A co-op server is already running on this PC and still owns its session. Nothing was started or changed. |  | Close that server, then choose Host Co-op again. If its launcher is gone, end that process in Task Manager; the session resumes from its last checkpoint."
+    },
+    {
+      "check": "the freed session resumes under one server",
+      "passed": true,
+      "detail": "servers 1, watchdogs 1, archives 1"
+    },
+    {
+      "check": "the server never wrote P1's save",
+      "passed": true,
+      "detail": "unchanged since P1's game closed"
+    }
+  ]
+}

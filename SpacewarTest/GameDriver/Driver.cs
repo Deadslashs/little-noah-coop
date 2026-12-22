@@ -36,6 +36,7 @@ public class DriverPlugin : BasePlugin
         if (FailureAudit.Enable()) h.PatchAll(typeof(FailureAudit));
         if (TutorialAudit.NativeIntro) h.PatchAll(typeof(TutorialAudit));
         if(DualSession.Active) DualSession.Initialize(h);
+        RouteAudit.InstallServer();
 
         h.PatchAll(typeof(EffectTrace));
         if(Environment.GetEnvironmentVariable("NOAH_QA_INPUT")=="1")h.PatchAll(typeof(QaInput));
