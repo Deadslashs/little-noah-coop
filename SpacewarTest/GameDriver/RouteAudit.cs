@@ -20,6 +20,9 @@ using HarmonyLib;
 //                           stand-in player; sandbox=P is P1's account again, but kept apart from P1's own game
 //   route again             attaches to the same server anew, as a reconnecting game does
 //   route ticket bad|none   replaces this game's Steam ticket once
+//   route hold on|off       this game leaves the server's world and does not ask to come in again until "off" (step 06)
+//   route extra B|A <s>     this game also speaks for one more stand-in player over its own attachment and ticket for <s> seconds
+//   slots status            the server, launcher tests' copy only: its two player slots, their characters and its own Noah
 //   access friend A yes|no  the server, launcher tests' copy only: whether stand-in A or B is P1's Steam friend
 //   access sessions         the server, same copy: how many connections Steam has confirmed, stand-ins apart, and of how many accounts
 //   access check            the server, same copy: one real friend and one stranger against the real friends list, and
@@ -49,6 +52,7 @@ internal static class RouteAudit
         say = Environment.GetEnvironmentVariable("NOAH_ROUTE_SAY") ?? "";
         h.Patch(AccessTools.Method(Mod("RouteLink"), "Request"), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(Said)));
         h.Patch(AccessTools.Method(Mod("RouteLink"), "Receive"), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(Sort)));
+        h.Patch(AccessTools.Method(Mod("RouteLink"), "Tick"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(LinkPrefix)), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(ExtraTick)));
         DriverLoop.Log("route: packets are sorted between two games on one Steam account");
     }
     static string say = "";
@@ -63,6 +67,53 @@ internal static class RouteAudit
             if (part.Contains('=')) lines.Add(part);
         }
         __result = string.Join("\n", lines);
+    }
+
+    static bool held;
+    static void LinkPrefix() { if (held) AccessTools.Field(Mod("RouteLink"), "WantIn").SetValue(null, false); }
+    // Every slot number an answer addressed to this game ever carried: replies must reach the game they are for.
+    static readonly System.Collections.Generic.SortedSet<int> slotsSeen = new System.Collections.Generic.SortedSet<int>();
+
+    // One more player from this same game: its own attachment name and its own real ticket, in the mod's own packets.
+    [DllImport("steam_api64")] static extern uint SteamAPI_ISteamUser_GetAuthSessionTicket(IntPtr user, [Out] byte[] ticket, int max, out uint size);
+    static byte[] extra, extraTicket;
+    static string extraName, extraAccess, extraWorld;
+    static float extraUntil, extraNext;
+    static void Extra(string name, int seconds)
+    {
+        extra = new byte[8]; new Random().NextBytes(extra); extraName = name; extraAccess = extraWorld = null; extraNext = 0;
+        extraUntil = UnityEngine.Time.realtimeSinceStartup + seconds;
+        var bytes = new byte[1024];
+        var user = (IntPtr)Mod("SteamNative").GetMethod("SteamAPI_SteamUser_v020", Any).Invoke(null, null);
+        SteamAPI_ISteamUser_GetAuthSessionTicket(user, bytes, bytes.Length, out uint size);
+        extraTicket = new byte[size]; Array.Copy(bytes, extraTicket, (int)size);
+        DriverLoop.Log($"route: this game now also speaks for stand-in {name}");
+    }
+    static void ExtraTick()
+    {
+        float now = UnityEngine.Time.realtimeSinceStartup;
+        if (extra == null || now < extraNext) return;
+        if (now > extraUntil) { DriverLoop.Log($"route-extra: {extraName} ended"); extra = null; return; }
+        extraNext = now + 1;
+        var server = (ulong)P("RouteLink", "Target"); var net = (IntPtr)F("net");
+        var text = (string)AccessTools.Method(Mod("RouteLink"), "Request").Invoke(null, null);
+        if (server == 0 || text == null) return;
+        var lines = System.Linq.Enumerable.Where(text.Split('\n'), l => !l.StartsWith("sandbox=", StringComparison.Ordinal));
+        var said = System.Text.Encoding.UTF8.GetBytes(string.Join("\n", lines) + "\nsandbox=" + extraName);
+        var ask = new byte[14 + extraTicket.Length + said.Length];
+        ask[0] = 78; ask[1] = 83; ask[2] = 1; ask[3] = 5; extra.CopyTo(ask, 4);
+        BitConverter.GetBytes((ushort)extraTicket.Length).CopyTo(ask, 12); extraTicket.CopyTo(ask, 14); said.CopyTo(ask, 14 + extraTicket.Length);
+        var enter = new byte[20]; Array.Copy(ask, enter, 12); enter[3] = 7;
+        // It asks to come in whatever it was told about access: the server must decide by itself.
+        foreach (var b in new[] { ask, enter }) Api("SteamAPI_ISteamNetworking_SendP2PPacket", net, server, b, (uint)b.Length, 2, 90);
+    }
+    static bool ExtraReceived(byte[] b, int at)
+    {
+        if (extra == null || !extra.AsSpan().SequenceEqual(b.AsSpan(at + 4, 8))) return false;
+        string code = Enum.ToObject(Mod("JoinCode"), b[at + 12]).ToString();
+        if (b[at + 3] == 6 && code != extraAccess) { extraAccess = code; DriverLoop.Log($"route-extra: {extraName} access={code}"); }
+        if (b[at + 3] == 8 && code != extraWorld) { extraWorld = code; DriverLoop.Log($"route-extra: {extraName} world={code} slot={b[at + 13]}"); }
+        return true;
     }
 
     // Stand-in players on the server: the two test games share one Steam account, so a request that says sandbox=A is
@@ -82,7 +133,7 @@ internal static class RouteAudit
     internal static void InstallServer()
     {
         if (!ServerCopy) return;
-        try { PatchAccess(); DriverLoop.Log("access: stand-in players ready"); }
+        try { PatchAccess(); FailureAudit.EnableInLauncherCopy(); DriverLoop.Log("access: stand-in players ready"); }
         catch (Exception e) { DriverLoop.Log("access: failed: " + e.GetBaseException().Message); }
     }
     static void PatchAccess()
@@ -93,6 +144,8 @@ internal static class RouteAudit
         h.Patch(AccessTools.Method(access, "Permission"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(PermissionPrefix)));
         h.Patch(AccessTools.Method(access, "IsFriend"), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(FriendPostfix)));
         h.Patch(AccessTools.Method(access, "Unconfirm"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(UnconfirmPrefix)));
+        h.Patch(AccessTools.Method(access, "Decide"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(DecidePrefix)));
+        h.Patch(AccessTools.Method(access, "Account"), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(AccountPostfix)));
         accessPatched = true;
     }
     static readonly System.Collections.Generic.HashSet<ulong> friends = new System.Collections.Generic.HashSet<ulong>();
@@ -104,6 +157,8 @@ internal static class RouteAudit
         standIn = i < 0 ? null : text.Substring(i + 8, 1);
         if (__2 >= 14) standIns[BitConverter.ToUInt64(__1, 4)] = standIn;
     }
+    static void DecidePrefix(ulong __1) => standIns.TryGetValue(__1, out standIn);
+    static void AccountPostfix(ulong __0, ref ulong __result) { if (standIns.TryGetValue(__0, out var s) && s != null && s != "P") __result = Id(s); }
     static void PermissionPrefix(ref ulong __0) { if (standIn != null && standIn != "P") __0 = Id(standIn); }
     static void FriendPostfix(ulong __0, ref bool __result) { if (__0 == Id("A") || __0 == Id("B")) __result = friends.Contains(__0); }
 
@@ -147,11 +202,36 @@ internal static class RouteAudit
         DriverLoop.Log($"access: stand-in {words[1]} is P1's friend: {friends.Contains(Id(words[1]))}");
     }
 
+    static void Slots()
+    {
+        if (!InServerCopy()) { DriverLoop.Log("slots: refused outside the launcher tests' server copy"); return; }
+        var own = DriverLoop.Gm?.GetPlayerCtrl()?.Character;
+        var text = new System.Text.StringBuilder("slots: status");
+        var seen = new System.Collections.Generic.HashSet<IntPtr>();
+        int separate = 0, colliders = 0;
+        foreach (var s in (Array)AccessTools.Field(Mod("ServerSlots"), "slots").GetValue(null))
+        {
+            object G(string n) => AccessTools.Field(s.GetType(), n).GetValue(s);
+            ulong player = (ulong)G("Player"); var c = (Game.BattleCharaData)G("Chara");
+            string who = player == 0 ? "nobody" : player == Id("A") ? "A" : player == Id("B") ? "B" : player == (ulong)AccessTools.Method(Mod("ServerAccess"), "Host").Invoke(null, null) ? "P1" : "other";
+            bool lives = c != null && !c.WasCollected && c.gameObject.activeInHierarchy;
+            if (lives && seen.Add(c.Pointer) && c.Pointer != own?.Pointer) separate++;
+            if (lives) foreach (var col in c.GetComponentsInChildren<UnityEngine.Collider2D>(true)) if (col.enabled) colliders++;
+            text.Append($" slot{G("Number")}={who} in{G("Number")}={G("Connected")} character{G("Number")}={(lives ? c.Pointer.ToInt64().ToString("X") : "none")}");
+        }
+        int noahs = 0; var active = DriverLoop.Gm?.GetActiveList();
+        if (active != null) foreach (var kv in active) if (kv.Value != null && kv.Value.gameObject.name.StartsWith("Pfb_ChrNoa", StringComparison.Ordinal)) noahs++;
+        text.Append($" separate={separate} noahs={noahs} server={(own == null ? "none" : own.Pointer.ToInt64().ToString("X"))} colliders={colliders} connected={AccessTools.Field(Mod("ServerMode"), "playersConnected").GetValue(null)} ready={P("ServerMode", "Ready")} where={P("ServerMode", "Where")}");
+        DriverLoop.Log(text.ToString());
+    }
+
     static void Sort(ref bool __result, ref uint __0, ref ulong __1)
     {
         if (__result)
         {
-            if (__0 < 20 || hello.AsSpan(4, 8).SequenceEqual(buffer.AsSpan(4, 8))) return;
+            if (__0 >= 20 && hello.AsSpan(4, 8).SequenceEqual(buffer.AsSpan(4, 8))) { Mine(); return; }
+            if (__0 < 20) return;
+            if (ExtraReceived(buffer, 0)) { __0 = 0; return; }
             var b = new byte[8 + __0];
             BitConverter.GetBytes(__1).CopyTo(b, 0); Array.Copy(buffer, 0, b, 8, (int)__0);
             try { relay.Send(b, b.Length, other); } catch (SocketException) { }
@@ -162,14 +242,21 @@ internal static class RouteAudit
         {
             if (relay.Available == 0) return;
             IPEndPoint from = null; var b = relay.Receive(ref from);
-            if (b.Length < 28 || b.Length - 8 > buffer.Length || !hello.AsSpan(4, 8).SequenceEqual(b.AsSpan(12, 8))) return;
-            __1 = BitConverter.ToUInt64(b, 0); __0 = (uint)(b.Length - 8); Array.Copy(b, 8, buffer, 0, b.Length - 8); __result = true;
+            if (b.Length < 28 || b.Length - 8 > buffer.Length || ExtraReceived(b, 8) || !hello.AsSpan(4, 8).SequenceEqual(b.AsSpan(12, 8))) return;
+            __1 = BitConverter.ToUInt64(b, 0); __0 = (uint)(b.Length - 8); Array.Copy(b, 8, buffer, 0, b.Length - 8); __result = true; Mine();
         }
         catch (SocketException) { }   // the other game is not open
     }
 
+    static void Mine() { if (buffer[3] == 8 && buffer[13] > 0) slotsSeen.Add(buffer[13]); }
+
     internal static bool Handle(string cmd)
     {
+        if (cmd == "slots status")
+        {
+            try { Slots(); } catch (Exception e) { DriverLoop.Log("slots: failed: " + e.GetBaseException().Message); }
+            return true;
+        }
         if (cmd.StartsWith("access ", StringComparison.Ordinal))
         {
             try { Access(cmd.Substring(7).Trim()); }
@@ -195,7 +282,16 @@ internal static class RouteAudit
     {
         if (what == "again") { AccessTools.Method(Mod("RouteLink"), "Drop").Invoke(null, null); DriverLoop.Log("route: attaching anew"); return; }
         if (what == "logoff") { LogOff(); return; }
+        if (what is "hold on" or "hold off")
+        {
+            held = what == "hold on";
+            if (held) AccessTools.Method(Mod("RouteLink"), "Leave").Invoke(null, null);
+            DriverLoop.Log($"route: this game stays out of the server's world: {held}");
+            return;
+        }
+        if (what.StartsWith("extra ", StringComparison.Ordinal)) { var w = what.Split(' '); Extra(w[1], int.Parse(w[2])); return; }
         if (what == "forget") Set("lobby", 0UL);
+        if (what is "leave" or "forget") AccessTools.Method(Mod("RouteLink"), "Leave").Invoke(null, null);
         if (what is "leave" or "forget") { AccessTools.Method(Mod("SteamLobby"), "EndRoute").Invoke(null, new object[] { "Left lobby." }); DriverLoop.Log("route: left"); return; }
         if (what == "say" || what.StartsWith("say ", StringComparison.Ordinal)) { say = what.Substring(3).Trim(); DriverLoop.Log("route: this game now says [" + say + "]"); return; }
         if (what.StartsWith("ticket ", StringComparison.Ordinal))
@@ -253,7 +349,7 @@ internal static class RouteAudit
         int members = lobby != 0 ? (int)Api("SteamAPI_ISteamMatchmaking_GetNumLobbyMembers", mm, lobby) : 0;
         int limit = lobby != 0 ? (int)Api("SteamAPI_ISteamMatchmaking_GetLobbyMemberLimit", mm, lobby) : 0;
         DriverLoop.Log($"route: status lobby={lobby} members={members}/{limit} serverLobby={F("serverLobby")} joining={F("joinTarget")} attached={F("attached")} named={F("named")} says={(lobby != 0 ? Says(lobby) : "nothing")} " +
-                       $"target={P("RouteLink", "Target")} where={P("RouteLink", "Where")} hosting={P("SteamLobby", "Hosting")} playingOnline={P("SteamLobby", "PlayingOnline")} peer={F("peer")} access={P("RouteLink", "Access")} tutorial={AccessTools.Method(Mod("JoinTerms"), "OwnTutorial").Invoke(null, null)}");
+                       $"target={P("RouteLink", "Target")} where={P("RouteLink", "Where")} hosting={P("SteamLobby", "Hosting")} playingOnline={P("SteamLobby", "PlayingOnline")} peer={F("peer")} access={P("RouteLink", "Access")} world={P("RouteLink", "Admission")} slot={P("RouteLink", "Slot")} party=[{P("RouteLink", "Party")}] slotsSeen=[{string.Join(",", slotsSeen)}] tutorial={AccessTools.Method(Mod("JoinTerms"), "OwnTutorial").Invoke(null, null)}");
     }
 
     static bool refuse, refusePatched;

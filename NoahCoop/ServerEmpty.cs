@@ -17,7 +17,7 @@ namespace NoahCoop
     //    at its last valid checkpoint, the room's entrance (S47). Either way it records a deliberate exit, so the
     //    watchdog does not restart it.
     //  - Initial waiting is exempt: before any player has connected, an empty server never times out.
-    // Player connections arrive in v0.5.1-b, which calls PlayersChanged. In v0.5.0-b the test driver calls it
+    // ServerSlots calls PlayersChanged as players come in and leave (v0.5.1-b step 06). The test driver can also call it
     // (players N) to trigger inactivity directly.
     internal static partial class ServerMode
     {
@@ -39,7 +39,7 @@ namespace NoahCoop
 
         static string TimeoutText => emptyTimeout == 0 ? "unlimited" : $"{emptyTimeout / 60f:0.##} min";
 
-        // From the connection layer (v0.5.1-b) or the test driver: how many players are connected now.
+        // From ServerSlots or the test driver: how many players are connected now.
         internal static void PlayersChanged(int connected)
         {
             int before = playersConnected;

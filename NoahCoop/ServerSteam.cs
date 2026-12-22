@@ -256,12 +256,16 @@ namespace NoahCoop
         // Nothing else on this channel does anything: owning the lobby gives a player no control of the world.
         internal static void Answer()
         {
+            ServerSlots.Tick(NetworkAvailable && LoggedOn);
             if (!NetworkAvailable || !LoggedOn) return;
             if (ServerMode.Ready) ServerAccess.Tick();
             for (int i = 0; i < 16 && SteamAPI_ISteamNetworking_ReadP2PPacket(net, packet, (uint)packet.Length, out uint len, out ulong from, Channel); i++)
             {
                 bool ours = len == 20 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1;
                 if (ours && packet[3] == 4) { ProbeAnswered(from); continue; }
+                // Coming in and leaving (step 06). Asked too early, a game is told so.
+                if (ours && packet[3] == 7 && ServerSlots.Request(from, packet)) continue;
+                if (ours && packet[3] == 9 && ServerSlots.Leave(from, packet)) continue;
                 // A request for access counts only on a ready server, like a hello (S09).
                 if (len > 20 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 5 && (!ServerMode.Ready || ServerAccess.Handle(from, packet, (int)len))) continue;
                 if (!ours || packet[3] != 1)

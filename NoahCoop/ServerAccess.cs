@@ -20,13 +20,14 @@ namespace NoahCoop
     //                the newest. The one it replaced is told so and stays out while the newer one is there
     //   permission   P1 needs none. A guest must be P1's Steam friend and be invited by P1; neither replaces the other
     //   tutorial     each player's own, read natively in their own game and never changed
-    // This step only answers. Taking a slot in the world is step 06.
-    internal enum JoinCode : byte { None, Allowed, Checking, Protocol, GameBuild, ModVersion, Identity, NotFriend, NotInvited, NoSave, Tutorial, Replaced }
+    // This only answers. ServerSlots lets a player in, and checks all of this again at that moment (step 06).
+    internal enum JoinCode : byte { None, Allowed, Checking, Protocol, GameBuild, ModVersion, Identity, NotFriend, NotInvited, NoSave, Tutorial, Replaced,
+        Admitted, NotReady, InRun, Full, AlreadyIn, HostTutorial }   // step 06, ServerSlots
 
     // What both sides compare, sent as key=value lines so that later versions can still read each other's.
     internal static class JoinTerms
     {
-        internal const int Protocol = 1;
+        internal const int Protocol = 2;   // 2: slots (step 06)
         // Other mod versions tested to play together with this one. Same protocol alone is not enough (S35).
         static readonly string[] CompatibleMods = { };
 
@@ -101,6 +102,11 @@ namespace NoahCoop
                 case JoinCode.NoSave: return "Load your save first. Waiting for your game...";
                 case JoinCode.Tutorial: return "Finish the tutorial in your own save first. Then you can join.";
                 case JoinCode.Replaced: return "Your Steam account is now connected from another game. Only one of them can play.";
+                case JoinCode.NotReady: return "The host's co-op server is not ready. Waiting for it...";
+                case JoinCode.InRun: return "The co-op world is in a run. You can come in once it is back in town.";
+                case JoinCode.Full: return "The co-op world is full. Two players are already in it.";
+                case JoinCode.AlreadyIn: return "Your Steam account is already in this co-op world from another game.";
+                case JoinCode.HostTutorial: return "The host has not finished the tutorial yet. Waiting...";
                 case JoinCode.Checking: return "Checking with the host's co-op server...";
                 default: return "The host's co-op server does not let this game join.";
             }
@@ -143,6 +149,7 @@ namespace NoahCoop
             internal bool Verified, Failed;
             internal float Begun, Seen;
             internal JoinCode Shown;
+            internal Dictionary<string, string> Asked;
         }
         static readonly Dictionary<ulong, Visitor> visitors = new();       // by attachment
         static readonly Dictionary<ulong, ulong> sessions = new();         // player -> the attachment whose ticket Steam holds
@@ -154,7 +161,7 @@ namespace NoahCoop
         static string InvitedFile => Path.Combine(ServerMode.Profile, "NoahServer-invited.txt");
 
         // P1's account. The server runs on P1's PC, where the game's own login is the desktop Steam user.
-        static ulong Host()
+        internal static ulong Host()
         {
             var user = SteamNative.SteamAPI_SteamUser_v020();
             return user == IntPtr.Zero ? 0 : SteamNative.SteamAPI_ISteamUser_GetSteamID(user);
@@ -182,6 +189,7 @@ namespace NoahCoop
             return Invited(player) ? JoinCode.Allowed : JoinCode.NotInvited;
         }
 
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         static JoinCode Decide(Visitor v, ulong attachment, Dictionary<string, string> mine, Dictionary<string, string> asked)
         {
             if (replaced.ContainsKey(attachment)) return JoinCode.Replaced;
@@ -192,6 +200,40 @@ namespace NoahCoop
             var permission = Permission(v.Player);
             if (permission != JoinCode.Allowed) return permission;
             return JoinTerms.Get(asked, "tutorial") switch { "yes" => JoinCode.Allowed, "no" => JoinCode.Tutorial, _ => JoinCode.NoSave };
+        }
+
+        // The account a connection stands for. Its own method for the test driver's stand-in players.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static ulong Account(ulong attachment) => visitors[attachment].Player;
+
+        // Step 06: may this connection join right now? Judged anew from its last request, which its game repeats with every
+        // request to come in. None: the server knows no such connection of that account.
+        internal static JoinCode Current(ulong from, ulong attachment, out ulong player, out int number)
+        {
+            player = 0; number = 0;
+            if (!visitors.TryGetValue(attachment, out var v) || v.Player != from || v.Asked == null || JoinTerms.Versions() is not { } versions) return JoinCode.None;
+            player = Account(attachment); number = v.Number;
+            return Decide(v, attachment, JoinTerms.Read(versions), v.Asked);
+        }
+        // Whether Steam still confirms this connection as its account's one.
+        internal static bool Counts(ulong attachment) => visitors.TryGetValue(attachment, out var v) && v.Verified && !replaced.ContainsKey(attachment);
+        // When any game of this account was last heard, let in or not.
+        internal static float Heard(ulong player) => visitors.Where(x => Account(x.Key) == player).Select(x => x.Value.Seen).DefaultIfEmpty(0).Max();
+        // Why a connection may no longer join, or None. A ticket being checked again or a save not loaded yet is no refusal,
+        // and a replaced connection's slot waits for the same player's newer one.
+        internal static JoinCode Refused(ulong attachment)
+        {
+            if (!visitors.TryGetValue(attachment, out var v)) return JoinCode.None;
+            var code = Current(v.Player, attachment, out _, out _);
+            return code is JoinCode.Allowed or JoinCode.Checking or JoinCode.NoSave or JoinCode.Identity or JoinCode.Replaced ? JoinCode.None : code;
+        }
+        // P1's game is connected and says its own tutorial is unfinished. A closed one says nothing: the server's world
+        // itself comes from a save that is past the tutorial (S18, step 03).
+        internal static bool HostTutorialUnfinished()
+        {
+            ulong host = Host();
+            float now = Time.realtimeSinceStartup;
+            return visitors.Any(x => x.Value.Asked != null && now - x.Value.Seen <= ServerSlots.Silence && Counts(x.Key) && Account(x.Key) == host && JoinTerms.Get(x.Value.Asked, "tutorial") == "no");
         }
 
         // A request that reached the server while it is ready. False when it is not one.
@@ -214,7 +256,7 @@ namespace NoahCoop
                 visitors[attachment] = v = new Visitor { Player = from, Number = ++count };
             }
             if (v.Player != from) return true;   // another account cannot speak for this attachment
-            v.Seen = now;
+            v.Seen = now; v.Asked = asked;
             var mine = JoinTerms.Read(versions);
             // A replaced connection counts again only once the newer one is gone, and then with a ticket Steam checks anew.
             if (replaced.ContainsKey(attachment) && !sessions.ContainsKey(from)) replaced.Remove(attachment);
@@ -297,7 +339,12 @@ namespace NoahCoop
         }
 
         // The server's Steam login ended: nothing it confirmed counts any more (S32).
-        internal static void Reset() { visitors.Clear(); sessions.Clear(); replaced.Clear(); }
+        // Steam still holds the sessions, though, and would refuse the same players' new tickets as duplicates until they are ended.
+        internal static void Reset()
+        {
+            foreach (var player in sessions.Keys) SteamAPI_ISteamGameServer_EndAuthSession(ServerSteam.Server, player);
+            visitors.Clear(); sessions.Clear(); replaced.Clear();
+        }
 
         // P1's word, as a file in the server's profile on P1's PC, like the start command: a friend's Steam ID invites that
         // friend, "-" and the ID takes it back. No packet can do this. The invitation screen comes in v0.5.6-b.

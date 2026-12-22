@@ -25,7 +25,7 @@ namespace NoahCoop
         static BattleCharaData Native => ProbeBehaviour.Manager is { } gm && !gm.WasCollected ? gm.GetPlayerCtrl()?.Character : null;
         static bool IsNative(BattleCharaData c) => c != null && Native is { } me && c.Pointer == me.Pointer;
 
-        // A real player in the server's world. None exist yet in v0.5.0-b; the stand-ins come with v0.5.1-b.
+        // A real player in a room with enemies. Players' characters so far only stand in town (ServerSlots).
         internal static bool AnyPlayerPresent => false;
         // Only the isolated test driver enables this override. It grants no player presence.
         internal static bool BossAuditActive { get; set; }

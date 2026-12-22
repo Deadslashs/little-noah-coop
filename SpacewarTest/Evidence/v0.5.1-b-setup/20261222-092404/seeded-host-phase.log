@@ -1,0 +1,19 @@
+# NoahCoop 0.5.2 phase probe, started 2026-12-22 12:24:25
+# time | role | event | details
+    0.00 | solo  | start      | state=ReturnTitle reserve=- scene=BootScene dungeon=- seed=0 stage=- map=- player=none remote=none
+    0.21 | solo  | flags      | supply:->off/unpaid/-
+    0.43 | solo  | flags      | scene:BootScene->LogoScene
+    6.43 | solo  | flags      | scene:LogoScene->TitleScene
+   10.19 | solo  | request    | Reserve(MapJump) together=False
+   10.94 | solo  | phase      | state:ReturnTitle->Main (pre=Enter next=Max) reserve:-->MapJump started:False->True freeplay:False->True GameManager=NEW player=22622626D20(was none)
+   10.95 | host  | phase      | state:Main->MapJump (pre=Main next=Max) reserve:MapJump->- loading:False->True freeplay:True->False role:solo->host
+   10.96 | host  | session    | host opened session 62BF592E0F29BBC9 epoch=1 phase=Title
+   11.02 | host  | room       | scene:TitleScene->Empty map:-->Town0001 mapkey:-->Town0001
+   11.02 | host  | session    | phase Title->Hub epoch=2 [-/0/-/Town0001/Town0001]
+   11.10 | host  | flags      | loading:True->False
+   11.36 | host  | flags      | loading:False->True scene:Empty->Town_Nea_01
+   11.42 | host  | flags      | loading:True->False
+   11.63 | host  | phase      | state:MapJump->Main (pre=MapJump next=Max) freeplay:False->True
+   15.05 | host  | session    | guest reports phase=Title (host=Hub) epoch seen=2/2 sameRoom=False
+   15.12 | host  | session    | guest reports phase=Hub (host=Hub) epoch seen=2/2 sameRoom=True
+   15.25 | host  | actors     | remote=2262257FA80(was none)

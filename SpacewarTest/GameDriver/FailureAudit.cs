@@ -21,6 +21,8 @@ internal static class FailureAudit
     [DllImport(SteamDll)] static extern void SteamAPI_ISteamGameServer_LogOff(IntPtr s);
 
     internal static bool Enabled { get; private set; }
+    // v0.5.1-b step 06: the same commands in the launcher tests' own disposable server copy (RouteAudit checks that it is one).
+    internal static void EnableInLauncherCopy() => Enabled = true;
     static int refuseRemaining;
     static bool crashBetween;
     // Step 09: faults inside the server's own checkpoint writes (patched into NoahCoop when first armed).
@@ -307,6 +309,8 @@ internal static class FailureAudit
         string profile = (string)F("profile");
         bool on = what.EndsWith(" on", StringComparison.Ordinal);
         if (what.StartsWith("world ", StringComparison.Ordinal)) holdWorld = on;
+        // The world of a server that was ready counts as not initialized; "off" gives its verified state back unchanged.
+        else if (what.StartsWith("unready ", StringComparison.Ordinal)) { holdWorld = on; AccessTools.Field(mode, "initialized").SetValue(null, !on); }
         else if (what.StartsWith("noah ", StringComparison.Ordinal)) holdNoah = on;
         else if (what.StartsWith("saves ", StringComparison.Ordinal))
         {

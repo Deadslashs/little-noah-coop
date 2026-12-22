@@ -16,8 +16,8 @@ namespace NoahCoop
     // fresh lobby data. So an old ID never leads to an attachment.
     // It also asks that server for access (step 05, ServerAccess) and enters the lobby only once it may join.
     // The lobby only locates the server. In such a lobby neither game is the prototype's host and no game-to-game
-    // session starts: Hosting and PlayingOnline stay false, whoever owns the lobby. Playing through the server
-    // starts with admission (step 06).
+    // session starts: Hosting and PlayingOnline stay false, whoever owns the lobby. Once its lobby leads to the server, a
+    // game asks to come in and gets a slot in the server's world (step 06, ServerSlots).
     internal static partial class SteamLobby
     {
         const string RouteKey = "noah_route", ServerKey = "noah_server";
@@ -114,7 +114,7 @@ namespace NoahCoop
             if (joinTarget != 0)
             {
                 if (!Interfaces()) { Say("Steam is not ready."); return true; }
-                if (leave) { EndRoute("Left lobby."); return true; }
+                if (leave) { RouteLink.Leave(); EndRoute("Left lobby."); return true; }
                 GuestRoute(now);
                 return true;
             }
@@ -124,7 +124,7 @@ namespace NoahCoop
             if (!hosted && !serverLobby && !routeCall) { if (RouteLink.Target != 0) RouteLink.Drop(); return false; }
             if (!Interfaces()) return true;
             if (host) { leftByPlayer = false; if (lobby == 0) Say("The co-op lobby opens as soon as the server is ready."); }
-            if (leave && lobby != 0) { leftByPlayer = true; EndRoute("Left lobby."); return true; }
+            if (leave && lobby != 0) { leftByPlayer = true; RouteLink.Leave(); EndRoute("Left lobby."); return true; }
             HostRoute(now);
             return true;
         }
@@ -166,6 +166,7 @@ namespace NoahCoop
                 RouteLog($"lobby {lobby} created: friends only, {SteamAPI_ISteamMatchmaking_GetLobbyMemberLimit(mm, lobby)} slots, for the co-op server");
             }
             if (hostedId != RouteLink.Target) { if (hostedId == 0) RouteLink.Drop(); else RouteLink.Aim(hostedId, now); }
+            RouteLink.WantIn = lobby != 0 && !leftByPlayer;
             RouteLink.Tick(now);
             if (RouteLink.Access != hostAccess)
             {
@@ -222,7 +223,18 @@ namespace NoahCoop
                 Say(everAttached ? "The co-op server is back. The lobby leads to it again." : "Co-op lobby ready. Press F7 for the lobby ID.");
                 everAttached = true;
             }
+            // Then what is new in the world itself: a refusal, or the guest coming and going.
+            string party = RouteLink.Admission == JoinCode.Admitted ? RouteLink.Party : RouteLink.Admission.ToString();
+            if (party == hostParty) return;
+            if (RouteLink.Admission == JoinCode.Admitted)
+            {
+                if (party == "1,2") Say("Your friend is in the co-op world as P2.");
+                else if (hostParty == "1,2") Say("Your friend left the co-op world.");
+            }
+            else if (RouteLink.Admission > JoinCode.Admitted) Say(RouteLink.ExplainAdmission());
+            hostParty = party;
         }
+        static string hostParty;
 
         // What is wrong with the lobby when it should name this server (zero: none), or null.
         static string Fault(ulong want)
@@ -279,6 +291,7 @@ namespace NoahCoop
                 lobby = entered; serverLobby = true; hosting = false;
                 RouteLog($"entered lobby {lobby}, {SteamAPI_ISteamMatchmaking_GetNumLobbyMembers(mm, lobby)} of {SteamAPI_ISteamMatchmaking_GetLobbyMemberLimit(mm, lobby)} members");
             }
+            RouteLink.WantIn = attached;
             RouteLink.Tick(now);
             if (now >= nextRefresh) { nextRefresh = now + 2; SteamAPI_ISteamMatchmaking_RequestLobbyData(mm, joinTarget); }
             if (now < nextLook) return;
@@ -347,7 +360,13 @@ namespace NoahCoop
                 Say(RouteLink.Explain());
                 return;
             }
-            if (attached) return;
+            if (attached)
+            {
+                if (RouteLink.Admission == JoinCode.Admitted)
+                    Say(RouteLink.Party == "1,2" ? $"You are in the co-op world as P{RouteLink.Slot}." : $"You are in the co-op world as P{RouteLink.Slot}. The host's game is not in it.");
+                else if (RouteLink.Admission > JoinCode.Admitted) Say(RouteLink.ExplainAdmission());
+                return;
+            }
             if (lobby == 0)
             {
                 callback = LobbyEntered;
@@ -390,6 +409,13 @@ namespace NoahCoop
         static float nextAsk, nextTicket;
         static Dictionary<string, string> host = new();
         internal static JoinCode Access { get; private set; }
+        // Step 06: this game wants a slot, the server's last answer, the slot it has (0: none) and which slots have a player.
+        internal static bool WantIn;
+        internal static JoinCode Admission { get; private set; }
+        internal static int Slot { get; private set; }
+        internal static string Party { get; private set; } = "";
+        internal static string ExplainAdmission() => JoinTerms.Explain(Admission, JoinTerms.Read(Request() ?? ""), host);
+        static void Out() { Admission = JoinCode.None; Slot = 0; Party = ""; }
         internal static string Explain() => Access == JoinCode.Allowed ? "You may join this co-op world." : JoinTerms.Explain(Access, JoinTerms.Read(Request() ?? ""), host);
         internal static ulong Target { get; private set; }
         internal static string Where { get; private set; }
@@ -413,7 +439,24 @@ namespace NoahCoop
             // that replaced this one. Such a ticket no longer opens anything, so it is left to end with the game.
             if (Access == JoinCode.Replaced) { ticketHandle = 0; ticket = null; }
             Access = JoinCode.None; nextAsk = nextTicket = 0;
+            WantIn = false; Out();
             CancelTicket();
+        }
+
+        // The player leaves on purpose, so the server need not wait for silence.
+        internal static void Leave()
+        {
+            WantIn = false;
+            if (Target == 0 || net == IntPtr.Zero || Admission == JoinCode.None) return;
+            Ask(9);
+            Plugin.L.LogInfo("[route] told the server that this game leaves");
+            Out();
+        }
+        static void Ask(byte type)
+        {
+            var b = new byte[20];
+            Array.Copy(hello, b, 20); b[3] = type;
+            SteamAPI_ISteamNetworking_SendP2PPacket(net, Target, b, 20, 2, Channel);
         }
 
         static void CancelTicket()
@@ -426,11 +469,11 @@ namespace NoahCoop
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         static string Request() => JoinTerms.Versions() is { } versions ? $"{versions}\ntutorial={JoinTerms.OwnTutorial()}" : null;
 
-        // Asked every second until allowed, then every 5 s: P1 may take an invitation back.
+        // Asked every second until allowed (and in, once this game wants in), then every 3 s: P1 may take an invitation back.
         static void Ask(float now)
         {
             if (now < nextAsk || Request() is not { } text) return;
-            nextAsk = now + (Access == JoinCode.Allowed ? 5 : 1);
+            nextAsk = now + (Access == JoinCode.Allowed && (!WantIn || Admission == JoinCode.Admitted) ? 3 : 1);
             if ((ticket == null || Access == JoinCode.Identity) && now >= nextTicket)
             {
                 nextTicket = now + 5;
@@ -448,6 +491,7 @@ namespace NoahCoop
             BitConverter.GetBytes((ushort)ticket.Length).CopyTo(ask, 12);
             ticket.CopyTo(ask, 14); lines.CopyTo(ask, 14 + ticket.Length);
             SteamAPI_ISteamNetworking_SendP2PPacket(net, Target, ask, (uint)ask.Length, 2, Channel);
+            if (Access == JoinCode.Allowed && WantIn) Ask(7);   // right behind it, so the server judges what this game says now
         }
 
         // Its own method so the test driver can sort packets when two test games share one Steam account.
@@ -466,7 +510,18 @@ namespace NoahCoop
                 {
                     host = JoinTerms.Read(System.Text.Encoding.UTF8.GetString(buffer, 13, (int)size - 13));
                     var code = (JoinCode)buffer[12];
+                    if (code != JoinCode.Allowed) Out();
                     if (code != Access) { Access = code; if (code != JoinCode.Checking) Plugin.L.LogInfo($"[route] the server says: {code}"); }
+                    continue;
+                }
+                if (from == Target && size >= 24 && buffer[0] == 78 && buffer[1] == 83 && buffer[2] == 1 && buffer[3] == 8 && buffer.AsSpan(4, 8).SequenceEqual(hello.AsSpan(4, 8)))
+                {
+                    if (!WantIn) continue;   // answered after this game left
+                    var code = (JoinCode)buffer[12];
+                    string party = JoinTerms.Get(JoinTerms.Read(System.Text.Encoding.UTF8.GetString(buffer, 14, (int)size - 14).TrimEnd('\0')), "players");
+                    if (code != Admission || buffer[13] != Slot || party != Party)
+                        Plugin.L.LogInfo($"[route] the server's world: {code}{(buffer[13] > 0 ? $", this game is P{buffer[13]}" : "")}; players in it: {(party.Length > 0 ? party : "none")}");
+                    Admission = code; Slot = buffer[13]; Party = party;
                     continue;
                 }
                 if (from != Target || size < 20 || buffer[0] != 78 || buffer[1] != 83 || buffer[2] != 1) continue;

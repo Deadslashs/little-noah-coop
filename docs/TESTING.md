@@ -205,7 +205,7 @@ pwsh -NoProfile -File SpacewarTest\Scenarios\Test-Spawns.ps1 -Seconds 150
 | `Test-ServerSaves.ps1` | v0.5.0-b: for an early save (`SpacewarTest/FreshSave`) and P1's current save, the server loaded with the whole save and the server seeded from it must log the same world report (`NoahCoop/ServerWorld.cs`: story phase, the stages each step of each world-map dungeon offers or locks, the triggers the world allows). Then the seeded server crosses `-Stages` stage ends (the driver's `nextstage`, standing in for the players choosing a route; up to the final stage), each must settle with a room checkpoint, story scenes must pass with nobody at the controls, and after a stop as in a crash it must come back in the stage and room it reached with the same next routes. Checks P1's real save unchanged and 0 exceptions. `-Save early|p1|both`. Evidence in `SpacewarTest/Evidence/v0.5.0-b-saves/` (logs only). |
 | `Test-LobbyServer.ps1` | v0.5.0-b: the real server (as in `Test-HeadlessServer.ps1`, no seed) and two stand-ins from `SpacewarTest/SteamServerTest`. `lobby` stands in for P1's game: a friends-only lobby with 2 slots, pointed at the Steam ID the server writes to `NoahServer-steam.txt` in its profile. `join` stands in for P2: it knows only the lobby ID, finds the server through the lobby and must get the server's answer. The server is then stopped as in a crash and started again; it must come back with a new Steam ID, the lobby must be pointed at it, and a second join must reach it. Checks that the server is never a lobby member and a slot stays free for P2, P1's real save unchanged, 0 exceptions. On one PC both stand-ins use P1's account. Evidence in `SpacewarTest/Evidence/v0.5.0-b-lobby/` (Steam IDs masked to their last 4 digits). |
 | `Test-ThreeGames.ps1` | v0.5.1-b step 01: the [three-process setup](#three-process-setup). Forced launch failures next to an unrelated process, an early join, a seeded run and a tutorial run. `-Part Failures,Early,Seeded,Tutorial`. Evidence in `SpacewarTest/Evidence/v0.5.1-b-setup/` (logs only). |
-| `Test-LauncherHosting.ps1` | v0.5.1-b: Join friend and Host Co-op from the real launcher window, with P1's game opened by it; repeated clicks, a failed start and an occupied session. Evidence in `SpacewarTest/Evidence/v0.5.1-b-hosting/`; pictures in the ignored `SpacewarTest/runs/`. `-Part Tutorial` hosts while P1 is already playing the introduction; evidence in `SpacewarTest/Evidence/v0.5.1-b-tutorial/`. `-Part Lobby` leads P1's lobby to the server and lets a second game find it; evidence in `SpacewarTest/Evidence/v0.5.1-b-lobby/`. `-Part Access` checks who the server lets in; evidence in `SpacewarTest/Evidence/v0.5.1-b-access/`. |
+| `Test-LauncherHosting.ps1` | v0.5.1-b: Join friend and Host Co-op from the real launcher window, with P1's game opened by it; repeated clicks, a failed start and an occupied session. Evidence in `SpacewarTest/Evidence/v0.5.1-b-hosting/`; pictures in the ignored `SpacewarTest/runs/`. `-Part Tutorial` hosts while P1 is already playing the introduction; evidence in `SpacewarTest/Evidence/v0.5.1-b-tutorial/`. `-Part Lobby` leads P1's lobby to the server and lets a second game find it; evidence in `SpacewarTest/Evidence/v0.5.1-b-lobby/`. `-Part Access` checks who the server lets in; evidence in `SpacewarTest/Evidence/v0.5.1-b-access/`. `-Part Slots` brings both games into the world; evidence in `SpacewarTest/Evidence/v0.5.1-b-slots/`. |
 | `Test-LobbyPanel.ps1` | v0.5.1-b: pictures of the in-game lobby panel in one real game, without asking Steam for anything. `-Art <regex>` lists the game's menu sprites in memory. |
 | `Test-Readiness.ps1` | v0.5.1-b step 03: each readiness condition fails alone, before the first ready and after it. The server must stay unready and answer no hello. Evidence in `SpacewarTest/Evidence/v0.5.1-b-readiness/`. |
 | `Test-ServerSave.ps1` | v0.5.0-b: one copy without graphics, from the fresh profile, to town and the first dungeon, stopped as in a crash, then reloaded from its own save; checks the stage and room match and P1's real save is unchanged. Evidence in `SpacewarTest/Evidence/v0.5.0-b-save/`. |
@@ -1353,6 +1353,34 @@ It passed twice, 22 checks each ([1](../SpacewarTest/Evidence/v0.5.1-b-lobby/202
 - The other versions and P1's unfinished tutorial were reported by the driver. In play, the server takes versions and tutorial completion from the guest's own game and cannot check them itself.
 - P1 invites through a developer file until the invitation screen in v0.5.6-b. The list of compatible mod versions is empty.
 - Taking the slot is step 06.
+
+### v0.5.1-b step 06: admit two players in town
+
+**Result (2026-12-22, sandbox).** Build `NoahCoop.dll` `A63F04CCAE3D`, driver `41A8A8979544`. Original saves unchanged in every run.
+
+`Test-LauncherHosting.ps1 -Part Slots` runs the hosted server, P1's real game and a second real game. It passed [27 checks](../SpacewarTest/Evidence/v0.5.1-b-slots/20261222-085349/steps.log).
+
+- **Two players, one world.** P1 comes into slot 1 and P2 into slot 2 of the same ready server. Each has a character of its own in the server's town. The server's own Noah is a third object, holds no slot and is in neither game's list of players.
+- **Too early (S09).** With P2 allowed to join, one readiness condition of the running server was broken at a time: world, server Noah, unknown menu, save folder, networking, Steam login. P2 asked for 6 s each time and got no slot, then came in once the condition held again.
+- **Steam login lost (S32).** P1 kept the slot and the same character through the outage.
+- **Same account again.** A newer connection takes over the same slot and character, and the slot is never free in between. While the first connection still counts, a second one is refused.
+- **Third player.** Refused uninvited, and refused as full when invited. Neither attempt changed the two characters. Once P2 leaves, the invited third player gets the slot, and P2 then waits.
+- **Tutorials (S18).** With P1's tutorial reported unfinished, P1 loses the slot in town and P2 cannot come in either.
+- **Replies.** P1's game was only ever told of slot 1, P2's only of slot 2.
+- **Empty session (S11).** It now follows the real players: play freezes when both leave and goes on when they return.
+- **Runs (S16).** Both keep their slots when a run starts. Nobody comes in during a run, and the slot of a player who left stays with that account.
+- Both windows were checked by eye: "Your friend is in the co-op world as P2." and "You are in the co-op world as P2."
+
+**Regressions** on the same build: the Access ([38](../SpacewarTest/Evidence/v0.5.1-b-access/20261222-085909/steps.log)), Lobby ([22](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261222-090528/steps.log)), Hosting ([17](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261222-090921/steps.log)) and Tutorial ([12](../SpacewarTest/Evidence/v0.5.1-b-tutorial/20261222-091143/steps.log)) parts, `Test-LobbyServer` ([log](../SpacewarTest/Evidence/v0.5.0-b-lobby/20261222-091334/steps.log)), `Test-Readiness` ([18](../SpacewarTest/Evidence/v0.5.1-b-readiness/20261222-091418/steps.log)), `Test-ServerFailures -Case SteamDrop` ([log](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261222-091540/steps.log)), `Test-ThreeGames -Part Seeded` ([log](../SpacewarTest/Evidence/v0.5.1-b-setup/20261222-092404/steps.log)), `Test-Launcher` ([59](../SpacewarTest/Evidence/v0.5.0-b-launcher/20261222-092602/steps.log)) and `Test-LauncherUnits` (30). The server crash seen once in step 05 did not return.
+
+**Failed run.** The [first run](../SpacewarTest/Evidence/v0.5.1-b-slots/20261222-084924/steps.log) found two faults in the mod, both fixed. After a lost Steam login the server had not ended its old Steam sessions, so Steam refused the same players as duplicates for about 25 s and P1 lost the slot. And a player who connected anew gave the slot up for a moment.
+
+**Not covered.**
+- Both games share one Steam account. P2 and the third player are stand-ins, and P2 never took the second lobby place under another account.
+- The characters stand still without colliders and only in town. Nothing shows them in the players' games yet. Input and movement are step 09, the party's appearance step 10.
+- If P1 takes an invitation back during a run, that guest's game lets go of the server although the slot stays reserved. Step 08 settles reservations during a run.
+- Coming back into a running run is v0.5.5-b.
+
 ### Server and connection checks
 
 **Server startup**
