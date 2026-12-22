@@ -8,8 +8,8 @@ namespace NoahCoop
     // The game itself will not run without its own Steam player login: with SteamManager blocked, the
     // title never appeared and the game threw "SteamManager not initialized" and endless null references
     // (2026-12-14). So that login stays. It is the desktop Steam client's user (P1, on P1's PC), and the
-    // desktop client is still needed. The server never uses that login: server mode runs no lobby, P2P or
-    // invite code (Plugin.Update returns before them).
+    // desktop client is still needed. Server mode runs no lobby, P2P or
+    // invite code on that login (Plugin.Update returns before them). It only reads who P1 is and P1's friends (ServerAccess).
     // On top of it, the server logs into Steam as an anonymous game server under Little Noah's App ID.
     // That gives it its own Steam ID (account type 4), which a lobby can name without the server taking a
     // player slot. The calls are the ones that passed in SpacewarTest/SteamServerTest (Test-SteamServer.ps1).
@@ -25,8 +25,8 @@ namespace NoahCoop
     // tried again every 2 s, and a written file is read back; the server is not ready until the file holds its
     // current ID. A new process removes any ID left by one that was killed before it logs on itself.
     // Players reach it through that ID: it accepts their Steam connection requests and answers a hello on
-    // channel 90 with the current map (the lobby check, Test-LobbyServer.ps1). For now it accepts any
-    // player; v0.5.1-b limits it to the lobby's members.
+    // channel 90 with the current map (the lobby check, Test-LobbyServer.ps1). A connection or an
+    // answer gives no access: ServerAccess decides who may join (v0.5.1-b step 05).
     // The game's Steamworks.NET uses manual callback dispatch, so the game server's pipe is pumped here
     // (manual dispatch, to see connection requests), not by SteamGameServer_RunCallbacks.
     internal static class ServerSteam
@@ -61,7 +61,7 @@ namespace NoahCoop
         const float Grace = 10, FirstLogonLimit = 90, LongestRetry = 60;
         static IntPtr net;
         static bool manualFailed;
-        static readonly byte[] packet = new byte[96];
+        static readonly byte[] packet = new byte[2048];
         static readonly System.Collections.Generic.HashSet<ulong> players = new System.Collections.Generic.HashSet<ulong>();
         static int answered, declined;
         static readonly System.Collections.Generic.HashSet<ulong> declinedPlayers = new System.Collections.Generic.HashSet<ulong>();
@@ -72,6 +72,8 @@ namespace NoahCoop
         internal static bool NetworkAvailable { get; private set; }
         internal static ulong Id { get; private set; }
         static IntPtr server;
+        internal static IntPtr Server => server;
+        internal static void Send(ulong to, byte[] data) => SteamAPI_ISteamNetworking_SendP2PPacket(net, to, data, (uint)data.Length, 2, Channel);
         static float started, nextReport, waitingSince;
         static bool tried, reportedTimeout, pumpFailed;
         // Step 12: when the login was lost (0 = not lost), the next logon attempt, attempts so far, the lost ID.
@@ -114,6 +116,7 @@ namespace NoahCoop
                 lostSince = now; lostId = Id; attempts = 0; nextLogon = now + Grace;
                 ServerMode.Log($"Steam: game server lost its login (id ...{Id % 10000:D4}); the process keeps running. Waiting {Grace:F0} s for Steam's own reconnection, then logging on again");
                 idSynced = false; nextIdTry = 0;
+                ServerAccess.Reset();
             }
             if (!on && now >= nextLogon) Retry(now);
             if (on && !LoggedOn)
@@ -228,6 +231,7 @@ namespace NoahCoop
                         ServerMode.Log($"Steam: callback: game server could not connect to Steam, result {Marshal.ReadInt32(msg.Param)}, Steam still retrying: {Marshal.ReadByte(msg.Param, 4) != 0}");
                     else if (msg.Callback == ServersDisconnected && msg.Param != IntPtr.Zero && msg.Size >= 4)
                         ServerMode.Log($"Steam: callback: game server disconnected from Steam, result {Marshal.ReadInt32(msg.Param)}");
+                    else if (msg.Callback == ServerAccess.TicketResponse && msg.Param != IntPtr.Zero && msg.Size >= 12) ServerAccess.Confirmed(msg.Param);
                     if ((msg.Callback == SessionRequest || msg.Callback == SessionFailed) && msg.Param != IntPtr.Zero && msg.Size >= 8)
                     {
                         ulong from = (ulong)Marshal.ReadInt64(msg.Param);
@@ -253,10 +257,13 @@ namespace NoahCoop
         internal static void Answer()
         {
             if (!NetworkAvailable || !LoggedOn) return;
+            if (ServerMode.Ready) ServerAccess.Tick();
             for (int i = 0; i < 16 && SteamAPI_ISteamNetworking_ReadP2PPacket(net, packet, (uint)packet.Length, out uint len, out ulong from, Channel); i++)
             {
                 bool ours = len == 20 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1;
                 if (ours && packet[3] == 4) { ProbeAnswered(from); continue; }
+                // A request for access counts only on a ready server, like a hello (S09).
+                if (len > 20 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 5 && (!ServerMode.Ready || ServerAccess.Handle(from, packet, (int)len))) continue;
                 if (!ours || packet[3] != 1)
                 {
                     if (++ignored == 1 || ignored % 100 == 0)
@@ -273,7 +280,7 @@ namespace NoahCoop
                 }
                 SteamAPI_ISteamNetworking_AcceptP2PSessionWithUser(net, from);
                 var map = System.Text.Encoding.UTF8.GetBytes(ServerMode.Where ?? "?");
-                int n = 20 + Math.Min(map.Length, packet.Length - 20);
+                int n = 20 + Math.Min(map.Length, 76);
                 var reply = new byte[n];
                 Array.Copy(packet, reply, 20); reply[3] = 2;
                 Array.Copy(map, 0, reply, 20, n - 20);

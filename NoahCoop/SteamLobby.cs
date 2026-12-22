@@ -105,9 +105,6 @@ namespace NoahCoop
 
         static int selectedDigit;
 
-        static readonly Color Ink = new Color(0.16f, 0.23f, 0.38f, 1f);
-        static readonly Color Gold = new Color(1f, 0.84f, 0.48f, 1f);
-        static readonly Color Ivory = new Color(1f, 0.97f, 0.86f, 1f);
 
         static readonly Color Outline = new Color(0.10f, 0.14f, 0.24f, 1f);
 
@@ -157,76 +154,53 @@ namespace NoahCoop
                 if (status.Length > 0 && Time.realtimeSinceStartup < noticeUntil) DrawStatusLine();
                 return;
             }
-            float scale = Mathf.Min(Screen.width * 0.88f / 690f, Screen.height * 0.84f / 448f);
-            scale = Mathf.Min(scale, 2f);
-            float left = (Screen.width - 690 * scale) / 2;
-            float top = (Screen.height - 448 * scale) / 2;
-            Rect Area(float x, float y, float width, float height) =>
-                new Rect(left + x * scale, top + (y + 88) * scale, width * scale, height * scale);
+            // Laid out for 1920 x 1080 like the game's own dialogs, larger on small windows so it stays readable.
+            const float W = 960, H = 550;
+            float scale = Mathf.Min(Screen.width * .9f / W, Screen.height * .86f / H, Mathf.Max(Screen.height / 1080f * 1.15f, .6f));
+            float left = (Screen.width - W * scale) / 2, top = (Screen.height - H * scale) / 2;
+            Rect Area(float x, float y, float width, float height) => new Rect(left + x * scale, top + y * scale, width * scale, height * scale);
+            var pad = Gamepad.current;
+            string layout = pad == null ? "" : pad.layout ?? "";
+            bool sony = layout.Contains("Dual") || layout.Contains("PS4") || layout.Contains("PS5");
+            string Icon(string xbox, string ps) => pad == null ? null : sony ? "UI_btns_ps4_" + ps : "UI_btns_xbox_" + xbox;
 
-            var box = GUI.skin.box;
-            var actionStyle = GUI.skin.button;
-            var oldAlignment = box.alignment;
-            int oldBoxSize = box.fontSize, oldButtonSize = actionStyle.fontSize;
-            GUIStyle BoxText(int size)
+            MenuArt.DrawOr(MenuArt.Dialog, Area(0, 0, W, H), scale);
+            MenuArt.Text(Area(120, 24, 720, 56), lobby != 0 ? "Steam Lobby" : joinPanel ? "Join a Steam Lobby" : "Host a Steam Lobby", 36 * scale, MenuArt.Ink, true);
+            if (lobby != 0)
             {
-                box.fontSize = Mathf.RoundToInt(size * scale);
-                return box;
+                MenuArt.DrawOr(MenuArt.Field, Area(130, 112, 700, 84), scale * .7f);
+                MenuArt.Text(Area(150, 112, 660, 84), lobby.ToString(), 42 * scale, MenuArt.Ink, true);
+                if (MenuArt.Press(Area(270, 212, 420, 78), copied ? "Copied" : "Copy lobby ID", Icon("y", "sankaku"), "Ctrl+C", scale, true)) CopyId();
             }
-            var oldBg = GUI.backgroundColor;
-            var oldFg = GUI.contentColor;
-            try
+            else if (joinPanel && call == 0)
             {
-                box.alignment = TextAnchor.MiddleCenter;
-                actionStyle.fontSize = Mathf.RoundToInt(19 * scale);
-                GUI.backgroundColor = Gold;
-                GUI.Box(Area(0, -88, 690, 448), "");
-                GUI.backgroundColor = Ink;
-                GUI.Box(Area(4, -84, 682, 440), "");
-                LobbyArtwork.Draw(Area(8, -80, 674, 90), Area(22, -78, 224, 85));
-                GUI.contentColor = Gold;
-                GUI.Box(Area(18, 16, 654, 54), lobby != 0 ? "Steam Lobby" : joinPanel ? "Join a Steam Lobby" : "Host a Steam Lobby", BoxText(29));
-                GUI.contentColor = Ivory;
-                if (lobby != 0)
+                var input = Event.current;
+                if (input.type == EventType.KeyDown)
                 {
-                    GUI.Box(Area(38, 82, 614, 56), lobby.ToString(), BoxText(31));
-                    if (GUI.Button(Area(38, 152, 614, 44), copied ? "Lobby ID copied" : "Copy lobby ID   [Triangle / Ctrl+C]", actionStyle)) CopyId();
-                }
-                else if (joinPanel && call == 0)
-                {
-                    var input = Event.current;
-                    if (input.type == EventType.KeyDown)
+                    char digit = input.character;
+                    if (digit >= '0' && digit <= '9' && joinId.Length < 20)
                     {
-                        char digit = input.character;
-                        if (digit >= '0' && digit <= '9' && joinId.Length < 20)
-                        {
-                            joinId += digit;
-                            input.Use();
-                        }
-                        else if (input.keyCode == KeyCode.Backspace && joinId.Length > 0)
-                        {
-                            RemoveDigit();
-                            input.Use();
-                        }
+                        joinId += digit;
+                        input.Use();
                     }
-                    GUI.Box(Area(38, 82, 614, 54), joinId.Length == 0 ? "Enter lobby ID" : joinId, BoxText(31));
-                    if (GUI.Button(Area(38, 146, 296, 44), "Paste   [Square / Ctrl+V]", actionStyle)) PasteId();
-                    if (GUI.Button(Area(350, 146, 302, 44), "Join   [Cross / Enter]", actionStyle)) joinRequested = true;
-                    GUI.Box(Area(24, 198, 642, 38), $"Digit {selectedDigit}    D-pad Up/Down: select    Right: add    Left: erase", BoxText(18));
+                    else if (input.keyCode == KeyCode.Backspace && joinId.Length > 0)
+                    {
+                        RemoveDigit();
+                        input.Use();
+                    }
                 }
-                GUI.Box(Area(24, 240, 642, 44), status, BoxText(18));
-                if (GUI.Button(Area(203, 300, 284, 42), "Close   [Circle / Esc]", actionStyle)) ClosePanel();
+                MenuArt.DrawOr(MenuArt.Field, Area(130, 112, 700, 84), scale * .7f);
+                MenuArt.Text(Area(150, 112, 660, 84), joinId.Length == 0 ? "Enter lobby ID" : joinId, 42 * scale, joinId.Length == 0 ? MenuArt.Faint : MenuArt.Ink, true);
+                if (MenuArt.Press(Area(130, 206, 342, 78), "Paste", Icon("x", "shikaku"), "Ctrl+V", scale, false)) PasteId();
+                if (MenuArt.Press(Area(488, 206, 342, 78), "Join", Icon("a", "batu"), "Enter", scale, true)) joinRequested = true;
+                MenuArt.Text(Area(60, 288, 840, 36), pad != null ? $"Digit {selectedDigit}    D-pad up/down: choose    right: add    left: erase" : "Type the numbers or paste the ID your friend sent you.", 21 * scale, MenuArt.Faint);
             }
-            finally
-            {
-                box.fontSize = oldBoxSize;
-                box.alignment = oldAlignment;
-                actionStyle.fontSize = oldButtonSize;
-                GUI.backgroundColor = oldBg;
-                GUI.contentColor = oldFg;
-            }
+            // Without an ID to show, the message is what the panel is about.
+            float note = lobby == 0 && !(joinPanel && call == 0) ? 196 : 330;
+            MenuArt.DrawOr(MenuArt.Note, Area(60, note, 840, 88), scale);
+            MenuArt.Text(Area(84, note, 792, 88), status, (status.Length > 66 ? 21 : 24) * scale, MenuArt.Ink);
+            if (MenuArt.Press(Area(309, 432, 342, 78), "Close", Icon("b", "maru"), "Esc", scale, false)) ClosePanel();
         }
-
         static void RemoveDigit()
         {
             if (joinId.Length > 0) joinId = joinId.Substring(0, joinId.Length - 1);

@@ -10,16 +10,18 @@
 #             Co-op is clicked. The server waits, follows P1's first save and becomes ready. Nothing is restarted
 #   -Part Lobby (v0.5.1-b step 04; S09, S32, D7): P1's game makes the lobby for the hosted server; P2's game (Dual\Guest)
 #             finds the server through it. Missing, malformed and old IDs, a lost Steam login, a crash and Stop Hosting
-param([string]$BuildDirectory, [ValidateSet('Hosting', 'Tutorial', 'Lobby')][string]$Part = 'Hosting')
+#   -Part Access (v0.5.1-b step 05; S18, S33, S35, D8): whom the server lets join: versions, Steam account, friendship,
+#             invitation and each player's own tutorial, one at a time (WhoCanJoin.ps1)
+param([string]$BuildDirectory, [ValidateSet('Hosting', 'Tutorial', 'Lobby', 'Access')][string]$Part = 'Hosting')
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\LauncherBuild.ps1"
 $testBuild = Resolve-LauncherTestBuild -BuildDirectory $BuildDirectory
 $BuildDirectory = $testBuild.Directory
 . "$PSScriptRoot\ServerCommon.ps1"
 
-$ctx = New-ServerTestContext -Step @{ Hosting = '02'; Tutorial = '03'; Lobby = '04' }[$Part] -Scenario 'LauncherHosting' `
+$ctx = New-ServerTestContext -Step @{ Hosting = '02'; Tutorial = '03'; Lobby = '04'; Access = '05' }[$Part] -Scenario 'LauncherHosting' `
     -EvidenceCategory "v0.5.1-b-$($Part.ToLowerInvariant())" `
-    -Decisions @{ Hosting = @('S09', 'S37', 'D8'); Tutorial = @('S09', 'S18', 'S19', 'S37'); Lobby = @('S09', 'S32', 'D7') }[$Part] -WorkPrefix 'hosting' -BuildDirectory $BuildDirectory -SkipServerCopy
+    -Decisions @{ Hosting = @('S09', 'S37', 'D8'); Tutorial = @('S09', 'S18', 'S19', 'S37'); Lobby = @('S09', 'S32', 'D7'); Access = @('S18', 'S33', 'S35', 'D8') }[$Part] -WorkPrefix 'hosting' -BuildDirectory $BuildDirectory -SkipServerCopy
 $checks = New-Object System.Collections.ArrayList
 $failures = New-Object System.Collections.ArrayList
 $observed = [ordered]@{}
@@ -65,7 +67,7 @@ $hostExe = Join-Path $testRoot 'LittleNoah.exe'
 function Games { Remember @(Get-CimInstance Win32_Process -Filter "Name='LittleNoah.exe'" | Where-Object { $_.ExecutablePath -eq $hostExe }) 'player' }
 function Read-Shared([string]$path) { @(Read-ServerLogLines -Path $path) -join "`n" }
 function Open-Launcher {
-    $script:launcher = Start-Launcher @{ NOAH_TEST_GAME = "NOAH_DUAL=Host;NOAH_SESSION=$session;NOAH_PORT=$(Get-Random -Minimum 31000 -Maximum 46000);NOAH_WIDTH=640;NOAH_HEIGHT=360;NOAH_QA_INPUT=1;NOAH_BRIDGE=0;NOAH_NATIVE_LOBBY=1$(if ($Part -eq 'Lobby') { ";NOAH_ROUTE_PORT=$routePort" });NOAH_GOD=1;NOAH_LOAD=1;SteamAppId=1883260;SteamGameId=1883260" }
+    $script:launcher = Start-Launcher @{ NOAH_TEST_GAME = "NOAH_DUAL=Host;NOAH_SESSION=$session;NOAH_PORT=$(Get-Random -Minimum 31000 -Maximum 46000);NOAH_WIDTH=640;NOAH_HEIGHT=360;NOAH_QA_INPUT=1;NOAH_BRIDGE=0;NOAH_NATIVE_LOBBY=1$(if ($Part -in 'Lobby', 'Access') { ";NOAH_ROUTE_PORT=$routePort" });NOAH_GOD=1;NOAH_LOAD=1;SteamAppId=1883260;SteamGameId=1883260" }
     $script:main = Wait-Window $script:launcher.Id '*Co-op*' 30
 }
 function Clear-GameLogs { foreach ($f in $gameLogs.Values) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force } } }
@@ -117,7 +119,7 @@ try {
     [IO.File]::WriteAllText("$template\template.txt", "slot=$((Get-FileHash "$template\SaveData00.sav").Hash)`r`nsystem=$((Get-FileHash "$template\SystemSave.sav").Hash)`r`nphase=10030`r`n")
     [IO.File]::WriteAllText("$template\compat.txt", "gameAssembly=$((Get-FileHash (Join-Path $testRoot 'GameAssembly.dll')).Hash)`r`n")
     # The same mod and driver for P1's game and the server; the copies' own plugins and playthrough record come back at the end.
-    foreach ($copy in @($testRoot) + @($(if ($Part -eq 'Lobby') { Join-Path $root 'SpacewarTest\Dual\Guest' }) | Where-Object { $_ })) { foreach ($n in 'NoahCoop', 'NoahTestDriver') {
+    foreach ($copy in @($testRoot) + @($(if ($Part -in 'Lobby', 'Access') { Join-Path $root 'SpacewarTest\Dual\Guest' }) | Where-Object { $_ })) { foreach ($n in 'NoahCoop', 'NoahTestDriver') {
         $target = Join-Path $copy "BepInEx\plugins\$n\$n.dll"; $keep = Join-Path $ctx.WorkDir "$(Split-Path $copy -Leaf)-$n.dll"
         Copy-Item -LiteralPath $target -Destination $keep; $pluginFiles[$target] = $keep
         Copy-Item -LiteralPath (Join-Path $BuildDirectory "$n.dll") -Destination $target -Force
@@ -135,7 +137,7 @@ try {
     Write-Settings -launchGame '1'
     $oldLobby = '109775240917155841'; $lobby = '109775240917155842'   # well-formed lobby IDs that name no lobby
 
-    if ($Part -eq 'Tutorial') { . "$PSScriptRoot\HostDuringTutorial.ps1" } elseif ($Part -eq 'Lobby') { . "$PSScriptRoot\LobbyToServer.ps1" } else {
+    if ($Part -eq 'Tutorial') { . "$PSScriptRoot\HostDuringTutorial.ps1" } elseif ($Part -eq 'Lobby') { . "$PSScriptRoot\LobbyToServer.ps1" } elseif ($Part -eq 'Access') { . "$PSScriptRoot\WhoCanJoin.ps1" } else {
     # ---- join ----
     Clear-GameLogs; Open-Launcher
     Save-Picture ([IntPtr]$main.Current.NativeWindowHandle) 'launcher'
@@ -269,8 +271,8 @@ try {
     $observed.checks = $checks
     foreach ($r in $script:seenProcesses.Values) { [void]$ctx.StartupOrder.Add("$($r.Tag):$($r.Role)"); [void]$ctx.Processes.Add($r) }
     $rec = Complete-ServerTestContext -Context $ctx -Outcome $outcome -ProfileMode 'isolated' -SourceSave $(if ($Part -eq 'Tutorial') { 'new file in an isolated P1 profile' } else { 'FreshSave copy in an isolated P1 profile' }) `
-        -Expectations $(if ($Part -eq 'Tutorial') { @('Hosting started during P1''s introduction waits, then initializes from P1''s first save in the same server process, without restarting P1''s game.') } elseif ($Part -eq 'Lobby') { @('P1''s game leads a two-slot lobby to the hosted server. A joining game attaches only to the server ID the lobby names now, once that server answers, also after a lost Steam login and a crash.') } else { @('Only Host Co-op starts a local server and watchdog. Repeated clicks, a failed start and an occupied session never give a session a second server or change its checkpoints.') }) `
+        -Expectations $(if ($Part -eq 'Tutorial') { @('Hosting started during P1''s introduction waits, then initializes from P1''s first save in the same server process, without restarting P1''s game.') } elseif ($Part -eq 'Lobby') { @('P1''s game leads a two-slot lobby to the hosted server. A joining game attaches only to the server ID the lobby names now, once that server answers, also after a lost Steam login and a crash.') } elseif ($Part -eq 'Access') { @('A game that reached the server may join only with matching versions, an account Steam confirms, P1''s friendship and invitation for a guest, and that player''s own tutorial finished. Each is refused alone, with what to do.') } else { @('Only Host Co-op starts a local server and watchdog. Repeated clicks, a failed start and an occupied session never give a session a second server or change its checkpoints.') }) `
         -Observed $observed -Failures ($failures.ToArray()) -SummaryObject $observed `
-        -CoverageGaps @('P1''s game is opened from the test copy, not through Steam.', $(if ($Part -eq 'Tutorial') { 'The tutorial rooms were skipped through the game''s own tutorial end. Joining the server is steps 04-06.' } elseif ($Part -eq 'Lobby') { 'Both games use one Steam account on one PC, so the second lobby slot and a change of lobby owner were not exercised. The join request file was written by the test: the launcher refuses to join while a game runs on the same PC. Who may join is step 05.' } else { 'The joined lobby does not exist; joining the server is steps 04-06.' }))
+        -CoverageGaps @('P1''s game is opened from the test copy, not through Steam.', $(if ($Part -eq 'Tutorial') { 'The tutorial rooms were skipped through the game''s own tutorial end. Joining the server is steps 04-06.' } elseif ($Part -eq 'Lobby') { 'Both games use one Steam account on one PC, so the second lobby slot and a change of lobby owner were not exercised. The join request file was written by the test: the launcher refuses to join while a game runs on the same PC. Who may join is step 05.' } elseif ($Part -eq 'Access') { 'Both games use one Steam account: P2 is judged as a stand-in player whose friendship the test sets, while Steam confirms the real account. Other versions and P1''s unfinished tutorial are reported by the driver. The invitation has no screen before v0.5.6-b. Taking a slot is step 06.' } else { 'The joined lobby does not exist; joining the server is steps 04-06.' }))
     if ($rec.outcome -ne 'VERIFIED') { exit 1 }
 }

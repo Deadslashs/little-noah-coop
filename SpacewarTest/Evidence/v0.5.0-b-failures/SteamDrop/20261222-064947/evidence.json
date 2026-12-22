@@ -1,0 +1,269 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "ServerFailure-SteamDrop",
+  "decisions": [
+    "S10",
+    "S32"
+  ],
+  "timestampUtc": "2026-12-22T06:56:57.8578348Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "FFA09C9A7A63E9DE9117D7898D189E8B3CE2F8BB97610C48002990020874C19B",
+    "noahCoopShort": "FFA09C9A7A63",
+    "testDriverSha256": "4C0E36EA01BF1F27A117FD32A91E1E459D093F1B5CF4575E9E1BC99DBE45EDA9",
+    "testDriverShort": "4C0E36EA01BF",
+    "steamProbeSha256": "717D6E88554C652063EC09246EE6B42169AC7971021E4F56D25529F392AC958B",
+    "steamProbeShort": "717D6E88554C"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_FAILURE_AUDIT",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server",
+      "probe-before:steam-probe",
+      "probe-old-id:steam-probe",
+      "probe-after:steam-probe",
+      "probe-after-kept-away:steam-probe",
+      "probe-after-locked-write:steam-probe",
+      "run2:server",
+      "probe-run2:steam-probe"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 55644,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-22T06:49:49.3902226Z",
+        "stoppedUtc": "2026-12-22T06:55:17.6006150Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 811.1,
+        "cpuSeconds": 519.66,
+        "respondingSamples": 419,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "probe-before",
+        "role": "steam-probe",
+        "pid": 1556,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 12000",
+        "startedUtc": "2026-12-22T06:51:43.9999934Z",
+        "stoppedUtc": "2026-12-22T06:51:48.4172936Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "probe-old-id",
+        "role": "steam-probe",
+        "pid": 50740,
+        "arguments": "probe \"<work>\\old-steam-id.txt\" 7000",
+        "startedUtc": "2026-12-22T06:51:49.0179052Z",
+        "stoppedUtc": "2026-12-22T06:51:56.1755202Z",
+        "exitCode": 2
+      },
+      {
+        "tag": "probe-after",
+        "role": "steam-probe",
+        "pid": 74508,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 12000",
+        "startedUtc": "2026-12-22T06:52:00.3793029Z",
+        "stoppedUtc": "2026-12-22T06:52:00.5369580Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "probe-after-kept-away",
+        "role": "steam-probe",
+        "pid": 104648,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 12000",
+        "startedUtc": "2026-12-22T06:54:23.1517475Z",
+        "stoppedUtc": "2026-12-22T06:54:27.4827477Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "probe-after-locked-write",
+        "role": "steam-probe",
+        "pid": 86708,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 12000",
+        "startedUtc": "2026-12-22T06:55:16.4081993Z",
+        "stoppedUtc": "2026-12-22T06:55:16.5594098Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "run2",
+        "role": "server",
+        "pid": 108156,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run2-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit -noah-fail-steam-refuse 1 -noah-dev-autostart",
+        "startedUtc": "2026-12-22T06:55:17.7066803Z",
+        "stoppedUtc": "2026-12-22T06:56:56.3515632Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 684.7,
+        "cpuSeconds": 168.3,
+        "respondingSamples": 183,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "probe-run2",
+        "role": "steam-probe",
+        "pid": 106412,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 12000",
+        "startedUtc": "2026-12-22T06:56:50.9585485Z",
+        "stoppedUtc": "2026-12-22T06:56:55.3576480Z",
+        "exitCode": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261222-064947 (ServerFailure-SteamDrop, step 03). NoahCoop=FFA09C9A7A63 TestDriver=4C0E36EA01BF",
+    "SteamServerTest.exe 717D6E88554C",
+    "run1 server started without graphics, pid 55644",
+    "probe probe-before: exit 0; 2026-12-22T06:51:48.3985499Z PROBE status=ANSWERED server=type 4, ...9576 elapsedMs=4166 hellos=12 where=ma_0101_A_sta / 2026-12-22T06:51:48.3988431Z Done.",
+    "command: failsteam logoff",
+    "probe probe-old-id: exit 2; 2026-12-22T06:51:56.1554247Z PROBE status=NO_ANSWER server=type 4, ...9576 elapsedMs=7001 hellos=20 / 2026-12-22T06:51:56.1557895Z Done.",
+    "probe probe-after: exit 0; 2026-12-22T06:52:00.5193378Z PROBE status=ANSWERED server=type 4, ...9576 elapsedMs=5 hellos=1 where=ma_0101_A_sta / 2026-12-22T06:52:00.5198623Z Done.",
+    "command: failsteam refuse 4",
+    "command: failsteam logoff",
+    "probe probe-after-kept-away: exit 0; 2026-12-22T06:54:27.4635520Z PROBE status=ANSWERED server=type 4, ...9576 elapsedMs=4180 hellos=12 where=ma_0101_A_sta / 2026-12-22T06:54:27.4638990Z Done.",
+    "command: failsteam status",
+    "command: failsteam lockid 15",
+    "command: failsteam refuse 1",
+    "command: failsteam logoff",
+    "command: failsteam logoff",
+    "command: failsteam lockid 25",
+    "probe probe-after-locked-write: exit 0; 2026-12-22T06:55:16.5419250Z PROBE status=ANSWERED server=type 4, ...9576 elapsedMs=4 hellos=1 where=ma_0101_A_sta / 2026-12-22T06:55:16.5421859Z Done.",
+    "run2 server started without graphics, pid 108156",
+    "probe probe-run2: exit 0; 2026-12-22T06:56:55.3387763Z PROBE status=ANSWERED server=type 4, ...0024 elapsedMs=4246 hellos=12 where=ma_0101_A_sta / 2026-12-22T06:56:55.3390820Z Done."
+  ],
+  "expectations": [
+    "Detect loss of anonymous Steam game-server login while the process stays running (S32).",
+    "Automatically reconnect to Steam and publish the current server Steam ID without a manual process restart (S32).",
+    "Step 12: while the login is lost, remove the ID file and report the server unavailable; the ID does not answer.",
+    "Step 12: when Steam stays away, keep logging on again at growing intervals until it returns, with no restart."
+  ],
+  "observed": {
+    "steamIdBefore": "...9576",
+    "steamIdAfter": "...9576",
+    "probeBeforeStatus": "2026-12-22T06:51:48.3985499Z PROBE status=ANSWERED server=type 4, ...9576 elapsedMs=4166 hellos=12 where=ma_0101_A_sta",
+    "reconnectedAutomatically": true,
+    "newSteamIdReported": false,
+    "currentSteamIdReported": true,
+    "probeAfterStatus": "2026-12-22T06:52:00.5193378Z PROBE status=ANSWERED server=type 4, ...9576 elapsedMs=5 hellos=1 where=ma_0101_A_sta",
+    "statusWhileLost": "unavailable: Steam login lost: waiting for Steam to reconnect",
+    "oldIdProbeStatus": "2026-12-22T06:51:56.1554247Z PROBE status=NO_ANSWER server=type 4, ...9576 elapsedMs=7001 hellos=20",
+    "firstReconnect": "2026-12-22T06:52:00.0665902Z Steam: reconnected 11.4 s after the login was lost, without a restart (after 1 logon attempt(s)); new server ID: False",
+    "keptAway": {
+      "refusedAttempts": 4,
+      "attempts": 5,
+      "waitsSeconds": [
+        10,
+        20,
+        40,
+        60,
+        60
+      ],
+      "statusSteps": [
+        "Steam login lost: waiting for Steam to reconnect",
+        "Steam login lost: logging on again (attempt 1)",
+        "Steam login lost: logging on again (attempt 2)",
+        "Steam login lost: logging on again (attempt 3)",
+        "Steam login lost: logging on again (attempt 4)",
+        "Steam login lost: logging on again (attempt 5)",
+        "Ready for players"
+      ],
+      "reconnect": "2026-12-22T06:54:22.7752184Z Steam: reconnected 141.5 s after the login was lost, without a restart (after 5 logon attempt(s)); new server ID: False",
+      "steamIdAfter": "...9576",
+      "probeStatus": "2026-12-22T06:54:27.4635520Z PROBE status=ANSWERED server=type 4, ...9576 elapsedMs=4180 hellos=12 where=ma_0101_A_sta"
+    },
+    "sameProcess": true,
+    "review": {
+      "outage1Logon": "2026-12-22T06:52:00.0662715Z Steam: logged on anonymously after 11.4s of the outage; account type 4 (4 = anonymous game server), id ...9576; differs from the game's player login: True. The game's own player login is up: True, account type 1 (the desktop Steam user; never used by server mode)",
+      "timeoutLinesInRun1": 0,
+      "lockedRemoval": {
+        "failed": "2026-12-22T06:54:28.7920643Z Steam: could not remove the old Steam ID from NoahServer-steam.txt (try 1; trying again every 2 s): The process cannot access the file '<work>\\p1\\NoahServer-steam.txt' because it is being used by another process.",
+        "removed": "2026-12-22T06:54:44.7964471Z Steam: NoahServer-steam.txt removed until the server logs on again (the old ID no longer reaches it) after 9 tries",
+        "removedWhileLoginLost": true,
+        "reconnect": "2026-12-22T06:54:50.1573960Z Steam: reconnected 21.4 s after the login was lost, without a restart (after 2 logon attempt(s)); new server ID: False",
+        "currentId": true
+      },
+      "lockedWrite": {
+        "failed": "2026-12-22T06:55:02.0934881Z Steam: could not write the server's Steam ID to NoahServer-steam.txt (try 1; trying again every 2 s): The process cannot access the file '<work>\\p1\\NoahServer-steam.txt' because it is being used by another process.",
+        "statusWhileHeld": "unavailable: Publishing the server's Steam ID for the lobby",
+        "fileWhileHeld": "<locked>",
+        "written": "2026-12-22T06:55:16.0967955Z Steam: the server's Steam ID is written to NoahServer-steam.txt in its profile, for the lobby after 8 tries",
+        "currentId": true,
+        "probeStatus": "2026-12-22T06:55:16.5419250Z PROBE status=ANSWERED server=type 4, ...9576 elapsedMs=4 hellos=1 where=ma_0101_A_sta"
+      },
+      "restart": {
+        "staleIdLeftByKill": true,
+        "removedBeforeLogon": true,
+        "refusedAtStart": 1,
+        "firstLogonTimeout": 1,
+        "newId": true,
+        "steamId": "...0024",
+        "probeStatus": "2026-12-22T06:56:55.3387763Z PROBE status=ANSWERED server=type 4, ...0024 elapsedMs=4246 hellos=12 where=ma_0101_A_sta"
+      }
+    },
+    "probeRetries": [],
+    "checks": [
+      "the first probe answered through the server ID",
+      "while the login is lost the old ID file is removed",
+      "while the login is lost the server reports itself unavailable",
+      "while the login is lost the server's ID does not answer",
+      "the server logged on again by itself after one attempt",
+      "the current server ID is written again and answers",
+      "with Steam kept away, four attempts were refused and the fifth logged on",
+      "the attempts waited 10, 20, 40, then 60 s at the cap",
+      "the status named each attempt",
+      "after Steam returned, the current ID is written again and answers",
+      "with the ID file locked at the loss, the removal failed, was retried and succeeded while the login was still lost",
+      "with the ID file locked at the logon, the server stayed unavailable until the current ID was written, then it answered",
+      "an outage after the first 90 s does not report a first-logon timeout, and the logon names the outage time",
+      "the same server process ran throughout (no restart)",
+      "a killed server leaves its ID file; the next process removes it before its own logon",
+      "the next process logs on after its first-logon limit and writes its own new ID, which answers"
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "probe-after-kept-away.err",
+      "probe-after-kept-away.log",
+      "probe-after-locked-write.err",
+      "probe-after-locked-write.log",
+      "probe-after.err",
+      "probe-after.log",
+      "probe-before.err",
+      "probe-before.log",
+      "probe-old-id.err",
+      "probe-old-id.log",
+      "probe-run2.err",
+      "probe-run2.log",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "run2-mod.log",
+      "run2-phase.log",
+      "run2-server.log",
+      "run2-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

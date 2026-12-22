@@ -14,6 +14,7 @@ namespace NoahCoop
     // A joining game: reads the lobby without entering it, refuses a missing or malformed ID, and enters only after the
     // named server has answered. If the server stops answering or the lobby names another one, it starts again from
     // fresh lobby data. So an old ID never leads to an attachment.
+    // It also asks that server for access (step 05, ServerAccess) and enters the lobby only once it may join.
     // The lobby only locates the server. In such a lobby neither game is the prototype's host and no game-to-game
     // session starts: Hosting and PlayingOnline stay false, whoever owns the lobby. Playing through the server
     // starts with admission (step 06).
@@ -31,6 +32,7 @@ namespace NoahCoop
         static bool written;
         static ulong announced;
         static float nextWrite, routeSeen;
+        static JoinCode hostAccess;
 
         // ---- The hosted server, as this PC's launcher left it ----
         static bool hosted, hostingEnded;
@@ -165,6 +167,11 @@ namespace NoahCoop
             }
             if (hostedId != RouteLink.Target) { if (hostedId == 0) RouteLink.Drop(); else RouteLink.Aim(hostedId, now); }
             RouteLink.Tick(now);
+            if (RouteLink.Access != hostAccess)
+            {
+                hostAccess = RouteLink.Access;
+                if (hostAccess > JoinCode.Checking && hostAccess != JoinCode.NoSave) Report(RouteLink.Explain());
+            }
             bool answers = hosted && hostedId != 0 && RouteLink.Answering(now);
             if (lobby == 0)
             {
@@ -330,6 +337,16 @@ namespace NoahCoop
                 if (!everAttached && now - joinStarted > WaitLimit) EndRoute("The host's co-op server does not answer. Try again later.");
                 return;
             }
+            // Reaching the server is not permission: a lobby ID alone lets nobody in (S33).
+            var access = RouteLink.Access;
+            if (access != JoinCode.Allowed)
+            {
+                if (access == JoinCode.None) return;
+                Lost("the server no longer lets this game join");
+                if (JoinTerms.Final(access) || (!everAttached && now - joinStarted > WaitLimit)) { EndRoute(RouteLink.Explain()); return; }
+                Say(RouteLink.Explain());
+                return;
+            }
             if (attached) return;
             if (lobby == 0)
             {
@@ -359,12 +376,21 @@ namespace NoahCoop
     internal static class RouteLink
     {
         const int Channel = 90;
-        static readonly byte[] buffer = new byte[96];
+        static readonly byte[] buffer = new byte[2048];
         static readonly byte[] hello = new byte[20];
         static IntPtr net;
         static float aimedAt, answeredAt, nextSend;
         static long count;
         static bool probed;
+        // Step 05: this game's request for access and the server's last answer.
+        [System.Runtime.InteropServices.DllImport("steam_api64")] static extern uint SteamAPI_ISteamUser_GetAuthSessionTicket(IntPtr user, [System.Runtime.InteropServices.Out] byte[] ticket, int max, out uint size);
+        [System.Runtime.InteropServices.DllImport("steam_api64")] static extern void SteamAPI_ISteamUser_CancelAuthTicket(IntPtr user, uint handle);
+        static uint ticketHandle;
+        static byte[] ticket;
+        static float nextAsk, nextTicket;
+        static Dictionary<string, string> host = new();
+        internal static JoinCode Access { get; private set; }
+        internal static string Explain() => Access == JoinCode.Allowed ? "You may join this co-op world." : JoinTerms.Explain(Access, JoinTerms.Read(Request() ?? ""), host);
         internal static ulong Target { get; private set; }
         internal static string Where { get; private set; }
 
@@ -383,6 +409,42 @@ namespace NoahCoop
         {
             if (Target != 0 && net != IntPtr.Zero) SteamAPI_ISteamNetworking_CloseP2PChannelWithUser(net, Target, Channel);
             Target = 0; answeredAt = 0; count = 0; probed = false; Where = null;
+            Access = JoinCode.None; nextAsk = nextTicket = 0;
+            CancelTicket();
+        }
+
+        static void CancelTicket()
+        {
+            if (ticketHandle != 0 && SteamNative.SteamAPI_SteamUser_v020() is var user && user != IntPtr.Zero) SteamAPI_ISteamUser_CancelAuthTicket(user, ticketHandle);
+            ticketHandle = 0; ticket = null;
+        }
+
+        // What this game says about itself; the test driver changes it to stand for other versions and players.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static string Request() => JoinTerms.Versions() is { } versions ? $"{versions}\ntutorial={JoinTerms.OwnTutorial()}" : null;
+
+        // Asked every second until allowed, then every 5 s: P1 may take an invitation back.
+        static void Ask(float now)
+        {
+            if (now < nextAsk || Request() is not { } text) return;
+            nextAsk = now + (Access == JoinCode.Allowed ? 5 : 1);
+            if ((ticket == null || Access == JoinCode.Identity) && now >= nextTicket)
+            {
+                nextTicket = now + 5;
+                CancelTicket();
+                var user = SteamNative.SteamAPI_SteamUser_v020();
+                var bytes = new byte[1024];
+                uint size = 0;
+                if (user != IntPtr.Zero) ticketHandle = SteamAPI_ISteamUser_GetAuthSessionTicket(user, bytes, bytes.Length, out size);
+                if (ticketHandle != 0) { ticket = new byte[size]; Array.Copy(bytes, ticket, (int)size); }
+            }
+            if (ticket == null) return;
+            var lines = System.Text.Encoding.UTF8.GetBytes(text);
+            var ask = new byte[14 + ticket.Length + lines.Length];
+            Array.Copy(hello, ask, 12); ask[3] = 5;
+            BitConverter.GetBytes((ushort)ticket.Length).CopyTo(ask, 12);
+            ticket.CopyTo(ask, 14); lines.CopyTo(ask, 14 + ticket.Length);
+            SteamAPI_ISteamNetworking_SendP2PPacket(net, Target, ask, (uint)ask.Length, 2, Channel);
         }
 
         // Its own method so the test driver can sort packets when two test games share one Steam account.
@@ -397,6 +459,13 @@ namespace NoahCoop
             if (net == IntPtr.Zero) return;
             for (int i = 0; i < 16 && Receive(out uint size, out ulong from); i++)
             {
+                if (from == Target && size > 13 && buffer[0] == 78 && buffer[1] == 83 && buffer[2] == 1 && buffer[3] == 6 && buffer.AsSpan(4, 8).SequenceEqual(hello.AsSpan(4, 8)))
+                {
+                    host = JoinTerms.Read(System.Text.Encoding.UTF8.GetString(buffer, 13, (int)size - 13));
+                    var code = (JoinCode)buffer[12];
+                    if (code != Access) { Access = code; if (code != JoinCode.Checking) Plugin.L.LogInfo($"[route] the server says: {code}"); }
+                    continue;
+                }
                 if (from != Target || size < 20 || buffer[0] != 78 || buffer[1] != 83 || buffer[2] != 1) continue;
                 if (buffer[3] == 2)
                 {
@@ -415,6 +484,7 @@ namespace NoahCoop
                     if (!probed) { probed = true; Plugin.L.LogInfo($"[route] the server probed this game; answered: {sent}"); }
                 }
             }
+            if (Answering(now)) Ask(now);
             if (now < nextSend) return;
             nextSend = now + (Answering(now) && now - answeredAt < 6 ? 3 : 1);
             BitConverter.GetBytes(++count).CopyTo(hello, 12);

@@ -1,0 +1,299 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using Task = System.Threading.Tasks.Task;
+using Game;
+using Game.Core;
+using Game.Database;
+using UnityEngine;
+
+namespace NoahCoop
+{
+    // v0.5.1-b step 05 (S18, S33, S35): who may join.
+    // A lobby ID only leads to the server. A game that reached it asks for access with a Steam ticket, its versions and
+    // whether its own save is past the introduction. The server checks, in this order:
+    //   versions     the co-op protocol and the game build must be the same; another mod version must be listed as compatible
+    //   identity     Steam itself confirms the ticket belongs to the account that sent it
+    //   permission   P1 needs none. A guest must be P1's Steam friend and be invited by P1; neither replaces the other
+    //   tutorial     each player's own, read natively in their own game and never changed
+    // This step only answers. Taking a slot in the world is step 06.
+    internal enum JoinCode : byte { None, Allowed, Checking, Protocol, GameBuild, ModVersion, Identity, NotFriend, NotInvited, NoSave, Tutorial }
+
+    // What both sides compare, sent as key=value lines so that later versions can still read each other's.
+    internal static class JoinTerms
+    {
+        internal const int Protocol = 1;
+        // Other mod versions tested to play together with this one. Same protocol alone is not enough (S35).
+        static readonly string[] CompatibleMods = { };
+
+        static System.Threading.Tasks.Task<string> assembly;
+        // The game's code itself: the version text need not change with every game update.
+        static string Assembly
+        {
+            get
+            {
+                assembly ??= Task.Run(() =>
+                {
+                    using var f = new FileStream(Path.Combine(BepInEx.Paths.GameRootPath, "GameAssembly.dll"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                    using var sha = System.Security.Cryptography.SHA256.Create();
+                    return Convert.ToHexString(sha.ComputeHash(f)).Substring(0, 16);
+                });
+                return assembly.IsCompletedSuccessfully ? assembly.Result : null;
+            }
+        }
+
+        // This side's versions, or null for the moment it takes to read the game's code.
+        internal static string Versions() => Assembly is { } code
+            ? $"protocol={Protocol}\ngame={Application.version}\ncode={code}\nmod={Plugin.Version}\naccepts={string.Join(",", CompatibleMods)}" : null;
+
+        internal static Dictionary<string, string> Read(string text)
+        {
+            var d = new Dictionary<string, string>();
+            foreach (var line in text.Split('\n'))
+            {
+                int i = line.IndexOf('=');
+                if (i > 0) d[line.Substring(0, i)] = line.Substring(i + 1).Trim();
+            }
+            return d;
+        }
+        internal static string Get(Dictionary<string, string> d, string key) => d.TryGetValue(key, out var v) ? v : "";
+
+        internal static JoinCode Compare(Dictionary<string, string> mine, Dictionary<string, string> theirs)
+        {
+            if (Get(theirs, "protocol") != Get(mine, "protocol")) return JoinCode.Protocol;
+            if (Get(theirs, "game") != Get(mine, "game") || Get(theirs, "code") != Get(mine, "code")) return JoinCode.GameBuild;
+            string a = Get(mine, "mod"), b = Get(theirs, "mod");
+            // Either side may know the other: the newer version lists the older ones it still plays with.
+            if (a != b && !Get(mine, "accepts").Split(',').Contains(b) && !Get(theirs, "accepts").Split(',').Contains(a)) return JoinCode.ModVersion;
+            return JoinCode.Allowed;
+        }
+
+        // Negative when a is the older one, zero when that cannot be told.
+        static int Order(string a, string b) => Version.TryParse(a.Contains('.') ? a : a + ".0", out var x) && Version.TryParse(b.Contains('.') ? b : b + ".0", out var y) ? x.CompareTo(y) : 0;
+
+        // What the player reads, and who has to do something about it.
+        internal static string Explain(JoinCode code, Dictionary<string, string> mine, Dictionary<string, string> host)
+        {
+            string key = code switch { JoinCode.Protocol => "protocol", JoinCode.GameBuild => "game", _ => "mod" };
+            int order = Order(Get(mine, key), Get(host, key));
+            string versions = $"(yours {Get(mine, "mod")}, host {Get(host, "mod")})";
+            switch (code)
+            {
+                case JoinCode.Protocol:
+                case JoinCode.ModVersion:
+                    return order < 0 ? $"Your co-op mod is too old for this host. Update it, then join again. {versions}"
+                        : order > 0 ? $"The host's co-op mod is too old for yours. Ask the host to update it. {versions}"
+                        : $"The co-op mods do not match. Both players need the same version. {versions}";
+                case JoinCode.GameBuild:
+                    return order < 0 ? "Your Little Noah is older than the host's. Update the game in Steam, then join again."
+                        : order > 0 ? "The host's Little Noah is older than yours. Ask the host to update the game in Steam."
+                        : "The two games are different builds. Both players should update Little Noah in Steam.";
+                case JoinCode.Identity: return "Steam could not confirm your account yet. Trying again...";
+                case JoinCode.NotFriend: return "Only the host's Steam friends can join. Become Steam friends first.";
+                case JoinCode.NotInvited: return "The host has not invited you yet. Waiting for the invitation...";
+                case JoinCode.NoSave: return "Load your save first. Waiting for your game...";
+                case JoinCode.Tutorial: return "Finish the tutorial in your own save first. Then you can join.";
+                case JoinCode.Checking: return "Checking with the host's co-op server...";
+                default: return "The host's co-op server does not let this game join.";
+            }
+        }
+        // These cannot change while the game is open, so asking again is pointless.
+        internal static bool Final(JoinCode code) => code is JoinCode.Protocol or JoinCode.GameBuild or JoinCode.ModVersion;
+
+        // This player's own introduction, by the game's own rule (ServerMode.IntroductionUnfinished), from the save in play.
+        internal static string OwnTutorial()
+        {
+            var gm = ProbeBehaviour.Manager;
+            if (gm == null || gm.WasCollected || !gm.IsGameStarted()) return "none";
+            var status = GameMain.GetCurrent()?.GetGameStatus();
+            var rows = GameDataManager.GetCurrent()?.PhaseData?.Rows;
+            if (status == null || rows == null || rows.Length == 0) return "none";
+            var first = rows.First(r => r != null);
+            int phase = status.PhaseStatus.GetPhase();
+            return phase != first.Phase && rows.Any(r => r != null && r.Phase == phase) && status.FlagStatus.IsGlobalBitFlag(first.Flg) ? "yes" : "no";
+        }
+    }
+
+    // The server's side. Requests are N S 1 5 + 8 bytes naming the attachment + ticket length + ticket + lines;
+    // answers are N S 1 6 + the same 8 bytes + a JoinCode + the server's versions.
+    internal static class ServerAccess
+    {
+        const string Dll = "steam_api64";
+        [DllImport(Dll)] static extern int SteamAPI_ISteamGameServer_BeginAuthSession(IntPtr server, byte[] ticket, int size, ulong player);
+        [DllImport(Dll)] static extern void SteamAPI_ISteamGameServer_EndAuthSession(IntPtr server, ulong player);
+        [DllImport(Dll)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SteamAPI_ISteamFriends_HasFriend(IntPtr friends, ulong user, int flags);
+        internal const int TicketResponse = 143;   // ValidateAuthTicketResponse_t
+        const int Friend = 4;                       // k_EFriendFlagImmediate: a confirmed friend, not a request or a block
+        const float AnswerLimit = 15, Forget = 60;
+
+        sealed class Visitor
+        {
+            internal ulong Player;
+            internal int Number;
+            internal string Ticket;
+            internal bool Verified, Failed;
+            internal float Begun, Seen;
+            internal JoinCode Shown;
+        }
+        static readonly Dictionary<ulong, Visitor> visitors = new();       // by attachment
+        static readonly Dictionary<ulong, ulong> sessions = new();         // player -> the attachment whose ticket Steam holds
+        static int count;
+        static float nextSweep;
+
+        static string InviteFile => Path.Combine(ServerMode.Profile, "NoahServer.invite");
+        static string InvitedFile => Path.Combine(ServerMode.Profile, "NoahServer-invited.txt");
+
+        // P1's account. The server runs on P1's PC, where the game's own login is the desktop Steam user.
+        static ulong Host()
+        {
+            var user = SteamNative.SteamAPI_SteamUser_v020();
+            return user == IntPtr.Zero ? 0 : SteamNative.SteamAPI_ISteamUser_GetSteamID(user);
+        }
+        // Read from P1's own friends list, through that same login. Own methods, so the test driver can add sandbox players.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static bool IsFriend(ulong player)
+        {
+            var friends = SteamLobbyApi.SteamAPI_SteamFriends_v017();
+            return friends != IntPtr.Zero && SteamAPI_ISteamFriends_HasFriend(friends, player, Friend);
+        }
+        static bool Invited(ulong player)
+        {
+            try { return File.Exists(InvitedFile) && File.ReadAllLines(InvitedFile).Contains(player.ToString()); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static JoinCode Permission(ulong player)
+        {
+            ulong host = Host();
+            if (host == 0) return JoinCode.Checking;
+            if (player == host) return JoinCode.Allowed;
+            if (!IsFriend(player)) return JoinCode.NotFriend;
+            return Invited(player) ? JoinCode.Allowed : JoinCode.NotInvited;
+        }
+
+        static JoinCode Decide(Visitor v, Dictionary<string, string> mine, Dictionary<string, string> asked)
+        {
+            var versions = JoinTerms.Compare(mine, asked);
+            if (versions != JoinCode.Allowed) return versions;
+            if (v.Failed) return JoinCode.Identity;
+            if (!v.Verified) return JoinCode.Checking;
+            var permission = Permission(v.Player);
+            if (permission != JoinCode.Allowed) return permission;
+            return JoinTerms.Get(asked, "tutorial") switch { "yes" => JoinCode.Allowed, "no" => JoinCode.Tutorial, _ => JoinCode.NoSave };
+        }
+
+        // A request that reached the server while it is ready. False when it is not one.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        internal static bool Handle(ulong from, byte[] packet, int size)
+        {
+            if (size < 14 || ((from >> 52) & 15) != 1) return false;
+            int length = BitConverter.ToUInt16(packet, 12);
+            if (length > 1024 || 14 + length >= size) return false;
+            var asked = JoinTerms.Read(Encoding.UTF8.GetString(packet, 14 + length, size - 14 - length));
+            if (!asked.ContainsKey("protocol")) return false;
+            var versions = JoinTerms.Versions();
+            if (versions == null) return true;   // asked again a second later
+
+            float now = Time.realtimeSinceStartup;
+            ulong attachment = BitConverter.ToUInt64(packet, 4);
+            if (!visitors.TryGetValue(attachment, out var v))
+            {
+                if (visitors.Count >= 64) return true;
+                visitors[attachment] = v = new Visitor { Player = from, Number = ++count };
+            }
+            if (v.Player != from) return true;   // another account cannot speak for this attachment
+            v.Seen = now;
+            var mine = JoinTerms.Read(versions);
+            if (JoinTerms.Compare(mine, asked) == JoinCode.Allowed) Check(v, attachment, packet, length, now);
+
+            var code = Decide(v, mine, asked);
+            if (code != v.Shown)
+            {
+                v.Shown = code;
+                if (code != JoinCode.Checking)
+                    ServerMode.Log($"Access: a player's game (attachment {v.Number}) {(code == JoinCode.Allowed ? "may join" : "may not join: " + code)}; identity confirmed by Steam: {v.Verified}, " +
+                                   $"protocol {JoinTerms.Get(asked, "protocol")}, game {JoinTerms.Get(asked, "game")}, mod {JoinTerms.Get(asked, "mod")}, own tutorial finished: {JoinTerms.Get(asked, "tutorial")}");
+            }
+            var text = Encoding.UTF8.GetBytes(versions);
+            var reply = new byte[13 + text.Length];
+            Array.Copy(packet, reply, 12); reply[3] = 6; reply[12] = (byte)code;
+            text.CopyTo(reply, 13);
+            ServerSteam.Send(from, reply);
+            return true;
+        }
+
+        // Hands a new ticket to Steam. Its answer comes back as a callback (Confirmed).
+        static void Check(Visitor v, ulong attachment, byte[] packet, int length, float now)
+        {
+            if (!v.Verified && !v.Failed && v.Begun > 0 && now - v.Begun > AnswerLimit) { v.Failed = true; ServerMode.Log($"Access: Steam did not answer about the ticket of attachment {v.Number}"); }
+            string ticket = length == 0 ? "" : Convert.ToHexString(packet, 14, length);
+            if (ticket == v.Ticket) return;
+            v.Ticket = ticket; v.Verified = v.Failed = false; v.Begun = now;
+            if (length == 0) { v.Failed = true; return; }
+            // One session per account: a restarted game replaces its own earlier one.
+            if (sessions.Remove(v.Player)) SteamAPI_ISteamGameServer_EndAuthSession(ServerSteam.Server, v.Player);
+            var bytes = new byte[length];
+            Array.Copy(packet, 14, bytes, 0, length);
+            int result = SteamAPI_ISteamGameServer_BeginAuthSession(ServerSteam.Server, bytes, length, v.Player);
+            if (result == 0) sessions[v.Player] = attachment;
+            else { v.Failed = true; ServerMode.Log($"Access: Steam refused the ticket of attachment {v.Number} (result {result})"); }
+        }
+
+        // ValidateAuthTicketResponse_t: the account, then the result (0 = confirmed). Also sent later if it stops being valid.
+        internal static void Confirmed(IntPtr data)
+        {
+            ulong player = (ulong)Marshal.ReadInt64(data);
+            int result = Marshal.ReadInt32(data, 8);
+            if (!sessions.TryGetValue(player, out var attachment) || !visitors.TryGetValue(attachment, out var v)) return;
+            v.Verified = result == 0; v.Failed = result != 0;
+            ServerMode.Log($"Access: Steam {(result == 0 ? "confirmed" : "did not confirm")} the account of attachment {v.Number} (response {result})");
+        }
+
+        // Called while the server is ready.
+        internal static void Tick()
+        {
+            float now = Time.realtimeSinceStartup;
+            if (now < nextSweep) return;
+            nextSweep = now + 1;
+            foreach (var old in visitors.Where(x => now - x.Value.Seen > Forget).ToArray())
+            {
+                visitors.Remove(old.Key);
+                if (sessions.TryGetValue(old.Value.Player, out var held) && held == old.Key) { sessions.Remove(old.Value.Player); SteamAPI_ISteamGameServer_EndAuthSession(ServerSteam.Server, old.Value.Player); }
+            }
+            Invite();
+        }
+
+        // The server's Steam login ended: nothing it confirmed counts any more (S32).
+        internal static void Reset() { visitors.Clear(); sessions.Clear(); }
+
+        // P1's word, as a file in the server's profile on P1's PC, like the start command: a friend's Steam ID invites that
+        // friend, "-" and the ID takes it back. No packet can do this. The invitation screen comes in v0.5.6-b.
+        static void Invite()
+        {
+            try
+            {
+                if (!File.Exists(InviteFile)) return;
+                string text = File.ReadAllText(InviteFile).Trim();
+                bool remove = text.StartsWith("-", StringComparison.Ordinal);
+                if (!ulong.TryParse(remove ? text.Substring(1) : text, out var id) || ((id >> 52) & 15) != 1 || (uint)id == 0)
+                {
+                    File.Delete(InviteFile);
+                    ServerMode.Log("Access: an invitation without a player's Steam ID was ignored");
+                    return;
+                }
+                var list = File.Exists(InvitedFile) ? File.ReadAllLines(InvitedFile).Where(l => l.Length > 0).ToList() : new List<string>();
+                list.Remove(id.ToString());
+                if (!remove) list.Add(id.ToString());
+                File.WriteAllLines(InvitedFile + ".tmp", list);
+                File.Move(InvitedFile + ".tmp", InvitedFile, true);
+                File.Delete(InviteFile);
+                ServerMode.Log($"Access: P1 {(remove ? "took back the invitation of" : "invited")} a player; {list.Count} invited");
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }   // still being written: read again in a second
+        }
+    }
+}

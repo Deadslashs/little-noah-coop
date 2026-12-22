@@ -13,7 +13,14 @@ using HarmonyLib;
 //   route refuse on|off     P1's game: the mod's writes to the lobby fail, as when Steam refuses them
 //   route logoff            the server, only in the launcher tests' own disposable copy: logs it off Steam once (S32)
 //   route leave             leaves the lobby and stops looking for a server, as F5 does
+//   route forget            the same without telling Steam: the test games share one account, so a real leave ends P1's membership too
 //   route forge             sends this game's own made-up commands and prototype host packets to the server
+//   route say <k=v;k=v>     what this game tells the server about itself from now on (protocol, game, code, mod, accepts,
+//                           tutorial; sandbox=A or B makes it a stand-in player). Nothing after "say" ends it
+//   route ticket bad|none   replaces this game's Steam ticket once
+//   access friend A yes|no  the server, launcher tests' copy only: whether stand-in A or B is P1's Steam friend
+//   access check            the server, same copy: one real friend and one stranger against the real friends list, and
+//                           the comparison of mod versions
 internal static class RouteAudit
 {
     const BindingFlags Any = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -36,9 +43,76 @@ internal static class RouteAudit
         other = new IPEndPoint(IPAddress.Loopback, host ? port + 1 : port);
         buffer = (byte[])AccessTools.Field(Mod("RouteLink"), "buffer").GetValue(null);
         hello = (byte[])AccessTools.Field(Mod("RouteLink"), "hello").GetValue(null);
+        say = Environment.GetEnvironmentVariable("NOAH_ROUTE_SAY") ?? "";
+        h.Patch(AccessTools.Method(Mod("RouteLink"), "Request"), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(Said)));
         h.Patch(AccessTools.Method(Mod("RouteLink"), "Receive"), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(Sort)));
         DriverLoop.Log("route: packets are sorted between two games on one Steam account");
     }
+    static string say = "";
+    static void Said(ref string __result)
+    {
+        if (__result == null || say.Length == 0) return;
+        var lines = new System.Collections.Generic.List<string>(__result.Split('\n'));
+        foreach (var part in say.Split(';'))
+        {
+            string key = part.Substring(0, part.IndexOf('=') + 1);
+            lines.RemoveAll(l => l.StartsWith(key, StringComparison.Ordinal));
+            lines.Add(part);
+        }
+        __result = string.Join("\n", lines);
+    }
+
+    // Stand-in players on the server: the two test games share one Steam account, so a request that says sandbox=A is
+    // judged as player A. Steam still confirms the real account's ticket.
+    static bool accessPatched;
+    static string standIn;
+    static readonly System.Collections.Generic.HashSet<ulong> friends = new System.Collections.Generic.HashSet<ulong>();
+    static ulong Id(string name) => 76561201960265729UL + (ulong)(name[0] - 'A');
+    static void RequestPrefix(byte[] __1, int __2)
+    {
+        var text = System.Text.Encoding.UTF8.GetString(__1, 0, __2);
+        int i = text.IndexOf("sandbox=", StringComparison.Ordinal);
+        standIn = i < 0 ? null : text.Substring(i + 8, 1);
+    }
+    static void PermissionPrefix(ref ulong __0) { if (standIn != null) __0 = Id(standIn); }
+    static void FriendPostfix(ulong __0, ref bool __result) { if (__0 == Id("A") || __0 == Id("B")) __result = friends.Contains(__0); }
+
+    [DllImport("steam_api64")] static extern int SteamAPI_ISteamFriends_GetFriendCount(IntPtr f, int flags);
+    [DllImport("steam_api64")] static extern ulong SteamAPI_ISteamFriends_GetFriendByIndex(IntPtr f, int index, int flags);
+    static bool InServerCopy() =>
+        System.IO.Path.TrimEndingDirectorySeparator(BepInEx.Paths.GameRootPath).EndsWith(System.IO.Path.DirectorySeparatorChar + System.IO.Path.Combine("SpacewarTest", "Dual", "LauncherServer"), StringComparison.OrdinalIgnoreCase)
+        && (bool)P("ServerMode", "Active");
+    static void Access(string what)
+    {
+        if (!InServerCopy()) { DriverLoop.Log("access: refused outside the launcher tests' server copy"); return; }
+        var access = Mod("ServerAccess");
+        if (what == "check")
+        {
+            var steam = (IntPtr)Api("SteamAPI_SteamFriends_v017");
+            int n = SteamAPI_ISteamFriends_GetFriendCount(steam, 4);
+            bool Ask(ulong id) => (bool)AccessTools.Method(access, "IsFriend").Invoke(null, new object[] { id });
+            DriverLoop.Log($"access: real friends list readable={n > 0} a friend={(n > 0 ? Ask(SteamAPI_ISteamFriends_GetFriendByIndex(steam, 0, 4)).ToString() : "?")} a stranger={Ask(Id("Z"))}");
+            string Compare(string mine, string mineAccepts, string theirs, string theirsAccepts)
+            {
+                System.Collections.Generic.Dictionary<string, string> D(string mod, string accepts) => new() { ["protocol"] = "1", ["game"] = "1", ["code"] = "x", ["mod"] = mod, ["accepts"] = accepts };
+                return AccessTools.Method(Mod("JoinTerms"), "Compare").Invoke(null, new object[] { D(mine, mineAccepts), D(theirs, theirsAccepts) }).ToString();
+            }
+            DriverLoop.Log($"access: mods same={Compare("2", "", "2", "")} unlisted={Compare("2", "", "1", "")} host-lists-guest={Compare("2", "0,1", "1", "")} guest-lists-host={Compare("1", "", "2", "0,1")}");
+            return;
+        }
+        if (!accessPatched)
+        {
+            var h = new Harmony("noah.test.access");
+            h.Patch(AccessTools.Method(access, "Handle"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(RequestPrefix)));
+            h.Patch(AccessTools.Method(access, "Permission"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(PermissionPrefix)));
+            h.Patch(AccessTools.Method(access, "IsFriend"), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(FriendPostfix)));
+            accessPatched = true;
+        }
+        var words = what.Split(' ');
+        if (words[2] == "yes") friends.Add(Id(words[1])); else friends.Remove(Id(words[1]));
+        DriverLoop.Log($"access: stand-in {words[1]} is P1's friend: {friends.Contains(Id(words[1]))}");
+    }
+
     static void Sort(ref bool __result, ref uint __0, ref ulong __1)
     {
         if (__result)
@@ -62,6 +136,12 @@ internal static class RouteAudit
 
     internal static bool Handle(string cmd)
     {
+        if (cmd.StartsWith("access ", StringComparison.Ordinal))
+        {
+            try { Access(cmd.Substring(7).Trim()); }
+            catch (Exception e) { DriverLoop.Log("access: failed: " + e.GetBaseException().Message); }
+            return true;
+        }
         if (!cmd.StartsWith("route ", StringComparison.Ordinal)) return false;
         try { Do(cmd.Substring(6).Trim()); }
         catch (Exception e) { DriverLoop.Log("route: failed: " + e.GetBaseException().Message); }
@@ -72,9 +152,7 @@ internal static class RouteAudit
     [DllImport("steam_api64")] static extern void SteamAPI_ISteamGameServer_LogOff(IntPtr s);
     static void LogOff()
     {
-        var copy = System.IO.Path.Combine("SpacewarTest", "Dual", "LauncherServer");
-        if (!System.IO.Path.TrimEndingDirectorySeparator(BepInEx.Paths.GameRootPath).EndsWith(System.IO.Path.DirectorySeparatorChar + copy, StringComparison.OrdinalIgnoreCase) ||
-            !(bool)P("ServerMode", "Active")) { DriverLoop.Log("route: logoff refused outside the launcher tests' server copy"); return; }
+        if (!InServerCopy()) { DriverLoop.Log("route: logoff refused outside the launcher tests' server copy"); return; }
         SteamAPI_ISteamGameServer_LogOff(SteamAPI_SteamGameServer_v013());
         DriverLoop.Log("route: asked Steam to log the server off");
     }
@@ -82,7 +160,19 @@ internal static class RouteAudit
     static void Do(string what)
     {
         if (what == "logoff") { LogOff(); return; }
-        if (what == "leave") { AccessTools.Method(Mod("SteamLobby"), "EndRoute").Invoke(null, new object[] { "Left lobby." }); DriverLoop.Log("route: left"); return; }
+        if (what == "forget") Set("lobby", 0UL);
+        if (what is "leave" or "forget") { AccessTools.Method(Mod("SteamLobby"), "EndRoute").Invoke(null, new object[] { "Left lobby." }); DriverLoop.Log("route: left"); return; }
+        if (what == "say" || what.StartsWith("say ", StringComparison.Ordinal)) { say = what.Substring(3).Trim(); DriverLoop.Log("route: this game now says [" + say + "]"); return; }
+        if (what.StartsWith("ticket ", StringComparison.Ordinal))
+        {
+            var bytes = what.EndsWith("none", StringComparison.Ordinal) ? new byte[0] : new byte[200];
+            new Random(5).NextBytes(bytes);
+            AccessTools.Field(Mod("RouteLink"), "ticket").SetValue(null, bytes);
+            AccessTools.Field(Mod("RouteLink"), "nextAsk").SetValue(null, 0f);
+            AccessTools.Field(Mod("RouteLink"), "nextTicket").SetValue(null, UnityEngine.Time.realtimeSinceStartup + 4);
+            DriverLoop.Log($"route: this game's ticket is now {bytes.Length} made-up bytes");
+            return;
+        }
         var lobby = (ulong)F("lobby"); var mm = (IntPtr)F("mm");
         if (what.StartsWith("name ", StringComparison.Ordinal))
         {
@@ -128,7 +218,7 @@ internal static class RouteAudit
         int members = lobby != 0 ? (int)Api("SteamAPI_ISteamMatchmaking_GetNumLobbyMembers", mm, lobby) : 0;
         int limit = lobby != 0 ? (int)Api("SteamAPI_ISteamMatchmaking_GetLobbyMemberLimit", mm, lobby) : 0;
         DriverLoop.Log($"route: status lobby={lobby} members={members}/{limit} serverLobby={F("serverLobby")} joining={F("joinTarget")} attached={F("attached")} named={F("named")} says={(lobby != 0 ? Says(lobby) : "nothing")} " +
-                       $"target={P("RouteLink", "Target")} where={P("RouteLink", "Where")} hosting={P("SteamLobby", "Hosting")} playingOnline={P("SteamLobby", "PlayingOnline")} peer={F("peer")}");
+                       $"target={P("RouteLink", "Target")} where={P("RouteLink", "Where")} hosting={P("SteamLobby", "Hosting")} playingOnline={P("SteamLobby", "PlayingOnline")} peer={F("peer")} access={P("RouteLink", "Access")} tutorial={AccessTools.Method(Mod("JoinTerms"), "OwnTutorial").Invoke(null, null)}");
     }
 
     static bool refuse, refusePatched;
