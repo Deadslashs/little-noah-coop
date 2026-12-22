@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "ServerFailure-SteamDrop",
+  "decisions": [
+    "S10",
+    "S32"
+  ],
+  "timestampUtc": "2026-12-22T13:59:14.2046409Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "117391100816C289BAF770625F11BB286368A90B6B4F87CFF108AE0512C8943E",
+    "noahCoopShort": "117391100816",
+    "testDriverSha256": "891435B8E7329FDD6AAEECB22FB27130D4FF71942DF8577F9A813BA134D5F80D",
+    "testDriverShort": "891435B8E732",
+    "steamProbeSha256": "6D1B787A6E7FD127A54399615B61BF1A460C0CAEFA6F3D6CF10FEDF11D3FE596",
+    "steamProbeShort": "6D1B787A6E7F"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_FAILURE_AUDIT",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server",
+      "probe-before:steam-probe",
+      "probe-old-id:steam-probe",
+      "probe-after:steam-probe",
+      "probe-after-kept-away:steam-probe"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 58048,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-22T13:53:54.5181352Z",
+        "stoppedUtc": null,
+        "exitCode": null,
+        "peakWorkingSetMB": 819.6,
+        "cpuSeconds": 498.14,
+        "respondingSamples": 399,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "probe-before",
+        "role": "steam-probe",
+        "pid": 104580,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 12000",
+        "startedUtc": "2026-12-22T13:55:50.0892772Z",
+        "stoppedUtc": "2026-12-22T13:55:54.3876344Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "probe-old-id",
+        "role": "steam-probe",
+        "pid": 86208,
+        "arguments": "probe \"<work>\\old-steam-id.txt\" 7000",
+        "startedUtc": "2026-12-22T13:55:55.0006501Z",
+        "stoppedUtc": "2026-12-22T13:56:02.1431792Z",
+        "exitCode": 2
+      },
+      {
+        "tag": "probe-after",
+        "role": "steam-probe",
+        "pid": 12480,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 12000",
+        "startedUtc": "2026-12-22T13:56:06.8719236Z",
+        "stoppedUtc": "2026-12-22T13:56:07.0288971Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "probe-after-kept-away",
+        "role": "steam-probe",
+        "pid": 102552,
+        "arguments": "probe \"<work>\\p1\\NoahServer-steam.txt\" 12000",
+        "startedUtc": "2026-12-22T13:58:29.9591535Z",
+        "stoppedUtc": "2026-12-22T13:58:34.1680593Z",
+        "exitCode": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261222-135353 (ServerFailure-SteamDrop, step 03). NoahCoop=117391100816 TestDriver=891435B8E732",
+    "SteamServerTest.exe 6D1B787A6E7F",
+    "run1 server started without graphics, pid 58048",
+    "probe probe-before: exit 0; 2026-12-22T13:55:54.3662074Z PROBE status=ANSWERED server=type 4, ...0408 elapsedMs=4037 hellos=12 where=ma_0101_A_sta / 2026-12-22T13:55:54.3666331Z Done.",
+    "command: failsteam logoff",
+    "probe probe-old-id: exit 2; 2026-12-22T13:56:02.1235459Z PROBE status=NO_ANSWER server=type 4, ...0408 elapsedMs=7000 hellos=20 / 2026-12-22T13:56:02.1238666Z Done.",
+    "probe probe-after: exit 0; 2026-12-22T13:56:07.0117601Z PROBE status=ANSWERED server=type 4, ...0408 elapsedMs=4 hellos=1 where=ma_0101_A_sta / 2026-12-22T13:56:07.0120291Z Done.",
+    "command: failsteam refuse 4",
+    "command: failsteam logoff",
+    "probe probe-after-kept-away: exit 0; 2026-12-22T13:58:34.1517009Z PROBE status=ANSWERED server=type 4, ...0408 elapsedMs=4062 hellos=12 where=ma_0101_A_sta / 2026-12-22T13:58:34.1520698Z Done.",
+    "command: failsteam status",
+    "command: failsteam lockid 15",
+    "command: failsteam refuse 1",
+    "command: failsteam logoff",
+    "command: failsteam logoff",
+    "command: failsteam lockid 25"
+  ],
+  "expectations": [
+    "Detect loss of anonymous Steam game-server login while the process stays running (S32).",
+    "Automatically reconnect to Steam and publish the current server Steam ID without a manual process restart (S32).",
+    "Step 12: while the login is lost, remove the ID file and report the server unavailable; the ID does not answer.",
+    "Step 12: when Steam stays away, keep logging on again at growing intervals until it returns, with no restart."
+  ],
+  "observed": {},
+  "failures": [
+    "Unhandled test exception: Server process 58048 exited (code -1073741819) while waiting for the logon with the ID file locked"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "error-hang.log",
+      "error-mod.log",
+      "error-phase.log",
+      "error-server.log",
+      "error-trace.log",
+      "evidence.json",
+      "probe-after-kept-away.err",
+      "probe-after-kept-away.log",
+      "probe-after.err",
+      "probe-after.log",
+      "probe-before.err",
+      "probe-before.log",
+      "probe-old-id.err",
+      "probe-old-id.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

@@ -7,12 +7,14 @@ namespace NoahCoop
 {
     // v0.5.1-b step 07 (S02, S10): only P1 starts a run, one command per run; P2's "ready" is advice and holds nothing up.
     //   game -> server   N S 1 10 + attachment + counter + run (4 bytes) + 1 or 0     P2 is ready or not
-    //                    N S 1 11 + attachment + counter + run (4 bytes)              P1 starts a run
+    //                    N S 1 11 + attachment + counter + wait (4 bytes)             P1 starts a run
     //   server -> game   N S 1 12 + the same attachment and counter + a StartCode     the answer to 11
-    // Both name the number of runs the sender knows of. A command meant for an earlier run therefore does nothing, however
+    // Ready names the number of runs the sender knows of. A start command names the waiting period P1 gave it in: each time
+    // the server begins to wait in town it takes a new number and tells it, and while it does not wait there is none (0).
+    // A command given in an earlier period, during a run or while the server was held up therefore does nothing, however
     // late or often it arrives. The server decides who P1 is by the account that holds slot 1, not by what the game says.
     // The launcher's Start run button writes NoahServer.start as before (ServerStartCommand).
-    internal enum StartCode : byte { None, Accepted, NotHost, NotWaiting, Running }
+    internal enum StartCode : byte { None, Accepted, NotHost, NotWaiting, Running, Late }
 
     internal static class RunStart
     {
@@ -35,6 +37,7 @@ namespace NoahCoop
             StartCode.Accepted => "The co-op run is starting.",
             StartCode.NotHost => "Only the host can start a run.",
             StartCode.Running => "The co-op run has already started.",
+            StartCode.Late => "That start came too late. Start the run again.",
             _ => "The co-op server cannot start a run yet. Try again in a moment.",
         };
     }
@@ -42,9 +45,9 @@ namespace NoahCoop
     internal static partial class ServerSlots
     {
         // What every player and the launcher are told: who is in, whether P2 is ready, the number of runs and where the world is.
-        static string Party => $"players={string.Join(",", slots.Where(s => s.Connected).Select(s => s.Number))}\nready={(slots[1].Ready ? "2" : "")}\nrun={ServerMode.Runs}\nworld={(run ? "run" : "town")}";
+        static string Party => $"players={string.Join(",", slots.Where(s => s.Connected).Select(s => s.Number))}\nready={(slots[1].Ready ? "2" : "")}\nrun={ServerMode.Runs}\nwait={ServerMode.Wait}\nworld={(run ? "run" : "town")}";
         internal static string Published { get; private set; } = "";
-        static void TellAll()
+        internal static void TellAll()
         {
             Published = $"players={string.Join(",", slots.Where(s => s.Connected).Select(s => s.Number))}{Environment.NewLine}guest={(!slots[1].Connected ? "absent" : slots[1].Ready ? "ready" : "not ready")}{Environment.NewLine}";
             foreach (var s in slots) if (s.Connected && s.From != 0) Tell(s.From, BitConverter.GetBytes(s.Attachment), 0, JoinCode.Admitted, s.Number);
@@ -72,7 +75,9 @@ namespace NoahCoop
         {
             var s = Holder(from, packet);
             var code = s == null || s.Number != 1 ? StartCode.NotHost
-                : run || BitConverter.ToInt32(packet, 20) != ServerMode.Runs ? StartCode.Running
+                : run ? StartCode.Running
+                : ServerMode.Wait == 0 ? StartCode.NotWaiting
+                : BitConverter.ToInt32(packet, 20) != ServerMode.Wait ? StartCode.Late
                 : ServerMode.StartFromGame() ? StartCode.Accepted : StartCode.NotWaiting;
             ServerMode.Log($"Start command from {(s == null ? "a game without a slot" : Name(s) + "'s game")}: {code}{(code == StartCode.NotWaiting ? $" ({ServerMode.StatusStep})" : "")}");
             var reply = new byte[24];
@@ -84,6 +89,15 @@ namespace NoahCoop
     internal static partial class ServerMode
     {
         internal static int Runs => runsStarted;
+        // The number of the present waiting period in town; 0 while the server does not take a start command.
+        internal static int Wait { get; private set; }
+        static int waits;
+        static void FollowWaiting()
+        {
+            if (AcceptingStart == (Wait != 0)) return;
+            Wait = AcceptingStart ? ++waits : 0;
+            ServerSlots.TellAll();
+        }
         static bool gameStart;
         // P1's game asks while the server waits in town: taken by the next EnterDungeon, never kept for later.
         internal static bool StartFromGame() => gameStart = Ready && AcceptingStart && !Stopping;

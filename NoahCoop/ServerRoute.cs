@@ -427,11 +427,11 @@ namespace NoahCoop
         internal static int Slot { get; private set; }
         internal static string Party { get; private set; } = "";
         internal static string ExplainAdmission() => JoinTerms.Explain(Admission, JoinTerms.Read(Request() ?? ""), host);
-        static void Out() { Admission = JoinCode.None; Slot = 0; Party = ""; GuestReady = InRun = false; wantReady = null; startId = 0; }
+        static void Out() { Admission = JoinCode.None; Slot = 0; Party = ""; GuestReady = InRun = false; wantReady = null; startId = 0; wait = 0; }
         // Step 07: whether P2 says it is ready, the number of runs the server has started and whether one is on.
         internal static bool GuestReady { get; private set; }
         internal static bool InRun { get; private set; }
-        static int run, startRun, startTries;   // startRun: the runs P1 knew of when giving the command; tries repeat it unchanged
+        static int run, wait, startWait, startTries;   // startWait: the waiting period P1 knew of when giving the command; tries repeat it unchanged
         static bool? wantReady;
         static long startId;
         static float nextReady, nextStart;
@@ -439,7 +439,7 @@ namespace NoahCoop
         internal static void StartRun()
         {
             if (startId != 0) return;   // the last one is still unanswered
-            startId = ++count; startRun = run; startTries = 0; nextStart = 0;
+            startId = ++count; startWait = wait; startTries = 0; nextStart = 0;
         }
         static byte[] Command(byte type, long id, int runs, int size)
         {
@@ -447,6 +447,8 @@ namespace NoahCoop
             Array.Copy(hello, b, 12); b[3] = type; BitConverter.GetBytes(id).CopyTo(b, 12); BitConverter.GetBytes(runs).CopyTo(b, 20);
             return b;
         }
+        // Its own method so the test driver can deliver a command late.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         static void SendCommands(float now)
         {
             if (Admission != JoinCode.Admitted) return;
@@ -458,7 +460,7 @@ namespace NoahCoop
             if (startId == 0 || now < nextStart) return;
             if (startTries++ == 3) { startId = 0; SteamLobby.Report("The co-op server did not answer. Try again."); return; }
             nextStart = now + 3;
-            SteamAPI_ISteamNetworking_SendP2PPacket(net, Target, Command(11, startId, startRun, 24), 24, 2, Channel);
+            SteamAPI_ISteamNetworking_SendP2PPacket(net, Target, Command(11, startId, startWait, 24), 24, 2, Channel);
         }
         internal static string Explain() => Access == JoinCode.Allowed ? "You may join this co-op world." : JoinTerms.Explain(Access, JoinTerms.Read(Request() ?? ""), host);
         internal static ulong Target { get; private set; }
@@ -574,6 +576,7 @@ namespace NoahCoop
                     string party = JoinTerms.Get(told, "players");
                     bool ready = JoinTerms.Get(told, "ready") == "2", inRun = JoinTerms.Get(told, "world") == "run";
                     int.TryParse(JoinTerms.Get(told, "run"), out int runs);
+                    int.TryParse(JoinTerms.Get(told, "wait"), out wait);
                     if (runs != run || inRun) wantReady = null;   // it was meant for the run before
                     if (ready != GuestReady || inRun != InRun || runs != run) Plugin.L.LogInfo($"[route] P2 ready: {ready}; runs started: {runs}; the world is in {(inRun ? "a run" : "town")}");
                     GuestReady = ready; InRun = inRun; run = runs;

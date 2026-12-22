@@ -1427,6 +1427,17 @@ It passed twice, 22 checks each ([1](../SpacewarTest/Evidence/v0.5.1-b-lobby/202
 - Ready was clicked with the mouse. Its R key and controller button were not pressed.
 - The players' own games do not follow into the run yet. Input and movement are step 09.
 
+**Correction after review (2026-12-22).** Build `NoahCoop.dll` `117391100816`, driver `891435B8E732`. The review of commit `d6a674cf` found that a start command named only the number of runs started. That number does not change when the world returns to town, so a command given during a run and delivered after it could start the next run.
+
+- **Confirmed.** The new test on the [reviewed build](../SpacewarTest/Evidence/v0.5.1-b-start/20261222-131739/steps.log): a command given during the first run and delivered back in town was accepted and started a run.
+- **Change.** Each time the server begins to wait in town it takes a new number and tells the games. A start command must name the present one. There is none during a run, on the way back or while anything holds the server up, and each command uses its number up. The co-op protocol is now version 4.
+- **Test.** The driver holds a real command back in P1's game and delivers it later. Three late commands were refused and started nothing: given during a run, given before a run, and given before an interruption by a menu. A command delivered 5 s late within its own waiting period still started its run. `-Part Start` passed with [23 checks](../SpacewarTest/Evidence/v0.5.1-b-start/20261222-132104/steps.log).
+- **The launcher's Start run** was not affected: it writes a file on the same PC, which the server deletes unused whenever it is not waiting.
+
+Regressions on the same build: the Slots ([33](../SpacewarTest/Evidence/v0.5.1-b-slots/20261222-133351/steps.log)), Access ([38](../SpacewarTest/Evidence/v0.5.1-b-access/20261222-133951/steps.log)), Lobby ([22](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261222-134613/steps.log)) and Hosting ([17](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261222-135003/steps.log)) parts, `Test-StartCommand` ([log](../SpacewarTest/Evidence/v0.5.0-b-start/20261222-132804/steps.log)), `Test-Readiness` ([18](../SpacewarTest/Evidence/v0.5.1-b-readiness/20261222-135227/steps.log)) and `Test-ServerFailures -Case SteamDrop`, which failed once through the crash below and [passed](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261222-135945/steps.log) when repeated. The tutorial, three-game and launcher tests were not repeated: nothing they use changed.
+
+**Open: a third server crash (2026-12-22).** In [that SteamDrop run](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261222-135353/steps.log) the server died at 13:59:08 in the first room, with no player connected, at another address (`UnityPlayer.dll+0x6A4EDA`) but in the same animation graph update as the two crashes under step 06. The dump shows the routine reading a pointer from its stack, using it, and reading the same place again a moment later. The second read gave zero, while the memory still holds the right pointer. No code of the mod is on that call stack. As before, this points to the test PC's processor and is not proven. The crash stays open.
+
 ### Server and connection checks
 
 **Server startup**

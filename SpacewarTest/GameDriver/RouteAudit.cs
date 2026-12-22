@@ -20,7 +20,8 @@ using HarmonyLib;
 //                           stand-in player; sandbox=P is P1's account again, but kept apart from P1's own game
 //   route again             attaches to the same server anew, as a reconnecting game does
 //   route ticket bad|none   replaces this game's Steam ticket once
-//   route start [old]       this game sends the start command, whoever it is; "old" names a run before the last (step 07)
+//   route start             this game sends the start command, whoever it is (step 07)
+//   route start hold        the same, but what this game sends stays behind until "route start release", as on a slow connection
 //   route hold on|off       this game leaves the server's world and does not ask to come in again until "off" (step 06)
 //   route extra B|A <s>     this game also speaks for one more stand-in player over its own attachment and ticket for <s> seconds
 //   slots status            the server, launcher tests' copy only: its two player slots, their characters and its own Noah
@@ -338,12 +339,18 @@ internal static class RouteAudit
     {
         if (what == "again") { AccessTools.Method(Mod("RouteLink"), "Drop").Invoke(null, null); DriverLoop.Log("route: attaching anew"); return; }
         if (what == "logoff") { LogOff(); return; }
-        if (what is "start" or "start old")
+        if (what is "start" or "start hold" or "start release")
         {
-            AccessTools.Method(Mod("RouteLink"), "StartRun").Invoke(null, null);
-            var runs = AccessTools.Field(Mod("RouteLink"), "startRun");
-            if (what == "start old") runs.SetValue(null, (int)runs.GetValue(null) - 1);
-            DriverLoop.Log($"route: sends the start command, runs known {runs.GetValue(null)}");
+            if (!holdPatched)
+            {
+                new Harmony("noah.test.late").Patch(AccessTools.Method(Mod("RouteLink"), "SendCommands"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(SendCommandsPrefix)));
+                holdPatched = true;
+            }
+            holdCommands = what == "start hold";
+            if (what != "start release") AccessTools.Method(Mod("RouteLink"), "StartRun").Invoke(null, null);
+            // The build reviewed on 22 December named the runs instead (the control for this test).
+            var names = AccessTools.Field(Mod("RouteLink"), "startWait") ?? AccessTools.Field(Mod("RouteLink"), "startRun");
+            DriverLoop.Log($"route: start command {(what == "start" ? "sent" : holdCommands ? "given and held back" : "delivered now")}; it names {names.GetValue(null)}");
             return;
         }
         if (what is "hold on" or "hold off")
@@ -423,6 +430,9 @@ internal static class RouteAudit
         if (gm?.GetStageMng() is not { } st) return "none";
         return $"{(st.GetDungeonId().IsValid() ? "dungeon" : "town")},{gm.mState.state},{(gm.IsFreePlay() ? "free" : "held")}";
     }
+
+    static bool holdCommands, holdPatched;
+    static bool SendCommandsPrefix() => !holdCommands;
 
     static bool refuse, refusePatched;
     static bool PublishPrefix(ref bool __result) { if (!refuse) return true; __result = false; return false; }

@@ -64,6 +64,13 @@ function End-Run([string]$what) {
     Wait-Game-State 'P1' 'inRun=False ' 'P1''s game knows the world is back in town'
     Save-Picture ([IntPtr]$main.Current.NativeWindowHandle) "launcher-after-$($what -replace ' ', '-')"
 }
+# P1's game sends a command it held back. The server waits in town by now, but not in the period the command was given in.
+function Deliver-Late([string]$what) {
+    $log = @(ServerLog).Count; $n = Runs
+    [void](Ask 'P1' 'route start release')
+    [void](Wait-Log "Start command from P1's game: " 20 "the late command: $what" $log); Start-Sleep 6
+    Check "a late command starts nothing: $what" ((Runs) -eq $n -and $hit -match ': Late$') ($hit -replace '^\S+ ', '')
+}
 function Start-Seen([string]$what, [int]$before) {
     [void](Wait-Log 'Starting dungeon' 30 "the run starts: $what" $script:runLog)
     Start-Sleep 1
@@ -90,13 +97,15 @@ Save-Picture (Window 'P1') 'p1-after-departure'
 $n = Runs; $log = @(ServerLog).Count
 [void](Ask 'P1' 'route start'); [void](Wait-Log "Start command from P1's game: Running" 20 'a second command during the run' $log)
 Check 'a command during a run starts nothing' ((Runs) -eq $n) 'answered: already started'
+[void](Ask 'P1' 'route start hold')
 End-Run 'the first run'
 Wait-Unstarted 'after the first run'
-Check 'an old command starts nothing' $(
-    $log = @(ServerLog).Count; $n = Runs
-    [void](Ask 'P1' 'route start old'); [void](Wait-Log "Start command from P1's game: Running" 20 'a command meant for the run before' $log); Start-Sleep 5
-    (Runs) -eq $n) 'it named the run before'
-
+Deliver-Late 'given during the run, delivered after it'
+[void](Ask 'P1' 'route start hold')
+[void](Driver 'failtutorial open unknown' 'failtutorial: '); [void](Wait-Log 'Status paused' 30 'the server is held up by a menu')
+[void](Driver 'failtutorial close' 'failtutorial: ')
+[void](Wait-ServerCondition -Context $ctx -Description 'the server waits in town again' -Seconds 40 -Condition { if ((Where-World) -match 'Ready: waiting in town') { return $true }; return $null })
+Deliver-Late 'given before an interruption, delivered after it'
 # ---- P2 here, not ready ----
 [void](Driver 'access friend A yes' 'access: stand-in')
 $log = @(ServerLog).Count
@@ -118,11 +127,13 @@ Check 'the server refuses a start command from P2' ((Runs) -eq $n) 'P2''s game s
 $log = @(ServerLog).Count
 [void](Driver 'tryentry' 'tryentry: '); [void](Wait-Log 'Refused a dungeon start that P1 did not command' 20 'automation on the server' $log); Start-Sleep 6
 Check 'test automation cannot start a run in normal hosting' ((Runs) -eq $n) 'S10'
+[void](Ask 'P1' 'route start hold')
 $runLog = @(ServerLog).Count; $n = Runs
 Press (Wait-Id $main 'StartRun') 'Start run'
 Check 'P1 starts a run with P2 not ready' (Start-Seen 'the launcher, P2 not ready' $n) 'the launcher''s Start run'
 Wait-Said 'P2' 'The co-op run has started' 0
 End-Run 'the second run'
+Deliver-Late 'given before a run, delivered after it'
 
 # ---- P2 ready ----
 Wait-Game-State 'P2' 'world=Admitted slot=2 .*ready=False inRun=False runs=2' 'P2 in town again' 60
@@ -149,6 +160,10 @@ End-Run 'the third run'
 Wait-Game-State 'P2' 'world=Admitted slot=2 .*ready=False inRun=False' 'P2 in town again' 60
 Check 'ready does not carry over to the next run' ((Where-World) -match 'guest=not ready') (Where-World)
 Wait-Unstarted 'after the last run'
-Check 'every run had its own command' ((Runs) -eq 3) "three commands, $(Runs) runs"
+$runLog = @(ServerLog).Count; $n = Runs
+[void](Ask 'P1' 'route start hold'); Start-Sleep 5; [void](Ask 'P1' 'route start release')
+Check 'a slow command still counts within its own waiting period' (Start-Seen 'delivered 5 s later' $n) 'lateness alone refuses nothing'
+End-Run 'the fourth run'
+Check 'every run had its own command' ((Runs) -eq 4) "four commands, $(Runs) runs"
 Stop-Hosting 'start'
 Check 'no Steam ID reached a log' (!(@(Get-ChildItem -LiteralPath $ctx.EvidenceDir -File | Select-String -Pattern $playerA, '7656119\d{10}').Count)) 'server and game logs name slots only'

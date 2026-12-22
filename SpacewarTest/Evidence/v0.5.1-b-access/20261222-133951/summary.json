@@ -1,0 +1,199 @@
+{
+  "build": {
+    "launcher": "D3445B99EDD5",
+    "noahCoop": "117391100816",
+    "driver": "891435B8E732"
+  },
+  "checks": [
+    {
+      "check": "P1 may join with a Steam account that Steam confirmed",
+      "passed": true,
+      "detail": "P1 needs neither friendship nor an invitation"
+    },
+    {
+      "check": "the server reads P1's real friends list",
+      "passed": true,
+      "detail": "a real friend is recognized, a stranger is not (no name or ID logged)"
+    },
+    {
+      "check": "mod versions play together only when listed",
+      "passed": true,
+      "detail": "mods same=Allowed unlisted=ModVersion host-lists-guest=Allowed guest-lists-host=Allowed"
+    },
+    {
+      "check": "a game without a mod version is never compatible",
+      "passed": true,
+      "detail": "unnamed mods guest=ModVersion host=ModVersion both=ModVersion blank-entries=ModVersion listed-anyway=ModVersion"
+    },
+    {
+      "check": "a guest whose own tutorial is unfinished is refused",
+      "passed": true,
+      "detail": "refused: Tutorial; not in the lobby; P2 was told why"
+    },
+    {
+      "check": "P2's game reads its own save as unfinished",
+      "passed": true,
+      "detail": "read natively in P2's game"
+    },
+    {
+      "check": "nothing finished the tutorial for P2",
+      "passed": true,
+      "detail": "P2's save is byte for byte the same"
+    },
+    {
+      "check": "a lobby ID alone lets nobody in",
+      "passed": true,
+      "detail": "refused: NotFriend; not in the lobby; P2 was told why"
+    },
+    {
+      "check": "an invitation without friendship is not enough",
+      "passed": true,
+      "detail": "refused: NotFriend; not in the lobby; P2 was told why"
+    },
+    {
+      "check": "friendship without an invitation is not enough",
+      "passed": true,
+      "detail": "refused: NotInvited; not in the lobby; P2 was told why"
+    },
+    {
+      "check": "an invited friend may join while already waiting",
+      "passed": true,
+      "detail": "allowed, in the lobby and attached"
+    },
+    {
+      "check": "P1's unfinished tutorial is P1's own refusal",
+      "passed": true,
+      "detail": "P1 refused, P2 still allowed"
+    },
+    {
+      "check": "an account Steam does not confirm is refused (bad ticket)",
+      "passed": true,
+      "detail": "friend, invited and tutorial finished, still refused"
+    },
+    {
+      "check": "a real ticket lets the same game back in (bad)",
+      "passed": true,
+      "detail": "allowed, in the lobby and attached"
+    },
+    {
+      "check": "an account Steam does not confirm is refused (none ticket)",
+      "passed": true,
+      "detail": "friend, invited and tutorial finished, still refused"
+    },
+    {
+      "check": "a real ticket lets the same game back in (none)",
+      "passed": true,
+      "detail": "allowed, in the lobby and attached"
+    },
+    {
+      "check": "an older protocol is refused with what to do",
+      "passed": true,
+      "detail": "Protocol: Your co-op mod is too old for this host. Update it"
+    },
+    {
+      "check": "a newer protocol is refused with what to do",
+      "passed": true,
+      "detail": "Protocol: The host's co-op mod is too old for yours. Ask the host to update it"
+    },
+    {
+      "check": "an older game is refused with what to do",
+      "passed": true,
+      "detail": "GameBuild: Your Little Noah is older than the host's. Update the game in Steam"
+    },
+    {
+      "check": "a newer game is refused with what to do",
+      "passed": true,
+      "detail": "GameBuild: The host's Little Noah is older than yours. Ask the host to update the game"
+    },
+    {
+      "check": "another build of the same game version is refused with what to do",
+      "passed": true,
+      "detail": "GameBuild: Both players should update Little Noah in Steam"
+    },
+    {
+      "check": "an older mod that is not listed is refused with what to do",
+      "passed": true,
+      "detail": "ModVersion: Your co-op mod is too old for this host. Update it"
+    },
+    {
+      "check": "a newer mod that is not listed is refused with what to do",
+      "passed": true,
+      "detail": "ModVersion: The host's co-op mod is too old for yours. Ask the host to update it"
+    },
+    {
+      "check": "an empty mod version is refused with what to do",
+      "passed": true,
+      "detail": "ModVersion: Both players need the same version. (yours unknown, host"
+    },
+    {
+      "check": "no mod version at all is refused with what to do",
+      "passed": true,
+      "detail": "ModVersion: Both players need the same version. (yours unknown, host"
+    },
+    {
+      "check": "a newer mod that lists the host's version may join",
+      "passed": true,
+      "detail": "allowed, in the lobby and attached"
+    },
+    {
+      "check": "the same versions may join again",
+      "passed": true,
+      "detail": "allowed, in the lobby and attached"
+    },
+    {
+      "check": "an invitation can be taken back",
+      "passed": true,
+      "detail": "P2 is detached"
+    },
+    {
+      "check": "and given again",
+      "passed": true,
+      "detail": "allowed, in the lobby and attached"
+    },
+    {
+      "check": "an invited friend needs no new invitation after a crash",
+      "passed": true,
+      "detail": "allowed, in the lobby and attached"
+    },
+    {
+      "check": "the kept invitation was what let P2 in",
+      "passed": true,
+      "detail": "without it the restarted server refuses P2"
+    },
+    {
+      "check": "a newer connection takes the confirmation from the earlier one",
+      "passed": true,
+      "detail": "access: sessions connections=3 stand-ins=0 confirmed=1 accounts=1"
+    },
+    {
+      "check": "the replaced player is told why",
+      "passed": true,
+      "detail": "P1's game says so"
+    },
+    {
+      "check": "the replaced connection cannot take it back by asking",
+      "passed": true,
+      "detail": "still replaced after 12 s"
+    },
+    {
+      "check": "it counts again once the newer one is gone",
+      "passed": true,
+      "detail": "after the server forgot the silent one, with Steam confirming it anew"
+    },
+    {
+      "check": "a replaced guest leaves and is told why",
+      "passed": true,
+      "detail": "P2 out, P1's newer connection in"
+    },
+    {
+      "check": "the checks changed no personal save",
+      "passed": true,
+      "detail": "P1's and P2's saves are byte for byte the same"
+    },
+    {
+      "check": "no Steam ID reached a log",
+      "passed": true,
+      "detail": "server and game logs name attachments only"
+    }
+  ]
+}

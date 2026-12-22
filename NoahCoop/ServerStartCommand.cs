@@ -73,6 +73,7 @@ namespace NoahCoop
         // discarded, never kept for later.
         static void ScreenStartCommand(GameManager gm)
         {
+            FollowWaiting();
             if (gameStart && !AcceptingStart) { gameStart = false; Say("P1's start command came too late: the server no longer waits in town"); }
             if (devAutostart || !profileVerified || profile == null) return;
             if (!File.Exists(StartFile))
@@ -98,12 +99,13 @@ namespace NoahCoop
         static bool TakeStartCommand()
         {
             if (!AcceptingStart || discardPending) return false;
-            if (gameStart) { gameStart = false; return true; }
+            if (gameStart) { gameStart = false; Wait = 0; return true; }   // one command per waiting period
             try
             {
                 if (!File.Exists(StartFile)) return false;
                 File.Delete(StartFile);   // used up before the run starts: a second write is a new command
                 takeWarned = false;
+                Wait = 0;
                 return true;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
