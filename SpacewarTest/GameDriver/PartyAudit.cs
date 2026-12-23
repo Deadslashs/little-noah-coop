@@ -23,6 +23,8 @@ using UnityEngine;
 //   party list              the Lilliputs in the game's table, one of each two versions
 //   party row <id> ...      a game: these Lilliputs in place of its own
 //   party unread            a game: as if every shown actor had been drawn before its animations were loaded
+//   party loop on|off       a game: start or end a real looping effect attached to this player's Noah
+//   party stale             a game: feed a valid type 17 effect packet stamped with another room into PlayerLink.Receive
 //   party left              the names of all effects that are on now, anywhere
 //   party fx                every effect that is on now, near this player or on an actor
 //   party skins             the game's own skin table
@@ -177,6 +179,14 @@ internal static class PartyAudit
     internal static bool KeepHp;
     static int hp;
     static bool giving;
+    static EffectComponent testLoop;
+    static EffectComponent FindLoopAsset() =>
+        Resources.FindObjectsOfTypeAll<EffectComponent>().FirstOrDefault(fx =>
+            fx != null && !fx.gameObject.scene.IsValid() &&
+            (fx.IsLoop() || fx.bLoopEffect || fx.GetComponentsInChildren<ParticleSystem>(true).Any(ps => ps.main.loop)) &&
+            fx.GetComponent<BattleCharaRing>() == null &&
+            fx.gameObject.name.IndexOf("Enm", StringComparison.OrdinalIgnoreCase) < 0 &&
+            fx.gameObject.name.IndexOf("Dead", StringComparison.OrdinalIgnoreCase) < 0);
     internal static void Tick()
     {
         if (giving && DriverLoop.Gm?.mAllyCharaMng is { } all) { all.LoadUpdate(); if (!all.IsLoading()) { all.UpdateAlly(); giving = false; Log("given"); } }
@@ -241,6 +251,50 @@ internal static class PartyAudit
                     var known = (Dictionary<IntPtr, Dictionary<int, string>>)S("PlayerLink", "clips");
                     foreach (var names in known.Values) names.Clear();
                     Log($"unread {known.Count} actors"); break;
+                case "loop":
+                {
+                    if (w.Length > 2 && w[2] == "off")
+                    {
+                        if (testLoop != null && !testLoop.WasCollected && testLoop.gameObject.activeSelf) testLoop.OnEffectEnd(true);
+                        testLoop = null;
+                        Log("loop off"); break;
+                    }
+                    var asset = FindLoopAsset();
+                    if (asset == null || Own?.Character == null) { Log("loop failed: no looping asset or player"); break; }
+                    var param = new EffectManager.CreateEffectParam { Position = Own.transform.position, Rotation = Quaternion.identity, bAttach = true, AttachObject = Own.Character.GetEffectAttachObject() };
+                    testLoop = GameMain.GetCurrent()?.GetEffectMng()?.CreateEffect(asset, ref param);
+                    Log(testLoop != null ? "loop on " + Name(testLoop) : "loop failed: CreateEffect returned null"); break;
+                }
+                case "stale":
+                {
+                    var look = Mod("PlayerLook"); var linkType = Mod("PlayerLink");
+                    var asset = FindLoopAsset();
+                    int head = (int)AccessTools.Field(look, "Head").GetValue(null);
+                    int body = (int)AccessTools.Field(look, "EffectSize").GetValue(null);
+                    byte effectKind = (byte)AccessTools.Field(look, "Effect").GetValue(null);
+                    var p = (byte[])AccessTools.Method(look, "Packet").Invoke(null, new object[] { effectKind, 0, body, Time.realtimeSinceStartup, P("PlayerLink", "Here") });
+                    p[3] = 17;
+                    BitConverter.GetBytes((ulong)S("PlayerLink", "link")).CopyTo(p, 4);
+                    BitConverter.GetBytes((uint)S("PlayerLink", "received") + 1000u).CopyTo(p, 12);
+                    p[16] = (byte)(int)S("PlayerLink", "other");
+                    p[17] = (byte)(int)S("PlayerLink", "life");
+                    p[24 + 48] ^= 0x55;   // alter Map key so it names another room
+                    BitConverter.GetBytes(999999).CopyTo(p, head);
+                    BitConverter.GetBytes(asset != null ? Animator.StringToHash(Name(asset)) : 12345).CopyTo(p, head + 4);
+                    var pos = Own != null ? Own.transform.position : Vector3.zero;
+                    BitConverter.GetBytes(pos.x).CopyTo(p, head + 10);
+                    BitConverter.GetBytes(pos.y).CopyTo(p, head + 14);
+                    BitConverter.GetBytes(pos.z).CopyTo(p, head + 18);
+                    BitConverter.GetBytes(1f).CopyTo(p, head + 34);
+                    BitConverter.GetBytes(1f).CopyTo(p, head + 54);
+                    string fault = (string)AccessTools.Method(look, "Fault").Invoke(null, new object[] { p, p.Length });
+                    int evBefore = ((System.Collections.ICollection)S("PlayerLook", "events")).Count;
+                    int shownBefore = ((System.Collections.ICollection)S("RemoteEffects", "shown")).Count;
+                    AccessTools.Method(linkType, "Receive").Invoke(null, new object[] { p, p.Length });
+                    int evAfter = ((System.Collections.ICollection)S("PlayerLook", "events")).Count;
+                    int shownAfter = ((System.Collections.ICollection)S("RemoteEffects", "shown")).Count;
+                    Log($"stale fault={fault ?? "none"} events={evBefore}->{evAfter} shown={shownBefore}->{shownAfter}"); break;
+                }
                 case "left":
                     Log("left " + string.Join(" ", UnityEngine.Object.FindObjectsOfType<EffectComponent>().Where(f => f.GetComponent<BattleCharaRing>() == null).Select(f => Name(f)).OrderBy(n => n))); break;
                 case "fx":

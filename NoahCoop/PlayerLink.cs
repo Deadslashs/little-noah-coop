@@ -63,8 +63,14 @@ namespace NoahCoop
                 return;
             }
             ulong to = BitConverter.ToUInt64(b, 4);
-            // What it looks like counts only beside its movement, over the same connection of both players.
-            if (b[3] == 17) { if (Active && to == link && b[16] == other && b[17] == life && Fresh(now)) PlayerLook.Receive(b, size); return; }
+            // What it looks like counts only beside its movement, over the same connection of both players, and in this player's room.
+            if (b[3] == 17)
+            {
+                if (Active && size >= PlayerLook.Head && to == link && b[16] == other && b[17] == life && Fresh(now) &&
+                    haveHere && here.Map.IsValid() && RoomAddress.Read(b.AsSpan(24)).SameRoom(here))
+                    PlayerLook.Receive(b, size);
+                return;
+            }
             if (b[3] != 14 || size != Size || !Active || b[16] == RouteLink.Slot) return;
             uint seq = BitConverter.ToUInt32(b, 12);
             if (to == link && unchecked((int)(seq - received)) <= 0) return;   // late, also when it is from before the other player came back
@@ -75,6 +81,7 @@ namespace NoahCoop
                 Orientation = BitConverter.ToUInt16(b, 18), At = new Vector2(BitConverter.ToSingle(b, 20), BitConverter.ToSingle(b, 24)),
                 Way = BitConverter.ToInt32(b, 28), Animation = BitConverter.ToInt32(b, 32), Time = BitConverter.ToSingle(b, 36), Sent = BitConverter.ToUInt32(b, 40) / 1000f, Room = RoomAddress.Read(b.AsSpan(44)),
             };
+            if (poses.Count > 0 && !p.Room.SameRoom(poses[^1].Room)) poses.Clear();
             // offset is the shortest way a packet has taken (plus the two clocks' difference); lateness is what this one took beyond it.
             float late = now - p.Sent - offset;
             if (poses.Count == 0 || late < 0 || late > 5) { offset = now - p.Sent; late = 0; if (poses.Count == 0) delay = .1f; }
@@ -105,7 +112,9 @@ namespace NoahCoop
             haveHere = playing;
             if (playing)
             {
-                here = RoomAddress.Get(gm.GetStageMng());
+                var next = RoomAddress.Get(gm.GetStageMng());
+                if (here.Map.IsValid() && next.Map.IsValid() && !next.SameRoom(here)) PlayerLook.ClearEffects();
+                here = next;
                 if (now >= nextSend) { nextSend = now + 1 / 30f; Send(gm, me, now); PlayerLook.Send(gm, me, here, now); }
                 Follow(gm, now);
             }
@@ -113,7 +122,7 @@ namespace NoahCoop
                             gm.mState.state is not (GameStateType.EnterDungeon or GameStateType.EndDungeon or GameStateType.EnterStage or GameStateType.NextStage or GameStateType.MapJump or GameStateType.ReturnTitle or GameStateType.LoadResult);
             if (!together)
             {
-                if (visible) { Plugin.L.LogInfo($"[players] P{other} is not shown: {(!playing ? "this game is loading" : !Fresh(now) ? "nothing heard for 2 s" : "in another room")}"); SecondPlayer.Hide("not in this room"); }
+                if (visible) { Plugin.L.LogInfo($"[players] P{other} is not shown: {(!playing ? "this game is loading" : !Fresh(now) ? "nothing heard for 2 s" : "in another room")}"); PlayerLook.ClearEffects(); SecondPlayer.Hide("not in this room"); }
                 visible = false;
                 return;
             }

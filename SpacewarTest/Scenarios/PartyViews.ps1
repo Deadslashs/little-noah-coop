@@ -320,9 +320,24 @@ Return-Home
 Start-Sleep 3
 Compare-Looks 'back in town'
 Check 'the run''s Lilliputs are gone' ((Field $p1Now 'party') -eq '[]' -and (Field $p2Now 'party') -eq '[]') 'nobody has Lilliputs in town'
+# A delayed visual packet from another room is dropped even when sender, connection and freshness match.
+$stale = Ask 'P1' 'party stale' '^party: stale '
+Start-Sleep 1
+$p1AfterStale = Party 'P1'
+Check 'a delayed effect from another room is dropped' ($stale -match 'fault=none events=0->0 shown=0->0' -and (Field $p1AfterStale 'looping') -eq '0') "$stale; looping=$(Field $p1AfterStale 'looping')"
+# A looping effect on P2 must end in P1's game if P2 disconnects without sending an end packet.
+$loopOn = Ask 'P2' 'party loop on' '^party: loop '
+$loopName = ($loopOn -replace '^party: loop on ').Trim()
+$seenLoop = $false
+$until = (Get-Date).AddSeconds(10)
+do { $p = Party 'P1'; if ([int](Field $p 'looping') -ge 1 -and (Effects-On 'P1').ContainsKey($loopName)) { $seenLoop = $true; break }; Start-Sleep -Milliseconds 500 } while ((Get-Date) -lt $until)
+Check 'P2''s looping effect is shown in P1''s game before disconnect' ($loopOn -match '^party: loop on ' -and $seenLoop) "$loopOn; looping=$(Field $p 'looping')"
 [void](Ask 'P2' 'route hold on'); Wait-Slots 'slot2=nobody' 'P2 left'
 [void](Wait-ServerCondition -Context $ctx -Description 'P2 is gone from P1''s game' -Seconds 15 -Condition { if ((Field (Party 'P1') 'noahs') -eq '1') { return $true }; return $null })
+$p1Gone = Party 'P1'; $leftAfter = Effects-On 'P1'
 Check 'P2''s halo left with P2' (!@(Rings 'P1').Count) 'nothing of P2 is left in P1''s game'
+Check 'P2''s looping effect ended when P2 disconnected' ($seenLoop -and (Field $p1Gone 'looping') -eq '0' -and !$leftAfter.ContainsKey($loopName)) "looping=$(Field $p1Gone 'looping'), $loopName still on: $($leftAfter.ContainsKey($loopName))"
+[void](Ask 'P2' 'party loop off' '^party: loop off')
 [void](Ask 'P2' 'route hold off'); Wait-World 'P2' 'Admitted' 'P2 is back'; Start-Sleep 5
 Compare-Looks 'after P2 came back'
 Check 'the server log names each look' (@(ServerLog | Where-Object { $_ -match 'Players: P[12] wears ' }).Count -ge 6) ((@(ServerLog | Where-Object { $_ -match 'Players: P[12] wears ' })[-1]) -replace '^\S+ ', '')

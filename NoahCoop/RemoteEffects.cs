@@ -221,14 +221,14 @@ namespace NoahCoop
             catch (Exception e) { Warn(e); }
             finally { replaying = false; }
         }
-        internal static void EndOne(int n)
+        internal static void EndOne(int n, bool force = false)
         {
             bool free = loose.Remove(n, out var thrown);
             if (!shown.Remove(n, out var fx) && !free) return;
             fx ??= thrown;
-            try { if (fx != null && !fx.WasCollected && fx.gameObject.activeInHierarchy) fx.OnEffectEnd(false); } catch (Exception e) { Warn(e); }
+            try { if (fx != null && !fx.WasCollected && (force ? fx.gameObject.activeSelf : fx.gameObject.activeInHierarchy)) fx.OnEffectEnd(force); } catch (Exception e) { Warn(e); }
         }
-        internal static void EndAll() { foreach (int n in new List<int>(shown.Keys)) EndOne(n); foreach (int n in new List<int>(loose.Keys)) EndOne(n); }
+        internal static void EndAll() { foreach (int n in new List<int>(shown.Keys)) EndOne(n, true); foreach (int n in new List<int>(loose.Keys)) EndOne(n, true); }
         internal static void Capture()
         {
             try

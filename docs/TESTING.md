@@ -1561,6 +1561,12 @@ Regressions on the same build: the Slots ([33](../SpacewarTest/Evidence/v0.5.1-b
 - The second version of each Lilliput uses the same effects. It was only tried in two earlier runs of this step, not on the final build. The Anima skills on the Y and B buttons were not used.
 - Only the run's first room.
 
+**Correction (2026-12-23, sandbox).** Build `NoahCoop.dll` `D1A7530B116F`, driver `DA085DE3EA9D`. Original saves unchanged in every run.
+- Active remote effects now end immediately (`RemoteEffects.EndAll`, forced) whenever the other player is hidden (disconnect timeout, room mismatch, loading), despawned on skin change, reconnected (`PlayerLook.Forget`), or when the local player changes rooms (`PlayerLink.Update`), alongside clearing queued `party`, `events`, and `flights`.
+- Delayed visual packets (type `17`) are now checked against the receiving player's current room (`haveHere && here.Map.IsValid() && RoomAddress.Read(b.AsSpan(24)).SameRoom(here)`) in `PlayerLink.Receive` before forwarding to `PlayerLook.Receive`, and `poses` clears when the other player's movement switches rooms.
+- `Test-LauncherHosting.ps1 -Part Party` passed with [99 checks](../SpacewarTest/Evidence/v0.5.1-b-party/20261223-174157/steps.log), including three new checks: a delayed type `17` effect packet from another room is dropped (`fault=none events=0->0 shown=0->0; looping=0`), and a live looping effect (`Pfb_Ef_ChrZip1_Barrier00`) on P2 ends in P1's game when P2 disconnects without sending an end packet (`looping=0`, no leftover effect). Two earlier runs on the same build had transient failures outside the new checks (`attack-p2` `ChrFry0` frame count, `all-4` beam window); both passed on the clean 99/99 run.
+- Targeted regression: `Test-LauncherHosting.ps1 -Part Move` passed with [36 checks](../SpacewarTest/Evidence/v0.5.1-b-move/20261223-175508/steps.log).
+
 ### Second PC: first runs on another processor
 
 **Result (2026-12-22, sandbox).** Development now also runs on a second PC (i9-13900KF, 64 GB RAM). Windows on it has no logged processor error, but its processor was not stress-tested. The mod and driver sources are those of step 07's corrected build. This PC compiled them itself with .NET SDK 11, so the hashes differ: `NoahCoop.dll` `0AE70BE912E5`, driver `316D787080E4`. Both builds had no warnings. The saves come from the same `FreshSave`. Original saves unchanged in every test.

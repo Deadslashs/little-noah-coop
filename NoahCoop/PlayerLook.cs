@@ -217,12 +217,14 @@ namespace NoahCoop
         internal static int MaxHp { get; private set; }
         internal static readonly List<IntKey128> Roster = new();
 
+        internal static void ClearEffects() { party.Clear(); events.Clear(); flights.Clear(); RemoteEffects.EndAll(); }
         internal static void Forget()
         {
-            known = false; Hp = MaxHp = 0; Roster.Clear(); party.Clear(); events.Clear(); flights.Clear(); ended.Clear(); loading = default;
+            known = false; Hp = MaxHp = 0; Roster.Clear(); ended.Clear(); loading = default;
             for (int i = 0; i < Kinds; i++) taken[i].Clear();
+            ClearEffects();
         }
-        internal static void Reset() { Forget(); lastLook = null; loose = default; RemoteEffects.EndAll(); }
+        internal static void Reset() { Forget(); lastLook = null; loose = default; }
 
         // From PlayerLink, which has checked that it is for this connection and from the player it shows.
         internal static void Receive(byte[] b, int size)
@@ -263,7 +265,7 @@ namespace NoahCoop
         internal static IntKey128? Chara(float now)
         {
             if (!known) return null;
-            if ((SecondPlayer.Active || SecondPlayer.Hidden) && loose != chara) SecondPlayer.Despawn("the other player wears another skin");
+            if ((SecondPlayer.Active || SecondPlayer.Hidden) && loose != chara) { RemoteEffects.EndAll(); SecondPlayer.Despawn("the other player wears another skin"); }
             var cm = SecondPlayer.Cm;
             if (cm == null) return null;
             if (!cm.mReslist.ContainsKey(chara))
