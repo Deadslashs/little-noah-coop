@@ -25,6 +25,7 @@ namespace NoahCoop
         static readonly List<Pose> poses = new();   // the other player's, oldest first
         static readonly byte[] outgoing = new byte[Size];
         static uint sent, received;
+        static ulong link;   // the attachment that "received" counts for: the server's counter goes on whoever moves
         static int other, life;
         static float nextSend, heardAt, offset, delay, nextSpawn, nextBody, retry, worldAt;
         static RoomAddress world, here;
@@ -41,7 +42,7 @@ namespace NoahCoop
         {
             if (visible || SecondPlayer.Active || SecondPlayer.Hidden) SecondPlayer.Despawn("the co-op world is gone");
             poses.Clear(); visible = haveHere = false;
-            received = 0; other = 0; heardAt = worldAt = nextSpawn = retry = 0;
+            other = 0; heardAt = worldAt = nextSpawn = retry = 0;
         }
 
         internal static bool Fresh(float now) => poses.Count > 0 && now - heardAt < Lifetime;
@@ -58,8 +59,9 @@ namespace NoahCoop
             }
             if (b[3] != 14 || size != Size || !Active || b[16] == RouteLink.Slot) return;
             uint seq = BitConverter.ToUInt32(b, 12);
-            if (b[16] != other || b[17] != life) { other = b[16]; life = b[17]; poses.Clear(); }
-            else if (poses.Count > 0 && unchecked((int)(seq - received)) <= 0) return;
+            ulong to = BitConverter.ToUInt64(b, 4);
+            if (to == link && unchecked((int)(seq - received)) <= 0) return;   // late, also when it is from before the other player came back
+            if (to != link || b[16] != other || b[17] != life) { link = to; other = b[16]; life = b[17]; poses.Clear(); }
             received = seq;
             var p = new Pose
             {
@@ -175,15 +177,28 @@ namespace NoahCoop
         static bool BeforeSave(ref bool __result)
         {
             if (ServerMode.Active || followedSeed == 0) return true;
+            // As long as the game cannot be read, this counts as the run: a save left out is made up for by the next one,
+            // the run in the player's own save is not. The game has a room whenever it saves by itself.
+            bool run = true, known = false;
             try
             {
                 var gm = ProbeBehaviour.Manager; var stage = gm == null || gm.WasCollected ? null : gm.GetStageMng();
-                if (stage == null || !stage.GetDungeonId().IsValid() || stage.GetDungeonSeed() != followedSeed || gm.mState.state == GameStateType.EndDungeon) return true;
-                if (Time.realtimeSinceStartup - saidSave > 5) { saidSave = Time.realtimeSinceStartup; Plugin.L.LogInfo("[players] the co-op run is not written to this player's own save"); }
-                __result = false;
-                return false;
+                if (stage != null)
+                {
+                    run = stage.GetDungeonId().IsValid() && stage.GetDungeonSeed() == followedSeed && gm.mState.state != GameStateType.EndDungeon;
+                    known = true;
+                }
             }
-            catch (Exception e) { Plugin.L.LogWarning("[players] save check: " + e.Message); return true; }
+            catch (Exception e) { Plugin.L.LogWarning("[players] save check: " + e.Message); }
+            if (!run) return true;
+            __result = false;
+            if (Time.realtimeSinceStartup - saidSave > 5)
+            {
+                saidSave = Time.realtimeSinceStartup;
+                if (known) Plugin.L.LogInfo("[players] the co-op run is not written to this player's own save");
+                else SteamLobby.Report("Your own game could not be saved just now. It is saved at the next chance.");
+            }
+            return false;
         }
 
         // ---- Showing the other Noah, after the game has moved everything ----

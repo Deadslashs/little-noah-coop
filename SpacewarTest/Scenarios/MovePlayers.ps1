@@ -133,11 +133,17 @@ Check 'late and lost packets cost no control' ((Field $st 'refused1') -match 'la
 foreach ($w in 'P1', 'P2') { [void](Ask $w 'move slow off' '^move: ') }; Start-Sleep 2
 
 # ---- P2 leaves and comes back ----
+[void](Ask 'P1' 'move keep' '^move: kept'); [void](Driver 'move keep' 'move: server kept')   # what was under way when P2 left
 [void](Ask 'P2' 'route hold on'); Wait-Slots 'slot2=nobody' 'P2 left'
 [void](Wait-ServerCondition -Context $ctx -Description 'P2''s Noah is gone from P1''s game' -Seconds 15 -Condition { if ((Field (Moves 'P1') 'noahs') -eq '1') { return $true }; return $null })
 $a = Moves 'P2'
 Check 'a player who left is shown nowhere' ((Field $a 'other') -eq 'none' -and (Field $a 'noahs') -eq '1' -and (Field $a 'free') -eq 'True') 'P1 and P2 each see only themselves and can go on'
+Send-Driver 'P2' 'seq 1 0 500'; Start-Sleep 1   # it comes back at another place
 [void](Ask 'P2' 'route hold off'); Wait-World 'P2' 'Admitted' 'P2 is back'; Start-Sleep 5
+$old = @(Read-ServerLogLines -Path $serverTrace | Where-Object { $_ -match 'move: server old-command' })[-1] -replace '^\S+ ', ''
+Check 'the server takes no command from before P2 left' ((Field $old 'taken') -eq 'False' -and (Field $old 'same-attachment') -eq 'True') $old
+$st = Ask 'P1' 'move stale' '^move: stale'
+Check 'P1''s game takes no movement from before P2 left' ((Field $st 'sent') -eq '5' -and (Field $st 'taken') -eq '0' -and [double]::Parse((Field $st 'moved'), [cultureinfo]::InvariantCulture) -lt .05) $st
 Play 'returned' '-1 0 400; 1 0 300' '-1 0 500; 0 0 100; 1 0 400' 4
 Check 'after a return each still moves its own' ((On-Track 'P1') -and (On-Track 'P2') -and $track['P2-moved'] -gt 1) "$(Text 'P1'); $(Text 'P2')"
 Compare-Rest 'after the return'
@@ -169,6 +175,15 @@ Send-Driver 'P1' 'seq 0 0 20'; Start-Sleep 2
 $a = Moves 'P1'
 Check 'a player cannot go on without the server''s world' ($told -and (Field $a 'place') -eq $there -and (Field $a 'free') -eq 'True') "P1 walked to the exit at $(Field $a 'own'), was told so and can go on playing in $there"
 Compare-Rest 'after the refused exit'
+$now = Own-Saves
+# The same when the mod cannot tell what is being saved: an error, or nothing to read.
+$said = @(Said 'P1').Count
+foreach ($f in 'throw', 'none', 'off') {
+    foreach ($w in 'P1', 'P2') { [void](Ask $w "move savefault $f" '^move: savefault'); [void](Ask $w 'move save' '^move: save fault') }
+    Start-Sleep 4; $tried = Own-Saves
+    Check "no save of the run when $(@{ throw = 'the check fails'; none = 'there is nothing to check'; off = 'all is well' }[$f])" (($tried -join ',') -eq ($townSaves -join ',')) "P1's and P2's saves $($tried -join ', '), in town $($townSaves -join ', ')"
+}
+Check 'the player is told that the save was left out' (@(@(Said 'P1' | Select-Object -Skip $said) -match 'could not be saved just now').Count -gt 0) (@(Said 'P1')[-1])
 $now = Own-Saves
 Check 'the run stays out of both players'' own saves' (($now -join ',') -eq ($townSaves -join ',') -and @((Read-Shared $gameLogs['mod.log']) -split "`n" -match 'run is not written to this player').Count -gt 0) "unchanged since town: $($now -join ', ')"
 

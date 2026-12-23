@@ -1,0 +1,297 @@
+{
+  "schemaVersion": 1,
+  "step": "06",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S09",
+    "S16",
+    "S18",
+    "S33",
+    "D7"
+  ],
+  "timestampUtc": "2026-12-23T10:25:44.5327269Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "0C839CFF08AF23009B6691517E21A993336847EEAAFDF4A3AB3E04E49F4C9ED1",
+    "noahCoopShort": "0C839CFF08AF",
+    "testDriverSha256": "9D513330A7113F169D99F5F2AF1B3890AA7D2DDC1BF9300588C276C0FFB5891F",
+    "testDriverShort": "9D513330A711",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server",
+      "watchdog-5:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 97528,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-23T10:18:51.2312883Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 118128,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-23T10:19:22.4881812Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 106576,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-23T10:19:25.7118907Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 107180,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261223-101848\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261223-101848\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\288699a91f0143fea7f6164acf363dba\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261223-101848\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261223-101848\\Watch\\server\"",
+        "startedUtc": "2026-12-23T10:19:44.1683284Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-5",
+        "role": "watchdog",
+        "pid": 96280,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261223-101848\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-23T10:25:36.7299597Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261223-101848 (LauncherHosting, step 06). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Two players come into one ready world in town, each bound to one slot and one character. Early, duplicate, third and mid-run requests get no slot, and the server's own copy is never a player."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "6A64E5DA0D54",
+      "noahCoop": "0C839CFF08AF",
+      "driver": "9D513330A711"
+    },
+    "checks": [
+      {
+        "check": "P1 comes into slot 1 with a character",
+        "passed": true,
+        "detail": "slot 2 is free"
+      },
+      {
+        "check": "both games are in one ready world, each in its own slot",
+        "passed": true,
+        "detail": "P1 in slot 1, P2 in slot 2, one server"
+      },
+      {
+        "check": "each player has a character of their own",
+        "passed": true,
+        "detail": "two characters, neither is the server's Noah; they take part in nothing yet"
+      },
+      {
+        "check": "nobody comes in while only 'world' is not ready",
+        "passed": true,
+        "detail": "asked for 6 s: NotReady"
+      },
+      {
+        "check": "nobody comes in while only 'noah' is not ready",
+        "passed": true,
+        "detail": "asked for 6 s: NotReady"
+      },
+      {
+        "check": "nobody comes in while only 'menu' is not ready",
+        "passed": true,
+        "detail": "asked for 6 s: NotReady"
+      },
+      {
+        "check": "nobody comes in while only 'saves' is not ready",
+        "passed": true,
+        "detail": "asked for 6 s: NotReady"
+      },
+      {
+        "check": "nobody comes in while only 'network' is not ready",
+        "passed": true,
+        "detail": "asked for 6 s: None"
+      },
+      {
+        "check": "nobody comes in while only 'steam' is not ready",
+        "passed": true,
+        "detail": "no answer without the server's Steam login"
+      },
+      {
+        "check": "P1's slot outlasts the server's Steam login",
+        "passed": true,
+        "detail": "losing Steam alone puts nobody out (S32)"
+      },
+      {
+        "check": "P1 comes back into the same slot and character after a Steam outage",
+        "passed": true,
+        "detail": "the server ended its old Steam sessions, so the new tickets counted at once"
+      },
+      {
+        "check": "a player who connects anew gets the same slot and character, not a second one",
+        "passed": true,
+        "detail": "the slot was never free in between"
+      },
+      {
+        "check": "an account that is in gets no second slot",
+        "passed": true,
+        "detail": "P access=Checking; P world=Checking slot=0; P access=Allowed; P world=AlreadyIn slot=0; P ended"
+      },
+      {
+        "check": "an uninvited third player is refused",
+        "passed": true,
+        "detail": "B access=Checking; B world=Checking slot=0; B access=NotInvited; B world=NotInvited slot=0; B ended"
+      },
+      {
+        "check": "an invited third player finds the world full",
+        "passed": true,
+        "detail": "B access=Checking; B world=Checking slot=0; B access=Allowed; B world=Full slot=0; B ended"
+      },
+      {
+        "check": "the refused attempts changed neither player's character",
+        "passed": true,
+        "detail": "same two characters"
+      },
+      {
+        "check": "every answer reached the game it was for",
+        "passed": true,
+        "detail": "P1's game only ever heard of slot 1, P2's only of slot 2"
+      },
+      {
+        "check": "the server's own copy is no player",
+        "passed": true,
+        "detail": "two players in both games' lists and on the server; its Noah holds no slot"
+      },
+      {
+        "check": "a free slot goes to another invited friend",
+        "passed": true,
+        "detail": "B access=Checking; B world=Checking slot=0; B access=Allowed; B world=Admitted slot=2; B ended"
+      },
+      {
+        "check": "an occupied slot is not given away",
+        "passed": true,
+        "detail": "A waits while B holds it"
+      },
+      {
+        "check": "a silent player's slot in town becomes free",
+        "passed": true,
+        "detail": "after 15 s"
+      },
+      {
+        "check": "P2 waits until P1's tutorial is finished too",
+        "passed": true,
+        "detail": "S18, checked at the moment of coming in"
+      },
+      {
+        "check": "players can come back into an empty session",
+        "passed": true,
+        "detail": "frozen without players, going on with them"
+      },
+      {
+        "check": "both players keep their slots into a run",
+        "passed": true,
+        "detail": "their characters come in with their own games (step 09)"
+      },
+      {
+        "check": "nobody comes in during a run",
+        "passed": true,
+        "detail": "B access=Checking; B world=Checking slot=0; B access=Allowed; B world=InRun slot=0; B ended"
+      },
+      {
+        "check": "a slot stays with its player during a run",
+        "passed": true,
+        "detail": "neither given away nor re-entered"
+      },
+      {
+        "check": "a slot kept through the first run is its player's again in town",
+        "passed": true,
+        "detail": "P2 was waiting and came back in"
+      },
+      {
+        "check": "leaving on the first check after the start command keeps the slot, as the game is",
+        "passed": true,
+        "detail": "on every check up to the first room"
+      },
+      {
+        "check": "a third player gets nothing meanwhile, as the game is",
+        "passed": true,
+        "detail": "B access=Checking; B world=Checking slot=0; B access=Allowed; B world=InRun slot=0; B ended"
+      },
+      {
+        "check": "a slot kept through the second run is its player's again in town",
+        "passed": true,
+        "detail": "P2 was waiting and came back in"
+      },
+      {
+        "check": "leaving on the first check after the start command keeps the slot, with no dungeon ID yet",
+        "passed": true,
+        "detail": "on every check up to the first room"
+      },
+      {
+        "check": "a third player gets nothing meanwhile, with no dungeon ID yet",
+        "passed": true,
+        "detail": "B access=Checking; B world=Checking slot=0; B access=Allowed; B world=InRun slot=0; B ended"
+      },
+      {
+        "check": "no Steam ID reached a log",
+        "passed": true,
+        "detail": "server and game logs name attachments and slots only"
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account: P2 and a third player are judged as stand-ins, and the second lobby member was not exercised. Characters stand still in town: input and movement are step 09, coming back into a run is v0.5.5-b."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-slots-bepinex.log",
+      "01-slots-driver-trace.log",
+      "01-slots-watchdog-status.txt",
+      "01-slots-watchdog.log",
+      "01-slots-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-slots.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

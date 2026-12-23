@@ -16,6 +16,7 @@ namespace NoahCoop
         sealed class Motion
         {
             internal uint Last;
+            internal ulong For;   // the attachment that Last counts for
             internal byte Life;
             internal float At, MovedAt;
             internal Vector2 Pos;
@@ -26,12 +27,15 @@ namespace NoahCoop
         }
         static readonly Motion[] motions = { new(), new() };
         static Motion Of(Slot s) => motions[s.Number - 1];
-        static uint relayed;
+        // Starts higher after every restart of the server (100 a second, more than is ever sent), so a game that goes on with
+        // the same attachment never takes the new server's commands for old ones.
+        static uint relayed = unchecked((uint)(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 10));
         static RoomAddress room;
         static bool haveRoom;
         static float nextWorld;
 
-        static void Connected(Slot s) { var m = Of(s); m.Last = 0; m.At = 0; m.Life++; m.Accepted = 0; m.Told = true; m.Refused.Clear(); }
+        // A game that leaves and comes back keeps its attachment and its counter, so what it sent before it left stays late.
+        static void Connected(Slot s) { var m = Of(s); if (m.For != s.Attachment) { m.For = s.Attachment; m.Last = 0; } m.At = 0; m.Life++; m.Accepted = 0; m.Told = true; m.Refused.Clear(); }
 
         static string Refusal(Slot s, byte[] p, Vector2 at)
         {

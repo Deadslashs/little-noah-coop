@@ -15,6 +15,11 @@ using UnityEngine;
 //   move forge              a game: commands for the other player's character, for none, late, from another room and without a
 //                           position, beside its real ones
 //   move old                a game: sends its first recorded command again, as a packet that was long under way
+//   move keep               remembers the last movement from P2: a game what the server passed on, the server P2's own command
+//                           (the server then delivers it by itself, just before the first command after P2 came back)
+//   move stale              a game: delivers what it kept, one a frame, as packets from before P2 left that arrive only now
+//   move savefault throw|none|off   a game: while the game saves, the mod cannot read the game (an error, or nothing there)
+//   move save               a game: saves as the native Save & Quit does (UpdateSaveParam(Any), SaveGame), without quitting
 internal static class MoveAudit
 {
     const BindingFlags Any = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -39,7 +44,14 @@ internal static class MoveAudit
         if (patched) return;
         patched = true;
         var h = new Harmony("noah.test.move");
-        if (Server) { h.Patch(AccessTools.Method(Mod("ServerSlots"), "Tick"), postfix: new HarmonyMethod(typeof(MoveAudit), nameof(Sample))); return; }
+        if (Server)
+        {
+            h.Patch(AccessTools.Method(Mod("ServerSlots"), "Tick"), postfix: new HarmonyMethod(typeof(MoveAudit), nameof(Sample)));
+            h.Patch(AccessTools.Method(Mod("ServerSlots"), "Command"), prefix: new HarmonyMethod(typeof(MoveAudit), nameof(CommandPrefix)));
+            return;
+        }
+        h.Patch(AccessTools.Method(typeof(SaveDataManager), nameof(SaveDataManager.SaveGame), new[] { typeof(int), typeof(ulong) }),
+            prefix: new HarmonyMethod(typeof(MoveAudit), nameof(FaultOn)) { priority = Priority.First }, postfix: new HarmonyMethod(typeof(MoveAudit), nameof(FaultOff)) { priority = Priority.First });
         h.Patch(AccessTools.Method(Mod("PlayerLink"), "Render"), postfix: new HarmonyMethod(typeof(MoveAudit), nameof(Sample)));
         h.Patch(AccessTools.Method(Mod("PlayerLink"), "Tick"), prefix: new HarmonyMethod(typeof(MoveAudit), nameof(Deliver)));
         h.Patch(AccessTools.Method(Mod("SecondPlayer"), "Tick"), prefix: new HarmonyMethod(typeof(MoveAudit), nameof(KeysPrefix)));
@@ -51,8 +63,57 @@ internal static class MoveAudit
     static void KeysPrefix() { if (SecondNoah) keys++; }
     static bool SecondNoah => (bool)P("SecondPlayer", "Active");
 
+    // ---- Packets from before P2 left ----
+    static readonly List<byte[]> ring = new(), stale = new();
+    static byte[] lastCommand, oldCommand;
+    static int staleSent, staleTaken, staleFrames = -1;
+    static Vector3 staleAt;
+    static float staleMoved;
+    static void CommandPrefix(ulong __0, byte[] __1)
+    {
+        if (passing || __1[16] != 2) return;
+        if (oldCommand != null && (int)Motion(1, "Accepted") == 0)
+        {
+            var b = oldCommand; oldCommand = null; passing = true;
+            try { AccessTools.Method(Mod("ServerSlots"), "Command").Invoke(null, new object[] { __0, b }); } finally { passing = false; }
+            DriverLoop.Log($"move: server old-command same-attachment={BitConverter.ToUInt64(b, 4) == BitConverter.ToUInt64(__1, 4)} number={BitConverter.ToUInt32(b, 12)} before={BitConverter.ToUInt32(__1, 12)} taken={(int)Motion(1, "Accepted") > 0}");
+        }
+        lastCommand = (byte[])__1.Clone();
+    }
+    static void Stale()
+    {
+        if (staleFrames < 0) return;
+        if (staleSent < stale.Count)
+        {
+            var b = stale[staleSent++]; passing = true;
+            try { AccessTools.Method(Mod("PlayerLink"), "Receive").Invoke(null, new object[] { b, b.Length }); } finally { passing = false; }
+            if ((uint)S("PlayerLink", "received") == BitConverter.ToUInt32(b, 12)) staleTaken++;
+        }
+        else if (staleFrames++ > 30) { staleFrames = -1; DriverLoop.Log($"move: stale sent={staleSent} taken={staleTaken} moved={F(staleMoved)}"); }
+    }
+
+    // ---- A mod that cannot read the game while it saves ----
+    static string fault = "off";
+    static GameManager real, broken;
+    static bool faulty;
+    static readonly FieldInfo manager = AccessTools.Field(Mod("ProbeBehaviour"), "Manager");
+    static void FaultOn()
+    {
+        if (fault == "off" || faulty) return;
+        if (broken == null) { broken = (GameManager)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(GameManager)); GC.SuppressFinalize(broken); }
+        real = (GameManager)manager.GetValue(null); faulty = true;
+        manager.SetValue(null, fault == "throw" ? broken : null);
+    }
+    static void FaultOff() { if (faulty) { faulty = false; manager.SetValue(null, real); } }
+    static void Save()
+    {
+        DriverLoop.Gm.UpdateSaveParam(SaveType.Any, false);
+        DriverLoop.Log($"move: save fault={fault} accepted={SaveDataManager.GetCurrent().SaveGame(0)} place={Place()}");
+    }
+
     static void Sample()
     {
+        if (staleFrames >= 0 && Shown is { } shown) staleMoved = Math.Max(staleMoved, (shown.transform.position - staleAt).magnitude);
         if (until == 0) return;
         if (Time.realtimeSinceStartup > until)
         {
@@ -81,9 +142,14 @@ internal static class MoveAudit
         return false;
     }
     static bool PostPrefix(byte[] __0) => Hold(__0, __0.Length, true);
-    static bool MovedPrefix(byte[] __0, int __1) => Hold(__0, __1, false);
+    static bool MovedPrefix(byte[] __0, int __1)
+    {
+        if (!passing && __0[3] == 14) { var copy = new byte[__1]; Array.Copy(__0, copy, __1); ring.Add(copy); if (ring.Count > 5) ring.RemoveAt(0); }
+        return Hold(__0, __1, false);
+    }
     static void Deliver()
     {
+        Stale();
         float now = Time.realtimeSinceStartup;
         for (int i = 0; i < under.Count; i++)
         {
@@ -155,6 +221,13 @@ internal static class MoveAudit
                     DriverLoop.Log($"move: packets now {late} ms late, up to {jitter} ms more, {loss} percent lost"); break;
                 case "forge": Forge(); break;
                 case "old": if (first == null) { DriverLoop.Log("move: nothing recorded"); break; } passing = true; try { Post(first); } finally { passing = false; } DriverLoop.Log($"move: sent command {BitConverter.ToUInt32(first, 12)} again"); break;
+                case "keep":
+                    if (Server) { oldCommand = lastCommand; DriverLoop.Log($"move: server kept {(oldCommand == null ? "nothing" : "command " + BitConverter.ToUInt32(oldCommand, 12))}"); }
+                    else { stale.Clear(); stale.AddRange(ring); DriverLoop.Log($"move: kept {stale.Count}"); }
+                    break;
+                case "stale": staleSent = staleTaken = staleFrames = 0; staleMoved = 0; staleAt = Shown?.transform.position ?? Vector3.zero; break;
+                case "savefault": fault = w[2]; DriverLoop.Log("move: savefault " + fault); break;
+                case "save": Save(); break;
                 default: DriverLoop.Log("move: what?"); break;
             }
         }

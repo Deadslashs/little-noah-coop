@@ -1,0 +1,189 @@
+{
+  "build": {
+    "launcher": "6A64E5DA0D54",
+    "noahCoop": "0C839CFF08AF",
+    "driver": "9D513330A711"
+  },
+  "checks": [
+    {
+      "check": "on arrival: all three agree at rest",
+      "passed": true,
+      "detail": "P1 at 10.640,0.025,Right; P2 at 10.640,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+    },
+    {
+      "check": "P1 moves only its own Noah",
+      "passed": true,
+      "detail": "P1 moved over 2.9; off its way at most 0.02 in P2's game and 0.02 on the server; 210 ms behind; faced Right>Left>Right in all three"
+    },
+    {
+      "check": "after P1 moved: all three agree at rest",
+      "passed": true,
+      "detail": "P1 at 9.773,0.025,Right; P2 at 10.640,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+    },
+    {
+      "check": "P2 moves only its own Noah",
+      "passed": true,
+      "detail": "P2 moved over 2.2; off its way at most 0.02 in P1's game and 0.02 on the server; 170 ms behind; faced Right>Left>Right in all three"
+    },
+    {
+      "check": "after P2 moved and jumped: all three agree at rest",
+      "passed": true,
+      "detail": "P1 at 9.773,0.025,Right; P2 at 10.773,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+    },
+    {
+      "check": "both move at once, each on its own way",
+      "passed": true,
+      "detail": "P1 moved over 3.0; off its way at most 0.02 in P2's game and 0.02 on the server; 230 ms behind; faced Right>Left>Right in all three; P2 moved over 2.7; off its way at most 0.03 in P1's game and 0.02 on the server; 240 ms behind; faced Right>Left>Right in all three"
+    },
+    {
+      "check": "after both moved: all three agree at rest",
+      "passed": true,
+      "detail": "P1 at 10.307,0.025,Right; P2 at 10.640,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+    },
+    {
+      "check": "commands for the other character are refused",
+      "passed": true,
+      "detail": "from P1 [for-no-player's-character:1,for-P2's-character:1,from-another-room:1,late:1,no-real-position:1], from P2 [for-no-player's-character:1,for-P1's-character:1,from-another-room:1,late:2,no-real-position:1]; neither character moved"
+    },
+    {
+      "check": "the server log names each refusal",
+      "passed": true,
+      "detail": "Players: refused a movement command from P2: for P1's character; Players: refused a movement command from P1: for P2's character"
+    },
+    {
+      "check": "after the forged commands: all three agree at rest",
+      "passed": true,
+      "detail": "P1 at 10.307,0.025,Right; P2 at 10.640,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+    },
+    {
+      "check": "over a link of 100 40 2 (ms late, ms uneven, percent lost)",
+      "passed": true,
+      "detail": "P1 moved over 3.0; off its way at most 0.02 in P2's game and 0.02 on the server; 410 ms behind; faced Right>Left>Right in all three; P2 moved over 2.7; off its way at most 0.02 in P1's game and 0.02 on the server; 450 ms behind; faced Right>Left>Right in all three"
+    },
+    {
+      "check": "after the slow link's moves: all three agree at rest",
+      "passed": true,
+      "detail": "P1 at 10.840,0.025,Right; P2 at 10.507,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+    },
+    {
+      "check": "over a link of 250 150 10 (ms late, ms uneven, percent lost)",
+      "passed": true,
+      "detail": "P1 moved over 3.0; off its way at most 0.05 in P2's game and 0.02 on the server; 740 ms behind; faced Right>Left>Right in all three; P2 moved over 2.7; off its way at most 0.02 in P1's game and 0.02 on the server; 750 ms behind; faced Right>Left>Right in all three"
+    },
+    {
+      "check": "after the bad link's moves: all three agree at rest",
+      "passed": true,
+      "detail": "P1 at 11.373,0.025,Right; P2 at 10.373,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+    },
+    {
+      "check": "late and lost packets cost no control",
+      "passed": true,
+      "detail": "refused as late: P1 [for-no-player's-character:1,for-P2's-character:1,from-another-room:1,late:61,no-real-position:1], P2 [for-no-player's-character:1,for-P1's-character:1,from-another-room:1,late:62,no-real-position:1]"
+    },
+    {
+      "check": "a player who left is shown nowhere",
+      "passed": true,
+      "detail": "P1 and P2 each see only themselves and can go on"
+    },
+    {
+      "check": "the server takes no command from before P2 left",
+      "passed": true,
+      "detail": "move: server old-command same-attachment=True number=1647 before=1663 taken=False"
+    },
+    {
+      "check": "P1's game takes no movement from before P2 left",
+      "passed": true,
+      "detail": "move: stale sent=5 taken=0 moved=0.000"
+    },
+    {
+      "check": "after a return each still moves its own",
+      "passed": true,
+      "detail": "P1 moved over 1.9; off its way at most 0.02 in P2's game and 0.02 on the server; 160 ms behind; faced Right>Left>Right in all three; P2 moved over 2.4; off its way at most 0.02 in P1's game and 0.02 on the server; 190 ms behind; faced Right>Left>Right in all three"
+    },
+    {
+      "check": "after the return: all three agree at rest",
+      "passed": true,
+      "detail": "P1 at 10.074,0.025,Right; P2 at 11.074,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+    },
+    {
+      "check": "both players are in the server's room of the run",
+      "passed": true,
+      "detail": "ma_0101_A_sta/1039351703, room and seed the same in all three"
+    },
+    {
+      "check": "on arrival in the run: all three agree at rest",
+      "passed": true,
+      "detail": "P1 at -2.000,0.025,Right; P2 at -2.000,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+    },
+    {
+      "check": "in the run both move, each on its own way",
+      "passed": true,
+      "detail": "P1 moved over 2.1; off its way at most 0.02 in P2's game and 0.02 on the server; 130 ms behind; faced Right>Left in all three; P2 moved over 2.8; off its way at most 0.03 in P1's game and 0.02 on the server; 130 ms behind; faced Right>Left>Right in all three"
+    },
+    {
+      "check": "after both moved in the run: all three agree at rest",
+      "passed": true,
+      "detail": "P1 at -1.933,0.025,Left; P2 at -0.467,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+    },
+    {
+      "check": "a player cannot go on without the server's world",
+      "passed": true,
+      "detail": "P1 walked to the exit at 3.468,0.025,Right, was told so and can go on playing in ma_0101_A_sta/1039351703"
+    },
+    {
+      "check": "after the refused exit: all three agree at rest",
+      "passed": true,
+      "detail": "P1 at 3.468,0.025,Right; P2 at -0.467,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+    },
+    {
+      "check": "no save of the run when the check fails",
+      "passed": true,
+      "detail": "P1's and P2's saves 53962A1FD655, 53962A1FD655, in town 53962A1FD655, 53962A1FD655"
+    },
+    {
+      "check": "no save of the run when there is nothing to check",
+      "passed": true,
+      "detail": "P1's and P2's saves 53962A1FD655, 53962A1FD655, in town 53962A1FD655, 53962A1FD655"
+    },
+    {
+      "check": "no save of the run when all is well",
+      "passed": true,
+      "detail": "P1's and P2's saves 53962A1FD655, 53962A1FD655, in town 53962A1FD655, 53962A1FD655"
+    },
+    {
+      "check": "the player is told that the save was left out",
+      "passed": true,
+      "detail": "[Info   :  NoahCoop] [online] Your own game could not be saved just now. It is saved at the next chance."
+    },
+    {
+      "check": "the run stays out of both players' own saves",
+      "passed": true,
+      "detail": "unchanged since town: 53962A1FD655, 53962A1FD655"
+    },
+    {
+      "check": "back in town each still moves its own",
+      "passed": true,
+      "detail": "P1 moved over 1.9; off its way at most 0.02 in P2's game and 0.02 on the server; 220 ms behind; faced Right>Left>Right in all three; P2 moved over 2.7; off its way at most 0.02 in P1's game and 0.02 on the server; 220 ms behind; faced Right>Left>Right in all three"
+    },
+    {
+      "check": "after the run: all three agree at rest",
+      "passed": true,
+      "detail": "P1 at 9.341,0.025,Right; P2 at 8.941,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+    },
+    {
+      "check": "after the run both games save as ever",
+      "passed": true,
+      "detail": "in town: 7251B2FD9C48, A3FF3CD69D65"
+    },
+    {
+      "check": "the server log says who stands where",
+      "passed": true,
+      "detail": "Players: P2 stands at 8.94,0.02 facing Right; commands accepted 2010, refused 1112 from another room, 1 late"
+    },
+    {
+      "check": "no Steam ID reached a log",
+      "passed": true,
+      "detail": "server and game logs name slots only"
+    }
+  ]
+}
