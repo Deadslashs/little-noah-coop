@@ -28,6 +28,7 @@ using HarmonyLib;
 //   slots watch             the server, same copy: from now on logs every change of the world's phase together with who holds slot 2
 //   slots drop              the server, same copy: P2's connection leaves on the first frame after the next run start
 //   slots blind             the server, same copy: the slots see no dungeon ID for the first 5 s of the next run
+//   slots claim             the server, same copy: for 60 s a player of the last run who is away counts as waiting to come back in
 //   access friend A yes|no  the server, launcher tests' copy only: whether stand-in A or B is P1's Steam friend
 //   access sessions         the server, same copy: how many connections Steam has confirmed, stand-ins apart, and of how many accounts
 //   access check            the server, same copy: one real friend and one stranger against the real friends list, and
@@ -151,6 +152,7 @@ internal static class RouteAudit
         h.Patch(AccessTools.Method(access, "Unconfirm"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(UnconfirmPrefix)));
         h.Patch(AccessTools.Method(access, "Decide"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(DecidePrefix)));
         h.Patch(AccessTools.Method(access, "Account"), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(AccountPostfix)));
+        h.Patch(AccessTools.Method(Mod("ServerSlots"), "Held"), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(HeldPostfix)));
         h.Patch(AccessTools.Method(Mod("ServerMode"), "ReserveOwnDungeon"), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(RunReserved)));
         h.Patch(AccessTools.Method(Mod("ServerSlots"), "InDungeon"), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(InDungeonPostfix)));
         h.Patch(AccessTools.Method(Mod("ServerSlots"), "Tick"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(SlotsBefore)), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(SlotsAfter)));
@@ -214,7 +216,8 @@ internal static class RouteAudit
     static bool watching, dropArmed, reserved;
     static string phase;
     static bool blindArmed;
-    static float blindUntil;
+    static float blindUntil, claimUntil;
+    static void HeldPostfix(ref bool __result) { if (UnityEngine.Time.realtimeSinceStartup < claimUntil) __result = true; }
     static void RunReserved()
     {
         reserved = true;
@@ -307,6 +310,13 @@ internal static class RouteAudit
             if (cmd == "slots drop") dropArmed = true;
             if (cmd == "slots blind") blindArmed = true;
             DriverLoop.Log($"slot-watch: watching; at the next run start P2 leaves: {dropArmed}, the dungeon ID stays hidden from the slots: {blindArmed}");
+            return true;
+        }
+        if (cmd == "slots claim")
+        {
+            if (!InServerCopy()) { DriverLoop.Log("slots: refused outside the launcher tests' server copy"); return true; }
+            PatchAccess(); claimUntil = UnityEngine.Time.realtimeSinceStartup + 60;
+            DriverLoop.Log("slot-claim: a player who is away counts as waiting for 60 s");
             return true;
         }
         if (cmd == "slots status")

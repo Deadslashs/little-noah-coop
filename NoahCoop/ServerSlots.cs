@@ -40,19 +40,18 @@ namespace NoahCoop
         // the start command returns without one and it follows by the next frame. The reservation (S16) must not depend on that.
         static bool run, runSeen;
         static float idleSince;
-        internal static void RunStarts(string id) { run = true; runSeen = false; idleSince = 0; ClearCharacters("a run starts"); slots[1].Ready = false; Bind(id); TellAll(); }
         static bool InDungeon(GameManager gm) => gm?.GetStageMng() is { } st && st.GetDungeonId().IsValid();
         static bool InRun(GameManager gm) => run || InDungeon(gm);
         static void FollowRun(GameManager gm, float now)
         {
-            if (InDungeon(gm)) { bool began = !run; run = runSeen = true; Recall(); Record(now); if (began) TellAll(); return; }
+            if (InDungeon(gm)) { bool began = !run; run = runSeen = true; Recall(); if (began) TellAll(); return; }
             if (!run) return;
             if (!InTown(gm)) { idleSince = 0; return; }
             if (idleSince == 0) idleSince = now;
             // Without a dungeon yet, town may only be the moment before it. After 10 s the start has failed.
             if (!runSeen && now - idleSince < 10) return;
             if (!runSeen) ServerMode.Log("Slots: the run did not start; the world is still in town");
-            run = false; toRecord = null; heldUntil = now + 15;
+            run = false; heldUntil = now + 15;
             TellAll();
         }
 

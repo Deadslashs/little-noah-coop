@@ -74,6 +74,7 @@ namespace NoahCoop
         static void ScreenStartCommand(GameManager gm)
         {
             FollowWaiting();
+            if (Starting && (!Ready || Stopping || pausedMenu != null || emptySince != 0 || !InTownIdle(gm))) StartFails("the server no longer waits in town");
             if (gameStart && !AcceptingStart) { gameStart = false; Say("P1's start command came too late: the server no longer waits in town"); }
             if (devAutostart || !profileVerified || profile == null) return;
             if (!File.Exists(StartFile))
@@ -90,6 +91,7 @@ namespace NoahCoop
                 : pausedMenu != null ? "a menu the server does not know is open"
                 : gm == null || !gm.IsGameStarted() || !initialized ? "the server has not reached town yet"
                 : gm.GetStageMng() is { } st && st.GetDungeonId().IsValid() ? "a run is in progress"
+                : Starting ? "a run is about to start"
                 : !Ready ? "the server is not ready (" + (statusLine ?? "").Replace("|", ": ") + ")"
                 : "the server is not waiting in town yet";
             Discard(why);
@@ -118,12 +120,44 @@ namespace NoahCoop
             }
         }
 
+        // A start command that is taken but not begun: the record of who plays (S16) is written first. While that fails it is
+        // tried again every second. After 10 s, or as soon as the server no longer waits in town, the start is off and P1 is
+        // told; the command is used up either way.
+        static float startUntil, startNext;
+        static int startSeed;
+        internal static int FailedStarts { get; private set; }
+        static bool Starting => startUntil != 0;
+        static void Begin(float now)
+        {
+            if (now < startNext) return;
+            string problem = ServerSlots.RunStarts($"{Key(dungeon)} {startSeed}");
+            if (problem != null)
+            {
+                if (startNext == 0) Say($"Slots: who plays this run could not be recorded ({problem}). The run waits for that; trying again for 10 s");
+                startNext = now + 1;
+                if (now >= startUntil) StartFails("who plays it could not be saved");
+                return;
+            }
+            startUntil = 0; townSince = now;
+            runsStarted++;
+            Say($"Starting dungeon {dungeon} (seed {startSeed}) " + (devAutostart ? "automatically for a developer test" : $"on P1's start command (run {runsStarted} of this server)"));
+            ReserveOwnDungeon(startSeed);
+            // A new run starts in the same first room as the last one, with a new seed: forget the last run's saved
+            // room, so the new run's first room is checkpointed instead of skipped as already saved.
+            haveSavedRoom = false; roomSince = 0;
+        }
         static void ReserveOwnDungeon(int seed)
         {
             ownStart = true;
-            ServerSlots.RunStarts($"{Key(dungeon)} {seed}");
             try { GameUtility.ReserveDungeon(dungeon, seed); }
             finally { ownStart = false; }
+        }
+        static void StartFails(string why)
+        {
+            startUntil = 0; FailedStarts++;
+            townSince = UnityEngine.Time.realtimeSinceStartup;
+            Say($"The run did not start: {why}. The server stays in town");
+            ServerSlots.TellAll();
         }
 
         [HarmonyPrefix, HarmonyPatch(typeof(GameStateTarget), nameof(GameStateTarget.Reserve))]

@@ -1,0 +1,39 @@
+{
+  "build": {
+    "launcher": "55EA1BB3C6B9",
+    "noahCoop": "BEB95D03F3FE",
+    "driver": "FA79FAE2B74D"
+  },
+  "checks": [
+    {
+      "check": "a guest who is not back in does not belong to the next run",
+      "passed": true,
+      "detail": "P1+alone; slot 2: nobody"
+    },
+    {
+      "check": "that guest has no place kept in it",
+      "passed": true,
+      "detail": "InRun"
+    },
+    {
+      "check": "no run starts while it cannot be recorded",
+      "passed": true,
+      "detail": "The run did not start: who plays it could not be saved. The server stays in town"
+    },
+    {
+      "check": "P1 is told in the game and in the launcher",
+      "passed": true,
+      "detail": "[Info   :  NoahCoop] [online] The run could not start: the server could not save who plays it. Try again."
+    },
+    {
+      "check": "the run starts once its record is saved, and not before",
+      "passed": true,
+      "detail": "P1+A"
+    },
+    {
+      "check": "no Steam ID reached a log",
+      "passed": true,
+      "detail": "server and game logs name attachments and slots only"
+    }
+  ]
+}

@@ -93,7 +93,9 @@ internal sealed class HostUi
         tray.DoubleClick += (s, e) => ShowWindow();
     }
 
-    const string StartSent = "Start command sent to the server.", BackInTown = "Back in town. Start the next run when you like.";
+    const string StartSent = "Start command sent to the server.", BackInTown = "Back in town. Start the next run when you like.",
+        StartFailed = "The run did not start: who plays it could not be saved. Try again.";
+    bool startFailing;
 
     void ShowTimeout()
     {
@@ -314,8 +316,10 @@ internal sealed class HostUi
                    (s.Watch == "restarting" ? "\r\nThe watchdog is restarting the server: " + s.WatchWhy : "");
         if (status.Text != text) status.Text = text;
         bool inTown = s.Step != null && s.Step.StartsWith("Ready: waiting in town for P1's start command", StringComparison.Ordinal);
-        if (inTown && !startRun.Visible && mod.Text == StartSent) mod.Text = BackInTown;
-        else if (!inTown && startRun.Visible && mod.Text == BackInTown) mod.Text = "";   // the next run, also when started from P1's game
+        if (inTown && !startRun.Visible && mod.Text == StartSent) mod.Text = startFailing ? StartFailed : BackInTown;
+        else if (!inTown && startRun.Visible && (mod.Text == BackInTown || mod.Text == StartFailed)) mod.Text = "";   // the next run, also when started from P1's game
+        // Waiting in town again straight after this step means that no run began.
+        startFailing = s.Step != null && s.Step.StartsWith("Starting the run: saving who plays it", StringComparison.Ordinal);
         startRun.Visible = hosting && inTown && s.Profile != null;
         stopHosting.Visible = hosting;
         retry.Visible = hosting && (server == "blocked" || (server == "paused" && s.Step != null && s.Step.StartsWith("Waiting for P1: saving failed", StringComparison.Ordinal)));

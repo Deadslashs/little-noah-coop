@@ -56,9 +56,12 @@ Add-Type -Namespace NoahUi -Name Shot -MemberDefinition @'
 [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
 [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out Rect r);
 [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+[DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr h);
 '@
 
 function Save-Picture([IntPtr]$window, [string]$name) {
+    # PrintWindow waits for the window to answer, so a frozen game would hold the test for ever
+    for ($i = 0; [NoahUi.Shot]::IsHungAppWindow($window); $i++) { if ($i -ge 60) { throw "The window for the picture $name does not answer for 60 s: the game is frozen" }; Start-Sleep 1 }
     $r = New-Object NoahUi.Shot+Rect
     if (![NoahUi.Shot]::GetWindowRect($window, [ref]$r) -or $r.Right -le $r.Left) { Step "no picture of $name (window $window)"; return }
     $bmp = New-Object Drawing.Bitmap ($r.Right - $r.Left), ($r.Bottom - $r.Top)

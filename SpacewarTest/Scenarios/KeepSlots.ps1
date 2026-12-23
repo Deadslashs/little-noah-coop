@@ -36,6 +36,8 @@ function End-Run([string]$what, [switch]$KeepResults) {
     if (!$KeepResults) { Return-Home }
 }
 
+# RunOnly: just the two parts from the review of step 08, with A as the guest.
+$g = if ($RunOnly) { 'A' } else { 'B' }
 # ---- A run of P1 and A ----
 Host-ForTwo
 $lobbyId = [regex]::Match((Wait-Route 'P1' 'lobby \d+ created' 60 'its lobby'), 'lobby (\d+)').Groups[1].Value
@@ -45,6 +47,7 @@ Set-Content -LiteralPath $guestRequest $lobbyId -NoNewline
 Start-P2 'sandbox=A'
 Wait-World 'P2' 'Admitted' 'A comes in' 60
 Wait-Slots $bothIn 'P1 and A'
+if (!$RunOnly) {
 Check 'nothing is reserved before a run' ((Recorded) -eq 'none') 'the record begins with the start command'
 Start-Run 'the first run'
 Check 'the run is recorded as P1''s and A''s' ((Recorded) -eq 'P1+A') (Recorded)
@@ -106,6 +109,52 @@ Wait-World 'P2' 'Admitted' 'B is back in' 40
 $new = @(ServerLog | Select-Object -Skip $endLog)
 Check 'back in town the run''s own guest goes first' ((Slots) -match 'slot2=B in2=True' -and [bool]($new -match 'P2 is connected again') -and !($new -match 'P2''s slot is free|P2 came in')) 'A asked every second as well'
 
+}
+# ---- A guest who has not come back in is not in the next run (review of step 08) ----
+Start-Run 'a run P2 leaves'
+$n = @(ServerLog).Count
+[void](Ask 'P2' 'route hold on'); Wait-Slots "slot2=$g in2=False" 'P2 left during the run'
+[void](Driver 'slots claim' 'slot-claim: ')   # as when P2's game asks for its place and is not in yet
+End-Run 'the run P2 left' -KeepResults
+Wait-Slots "slot2=$g in2=False" 'P2''s place waits for it, P2 does not come in' 15
+Start-Run 'P1 alone'
+$sl = Slots
+Check 'a guest who is not back in does not belong to the next run' ((Recorded) -match '^P1\+alone' -and $sl -match 'slot1=P1 in1=True .*slot2=nobody') "$(Recorded); slot 2: $(Field $sl 'slot2')"
+[void](Ask 'P2' 'route hold off'); [void](Wait-ServerCondition -Context $ctx -Description 'P2 asks again' -Seconds 40 -Condition { $script:st = Ask 'P2' 'route status'; if ((Field $st 'world') -in 'InRun', 'Reserved') { return $true }; return $null })
+Check 'that guest has no place kept in it' ((Field $st 'world') -eq 'InRun') (Field $st 'world')
+End-Run 'P1''s run alone' -KeepResults
+Wait-World 'P2' 'Admitted' 'P2 comes in again in town' 60; Return-Home
+Wait-Slots "slot2=$g in2=True" 'both in again'
+
+# ---- No run without its record (review of step 08) ----
+# A folder in the place of the file the record is written to first: every write fails until it is gone.
+$block = "$record.tmp"; $kept = Recorded
+New-Item -ItemType Directory $block | Out-Null
+[void](Wait-Status $main 'Ready: waiting in town' 60 'ready for a run')
+$n = @(ServerLog).Count; $said = @(Said 'P1').Count
+Press (Wait-Id $main 'StartRun') 'Start run'
+[void](Wait-Log 'could not be recorded' 20 'the write fails' $n)
+[void](Wait-ServerCondition -Context $ctx -Description 'the start is given up, or the run is on' -Seconds 30 -Condition { if (@(ServerLog | Select-Object -Skip $n) -match 'The run did not start: |Starting dungeon') { return $true }; return $null })
+Start-Sleep 3
+$new = @(ServerLog | Select-Object -Skip $n)
+Check 'no run starts while it cannot be recorded' (!($new -match 'Starting dungeon') -and [bool]($new -match 'The run did not start: who plays it could not be saved') -and (Recorded) -eq $kept) (@($new -match 'did not start|Starting dungeon')[0] -replace '^\S+ ', '')
+[void](Wait-Status $main 'Ready: waiting in town' 20 'the server waits in town again')
+[void](Wait-ServerCondition -Context $ctx -Description 'P1''s game and the launcher say so' -Seconds 15 -Condition { if (@(Said 'P1' | Select-Object -Skip $said) -match 'could not save who plays' -and (Find-Name $main 'The run did not start: who plays it could not be saved. Try again.')) { return $true }; return $null })
+Save-Picture ([IntPtr]$main.Current.NativeWindowHandle) 'launcher-start-failed'; Save-Picture (Get-Process -Id @(Games)[0].ProcessId).MainWindowHandle 'p1-start-failed'
+Check 'P1 is told in the game and in the launcher' ($true) (@(Said 'P1')[-1])
+# The same again, but the disk recovers while the server is still trying.
+$n = @(ServerLog).Count
+Press (Wait-Id $main 'StartRun') 'Start run'
+[void](Wait-Log 'could not be recorded' 20 'the write fails again' $n)
+Start-Sleep 3
+$early = [bool](@(ServerLog | Select-Object -Skip $n) -match 'Starting dungeon')
+Remove-Item -LiteralPath $block
+[void](Wait-Log 'Room checkpoint: stg_.* saved to slot 1: True' 240 'the first room checkpoint' $n)
+$new = @(ServerLog | Select-Object -Skip $n); $at = { param($p) for ($i = 0; $i -lt $new.Count; $i++) { if ($new[$i] -match $p) { return $i } }; -1 }
+Check 'the run starts once its record is saved, and not before' (!$early -and (& $at 'belongs to P1 and P2; recorded') -ge 0 -and (& $at 'belongs to P1 and P2; recorded') -lt (& $at 'Starting dungeon') -and (Recorded) -match "^P1\+$g") (Recorded)
+End-Run 'the late run'; Wait-World 'P2' 'Admitted' 'P2 is in' 40; Wait-Slots "slot2=$g in2=True" 'both in'
+if (!$RunOnly) {
+
 # ---- A crash in town: nobody is reserved there ----
 Crash-Server 'crash-in-town'
 [void](Driver 'access friend B yes' 'access: stand-in')
@@ -134,5 +183,6 @@ Check 'a damaged record is kept and gives nobody a slot' ((Extra 'A' 'InRun') -a
 End-Run 'the run without a record'
 Wait-World 'P1' 'Admitted' 'P1 is in again' 60; Wait-World 'P2' 'Admitted' 'B is in again' 60
 Check 'both players come in again in town' ((Slots) -match 'slot1=P1 in1=True .*slot2=B in2=True') 'nothing has to be repaired by hand'
+}
 Stop-Hosting 'reserve'
 Check 'no Steam ID reached a log' (!(@(Get-ChildItem -LiteralPath $ctx.EvidenceDir -File | Select-String -Pattern $playerA, $playerB, '7656119\d{10}').Count)) 'server and game logs name attachments and slots only'

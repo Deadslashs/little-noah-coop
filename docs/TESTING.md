@@ -1465,8 +1465,16 @@ Regressions on the same build: the Slots ([33](../SpacewarTest/Evidence/v0.5.1-b
 **Not covered.**
 - Both games share one Steam account, so both guests are stand-ins played by the same game.
 - Identity only. Characters and items after a restart are v0.5.3-b, and coming back into a run is v0.5.5-b.
-- The retry when the record cannot be written was not forced to happen.
 - Runs were ended through the game's own Give Up request.
+
+**Correction after review (2026-12-23).** Build `NoahCoop.dll` `BEB95D03F3FE`, driver `729A75DADCBA`. The review of step 08 found two gaps. `-Part Reserve -RunOnly` runs just the checks for them. On the [build from before the correction](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261223-035329/steps.log) both failed.
+
+- **A run could start without its record.** A failed write was tried again every 2 s, but the run did not wait for it, so a crash in between lost the reservation (S16). Now the record is written first and the run starts only after it. The server tries for 10 s. If that fails, no run starts, the server stays in town, and P1 is told in the game and in the launcher. The test blocks the file: nothing started. In a second attempt the file was freed while the server was still trying, and the run started once the record was saved.
+- **A waiting guest was carried into the next run.** The place held in town for a returning guest was written into the next run even if that guest never came back in, so P1 could not start alone. Now only a guest who is in the world when P1 starts belongs to the run. In the test the run was recorded as P1's alone, and the guest had no place in it.
+- The full `-Part Reserve` passed with [26 checks](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261223-035648/steps.log). Step 09 is kept: `-Part Move` passed with [30](../SpacewarTest/Evidence/v0.5.1-b-move/20261223-043130/steps.log).
+- **Failed runs.** Two were faults of the test: the driver hooked a method the correction had removed ([log](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261223-020838/steps.log)), and the test relied on P2's game asking at the right moment ([log](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261223-021402/steps.log)). In a [third](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261223-021633/steps.log) P1's game froze while it opened, with two [graphics driver errors](#game-freezes-graphics-driver-errors). The test took a picture of the frozen window, a call that never returned, and stood still for 90 min until the game was closed. It now stops when a window does not answer for 60 s.
+
+Regressions on the same build: the Slots ([33](../SpacewarTest/Evidence/v0.5.1-b-slots/20261223-042153/steps.log)), Start ([22](../SpacewarTest/Evidence/v0.5.1-b-start/20261223-040723/steps.log)), Hosting ([17](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261223-042859/steps.log)), Access ([38](../SpacewarTest/Evidence/v0.5.1-b-access/20261223-045047/steps.log)) and Lobby ([22](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261223-045701/steps.log)) parts, `Test-StartCommand` ([31](../SpacewarTest/Evidence/v0.5.0-b-start/20261223-041605/steps.log)), `Test-SlotSessions` ([68](../SpacewarTest/Evidence/v0.5.0-b-slots/20261223-043547/steps.log)), `Test-ServerFailures -Case SteamDrop` ([16](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261223-044322/steps.log)), `Test-Launcher` ([59](../SpacewarTest/Evidence/v0.5.0-b-launcher/20261223-050058/steps.log)) and `Test-LauncherUnits` (30). The readiness, tutorial and three-game tests were not repeated.
 ### v0.5.1-b step 09: input and movement
 
 **Result (2026-12-23, sandbox).** Build `NoahCoop.dll` `54416FA69DB6`, driver `1100963E03E1`. Original saves unchanged in every run.
@@ -1526,6 +1534,7 @@ Regressions on the same build: the Slots ([33](../SpacewarTest/Evidence/v0.5.1-b
 | [Tutorial](../SpacewarTest/Evidence/v0.5.1-b-tutorial/20261222-021139/last-game-phase.log), first PC | 02:11:58, 02:12:00 | P1's game froze as the opening scene began |
 | [Three games](../SpacewarTest/Evidence/v0.5.1-b-setup/20261222-160335/steps.log), second PC | 16:04:23, 16:04:26 | P1's game froze in town; its last line is 12 ms after the second error |
 | [Reserve](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261222-170253/steps.log), first PC | 17:03:23, 17:03:25 | P1's game stopped answering in town |
+| [Reserve](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261223-021633/steps.log), first PC, 23 December | 02:17:03, 02:17:06 | P1's game froze while it opened |
 
 - Two hosting runs on the first PC (21 December 21:30, 22 December 01:51) also have the error in their time span. One failed and one has no result; what stopped them was not looked into again.
 - The two PCs have different cards and driver versions (RTX 5060 with 610.88, RTX 3090 with 621.14), so one bad driver release or one bad card does not explain it. The second PC has logged the error since July across several driver versions, mostly outside these tests.

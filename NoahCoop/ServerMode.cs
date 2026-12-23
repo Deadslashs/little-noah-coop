@@ -299,6 +299,7 @@ namespace NoahCoop
             if (!initialized && now - townSince >= 2) { var status = GameMain.GetCurrent()?.GetGameStatus(); if (status != null) InitializeInTown(status); return; }
             if (!initialized) return;
             if (runEnding) return;   // Step 10: the run's end is recorded first (TownRecord)
+            if (Starting) { Begin(now); return; }
             if (devAutostart && entered && now - townSince < 30) return;
             if (now - townSince < 4) return;
             if (awaitingRoom)
@@ -315,13 +316,9 @@ namespace NoahCoop
             // Routes are checked again before every run: the world can change between runs.
             if (!ChooseRoute()) { entered = true; townSince = now; return; }
             entered = true; townSince = now;
-            int seed = UnityEngine.Random.Range(1, 0x3fffffff);
-            runsStarted++;
-            Say($"Starting dungeon {dungeon} (seed {seed}) " + (devAutostart ? "automatically for a developer test" : $"on P1's start command (run {runsStarted} of this server)"));
-            ReserveOwnDungeon(seed);
-            // A new run starts in the same first room as the last one, with a new seed: forget the last run's saved
-            // room, so the new run's first room is checkpointed instead of skipped as already saved.
-            haveSavedRoom = false; roomSince = 0;
+            startSeed = UnityEngine.Random.Range(1, 0x3fffffff);
+            startUntil = now + 10; startNext = 0;
+            Begin(now);
         }
 
         // Dungeons and routes. The story is one dungeon (d0001): a run is a list of stages, and at each

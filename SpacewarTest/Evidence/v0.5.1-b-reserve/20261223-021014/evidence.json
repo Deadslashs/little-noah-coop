@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "step": "08",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S16",
+    "S33",
+    "S34",
+    "D8"
+  ],
+  "timestampUtc": "2026-12-23T02:13:57.3702598Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "BEB95D03F3FEE72F4B4D7C70AFFA6A7C105E9BF3D2C140D93240DD5550D43BE0",
+    "noahCoopShort": "BEB95D03F3FE",
+    "testDriverSha256": "FA79FAE2B74DDB14A51CCCCAD06E3A87B05AFB8AAE540DEEA7F2756673531E08",
+    "testDriverShort": "FA79FAE2B74D",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "watchdog-4:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 114564,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-23T02:10:17.7474770Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 91120,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-23T02:10:47.9436006Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 114348,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-23T02:10:51.1501034Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-4",
+        "role": "watchdog",
+        "pid": 111724,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261223-021014\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-23T02:13:48.9157306Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261223-021014 (LauncherHosting, step 08). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "A run stays with the two accounts that began it: after P2 closed its game, after P1 took the invitation back and after a server crash P2 is recognized and nobody else gets the slot. In town P1 may change guests."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "55EA1BB3C6B9",
+      "noahCoop": "BEB95D03F3FE",
+      "driver": "FA79FAE2B74D"
+    },
+    "checks": [
+      {
+        "check": "a guest who is not back in does not belong to the next run",
+        "passed": true,
+        "detail": "P1+alone; slot 2: nobody"
+      },
+      {
+        "check": "that guest has no place kept in it",
+        "passed": true,
+        "detail": "InRun"
+      },
+      {
+        "check": "no run starts while it cannot be recorded",
+        "passed": true,
+        "detail": "The run did not start: who plays it could not be saved. The server stays in town"
+      },
+      {
+        "check": "P1 is told in the game and in the launcher",
+        "passed": true,
+        "detail": "[Info   :  NoahCoop] [online] The run could not start: the server could not save who plays it. Try again."
+      },
+      {
+        "check": "the run starts once its record is saved, and not before",
+        "passed": true,
+        "detail": "P1+A"
+      },
+      {
+        "check": "no Steam ID reached a log",
+        "passed": true,
+        "detail": "server and game logs name attachments and slots only"
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account: the guests A and B are judged as stand-ins, one after the other from the same game. Identity only: characters and items after a restart are v0.5.3-b, coming back into a run is v0.5.5-b. Runs end through the driver's own request to the game."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-reserve-bepinex.log",
+      "01-reserve-driver-trace.log",
+      "01-reserve-watchdog-status.txt",
+      "01-reserve-watchdog.log",
+      "01-reserve-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-reserve.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

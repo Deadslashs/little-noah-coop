@@ -84,30 +84,30 @@ namespace NoahCoop
 
     internal static partial class ServerSlots
     {
-        static string toRecord;       // a run whose record is not on disk yet
-        static float nextRecord, heldUntil;
+        static float heldUntil;
         static bool looked;           // whether this server has looked for the players of the run it came back in
 
         // S16: this account belongs to the run that is on. It needs no invitation again, and none that P1 takes back meanwhile
         // puts it out (S34); in town P1's friends list and invitations decide once more, so P1 can change guests between runs.
         internal static bool Reserved(ulong player) => run && player != 0 && slots.Any(s => s.Player == player);
 
-        // The start command is taken: both accounts belong to the run from here on. P1's slot is P1's even while P1 is away.
-        static void Bind(string id)
+        // The start command is taken. Whose run it is goes to disk first: without that record a crash would lose the players,
+        // so no run begins until it is there (ServerStartCommand.Begin). Returns the problem, or null once the run has begun
+        // for the slots. It belongs to P1, even while P1 is away, and to the guest who is in at this moment. A guest of the
+        // run before who is still waiting to come in is not: P1 starts this one without that player.
+        internal static string RunStarts(string id)
         {
-            if (slots[0].Player == 0) slots[0].Player = ServerAccess.Host();
-            looked = true; toRecord = id; nextRecord = 0;
-            Record(0);
+            ulong host = slots[0].Player != 0 ? slots[0].Player : ServerAccess.Host(), guest = slots[1].Connected ? slots[1].Player : 0;
+            string problem = ServerMode.RecordSlots(id, host, guest);
+            if (problem != null) return problem;
+            if (slots[1].Player != guest) ServerMode.Log("Slots: P2 was not back in when P1 started the run; the run begins without that player");
+            slots[0].Player = host; slots[1].Player = guest;
+            ServerMode.Log($"Slots: this run belongs to P1{(guest != 0 ? " and P2" : " alone")}; recorded");
+            looked = run = true; runSeen = false; idleSince = 0; slots[1].Ready = false;
+            ClearCharacters("a run starts");
+            TellAll();
+            return null;
         }
-        static void Record(float now)
-        {
-            if (toRecord == null || now < nextRecord) return;
-            string problem = ServerMode.RecordSlots(toRecord, slots[0].Player, slots[1].Player);
-            if (problem == null) { ServerMode.Log($"Slots: this run belongs to P1{(slots[1].Player != 0 ? " and P2" : " alone")}; recorded"); toRecord = null; return; }
-            if (nextRecord == 0) ServerMode.Log($"Slots: who plays this run could not be recorded ({problem}); trying again every 2 s");
-            nextRecord = UnityEngine.Time.realtimeSinceStartup + 2;
-        }
-
         // The server came back inside a run: its slots go to the accounts that began it, and to nobody else.
         static void Recall()
         {

@@ -442,6 +442,7 @@ namespace NoahCoop
         static long startId;
         static float nextReady, nextStart;
         internal static void SetReady(bool ready) { if (Slot == 2 && !InRun) { wantReady = ready; nextReady = 0; } }
+        static int failedStarts;
         internal static void StartRun()
         {
             if (startId != 0) return;   // the last one is still unanswered
@@ -588,6 +589,9 @@ namespace NoahCoop
                     bool ready = JoinTerms.Get(told, "ready") == "2", inRun = JoinTerms.Get(told, "world") == "run";
                     int.TryParse(JoinTerms.Get(told, "run"), out int runs);
                     int.TryParse(JoinTerms.Get(told, "wait"), out wait);
+                    int.TryParse(JoinTerms.Get(told, "failed"), out int failed);
+                    if (Admission == JoinCode.Admitted && failed > failedStarts) SteamLobby.Report("The run could not start: the server could not save who plays it. Try again.");
+                    failedStarts = failed;
                     if (runs != run || inRun) wantReady = null;   // it was meant for the run before
                     if (ready != GuestReady || inRun != InRun || runs != run) Plugin.L.LogInfo($"[route] P2 ready: {ready}; runs started: {runs}; the world is in {(inRun ? "a run" : "town")}");
                     GuestReady = ready; InRun = inRun; run = runs;

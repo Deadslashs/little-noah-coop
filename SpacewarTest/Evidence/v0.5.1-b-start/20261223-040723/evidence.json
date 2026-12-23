@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 1,
+  "step": "07",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S02",
+    "S10",
+    "S12"
+  ],
+  "timestampUtc": "2026-12-23T04:15:59.7936466Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "BEB95D03F3FEE72F4B4D7C70AFFA6A7C105E9BF3D2C140D93240DD5550D43BE0",
+    "noahCoopShort": "BEB95D03F3FE",
+    "testDriverSha256": "729A75DADCBA8DCAE8E986692144919B6DC32B98DEFE5AEBD3876ED37E9D2764",
+    "testDriverShort": "729A75DADCBA",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "watchdog-4:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 107000,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-23T04:07:26.6102442Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 38184,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-23T04:07:56.8239345Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 109976,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-23T04:10:38.8898857Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-4",
+        "role": "watchdog",
+        "pid": 109256,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261223-040723\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-23T04:15:51.4145040Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261223-040723 (LauncherHosting, step 07). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Each run starts from one command of P1's, given in the launcher or by leaving town in P1's own game, with P2 absent, unready or ready. P2's ready state is shown and starts nothing, P2's own start is refused, and after each return to town the server waits for a new command."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "573642B2D4BA",
+      "noahCoop": "BEB95D03F3FE",
+      "driver": "729A75DADCBA"
+    },
+    "checks": [
+      {
+        "check": "the launcher starts the server without unattended entry",
+        "passed": true,
+        "detail": "S10: only developer tests pass it"
+      },
+      {
+        "check": "no run starts by itself, P1 alone",
+        "passed": true,
+        "detail": "40 s in town; Ready: waiting in town for P1's start command; players=1 guest=absent"
+      },
+      {
+        "check": "P1 alone starts a run by leaving town in its own game",
+        "passed": true,
+        "detail": "off the airship's edge, as in the game itself"
+      },
+      {
+        "check": "a command during a run starts nothing",
+        "passed": true,
+        "detail": "answered: already started"
+      },
+      {
+        "check": "no run starts by itself, after the first run",
+        "passed": true,
+        "detail": "40 s in town; Ready: waiting in town for P1's start command; players=1 guest=absent"
+      },
+      {
+        "check": "a late command starts nothing: given during the run, delivered after it",
+        "passed": true,
+        "detail": "Start command from P1's game: Late"
+      },
+      {
+        "check": "a late command starts nothing: given before an interruption, delivered after it",
+        "passed": true,
+        "detail": "Start command from P1's game: Late"
+      },
+      {
+        "check": "P2 leaving town in its own game starts nothing",
+        "passed": true,
+        "detail": "not even sent"
+      },
+      {
+        "check": "the server refuses a start command from P2",
+        "passed": true,
+        "detail": "P2's game sent one anyway"
+      },
+      {
+        "check": "test automation cannot start a run in normal hosting",
+        "passed": true,
+        "detail": "S10"
+      },
+      {
+        "check": "P1 starts a run with P2 not ready",
+        "passed": true,
+        "detail": "the launcher's Start run"
+      },
+      {
+        "check": "a late command starts nothing: given before a run, delivered after it",
+        "passed": true,
+        "detail": "Start command from P1's game: Late"
+      },
+      {
+        "check": "P1 sees that P2 is ready",
+        "passed": true,
+        "detail": "in the game and in the launcher"
+      },
+      {
+        "check": "no run starts by itself, with P2 ready",
+        "passed": true,
+        "detail": "40 s in town; Ready: waiting in town for P1's start command; players=1,2 guest=ready"
+      },
+      {
+        "check": "P2 can take ready back and give it again",
+        "passed": true,
+        "detail": "the server, P1's game and the launcher follow"
+      },
+      {
+        "check": "P1 starts a run with both ready",
+        "passed": true,
+        "detail": "off the airship's edge"
+      },
+      {
+        "check": "the launcher follows a run started from the game",
+        "passed": true,
+        "detail": "Hosting slot server: ready - Ready for players | Steam: server online | P2: not ready"
+      },
+      {
+        "check": "ready does not carry over to the next run",
+        "passed": true,
+        "detail": "Ready: waiting in town for P1's start command; players=1,2 guest=not ready"
+      },
+      {
+        "check": "no run starts by itself, after the last run",
+        "passed": true,
+        "detail": "40 s in town; Ready: waiting in town for P1's start command; players=1,2 guest=not ready"
+      },
+      {
+        "check": "a slow command still counts within its own waiting period",
+        "passed": true,
+        "detail": "lateness alone refuses nothing"
+      },
+      {
+        "check": "every run had its own command",
+        "passed": true,
+        "detail": "four commands, 4 runs"
+      },
+      {
+        "check": "no Steam ID reached a log",
+        "passed": true,
+        "detail": "server and game logs name slots only"
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account: P2 is judged as a stand-in player. Runs end through the driver's own request to the game, not a finished stage. Both players' own Noahs stay in their games' town: input and movement in the hosted world are step 09."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-start-bepinex.log",
+      "01-start-driver-trace.log",
+      "01-start-watchdog-status.txt",
+      "01-start-watchdog.log",
+      "01-start-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-start.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}
