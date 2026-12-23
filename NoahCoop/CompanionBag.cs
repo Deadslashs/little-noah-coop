@@ -53,6 +53,28 @@ namespace NoahCoop
             return false;
         }
 
+        internal static bool Owns(CharacterBehaviour body)
+        {
+            if (SecondPlayer.P2Chara?.Character?.Pointer == body.Pointer) return true;
+            if (allies?.charaList != null) foreach (var entry in allies.charaList) if (entry?.Chara?.Character?.Pointer == body.Pointer) return true;
+            return false;
+        }
+        // Pfb_Ef_ChrBlc0_Atk01_... is an effect of the actors Pfb_ChrBlc0 and Pfb_ChrBlc1.
+        internal static bool Makes(string effect, BattleCharaData actor) =>
+            actor != null && !actor.WasCollected && actor.gameObject.name.Replace("(Clone)", "").Replace("Pfb_", "").Trim().TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9') is { Length: > 3 } model && effect.Contains("_" + model);
+        internal static bool Makes(string effect)
+        {
+            if (allies?.charaList != null) foreach (var entry in allies.charaList) if (entry != null && Makes(effect, entry.Chara)) return true;
+            return false;
+        }
+        // The squared distance to the nearest actor of the other player.
+        internal static float Nearest(Vector3 at, BattleCharaData other)
+        {
+            float d = (at - other.transform.position).sqrMagnitude;
+            if (allies?.charaList != null) foreach (var entry in allies.charaList) if (entry?.Chara != null && !entry.Chara.WasCollected && entry.Chara.gameObject.activeInHierarchy) d = Mathf.Min(d, (at - entry.Chara.transform.position).sqrMagnitude);
+            return d;
+        }
+
         internal static bool Picking()
         {
             if (pickupUntil <= 0) return false;
@@ -187,6 +209,38 @@ namespace NoahCoop
             if (ids.Count > 0) Control(null, mirrorPlayback: true);
         }
 
+        // On a server's world the other player's Lilliputs are the game's own, loaded and made by its manager, but only posed
+        // (PlayerLook): no decisions, no attacks of their own, no colliders.
+        static float nextPose;
+        internal static void Pose(System.Collections.Generic.IReadOnlyList<IntKey128> ids)
+        {
+            bool changed = mirrored.Count != ids.Count;
+            for (int i=0; !changed && i<ids.Count; i++) changed = ids[i] != mirrored[i];
+            if (changed)
+            {
+                Reset();
+                if (ids.Count == 0) return;
+                Ensure();
+                foreach (var id in ids) { Data.AddAlly(id); Data.SetAllySlot(id); mirrored.Add(id); }
+                dirty = true;
+            }
+            if (ids.Count == 0) return;
+            if (dirty || loading || allies == null) Control(null, pose: true);
+            if (loading || Time.realtimeSinceStartup < nextPose) return;
+            nextPose = Time.realtimeSinceStartup + .5f;
+            for (int i=0; i<ids.Count; i++) if (Actor(i, ids[i]) is { } c) PlayerLink.NoBody(c);
+        }
+
+        // The actor of the nth Lilliput in the list. The slots may be others than in that player's game, the order is the same.
+        internal static BattleCharaData Actor(int nth, IntKey128 id)
+        {
+            if (loading || allies?.charaList == null) return null;
+            foreach (var entry in allies.charaList)
+                if (entry != null && entry.GetSmnId().IsValid() && nth-- == 0)
+                    return entry.GetSmnId() == id && entry.Chara != null && !entry.Chara.WasCollected ? entry.Chara : null;
+            return null;
+        }
+
         static void PlayMirroredAttack(GameManager gm)
         {
             float now = Time.realtimeSinceStartup;
@@ -213,7 +267,7 @@ namespace NoahCoop
             }
         }
 
-        internal static void Control(PlayerController.InputCtrl? command, bool mirrorPlayback = false)
+        internal static void Control(PlayerController.InputCtrl? command, bool mirrorPlayback = false, bool pose = false)
         {
             var gm = SecondPlayer.Gm;
             var status = GameMain.GetCurrent().GetGameStatus();
@@ -266,7 +320,7 @@ namespace NoahCoop
                     SecondPlayer.Tick(input);
                 }
                 else if (mirrorPlayback) PlayMirroredAttack(gm);
-                allies?.Update(Time.deltaTime);
+                if (!pose) allies?.Update(Time.deltaTime);
             }
             finally
             {

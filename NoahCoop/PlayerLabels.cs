@@ -52,7 +52,7 @@ namespace NoahCoop
 
         static readonly Caption second = new();
 
-        static bool Project(Camera camera, BattleCharaData actor, float scale, out Rect area)
+        static bool Project(Camera camera, BattleCharaData actor, float scale, out Rect area, float least = 1.35f)
         {
             area = default;
             if (actor == null || actor.WasCollected || !actor.gameObject.activeInHierarchy) return false;
@@ -60,7 +60,7 @@ namespace NoahCoop
             var top = actor.ColHitTopPosition;
             float height = top != null ? top.position.y - feet.y : 0f;
             if (height <= 0f) height = actor.mColHitOffset.y + actor.mColHitSize.y * .5f;
-            var point = camera.WorldToScreenPoint(feet + Vector3.up * Mathf.Max(1.35f, height));
+            var point = camera.WorldToScreenPoint(feet + Vector3.up * Mathf.Max(least, height));
             if (!(point.z > 0 && point.x >= 0 && point.x <= Screen.width && point.y >= 0) ||
                 camera.WorldToScreenPoint(feet).y > Screen.height) return false;
             float width = 134 * scale, margin = 5 * scale;
@@ -96,6 +96,37 @@ namespace NoahCoop
             float fraction = Mathf.Clamp01((float)hp / max);
             bar.width *= fraction;
             if (bar.width > 0) Fill(bar, fraction <= .25f ? Low : Health);
+        }
+
+        // The name alone, in the game's HUD font with its dark outline, in that player's colour.
+        internal static void DrawName(BattleCharaData other, string name, int number)
+        {
+            var camera = GameMain.GetCurrent()?.GetCameraMng()?.GetCamera();
+            if (camera == null || !camera.isActiveAndEnabled) camera = Camera.main;
+            if (camera == null || !camera.isActiveAndEnabled) return;
+            float scale = Mathf.Clamp(Mathf.Min(Screen.width / 1280f, Screen.height / 720f), .5f, 3f);
+            if (!Project(camera, other, scale, out var area, .8f)) return;
+            text = GUI.skin.label;
+            Font oldFont = null; bool fontSet = false;
+            var (alignment, richText, wrap, fontSize, colour) = (text.alignment, text.richText, text.wordWrap, text.fontSize, GUI.contentColor);
+            try
+            {
+                if (GameNotice.HudFont is { } hud) { oldFont = text.font; text.font = hud; fontSet = true; }
+                text.alignment = TextAnchor.LowerCenter; text.richText = false; text.wordWrap = false;
+                text.fontSize = Mathf.RoundToInt(18 * scale);
+                var label = second.Fit(name, "P" + number, 220 * scale);
+                var box = new Rect(Mathf.Round(area.center.x - 120 * scale), Mathf.Round(area.yMax - 36 * scale), 240 * scale, 48 * scale);
+                float o = Mathf.Max(1f, 1.5f * scale);
+                GUI.contentColor = new Color(.10f, .14f, .24f);
+                for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) if (x != 0 || y != 0) GUI.Box(new Rect(box.x + x * o, box.y + y * o, box.width, box.height), label, text);
+                GUI.contentColor = number == 1 ? Gold : Sky;
+                GUI.Box(box, label, text);
+            }
+            finally
+            {
+                if (fontSet) text.font = oldFont;
+                text.alignment = alignment; text.richText = richText; text.wordWrap = wrap; text.fontSize = fontSize; GUI.contentColor = colour;
+            }
         }
 
         internal static void Draw(BattleCharaData other, string name2,

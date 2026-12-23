@@ -1,0 +1,323 @@
+{
+  "schemaVersion": 1,
+  "step": "09",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D5",
+    "D7"
+  ],
+  "timestampUtc": "2026-12-23T14:39:27.2825033Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "7C24DEE4E2D37FF502BECDAD1E5886D83A96C8B4F4C7E3A270344477C12E6A2B",
+    "noahCoopShort": "7C24DEE4E2D3",
+    "testDriverSha256": "CE3F77F40A3C96D632CED20D93C381A0934D5B18F12A6A2ED9F8F18EFB0DA032",
+    "testDriverShort": "CE3F77F40A3C",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "watchdog-4:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 114672,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-23T14:34:46.6709703Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 30192,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-23T14:35:27.3496070Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 58948,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-23T14:35:29.5068819Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-4",
+        "role": "watchdog",
+        "pid": 118104,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261223-143443\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-23T14:39:17.9479731Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261223-143443 (LauncherHosting, step 09). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Each player moves their own Noah. The other game and the server show it at the same place, facing the same way, also over a slow and lossy link and in the run's first room. Commands for another player's character change nothing."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "715A4D8FA85A",
+      "noahCoop": "7C24DEE4E2D3",
+      "driver": "CE3F77F40A3C"
+    },
+    "checks": [
+      {
+        "check": "on arrival: all three agree at rest",
+        "passed": true,
+        "detail": "P1 at 10.640,0.025,Right; P2 at 10.640,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+      },
+      {
+        "check": "P1 moves only its own Noah",
+        "passed": true,
+        "detail": "P1 moved over 2.9; off its way at most 0.02 in P2's game and 0.02 on the server; 90 ms behind; faced Right>Left>Right in all three"
+      },
+      {
+        "check": "after P1 moved: all three agree at rest",
+        "passed": true,
+        "detail": "P1 at 9.773,0.025,Right; P2 at 10.640,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+      },
+      {
+        "check": "P2 moves only its own Noah",
+        "passed": true,
+        "detail": "P2 moved over 2.2; off its way at most 0.02 in P1's game and 0.02 on the server; 80 ms behind; faced Right>Left>Right in all three"
+      },
+      {
+        "check": "after P2 moved and jumped: all three agree at rest",
+        "passed": true,
+        "detail": "P1 at 9.773,0.025,Right; P2 at 10.773,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+      },
+      {
+        "check": "both move at once, each on its own way",
+        "passed": true,
+        "detail": "P1 moved over 3.1; off its way at most 0.02 in P2's game and 0.02 on the server; 90 ms behind; faced Right>Left>Right in all three; P2 moved over 2.7; off its way at most 0.05 in P1's game and 0.02 on the server; 80 ms behind; faced Right>Left>Right in all three"
+      },
+      {
+        "check": "after both moved: all three agree at rest",
+        "passed": true,
+        "detail": "P1 at 10.373,0.025,Right; P2 at 10.640,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+      },
+      {
+        "check": "commands for the other character are refused",
+        "passed": true,
+        "detail": "from P1 [for-no-player's-character:1,for-P2's-character:1,from-another-room:1,late:1,no-real-position:1], from P2 [for-no-player's-character:1,for-P1's-character:1,from-another-room:1,late:2,no-real-position:1]; neither character moved"
+      },
+      {
+        "check": "the server log names each refusal",
+        "passed": true,
+        "detail": "Players: refused a movement command from P2: for P1's character; Players: refused a movement command from P1: for P2's character"
+      },
+      {
+        "check": "after the forged commands: all three agree at rest",
+        "passed": true,
+        "detail": "P1 at 10.373,0.025,Right; P2 at 10.640,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+      },
+      {
+        "check": "over a link of 100 40 2 (ms late, ms uneven, percent lost)",
+        "passed": true,
+        "detail": "P1 moved over 3.0; off its way at most 0.04 in P2's game and 0.02 on the server; 350 ms behind; faced Right>Left>Right in all three; P2 moved over 2.7; off its way at most 0.02 in P1's game and 0.02 on the server; 350 ms behind; faced Right>Left>Right in all three"
+      },
+      {
+        "check": "after the slow link's moves: all three agree at rest",
+        "passed": true,
+        "detail": "P1 at 10.907,0.025,Right; P2 at 10.507,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+      },
+      {
+        "check": "over a link of 250 150 10 (ms late, ms uneven, percent lost)",
+        "passed": true,
+        "detail": "P1 moved over 3.0; off its way at most 0.04 in P2's game and 0.02 on the server; 680 ms behind; faced Right>Left>Right in all three; P2 moved over 2.7; off its way at most 0.02 in P1's game and 0.02 on the server; 700 ms behind; faced Right>Left>Right in all three"
+      },
+      {
+        "check": "after the bad link's moves: all three agree at rest",
+        "passed": true,
+        "detail": "P1 at 11.440,0.025,Right; P2 at 10.373,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+      },
+      {
+        "check": "late and lost packets cost no control",
+        "passed": true,
+        "detail": "refused as late: P1 [for-no-player's-character:1,for-P2's-character:1,from-another-room:1,late:70,no-real-position:1], P2 [for-no-player's-character:1,for-P1's-character:1,from-another-room:1,late:76,no-real-position:1]"
+      },
+      {
+        "check": "a player who left is shown nowhere",
+        "passed": true,
+        "detail": "P1 and P2 each see only themselves and can go on"
+      },
+      {
+        "check": "the server takes no command from before P2 left",
+        "passed": true,
+        "detail": "move: server old-command same-attachment=True number=1636 before=1649 taken=False"
+      },
+      {
+        "check": "P1's game takes no movement from before P2 left",
+        "passed": true,
+        "detail": "move: stale sent=5 taken=0 moved=0.000"
+      },
+      {
+        "check": "after a return each still moves its own",
+        "passed": true,
+        "detail": "P1 moved over 1.9; off its way at most 0.02 in P2's game and 0.02 on the server; 80 ms behind; faced Right>Left>Right in all three; P2 moved over 2.4; off its way at most 0.02 in P1's game and 0.02 on the server; 80 ms behind; faced Right>Left>Right in all three"
+      },
+      {
+        "check": "after the return: all three agree at rest",
+        "passed": true,
+        "detail": "P1 at 10.141,0.025,Right; P2 at 11.074,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+      },
+      {
+        "check": "both players are in the server's room of the run",
+        "passed": true,
+        "detail": "ma_0101_A_sta/1045872964, room and seed the same in all three"
+      },
+      {
+        "check": "on arrival in the run: all three agree at rest",
+        "passed": true,
+        "detail": "P1 at -2.000,0.025,Right; P2 at -2.000,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+      },
+      {
+        "check": "in the run both move, each on its own way",
+        "passed": true,
+        "detail": "P1 moved over 2.1; off its way at most 0.02 in P2's game and 0.02 on the server; 80 ms behind; faced Right>Left in all three; P2 moved over 2.8; off its way at most 0.03 in P1's game and 0.02 on the server; 80 ms behind; faced Right>Left>Right in all three"
+      },
+      {
+        "check": "after both moved in the run: all three agree at rest",
+        "passed": true,
+        "detail": "P1 at -1.933,0.025,Left; P2 at -0.467,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+      },
+      {
+        "check": "a player cannot go on without the server's world",
+        "passed": true,
+        "detail": "P1 walked to the exit at 3.535,0.025,Right, was told so and can go on playing in ma_0101_A_sta/1045872964"
+      },
+      {
+        "check": "after the refused exit: all three agree at rest",
+        "passed": true,
+        "detail": "P1 at 3.535,0.025,Right; P2 at -0.467,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+      },
+      {
+        "check": "no save of the run when the check fails",
+        "passed": true,
+        "detail": "P1's and P2's saves 53962A1FD655, 53962A1FD655, in town 53962A1FD655, 53962A1FD655"
+      },
+      {
+        "check": "no save of the run when there is nothing to check",
+        "passed": true,
+        "detail": "P1's and P2's saves 53962A1FD655, 53962A1FD655, in town 53962A1FD655, 53962A1FD655"
+      },
+      {
+        "check": "no save of the run when all is well",
+        "passed": true,
+        "detail": "P1's and P2's saves 53962A1FD655, 53962A1FD655, in town 53962A1FD655, 53962A1FD655"
+      },
+      {
+        "check": "the player is told that the save was left out",
+        "passed": true,
+        "detail": "[Info   :  NoahCoop] [online] Your own game could not be saved just now. It is saved at the next chance."
+      },
+      {
+        "check": "the run stays out of both players' own saves",
+        "passed": true,
+        "detail": "unchanged since town: 53962A1FD655, 53962A1FD655"
+      },
+      {
+        "check": "back in town each still moves its own",
+        "passed": true,
+        "detail": "P1 moved over 1.9; off its way at most 0.02 in P2's game and 0.02 on the server; 80 ms behind; faced Right>Left>Right in all three; P2 moved over 2.8; off its way at most 0.02 in P1's game and 0.02 on the server; 80 ms behind; faced Right>Left>Right in all three"
+      },
+      {
+        "check": "after the run: all three agree at rest",
+        "passed": true,
+        "detail": "P1 at 9.341,0.025,Right; P2 at 8.874,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+      },
+      {
+        "check": "after the run both games save as ever",
+        "passed": true,
+        "detail": "in town: FE7B42D5BA34, 05F37C244DEE"
+      },
+      {
+        "check": "the server log says who stands where",
+        "passed": true,
+        "detail": "Players: P2 stands at 8.87,0.02 facing Right; commands accepted 1976, refused 1108 from another room, 1 late, 87 look from another room"
+      },
+      {
+        "check": "no Steam ID reached a log",
+        "passed": true,
+        "detail": "server and game logs name slots only"
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, so latency and loss were made by the test driver. Looks, attacks and effects are step 10, encounters step 11, moving on through a stage v0.5.2-b."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-move-bepinex.log",
+      "01-move-driver-trace.log",
+      "01-move-watchdog-status.txt",
+      "01-move-watchdog.log",
+      "01-move-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-move.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt",
+      "track-bad-P1.log",
+      "track-bad-P2.log",
+      "track-bad-server.log",
+      "track-both-P1.log",
+      "track-both-P2.log",
+      "track-both-server.log",
+      "track-p1-alone-P1.log",
+      "track-p1-alone-P2.log",
+      "track-p1-alone-server.log",
+      "track-p2-alone-P1.log",
+      "track-p2-alone-P2.log",
+      "track-p2-alone-server.log",
+      "track-returned-P1.log",
+      "track-returned-P2.log",
+      "track-returned-server.log",
+      "track-run-P1.log",
+      "track-run-P2.log",
+      "track-run-server.log",
+      "track-slow-P1.log",
+      "track-slow-P2.log",
+      "track-slow-server.log",
+      "track-town-again-P1.log",
+      "track-town-again-P2.log",
+      "track-town-again-server.log"
+    ]
+  }
+}

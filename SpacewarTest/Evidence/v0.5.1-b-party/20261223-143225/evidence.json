@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "step": "10",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-23T14:34:37.5993313Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "0C839CFF08AF23009B6691517E21A993336847EEAAFDF4A3AB3E04E49F4C9ED1",
+    "noahCoopShort": "0C839CFF08AF",
+    "testDriverSha256": "CE3F77F40A3C96D632CED20D93C381A0934D5B18F12A6A2ED9F8F18EFB0DA032",
+    "testDriverShort": "CE3F77F40A3C",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "watchdog-4:watchdog",
+      "server-5:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 97172,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\control-7a917b76\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-23T14:32:29.5227121Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 118036,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-23T14:32:59.4862805Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 118956,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-23T14:33:02.1263214Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-4",
+        "role": "watchdog",
+        "pid": 117256,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\control-7a917b76\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261223-143225\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-23T14:34:32.0822284Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-5",
+        "role": "server",
+        "pid": 104124,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261223-143225\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261223-143225\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\88860816e16243c5867aa940d67ecfac\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261223-143225\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261223-143225\\Watch\\server\"",
+        "startedUtc": "2026-12-23T14:34:32.5705757Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261223-143225 (LauncherHosting, step 10). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Each player looks the same in the other game: skin, size, animations, Lilliputs, HP and effects, in both directions, in town and in the run's first room. The server's own Noah is in neither game."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "6A64E5DA0D54",
+      "noahCoop": "0C839CFF08AF",
+      "driver": "CE3F77F40A3C"
+    },
+    "checks": [
+      {
+        "check": "on arrival: each looks the same in both games",
+        "passed": false,
+        "detail": "P1 in P2's game: HP / for 100/100; P2 in P1's game: HP / for 100/100"
+      },
+      {
+        "check": "P1 changed to Noa3, P2 to Zipper: each looks the same in both games",
+        "passed": false,
+        "detail": "P1 in P2's game: model Pfb_ChrZip1(Clone) for ChrNoa3; P1 in P2's game: HP / for 100/100; P1 in P2's game: 1 Noahs; P2 in P1's game: model Pfb_ChrNoa3(Clone) for ChrZip1; P2 in P1's game: HP / for 75/75; P2 in P1's game: 1 Noahs"
+      },
+      {
+        "check": "the two wear different skins now",
+        "passed": true,
+        "detail": "ChrNoa3 and ChrZip1"
+      },
+      {
+        "check": "Zipper has one halo in each game",
+        "passed": false,
+        "detail": "P1's game: ; P2's: ring Pfb_ChrZip1_Rng0(Clone) owner=Pfb_ChrZip1(Clone) shown=False active=True default=1.00 lerp=15.00 scale=1.00 ringscale=1.00 final=1.00 at=0.15,0.65"
+      }
+    ]
+  },
+  "failures": [
+    "on arrival: each looks the same in both games - P1 in P2's game: HP / for 100/100; P2 in P1's game: HP / for 100/100",
+    "P1 changed to Noa3, P2 to Zipper: each looks the same in both games - P1 in P2's game: model Pfb_ChrZip1(Clone) for ChrNoa3; P1 in P2's game: HP / for 100/100; P1 in P2's game: 1 Noahs; P2 in P1's game: model Pfb_ChrNoa3(Clone) for ChrZip1; P2 in P1's game: HP / for 75/75; P2 in P1's game: 1 Noahs",
+    "Zipper has one halo in each game - P1's game: ; P2's: ring Pfb_ChrZip1_Rng0(Clone) owner=Pfb_ChrZip1(Clone) shown=False active=True default=1.00 lerp=15.00 scale=1.00 ringscale=1.00 final=1.00 at=0.15,0.65",
+    "Timed out after 20s waiting for driver reply to 'party status'"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC: the names above the heads came from the test driver, as did the slow link and the lost HP. Hits, damage and enemies are v0.5.2-b, encounters step 11."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-failure-bepinex.log",
+      "01-failure-driver-trace.log",
+      "01-failure-watchdog-status.txt",
+      "01-failure-watchdog.log",
+      "01-failure-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-failure.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

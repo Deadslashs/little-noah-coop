@@ -1523,6 +1523,44 @@ Regressions on the same build: the Slots ([33](../SpacewarTest/Evidence/v0.5.1-b
 
 **Failed runs.** The Access part failed twice before it passed on the same build, both times in Steam's part of the connection. In the [first](../SpacewarTest/Evidence/v0.5.1-b-access/20261223-104508/steps.log) the Steam client on the test PC lost its connection while P1's game connected anew (its own log: "I/O Operation Failed", login back 7 s later). In the [second](../SpacewarTest/Evidence/v0.5.1-b-access/20261223-105755/steps.log) Steam answered P2's request to join the lobby with nothing ("Steam status 0"), although the server had let P2 in; Steam gave no reason and logged no loss, so the cause is not known.
 
+### v0.5.1-b step 10: both views of the party
+
+**Result (2026-12-23, sandbox).** Build `NoahCoop.dll` `7C24DEE4E2D3`, driver `CE3F77F40A3C`. Original saves unchanged in every run.
+
+`Test-LauncherHosting.ps1 -Part Party` runs the hosted server, P1's real game and a second real game. It passed twice in a row with [97](../SpacewarTest/Evidence/v0.5.1-b-party/20261223-141731/steps.log) and [97 checks](../SpacewarTest/Evidence/v0.5.1-b-party/20261223-142507/steps.log). Both games write down in each frame what their own player does and what they show of the other (the `looks-*` files), and the test compares the two. The [build before this step](../SpacewarTest/Evidence/v0.5.1-b-party/20261223-143225/steps.log) fails the first of these checks: it shows each player in the other game's own skin, without HP and without Zipper's halo. That run ended there, because the test driver cannot read the rest from the old build.
+
+- **Skins.** On arrival, after both changed skin, after P2 changed there and back, in a run, back in town and after P2 had left and returned, each game showed the skin the other player wore. Zipper has one halo in each game, and it goes when Zipper goes. Skin and height come from the other game, not from the viewer's own Anima.
+- **Movement and attacks.** Noah's and the Lilliputs' animations, places and facing were the same in both games, with at most 1.0 % of a recording's frames different (the limit is 3 %), always for a frame or two at the start or end of an animation.
+- **Lilliputs.** Both parties are shown with the right Lilliputs at the right size. One of each two versions of every Lilliput in the game's table attacked once, five at a time, and two of the same kind stood side by side.
+- **HP.** With 40/100 and 15/75 the game's own small bars showed 40 % and 20 % of the right maximum in the other window.
+- **Effects.** 471 of 471 effects of the second run without a slowed link were shown, at the same place. Attack effects had the same turn, size and mirroring, at most 0.25 apart. Thrown things flew the same way, at most 0.01 off. The beam ran between the same two points. Nothing was still on in the other game once it was off in its own.
+- **Slow and lossy link** (100 ms, up to 40 ms at random, 5 % lost, made by the test driver): movement and animations stay right. A short effect can be lost (26 of 28 were shown). None goes on for ever.
+- **Forged looks.** For the other player, for nobody, of no skin, without real HP, from another room, out of date and cut short: all seven were refused from both games and named in the server log.
+- **Server Noah.** The server counts three Noahs with its own, each game only the two players.
+- Pictures of both windows were checked by eye, for every group of Lilliputs.
+
+**Native behavior looked at first.** The game has a small HP bar (`EnemyHpGaugeManager`, in runs only), a halo per character (`CreateRing`), a line effect with two ends (`EffectComponent.mLine`) and a loader for any skin and Lilliput. All four are used. It has no name above a head for a second player, so that stays the mod's label.
+
+**Faults found by the test and by looking at the pictures, all fixed.**
+- A player vanished in the other game while taking the summon stone.
+- Attack effects were shown twice, because the shown animation makes some by itself, and thrown things hung in the air where they began.
+- An effect was not sent when its Lilliput had only just come out.
+- One Lilliput's effect names a bone it does not have and flashed at the room's zero point.
+- **A beam stayed on for good in the other window.** Only the pictures showed it; the checks of that time [passed](../SpacewarTest/Evidence/v0.5.1-b-party/20261223-132825/steps.log). The end of every effect is now sent. The new check fails on the [build before the fix](../SpacewarTest/Evidence/v0.5.1-b-party/20261223-134312/steps.log) and names the beam.
+- The same beam lay along the ground instead of between its two points. Again only a picture showed it.
+
+**Regressions.** On the final build: the Move ([36](../SpacewarTest/Evidence/v0.5.1-b-move/20261223-143443/steps.log)), Slots ([33](../SpacewarTest/Evidence/v0.5.1-b-slots/20261223-143933/steps.log)), Reserve ([26](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261223-144637/steps.log)), Start ([22](../SpacewarTest/Evidence/v0.5.1-b-start/20261223-145710/steps.log)), Access ([38](../SpacewarTest/Evidence/v0.5.1-b-access/20261223-152409/steps.log)), Lobby ([22](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261223-151016/steps.log)) and Hosting ([17](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261223-151412/steps.log)) parts, `Test-ServerFailures -Case SteamDrop` ([16](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261223-151646/steps.log)) and `Test-LauncherUnits` (30). `Test-StartCommand`, `Test-SlotSessions` and `Test-Launcher` were not repeated: they run without players, and the launcher did not change.
+
+**Failed runs.** About twenty runs came before the two that passed. Some showed the faults above; in others the test itself was wrong. It compared recordings that do not begin and end together, took a summon's glow for a thrown thing ([example](../SpacewarTest/Evidence/v0.5.1-b-party/20261223-133528/steps.log)), and gave a player more of one Lilliput than the game accepts. Two runs on the final build failed through this PC:
+- [Party](../SpacewarTest/Evidence/v0.5.1-b-party/20261223-141342/steps.log): the Steam client lost its connection (its own log: "I/O Operation Failed"), and P1's game with it.
+- [Access](../SpacewarTest/Evidence/v0.5.1-b-access/20261223-150554/steps.log): P2's game froze right after two graphics driver errors, see [Game freezes](#game-freezes-graphics-driver-errors). Both tests passed when repeated.
+
+**Not covered.**
+- Both games share one Steam account and one PC. The names above the heads, the slow link and the lost HP came from the test driver.
+- Whether an attack hits, and what enemies do, is v0.5.2-b. Encounters are step 11.
+- The second version of each Lilliput uses the same effects. It was only tried in two earlier runs of this step, not on the final build. The Anima skills on the Y and B buttons were not used.
+- Only the run's first room.
+
 ### Second PC: first runs on another processor
 
 **Result (2026-12-22, sandbox).** Development now also runs on a second PC (i9-13900KF, 64 GB RAM). Windows on it has no logged processor error, but its processor was not stress-tested. The mod and driver sources are those of step 07's corrected build. This PC compiled them itself with .NET SDK 11, so the hashes differ: `NoahCoop.dll` `0AE70BE912E5`, driver `316D787080E4`. Both builds had no warnings. The saves come from the same `FreshSave`. Original saves unchanged in every test.
@@ -1548,6 +1586,7 @@ Regressions on the same build: the Slots ([33](../SpacewarTest/Evidence/v0.5.1-b
 | [Three games](../SpacewarTest/Evidence/v0.5.1-b-setup/20261222-160335/steps.log), second PC | 16:04:23, 16:04:26 | P1's game froze in town; its last line is 12 ms after the second error |
 | [Reserve](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261222-170253/steps.log), first PC | 17:03:23, 17:03:25 | P1's game stopped answering in town |
 | [Reserve](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261223-021633/steps.log), first PC, 23 December | 02:17:03, 02:17:06 | P1's game froze while it opened |
+| [Access](../SpacewarTest/Evidence/v0.5.1-b-access/20261223-150554/steps.log), first PC, 23 December | 15:07:33, 15:07:35 | P2's game froze in town within a second of the second error; the main thread was in the game's own code |
 
 - Two hosting runs on the first PC (21 December 21:30, 22 December 01:51) also have the error in their time span. One failed and one has no result; what stopped them was not looked into again.
 - The two PCs have different cards and driver versions (RTX 5060 with 610.88, RTX 3090 with 621.14), so one bad driver release or one bad card does not explain it. The second PC has logged the error since July across several driver versions, mostly outside these tests.

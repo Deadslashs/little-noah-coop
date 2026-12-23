@@ -255,6 +255,7 @@ public partial class DriverLoop : MonoBehaviour
         var now=Time.realtimeSinceStartup;
         if (StoryAudit.Enabled) StoryAudit.Sample(Gm);
         if (StoryAudit.BossEnabled && Gm!=null && !Gm.WasCollected) StoryAudit.SampleBoss(Gm);
+        try { PartyAudit.Tick(); } catch (Exception e) { Log("party tick: " + e.Message); }
         StageTick(now);
         FollowTick(now);
         if(skinLoad!=null){
@@ -268,7 +269,7 @@ public partial class DriverLoop : MonoBehaviour
 
             FastStart(now);ObserveLoot(now);
             // QA only (Start-Dual -God): keep the local test player at full HP so traversal tests aren't cut short by combat.
-            if(Environment.GetEnvironmentVariable("NOAH_GOD")=="1" && Gm?.GetPlayerCtrl()?.Character?.Parameter is {} hp && hp.GetHp()>0 && hp.GetHp()<hp.GetMaxHp())
+            if(!PartyAudit.KeepHp && Environment.GetEnvironmentVariable("NOAH_GOD")=="1" && Gm?.GetPlayerCtrl()?.Character?.Parameter is {} hp && hp.GetHp()>0 && hp.GetHp()<hp.GetMaxHp())
                 hp.SetHp(hp.GetMaxHp());
             if(DualSession.Active && !DualSession.Ready && choseSlot && Environment.GetEnvironmentVariable("NOAH_LOAD")=="1"
                && Gm!=null && Gm.mState?.state.ToString()=="Main" && !Gm.IsLoading() && Gm.GetPlayerCtrl()?.Character!=null){
@@ -316,7 +317,7 @@ public partial class DriverLoop : MonoBehaviour
         if(TutorialAudit.Handle(cmd))return;
         if(RouteAudit.Handle(cmd))return;
         if(PanelAudit.Handle(cmd))return;
-        if(MoveAudit.Handle(cmd))return;
+        if(MoveAudit.Handle(cmd))return;if(PartyAudit.Handle(cmd))return;
         if(StageCommand(cmd))return;
         if(cmd.StartsWith("pad ")){QaInput.Press(cmd);return;}
         if(cmd.StartsWith("seq ")){followUntil=0;QaInput.Sequence(cmd.Substring(4));return;}

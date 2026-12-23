@@ -51,6 +51,21 @@ namespace NoahCoop
                              : SteamAPI_ISteamFriends_GetPersonaName(friends);
             return Marshal.PtrToStringUTF8(name);
         }
+        // The other member of the lobby. The server is none, so in a server's world this is the other player.
+        // Its own method so the test driver can stand in for a second account.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        internal static string OtherName()
+        {
+            var user = SteamNative.SteamAPI_SteamUser_v020(); var friends = SteamAPI_SteamFriends_v017(); var rooms = SteamNative.SteamAPI_SteamMatchmaking_v009();
+            if (lobby == 0 || user == IntPtr.Zero || friends == IntPtr.Zero || rooms == IntPtr.Zero) return null;
+            ulong own = SteamNative.SteamAPI_ISteamUser_GetSteamID(user);
+            for (int i = 0; i < SteamAPI_ISteamMatchmaking_GetNumLobbyMembers(rooms, lobby); i++)
+            {
+                ulong member = SteamAPI_ISteamMatchmaking_GetLobbyMemberByIndex(rooms, lobby, i);
+                if (member != own && member != 0) return Marshal.PtrToStringUTF8(SteamAPI_ISteamFriends_GetFriendPersonaName(friends, member));
+            }
+            return null;
+        }
         internal static void SendChest(byte[] packet) =>
             SteamAPI_ISteamNetworking_SendP2PPacket(net, peer, packet, (uint)packet.Length, 0, Channel + 6);
         internal static bool ReadChest(byte[] data, out uint size, out ulong sender) =>

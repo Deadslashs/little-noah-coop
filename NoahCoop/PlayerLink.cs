@@ -14,6 +14,7 @@ namespace NoahCoop
     //   server -> game   N S 1 14, the same for the other player, with the receiver's attachment, the server's own counter
     //                    and, after the player number, a mark that changes whenever that player's game connects anew
     //                    N S 1 15 + attachment + x, y + the room                              where the server's world is
+    // What the other player looks like goes beside it (PlayerLook, N S 1 16 and 17).
     // Both kinds of movement are sent unreliably: a lost one is replaced by the next, and a late one is dropped.
     // The other Noah is shown a little in the past, between two positions it really had, so uneven arrival does not show.
     internal static class PlayerLink
@@ -21,9 +22,13 @@ namespace NoahCoop
         internal const int Size = 44 + RoomAddress.Size, WorldSize = 20 + RoomAddress.Size;
         const float Lifetime = 2;
 
-        struct Pose { internal float Sent; internal Vector2 At; internal int Way, Animation; internal ushort Orientation; internal RoomAddress Room; }
+        struct Pose { internal float Sent, Time; internal Vector2 At; internal int Way, Animation; internal ushort Orientation; internal RoomAddress Room; }
         static readonly List<Pose> poses = new();   // the other player's, oldest first
         static readonly byte[] outgoing = new byte[Size];
+        internal static RoomAddress Here => here;
+        // The other player's name is shown while its Noah is.
+        internal static BattleCharaData Shown => Active && visible && SecondPlayer.Active ? SecondPlayer.P2Chara : null;
+        internal static int Other => other;
         static uint sent, received;
         static ulong link;   // the attachment that "received" counts for: the server's counter goes on whoever moves
         static int other, life;
@@ -41,7 +46,7 @@ namespace NoahCoop
         internal static void Reset()
         {
             if (visible || SecondPlayer.Active || SecondPlayer.Hidden) SecondPlayer.Despawn("the co-op world is gone");
-            poses.Clear(); visible = haveHere = false;
+            poses.Clear(); visible = haveHere = false; PlayerLook.Reset(); clips.Clear(); playing.Clear();
             other = 0; heardAt = worldAt = nextSpawn = retry = 0;
         }
 
@@ -57,16 +62,18 @@ namespace NoahCoop
                 world = RoomAddress.Read(b.AsSpan(20)); worldAt = now;
                 return;
             }
+            ulong to = BitConverter.ToUInt64(b, 4);
+            // What it looks like counts only beside its movement, over the same connection of both players.
+            if (b[3] == 17) { if (Active && to == link && b[16] == other && b[17] == life && Fresh(now)) PlayerLook.Receive(b, size); return; }
             if (b[3] != 14 || size != Size || !Active || b[16] == RouteLink.Slot) return;
             uint seq = BitConverter.ToUInt32(b, 12);
-            ulong to = BitConverter.ToUInt64(b, 4);
             if (to == link && unchecked((int)(seq - received)) <= 0) return;   // late, also when it is from before the other player came back
-            if (to != link || b[16] != other || b[17] != life) { link = to; other = b[16]; life = b[17]; poses.Clear(); }
+            if (to != link || b[16] != other || b[17] != life) { link = to; other = b[16]; life = b[17]; poses.Clear(); PlayerLook.Forget(); }
             received = seq;
             var p = new Pose
             {
                 Orientation = BitConverter.ToUInt16(b, 18), At = new Vector2(BitConverter.ToSingle(b, 20), BitConverter.ToSingle(b, 24)),
-                Way = BitConverter.ToInt32(b, 28), Animation = BitConverter.ToInt32(b, 32), Sent = BitConverter.ToUInt32(b, 40) / 1000f, Room = RoomAddress.Read(b.AsSpan(44)),
+                Way = BitConverter.ToInt32(b, 28), Animation = BitConverter.ToInt32(b, 32), Time = BitConverter.ToSingle(b, 36), Sent = BitConverter.ToUInt32(b, 40) / 1000f, Room = RoomAddress.Read(b.AsSpan(44)),
             };
             // offset is the shortest way a packet has taken (plus the two clocks' difference); lateness is what this one took beyond it.
             float late = now - p.Sent - offset;
@@ -93,12 +100,13 @@ namespace NoahCoop
         {
             var gm = ProbeBehaviour.Manager;
             var me = gm == null || gm.WasCollected || !gm.IsGameStarted() ? null : gm.GetPlayerCtrl()?.Character;
-            bool playing = me?.Character != null && gm.GetStageMng() != null && !gm.IsLoading();
+            // What a summon stone or a pickup loads while its room stays is no reason to vanish from the other game.
+            bool playing = me?.Character != null && gm.GetStageMng() != null && (!gm.IsLoading() || haveHere && gm.mState.state is (GameStateType.Main or GameStateType.Get));
             haveHere = playing;
             if (playing)
             {
                 here = RoomAddress.Get(gm.GetStageMng());
-                if (now >= nextSend) { nextSend = now + 1 / 30f; Send(gm, me, now); }
+                if (now >= nextSend) { nextSend = now + 1 / 30f; Send(gm, me, now); PlayerLook.Send(gm, me, here, now); }
                 Follow(gm, now);
             }
             bool together = playing && here.Map.IsValid() && Fresh(now) && here.SameRoom(poses[^1].Room) && !gm.IsFadeMoving() &&
@@ -112,18 +120,35 @@ namespace NoahCoop
             if (!SecondPlayer.Active)
             {
                 if (now < nextSpawn || !gm.IsFreePlay()) return;
+                if (PlayerLook.Chara(now) is not { } chara) return;   // its skin is not known or not loaded yet
                 nextSpawn = now + 2;
-                SecondPlayer.Spawn(BattleCharaData.CharaType.Ally);
-                nextBody = 0;
+                SecondPlayer.Spawn(BattleCharaData.CharaType.Ally, chara);
+                nextBody = 0; visible = false;   // also after this player changed skin, which takes the other one away
                 if (!SecondPlayer.Active) return;
             }
-            if (!visible) Plugin.L.LogInfo($"[players] P{other} is shown in {here.Map}");
+            else if (PlayerLook.Chara(now) == null || !SecondPlayer.Active) { visible = false; return; }   // it changed its skin
+            if (!visible)
+            {
+                Plugin.L.LogInfo($"[players] P{other} is shown in {here.Map}");
+                // Zipper's halo follows its actor on its own. The game makes one only for the character this player controls.
+                if (SecondPlayer.P2Chara is { } c && c.Parameter != null && c.GetRing() == null) c.CreateRing(c.Parameter.CharaId);
+            }
             visible = true;
+            PlayerLook.Update(SecondPlayer.P2Chara, now);
             if (now < nextBody) return;
             nextBody = now + .5f;
             // It only shows where the other player is. Collisions, hits and pickups belong to that player's own game.
-            foreach (var c in SecondPlayer.P2Chara.GetComponentsInChildren<Collider2D>(true)) if (c.enabled) c.enabled = false;
-            foreach (var r in SecondPlayer.P2Chara.GetComponentsInChildren<Rigidbody2D>(true)) if (r.simulated) r.simulated = false;
+            NoBody(SecondPlayer.P2Chara);
+        }
+        internal static void NoBody(BattleCharaData chara)
+        {
+            foreach (var c in chara.GetComponentsInChildren<Collider2D>(true)) if (c.enabled) c.enabled = false;
+            foreach (var r in chara.GetComponentsInChildren<Rigidbody2D>(true)) if (r.simulated) r.simulated = false;
+        }
+        internal static ushort Orientation(BattleCharaData c)
+        {
+            var tr = c.transform;
+            return (ushort)((Mathf.RoundToInt(tr.eulerAngles.y * (8192f / 360f)) & 8191) | (tr.localScale.x < 0 ? 0x2000 : 0) | (c.Character?.AnimState?.mMirrorEnabled == true ? 0x4000 : 0));
         }
 
         static void Send(GameManager gm, BattleCharaData me, float now)
@@ -131,10 +156,9 @@ namespace NoahCoop
             var tr = me.transform; var b = outgoing;
             RouteLink.Sign(b, 13);
             var state = me.Character.AnimState; string clip = state?.mCurrentAnimData?.AnimData?.AnimName;
-            int yaw = Mathf.RoundToInt(tr.eulerAngles.y * (8192f / 360f)) & 8191;
             BitConverter.GetBytes(++sent).CopyTo(b, 12);
             b[16] = (byte)RouteLink.Slot; b[17] = 0;
-            BitConverter.GetBytes((ushort)(yaw | (tr.localScale.x < 0 ? 0x2000 : 0) | (state?.mMirrorEnabled == true ? 0x4000 : 0))).CopyTo(b, 18);
+            BitConverter.GetBytes(Orientation(me)).CopyTo(b, 18);
             BitConverter.GetBytes(tr.position.x).CopyTo(b, 20); BitConverter.GetBytes(tr.position.y).CopyTo(b, 24);
             BitConverter.GetBytes((int)me.Character.GetCharaWay()).CopyTo(b, 28);
             BitConverter.GetBytes(string.IsNullOrEmpty(clip) ? 0 : Animator.StringToHash(clip)).CopyTo(b, 32);
@@ -202,11 +226,13 @@ namespace NoahCoop
         }
 
         // ---- Showing the other Noah, after the game has moved everything ----
-        static readonly Dictionary<int, string> clips = new();
-        static IntPtr clipsOf;
+        static readonly Dictionary<IntPtr, Dictionary<int, string>> clips = new();
+        static float nextRead;
+        static readonly Dictionary<IntPtr, float> playing = new();   // how far each actor's animation was
         internal static void Render()
         {
             float now = Time.realtimeSinceStartup;
+            if (haveHere) RemoteEffects.Capture();   // after the animations of this frame, before it is drawn
             if (!visible || !SecondPlayer.Active || poses.Count == 0 || now < retry) return;
             try
             {
@@ -217,36 +243,50 @@ namespace NoahCoop
                 var at = a.At;
                 if (t >= b.Sent) { a = b; at = b.At; }
                 else if (t > a.Sent && (b.At - a.At).sqrMagnitude < 16) at = Vector2.Lerp(a.At, b.At, (t - a.Sent) / (b.Sent - a.Sent));   // further apart: it was moved, not walking
-                Animate(chara, a);
-                chara.Character.SetPosition(at);
-                if (a.Way == (int)ActionWay.Right || a.Way == (int)ActionWay.Left) chara.Character.SetWay((ActionWay)a.Way);
-                var tr = chara.transform; var scale = tr.localScale;
-                scale.x = Mathf.Abs(scale.x) * ((a.Orientation & 0x2000) != 0 ? -1 : 1);
-                tr.localScale = scale;
-                tr.rotation = Quaternion.Euler(0, (a.Orientation & 8191) * (360f / 8192f), 0);
+                Show(chara, at, a.Way, a.Orientation, a.Animation, a.Time);
+                PlayerLook.Render(chara, t);
             }
             catch (Exception e) { retry = now + 2; Plugin.L.LogWarning("[players] showing the other player: " + e.Message); }
         }
 
+        internal static void Show(BattleCharaData chara, Vector2 at, int way, ushort orientation, int animation, float time)
+        {
+            Animate(chara, orientation, animation, time);
+            chara.Character.SetPosition(at);
+            if (way == (int)ActionWay.Right || way == (int)ActionWay.Left) chara.Character.SetWay((ActionWay)way);
+            var tr = chara.transform; var scale = tr.localScale;
+            scale.x = Mathf.Abs(scale.x) * ((orientation & 0x2000) != 0 ? -1 : 1);
+            tr.localScale = scale;
+            tr.rotation = Quaternion.Euler(0, (orientation & 8191) * (360f / 8192f), 0);
+        }
+
         // The game's own animation state plays the clip, as in the two-game prototype (OnlinePlayers.Render).
-        static void Animate(BattleCharaData chara, Pose p)
+        static void Animate(BattleCharaData chara, ushort orientation, int animation, float time)
         {
             var state = chara.Character.AnimState;
             if (state?.mAnimData == null) return;
-            if (clipsOf != chara.Pointer)
+            // An actor just made may still be loading its animations, so an unknown one is looked for again.
+            float now = Time.realtimeSinceStartup;
+            bool read = !clips.TryGetValue(chara.Pointer, out var names);
+            if (!read && (!names.TryGetValue(animation, out var known) || !state.mAnimData.ContainsKey(known)) && now >= nextRead) { read = true; nextRead = now + .1f; }
+            if (read)
             {
-                clipsOf = chara.Pointer; clips.Clear();
+                if (clips.Count > 32) { clips.Clear(); playing.Clear(); }
+                clips[chara.Pointer] = names = new Dictionary<int, string>();
                 foreach (var kv in state.mAnimData)
                     if (kv.Value?.AnimClip != null)
                     {
-                        clips[Animator.StringToHash(kv.Key)] = kv.Key;
-                        if (!string.IsNullOrEmpty(kv.Value.AnimName)) clips[Animator.StringToHash(kv.Value.AnimName)] = kv.Key;
+                        names[Animator.StringToHash(kv.Key)] = kv.Key;
+                        if (!string.IsNullOrEmpty(kv.Value.AnimName)) names[Animator.StringToHash(kv.Value.AnimName)] = kv.Key;
                     }
             }
-            if (!clips.TryGetValue(p.Animation, out var key)) return;
-            bool mirror = (p.Orientation & 0x4000) != 0;
+            if (!names.TryGetValue(animation, out var key)) return;
+            bool mirror = (orientation & 0x4000) != 0;
             if (state.mMirrorEnabled != mirror) state.SetMirrorEnable(mirror);
-            if (!state.CheckPlayAnimation(key)) state.PlayAnim(key, 0f, default);
+            // The same attack twice in a row is the same animation begun again.
+            bool again = playing.TryGetValue(chara.Pointer, out float before) && time < before - .05f && !state.IsLoopAnimation();
+            playing[chara.Pointer] = time;
+            if (again || !state.CheckPlayAnimation(key)) state.PlayAnim(key, 0f, default);
         }
     }
 }

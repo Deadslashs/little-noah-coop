@@ -36,11 +36,18 @@ namespace NoahCoop
         {
             if (!Active) return;
             CompanionBag.ReleaseActors();
+            ReleaseRing();
             try { if (!P2Chara.WasCollected) P2Chara.gameObject.SetActive(false); }
             catch (Exception e) { Plugin.L.LogWarning("[p2] Hide failed, despawning: " + e.Message); Despawn("hide failed"); return; }
             hiddenChara = P2Chara; hiddenCtrl = P2Ctrl;
             P2Chara = null; P2Ctrl = null; UpdatingP2 = false;
             Plugin.L.LogInfo($"[p2] Hidden ({why}).");
+        }
+
+        static void ReleaseRing()   // Zipper's halo is an object of its own, which would stay behind
+        {
+            try { if (P2Chara != null && !P2Chara.WasCollected && P2Chara.GetRing() != null) P2Chara.ReleaseRing(); }
+            catch (Exception e) { Plugin.L.LogWarning("[p2] ReleaseRing failed: " + e.Message); }
         }
 
         static bool StillListed(BattleCharaData chara)
@@ -202,7 +209,8 @@ namespace NoahCoop
             return null;
         }
 
-        internal static void Spawn(BattleCharaData.CharaType type)
+        // wanted: a character whose model is loaded (PlayerLook); without it, the local skin as in the prototype.
+        internal static void Spawn(BattleCharaData.CharaType type, IntKey128? wanted = null)
         {
             if (SkinChangeBlocksSpawn()) return;
             if (Hidden && Show()) return;
@@ -213,7 +221,7 @@ namespace NoahCoop
             {
                 var p1 = Gm.GetPlayerCtrl()?.Character;
                 // Reuse the id that worked last time (e.g. the local skin) so a respawn after a load takes route 1 directly.
-                var id = lastGoodId ?? new IntKey128(NoahIdCfg.Value);
+                var id = wanted ?? lastGoodId ?? new IntKey128(NoahIdCfg.Value);
                 Plugin.L.LogInfo($"[p2] Spawning id={id.ToString()} as {type}. Before:");
                 DumpCharacterLists(p1);
 
@@ -281,7 +289,7 @@ namespace NoahCoop
                     if (chara.Parameter == null)
                     {
                         var stats = new BattleCharaParameter();
-                        if (stats.SetupData(p1.Parameter.CharaId, false, DifficultyEnemyType.None))
+                        if (stats.SetupData(wanted ?? p1.Parameter.CharaId, false, DifficultyEnemyType.None))
                         {
                             stats.RefreshHp();
                             chara.Parameter = stats;
@@ -294,7 +302,7 @@ namespace NoahCoop
                     P2Ctrl.ComboData = combo;
                     Plugin.L.LogInfo($"[companion] HP {chara.Parameter?.GetHp()}/{chara.Parameter?.GetMaxHp()}, combo bound={P2Ctrl.ComboData.Character?.Pointer == chara.Pointer}");
                 }
-                MatchPlayerSize(p1, chara);
+                if (wanted == null) MatchPlayerSize(p1, chara);   // else MatchHeight: another skin has its own proportions
                 Plugin.L.LogInfo("[p2] Second PlayerController created and bound.");
                 attackHeld = false;
                 moveLogged = jumpLogged = false;
@@ -327,6 +335,15 @@ namespace NoahCoop
             }
             p2.UpdateCollisionSize();
             Plugin.L.LogInfo($"[p2] Spawn scale: P1={expected}, P2 before={before}, P2 after={Mathf.Abs(p2.transform.lossyScale.y)}");
+        }
+
+        internal static void MatchHeight(BattleCharaData chara, float height)
+        {
+            float actual = Mathf.Abs(chara.transform.lossyScale.y);
+            if (chara.Character == null || actual <= 0 || Mathf.Abs(actual - height) < .005f * height) return;
+            chara.Character.SetLocalScale(chara.Character.LocalScale * height / actual);
+            chara.Character.UpdateScale();
+            Plugin.L.LogInfo($"[p2] Height {actual:F3} -> {Mathf.Abs(chara.transform.lossyScale.y):F3}, wanted {height:F3}");
         }
 
         internal static void TeleportToP1()
@@ -390,6 +407,7 @@ namespace NoahCoop
             hiddenChara = null; hiddenCtrl = null;
             if (P2Chara == null && P2Ctrl == null) return;
             CompanionBag.ReleaseActors();
+            ReleaseRing();
             try { if (P2Chara != null && !P2Chara.WasCollected && Gm != null) Gm.DeactiveChara(P2Chara.Hdl, false); }
             catch (Exception e) { Plugin.L.LogWarning("[p2] DeactiveChara failed: " + e.Message); }
             P2Chara = null; P2Ctrl = null; UpdatingP2 = false;

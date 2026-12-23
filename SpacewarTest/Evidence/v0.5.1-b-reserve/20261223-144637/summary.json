@@ -1,0 +1,139 @@
+{
+  "build": {
+    "launcher": "715A4D8FA85A",
+    "noahCoop": "7C24DEE4E2D3",
+    "driver": "CE3F77F40A3C"
+  },
+  "checks": [
+    {
+      "check": "nothing is reserved before a run",
+      "passed": true,
+      "detail": "the record begins with the start command"
+    },
+    {
+      "check": "the run is recorded as P1's and A's",
+      "passed": true,
+      "detail": "P1+A"
+    },
+    {
+      "check": "taking an invitation back does not put a player out of the run",
+      "passed": true,
+      "detail": "A is still in its slot after 8 s"
+    },
+    {
+      "check": "another invited friend is no substitute",
+      "passed": true,
+      "detail": "B access=Checking; B world=Checking slot=0; B access=Allowed; B world=InRun slot=0; B ended"
+    },
+    {
+      "check": "P2's slot stays reserved after a voluntary exit",
+      "passed": true,
+      "detail": "Slots: P2 has been silent for 15 s; the slot stays with that account during the run; players 1 of 2"
+    },
+    {
+      "check": "the guest is recognized without a repeat invitation",
+      "passed": true,
+      "detail": "its invitation was taken back; it waits for town (live entry is v0.5.5-b)"
+    },
+    {
+      "check": "a reopened game is in its own town, not alone in the run",
+      "passed": true,
+      "detail": "town,Main,free; the run was never written to its save"
+    },
+    {
+      "check": "the restarted server is back in the run of P1 and A",
+      "passed": true,
+      "detail": "P1+A"
+    },
+    {
+      "check": "the guest is recognized after a restart",
+      "passed": true,
+      "detail": "no invitation, and the new server's test friends list is empty"
+    },
+    {
+      "check": "no substitute after a restart either",
+      "passed": true,
+      "detail": "B access=Checking; B world=Checking slot=0; B access=Allowed; B world=InRun slot=0; B ended"
+    },
+    {
+      "check": "in town the reservation ends",
+      "passed": true,
+      "detail": "A's invitation was taken back during the run and counts now"
+    },
+    {
+      "check": "P1 changes guests between runs",
+      "passed": true,
+      "detail": "B has the slot; A, invited again, finds it taken"
+    },
+    {
+      "check": "the next run is recorded as P1's and B's",
+      "passed": true,
+      "detail": "P1+B"
+    },
+    {
+      "check": "the former guest is no substitute now",
+      "passed": true,
+      "detail": "A access=Checking; A world=Checking slot=0; A access=Allowed; A world=InRun slot=0; A ended"
+    },
+    {
+      "check": "back in town the run's own guest goes first",
+      "passed": true,
+      "detail": "A asked every second as well"
+    },
+    {
+      "check": "a guest who is not back in does not belong to the next run",
+      "passed": true,
+      "detail": "P1+alone; slot 2: nobody"
+    },
+    {
+      "check": "that guest has no place kept in it",
+      "passed": true,
+      "detail": "InRun"
+    },
+    {
+      "check": "no run starts while it cannot be recorded",
+      "passed": true,
+      "detail": "The run did not start: who plays it could not be saved. The server stays in town"
+    },
+    {
+      "check": "P1 is told in the game and in the launcher",
+      "passed": true,
+      "detail": "[Info   :  NoahCoop] [online] The run could not start: the server could not save who plays it. Try again."
+    },
+    {
+      "check": "the run starts once its record is saved, and not before",
+      "passed": true,
+      "detail": "P1+B"
+    },
+    {
+      "check": "a world that comes back in town reserves nothing",
+      "passed": true,
+      "detail": "the slots are given anew"
+    },
+    {
+      "check": "town is not saved yet",
+      "passed": true,
+      "detail": "the last checkpoint is still in the run"
+    },
+    {
+      "check": "a run that comes back is still its own players'",
+      "passed": true,
+      "detail": "it came back in ma_0101_A_sta"
+    },
+    {
+      "check": "a damaged record is kept and gives nobody a slot",
+      "passed": true,
+      "detail": "A access=Checking; A world=Checking slot=0; A access=Allowed; A world=InRun slot=0; A ended"
+    },
+    {
+      "check": "both players come in again in town",
+      "passed": true,
+      "detail": "nothing has to be repaired by hand"
+    },
+    {
+      "check": "no Steam ID reached a log",
+      "passed": true,
+      "detail": "server and game logs name attachments and slots only"
+    }
+  ]
+}

@@ -24,6 +24,9 @@ namespace NoahCoop
             internal int Accepted;
             internal bool Told = true;
             internal readonly SortedDictionary<string, int> Refused = new();
+            internal readonly PlayerLook.Window[] Looks = new PlayerLook.Window[PlayerLook.Kinds];   // step 10
+            internal string Look;
+            internal int Hp, MaxHp, Relayed;
         }
         static readonly Motion[] motions = { new(), new() };
         static Motion Of(Slot s) => motions[s.Number - 1];
@@ -35,7 +38,13 @@ namespace NoahCoop
         static float nextWorld;
 
         // A game that leaves and comes back keeps its attachment and its counter, so what it sent before it left stays late.
-        static void Connected(Slot s) { var m = Of(s); if (m.For != s.Attachment) { m.For = s.Attachment; m.Last = 0; } m.At = 0; m.Life++; m.Accepted = 0; m.Told = true; m.Refused.Clear(); }
+        static void Connected(Slot s)
+        {
+            var m = Of(s); bool again = m.For == s.Attachment; m.Look = null; m.Relayed = 0;
+            for (int i = 0; i < m.Looks.Length; i++) if (again) m.Looks[i].Close(); else m.Looks[i].Clear();
+            Restart(s, m);
+        }
+        static void Restart(Slot s, Motion m) { if (m.For != s.Attachment) { m.For = s.Attachment; m.Last = 0; } m.At = 0; m.Life++; m.Accepted = 0; m.Told = true; m.Refused.Clear(); }
 
         static string Refusal(Slot s, byte[] p, Vector2 at)
         {
@@ -69,6 +78,41 @@ namespace NoahCoop
                 Array.Copy(packet, copy, copy.Length);
                 copy[3] = 14; BitConverter.GetBytes(o.Attachment).CopyTo(copy, 4); BitConverter.GetBytes(++relayed).CopyTo(copy, 12); copy[17] = m.Life;
                 ServerSteam.Send(o.From, copy, false);
+            }
+        }
+
+        // What a player looks like (step 10, PlayerLook): checked and passed on to the other player's game. The server's own
+        // characters keep the server's look: nobody sees them.
+        internal static void Look(ulong from, byte[] packet, int size)
+        {
+            var s = Holder(from, packet);
+            if (s == null) return;
+            var m = Of(s);
+            string why = packet[16] != s.Number ? packet[16] is 1 or 2 ? $"for P{packet[16]}'s character" : "for no player's character" : PlayerLook.Fault(packet, size);
+            why ??= !haveRoom || !RoomAddress.Read(packet.AsSpan(24)).SameRoom(room) ? "from another room" : null;
+            why ??= m.Looks[packet[18]].Take(BitConverter.ToUInt32(packet, 12), packet[18] is PlayerLook.Look or PlayerLook.Party) ? null : "late";
+            if (why != null)
+            {
+                why = "look " + why;
+                m.Refused.TryGetValue(why, out int n); m.Refused[why] = n + 1;
+                if (n == 0) ServerMode.Log($"Players: refused what {Name(s)} looks like: {why.Substring(5)}");
+                return;
+            }
+            if (packet[18] == PlayerLook.Look)
+            {
+                m.Hp = BitConverter.ToInt32(packet, PlayerLook.Head + 20); m.MaxHp = BitConverter.ToInt32(packet, PlayerLook.Head + 24);
+                var ids = Enumerable.Range(0, packet[19]).Select(i => PlayerLook.Key(packet, PlayerLook.Head + PlayerLook.LookSize + 16 * i).ToString());
+                string look = $"{PlayerLook.SkinOf(PlayerLook.Key(packet, PlayerLook.Head))} with {(packet[19] == 0 ? "no Lilliputs" : string.Join(" ", ids))}";
+                if (look != m.Look) { m.Look = look; ServerMode.Log($"Players: {Name(s)} wears {look}, HP {m.Hp}/{m.MaxHp}"); }
+            }
+            foreach (var o in slots)
+            {
+                if (o == s || !o.Connected || o.From == 0) continue;
+                var copy = new byte[size];
+                Array.Copy(packet, copy, size);
+                copy[3] = 17; BitConverter.GetBytes(o.Attachment).CopyTo(copy, 4); BitConverter.GetBytes(++relayed).CopyTo(copy, 12); copy[17] = m.Life;
+                ServerSteam.Send(o.From, copy, packet[18] == PlayerLook.End);
+                m.Relayed++;
             }
         }
 

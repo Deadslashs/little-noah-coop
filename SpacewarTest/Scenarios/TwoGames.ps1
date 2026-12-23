@@ -26,6 +26,7 @@ function Ask([string]$who, [string]$command, [string]$pattern = '^route: ') {
     $lines = { @(Read-ServerLogLines -Path $trace | ForEach-Object { $_ -replace '^\S+ ', '' } | Where-Object { $_ -match $pattern }) }
     $before = @(& $lines).Count
     $tmp = Join-Path $dir ('cmd-' + [guid]::NewGuid().ToString('N') + '.tmp'); [IO.File]::WriteAllText($tmp, $command)
+    $until = (Get-Date).AddSeconds(5); while ((Test-Path -LiteralPath (Join-Path $dir 'command.txt')) -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 20 }   # the one before is still to be read
     Move-Item -LiteralPath $tmp -Destination (Join-Path $dir 'command.txt') -Force
     [void](Wait-ServerCondition -Context $ctx -Description "$who`: reply to '$command'" -Seconds 20 -Condition { if (@(& $lines).Count -gt $before) { return $true }; return $null })
     $reply = @(& $lines)[-1]

@@ -87,8 +87,22 @@ namespace NoahCoop
             catch (Exception ex) { Warn(ex); }
         }
 
+        // In a server's world: the name above the other Noah. Its HP is in the game's own gauge below it (PlayerLook).
+        static void DrawLinked(BattleCharaData shown)
+        {
+            if (SteamLobby.PanelOpen || Event.current.type != EventType.Repaint || Time.realtimeSinceStartup < retry) return;
+            try
+            {
+                if (SecondPlayer.Gm?.mState?.state != GameStateType.Main || !SecondPlayer.Gm.IsFreePlay()) return;
+                if (Time.realtimeSinceStartup >= nextNames) { nextNames = Time.realtimeSinceStartup + 5; otherName = SteamLobby.OtherName(); }
+                PlayerLabels.DrawName(shown, otherName, PlayerLink.Other);
+            }
+            catch (Exception ex) { Warn(ex); }
+        }
+
         internal static void Draw()
         {
+            if (PlayerLink.Shown is { } shown) { DrawLinked(shown); return; }
             if (local == null || other == null || !SteamLobby.PlayingOnline || SteamLobby.PanelOpen) return;
             try
             {

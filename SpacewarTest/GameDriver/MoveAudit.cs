@@ -132,20 +132,20 @@ internal static class MoveAudit
     static readonly List<(float Due, byte[] Packet, bool Out)> under = new();
     static bool passing;
     static byte[] first;
-    static bool Hold(byte[] b, int size, bool outward)
+    static bool Hold(byte[] b, int size, bool outward, bool reliable)
     {
         if (outward && first == null && b[3] == 13) { first = new byte[size]; Array.Copy(b, first, size); }
         if (passing || late + jitter + loss == 0) return true;
-        if (random.Next(100) < loss) { dropped++; return false; }
+        if (!reliable && random.Next(100) < loss) { dropped++; return false; }
         var copy = new byte[size]; Array.Copy(b, copy, size);
         under.Add((Time.realtimeSinceStartup + (late + random.Next(jitter + 1)) / 1000f, copy, outward));
         return false;
     }
-    static bool PostPrefix(byte[] __0) => Hold(__0, __0.Length, true);
+    static bool PostPrefix(byte[] __0, bool __1) => Hold(__0, __0.Length, true, __1);
     static bool MovedPrefix(byte[] __0, int __1)
     {
         if (!passing && __0[3] == 14) { var copy = new byte[__1]; Array.Copy(__0, copy, __1); ring.Add(copy); if (ring.Count > 5) ring.RemoveAt(0); }
-        return Hold(__0, __1, false);
+        return Hold(__0, __1, false, __0[3] == 17 && __0[18] == 4);   // step 10: an effect's end is sent reliably
     }
     static void Deliver()
     {

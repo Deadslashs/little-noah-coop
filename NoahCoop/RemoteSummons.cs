@@ -10,7 +10,7 @@ namespace NoahCoop
         [HarmonyPatch(typeof(BattleCharaData), nameof(BattleCharaData.UpdateHit))]
         static void RemoveMirroredHits(BattleCharaData __instance)
         {
-            if (TestPeer.Active || !SteamLobby.PlayingOnline || !SecondPlayer.Active) return;
+            if (TestPeer.Active || !(SteamLobby.PlayingOnline || PlayerLink.Active) || !SecondPlayer.Active) return;
             var hits = __instance.mHitInfo?.Data;
             if (hits == null) return;
             for (int i = hits.Count - 1; i >= 0; i--)

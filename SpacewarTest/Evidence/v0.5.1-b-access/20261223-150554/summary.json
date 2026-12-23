@@ -1,0 +1,49 @@
+{
+  "build": {
+    "launcher": "715A4D8FA85A",
+    "noahCoop": "7C24DEE4E2D3",
+    "driver": "CE3F77F40A3C"
+  },
+  "checks": [
+    {
+      "check": "P1 may join with a Steam account that Steam confirmed",
+      "passed": true,
+      "detail": "P1 needs neither friendship nor an invitation"
+    },
+    {
+      "check": "the server reads P1's real friends list",
+      "passed": true,
+      "detail": "a real friend is recognized, a stranger is not (no name or ID logged)"
+    },
+    {
+      "check": "mod versions play together only when listed",
+      "passed": true,
+      "detail": "mods same=Allowed unlisted=ModVersion host-lists-guest=Allowed guest-lists-host=Allowed"
+    },
+    {
+      "check": "a game without a mod version is never compatible",
+      "passed": true,
+      "detail": "unnamed mods guest=ModVersion host=ModVersion both=ModVersion blank-entries=ModVersion listed-anyway=ModVersion"
+    },
+    {
+      "check": "a guest whose own tutorial is unfinished is refused",
+      "passed": true,
+      "detail": "refused: Tutorial; not in the lobby; P2 was told why"
+    },
+    {
+      "check": "P2's game reads its own save as unfinished",
+      "passed": true,
+      "detail": "read natively in P2's game"
+    },
+    {
+      "check": "nothing finished the tutorial for P2",
+      "passed": true,
+      "detail": "P2's save is byte for byte the same"
+    },
+    {
+      "check": "a lobby ID alone lets nobody in",
+      "passed": true,
+      "detail": "refused: NotFriend; not in the lobby; P2 was told why"
+    }
+  ]
+}
