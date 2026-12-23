@@ -427,6 +427,12 @@ namespace NoahCoop
         internal static int Slot { get; private set; }
         internal static string Party { get; private set; } = "";
         internal static string ExplainAdmission() => JoinTerms.Explain(Admission, JoinTerms.Read(Request() ?? ""), host);
+        // Movement (step 09, PlayerLink): a packet that names this attachment, and sending it.
+        internal static void Sign(byte[] b, byte type) { Array.Copy(hello, b, 12); b[3] = type; }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]   // the test driver delays it
+        internal static void Post(byte[] b, bool reliable) => SteamAPI_ISteamNetworking_SendP2PPacket(net, Target, b, (uint)b.Length, reliable ? 2 : 0, Channel);
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void Moved(byte[] b, int size) => PlayerLink.Receive(b, size);
         static void Out() { Admission = JoinCode.None; Slot = 0; Party = ""; GuestReady = InRun = false; wantReady = null; startId = 0; wait = 0; }
         // Step 07: whether P2 says it is ready, the number of runs the server has started and whether one is on.
         internal static bool GuestReady { get; private set; }
@@ -550,8 +556,13 @@ namespace NoahCoop
             if (Target == 0) return;
             net = SteamNative.SteamAPI_SteamNetworking_v006();
             if (net == IntPtr.Zero) return;
-            for (int i = 0; i < 16 && Receive(out uint size, out ulong from); i++)
+            for (int i = 0; i < 64 && Receive(out uint size, out ulong from); i++)
             {
+                if (from == Target && size > 20 && buffer[0] == 78 && buffer[1] == 83 && buffer[2] == 1 && buffer[3] is 14 or 15)
+                {
+                    if (buffer.AsSpan(4, 8).SequenceEqual(hello.AsSpan(4, 8))) Moved(buffer, (int)size);
+                    continue;
+                }
                 if (from == Target && size > 13 && buffer[0] == 78 && buffer[1] == 83 && buffer[2] == 1 && buffer[3] == 6 && buffer.AsSpan(4, 8).SequenceEqual(hello.AsSpan(4, 8)))
                 {
                     host = JoinTerms.Read(System.Text.Encoding.UTF8.GetString(buffer, 13, (int)size - 13));

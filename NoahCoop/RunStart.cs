@@ -23,8 +23,17 @@ namespace NoahCoop
         [HarmonyPrefix, HarmonyPatch(typeof(GameStateTarget), nameof(GameStateTarget.Reserve))]
         static bool Depart(BaseStateTarget __0)
         {
-            if (__0 == null || __0.Type != StateTargetType.EnterDungeon || RouteLink.Admission != JoinCode.Admitted) return true;
+            if (__0 == null || GuestEntry.OwnTransfer || RouteLink.Admission != JoinCode.Admitted) return true;
             var gm = ProbeBehaviour.Manager;
+            // In the run's room the server's world decides when to go on (D5). A step back keeps Noah on screen: exits lie past its edge.
+            if (__0.Type is StateTargetType.MapJump or StateTargetType.NextStage && PlayerLink.InServerRoom)
+            {
+                SteamLobby.Notice("The way on is not open yet.");
+                var ctrl = gm.GetPlayerCtrl(); var me = ctrl?.Character;
+                if (me?.Character != null) ctrl.Warp(me.transform.position + new UnityEngine.Vector3(me.Character.GetCharaWay() == ActionWay.Right ? -2.5f : 2.5f, 0, 0), true);
+                return false;
+            }
+            if (__0.Type != StateTargetType.EnterDungeon) return true;
             if (gm == null || gm.WasCollected || !gm.IsGameStarted() || gm.GetStageMng() is not { } st || st.GetDungeonId().IsValid()) return true;
             if (RouteLink.Slot == 1) RouteLink.StartRun();
             else SteamLobby.Notice("Only the host can start a run.");

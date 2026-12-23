@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "step": "09",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D5",
+    "D7"
+  ],
+  "timestampUtc": "2026-12-22T23:57:46.7439857Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "F9335983AF89140EB9B2DCEECE45D9C1B306EF630367CA5528A65C63FCB9330B",
+    "noahCoopShort": "F9335983AF89",
+    "testDriverSha256": "569992AB07F488A4EB1BB4062AD1383EDAF5D37C57A4A7902F71E843AF8837AC",
+    "testDriverShort": "569992AB07F4",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [],
+    "processes": []
+  },
+  "actions": [
+    "Evidence 20261222-235737 (LauncherHosting, step 09). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Each player moves their own Noah. The other game and the server show it at the same place, facing the same way, also over a slow and lossy link and in the run's first room. Commands for another player's character change nothing."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "FAA32E6FC4D3",
+      "noahCoop": "F9335983AF89",
+      "driver": "569992AB07F4"
+    },
+    "checks": []
+  },
+  "failures": [
+    "At <repo>\\SpacewarTest\\Scenarios\\MovePlayers.ps1:27 char:130\r\n+ … ((Join-Path $drivers[$who] 'moves.log'))) { $w = ($l -split ' ')[$col …\r\n+                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\nUnexpected token 'moves.log'))) { $w = ($l -split '' in expression or statement.\r\n\r\nAt <repo>\\SpacewarTest\\Scenarios\\MovePlayers.ps1:36 char:18\r\n+         foreach (var s in shown) {\r\n+                  ~\r\nMissing variable name after foreach.\r\nThe correct form is: foreach ($a in $b) {...}\r\n\r\nAt <repo>\\SpacewarTest\\Scenarios\\MovePlayers.ps1:36 char:18\r\n+         foreach (var s in shown) {\r\n+                  ~~~\r\nThe 'var' keyword is not supported in this version of the language.\r\n\r\nAt <repo>\\SpacewarTest\\Scenarios\\MovePlayers.ps1:34 char:84\r\n+ … ic double[] Compare(double[][] real, double[][] shown, double back) {\r\n+                                                                       ~\r\nMissing closing '}' in statement block or type definition.\r\n\r\nAt <repo>\\SpacewarTest\\Scenarios\\MovePlayers.ps1:32 char:27\r\n+ public static class Path9 {\r\n+                           ~\r\nMissing closing '}' in statement block or type definition.\r\n\r\nAt <repo>\\SpacewarTest\\Scenarios\\MovePlayers.ps1:27 char:44\r\n+ function Turns([string]$who, [int]$column) { $last = '; $all = foreac …\r\n+                                            ~\r\nMissing closing '}' in statement block or type definition.\r\n\r\nAt <repo>\\SpacewarTest\\Scenarios\\MovePlayers.ps1:36 char:32\r\n+         foreach (var s in shown) {\r\n+                                ~\r\nUnexpected token ')' in expression or statement.\r\n\r\nAt <repo>\\SpacewarTest\\Scenarios\\MovePlayers.ps1:37 char:29\r\n+             if (s[0] - back < real[0][0]) continue;\r\n+                             ~\r\nThe '<' operator is reserved for future use.\r\n\r\nAt <repo>\\SpacewarTest\\Scenarios\\MovePlayers.ps1:37 char:41\r\n+             if (s[0] - back < real[0][0]) continue;\r\n+                                         ~\r\nMissing statement block after if ( condition ).\r\n\r\nAt <repo>\\SpacewarTest\\Scenarios\\MovePlayers.ps1:39 char:31\r\n+             for (int i = 1; i < real.Length; i++) {\r\n+                               ~\r\nThe '<' operator is reserved for future use.\r\n\r\nNot all parse errors were reported.  Correct the reported errors and try again."
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, so latency and loss were made by the test driver. Looks, attacks and effects are step 10, encounters step 11, moving on through a stage v0.5.2-b."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

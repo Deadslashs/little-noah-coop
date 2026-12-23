@@ -1,0 +1,54 @@
+{
+  "build": {
+    "launcher": "ADE0AA7D3CC7",
+    "noahCoop": "954112570810",
+    "driver": "1100963E03E1"
+  },
+  "checks": [
+    {
+      "check": "nothing is reserved before a run",
+      "passed": true,
+      "detail": "the record begins with the start command"
+    },
+    {
+      "check": "the run is recorded as P1's and A's",
+      "passed": true,
+      "detail": "P1+A"
+    },
+    {
+      "check": "taking an invitation back does not put a player out of the run",
+      "passed": true,
+      "detail": "A is still in its slot after 8 s"
+    },
+    {
+      "check": "another invited friend is no substitute",
+      "passed": true,
+      "detail": "B access=Checking; B world=Checking slot=0; B access=Allowed; B world=InRun slot=0; B ended"
+    },
+    {
+      "check": "P2's slot stays reserved after a voluntary exit",
+      "passed": true,
+      "detail": "Slots: P2 has been silent for 15 s; the slot stays with that account during the run; players 1 of 2"
+    },
+    {
+      "check": "the guest is recognized without a repeat invitation",
+      "passed": true,
+      "detail": "its invitation was taken back; it waits for town (live entry is v0.5.5-b)"
+    },
+    {
+      "check": "the restarted server is back in the run of P1 and A",
+      "passed": true,
+      "detail": "P1+A"
+    },
+    {
+      "check": "the guest is recognized after a restart",
+      "passed": true,
+      "detail": "no invitation, and the new server's test friends list is empty"
+    },
+    {
+      "check": "no substitute after a restart either",
+      "passed": true,
+      "detail": "B access=Checking; B world=Checking slot=0; B access=Allowed; B world=InRun slot=0; B ended"
+    }
+  ]
+}

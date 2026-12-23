@@ -35,7 +35,7 @@ function Depart([string]$who) {
         if (@(Route $who | Select-Object -Skip $n) -match 'own departure stays in town') {
             Save-Picture (Window $who) "$who-departs-$(Get-Date -Format 'HHmmss')"; Step "$who left town"
             [IO.File]::WriteAllText($tmp, 'seq 0 0 20'); Move-Item -LiteralPath $tmp -Destination (Join-Path $dir 'command.txt') -Force
-            Wait-Game-State $who 'play=town,Main,free' 'its Noah is back in town' 30
+            Wait-Game-State $who 'play=(town,Main,free|dungeon,)' 'its Noah is back in town, or already on the way into the run' 30
             return $true
         }
         Start-Sleep -Milliseconds 200
@@ -62,6 +62,7 @@ function End-Run([string]$what) {
     [void](Driver 'endrun giveup' 'endrun: ')
     [void](Wait-Log 'Status ready: Ready: waiting in town' 150 "back in town after $what" $n)
     Wait-Game-State 'P1' 'inRun=False ' 'P1''s game knows the world is back in town'
+    Return-Home
     Save-Picture ([IntPtr]$main.Current.NativeWindowHandle) "launcher-after-$($what -replace ' ', '-')"
 }
 # P1's game sends a command it held back. The server waits in town by now, but not in the period the command was given in.
@@ -92,7 +93,7 @@ $left = Depart 'P1'
 $ok = $left -and (Start-Seen 'P1 alone, from its own game' $n)
 Check 'P1 alone starts a run by leaving town in its own game' ($ok -and [bool](@(ServerLog | Select-Object -Skip $runLog) -match "Start command from P1's game: Accepted")) 'off the airship''s edge, as in the game itself'
 Wait-Said 'P1' 'co-op run is starting|co-op run has started' 0
-Wait-Game-State 'P1' 'inRun=True runs=1 play=town,Main,free' 'P1''s own game stays in town and can be played on' 40
+Wait-Game-State 'P1' 'inRun=True runs=1 play=dungeon,Main,free' 'P1''s own game followed into the run and can be played on (step 09)' 60
 Save-Picture (Window 'P1') 'p1-after-departure'
 $n = Runs; $log = @(ServerLog).Count
 [void](Ask 'P1' 'route start'); [void](Wait-Log "Start command from P1's game: Running" 20 'a second command during the run' $log)

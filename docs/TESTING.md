@@ -1467,6 +1467,41 @@ Regressions on the same build: the Slots ([33](../SpacewarTest/Evidence/v0.5.1-b
 - Identity only. Characters and items after a restart are v0.5.3-b, and coming back into a run is v0.5.5-b.
 - The retry when the record cannot be written was not forced to happen.
 - Runs were ended through the game's own Give Up request.
+### v0.5.1-b step 09: input and movement
+
+**Result (2026-12-23, sandbox).** Build `NoahCoop.dll` `54416FA69DB6`, driver `1100963E03E1`. Original saves unchanged in every run.
+
+`Test-LauncherHosting.ps1 -Part Move` runs the hosted server, P1's real game and a second real game. It passed [30 checks](../SpacewarTest/Evidence/v0.5.1-b-move/20261223-011920/steps.log). `-RunOnly` runs just the part in a run. Both games and the server write down every Noah's position in each frame (the `track-*` files), and the test compares them.
+
+- **Alone and together (D5, D7).** P1 moved, then P2 moved and jumped, then both at once. Only the player's own Noah moved. The other game and the server showed it on the way it really took, at most 0.02 units off, facing the same way in the same order. At rest all three agreed after every part.
+- **Slow and lossy link.** Made by the test driver in both games, in both directions. The other window ran behind as below. Nobody drifted, and the player's own Noah is never delayed.
+
+| Latency each way | Added at random | Lost | Other window behind by | Off the real way by at most |
+|---|---|---|---|---|
+| none | none | none | 0.08 to 0.09 s | 0.02 |
+| 100 ms | up to 40 ms | 2 % | 0.35 s | 0.04 |
+| 250 ms | up to 150 ms | 10 % | 0.72 s | 0.10 |
+
+- **Commands for the other character.** Each game sent commands for the other player's character, for no player, out of date, from another room, without a real position and in nobody's name. No character moved. The first five are named in the server log; the last is ignored.
+- **No duplicates, no lost control.** Two Noahs in each game and three on the server (its own is one) at every comparison. When P2 left, P1's game showed nobody; after the return each moved its own again. The prototype's test keys (I, J, K, L) no longer reach the other Noah.
+- **In a run.** Both games followed into the server's first room with the server's seed and moved there. P1 walked to the exit, was told "The way on is not open yet." and could go on playing. After the run both games returned to town through the game's own results and scenes and moved again.
+- **Own saves.** The run is not written to either player's own save. After the run both games saved as usual.
+- Pictures of both windows were checked by eye.
+
+**A fault found by the Reserve part, fixed.** The game saves when a run begins, so following into the run wrote it to the player's own save. P2, closing the game during a run and [opening it again](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261223-004527/steps.log), came back into that run alone. A game now refuses to save while it is in its copy of the server's run. The Reserve part checks that a reopened game is in its own town.
+
+**Regressions.** On the final build: the Reserve ([21](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261223-013923/steps.log)), Slots ([33](../SpacewarTest/Evidence/v0.5.1-b-slots/20261223-012339/steps.log)) and Start ([22](../SpacewarTest/Evidence/v0.5.1-b-start/20261223-013042/steps.log)) parts and `Test-ServerFailures -Case SteamDrop` ([16](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261223-014747/steps.log)). On the build before the save fix (`954112570810`), which changes nothing outside a run a player followed into: the Access ([38](../SpacewarTest/Evidence/v0.5.1-b-access/20261223-003528/steps.log)), Lobby ([22](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261223-004132/steps.log)) and Hosting ([17](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261223-005040/steps.log)) parts, `Test-StartCommand` ([31](../SpacewarTest/Evidence/v0.5.0-b-start/20261223-005310/steps.log)) and `Test-SlotSessions` ([68](../SpacewarTest/Evidence/v0.5.0-b-slots/20261223-005857/steps.log)). `Test-LauncherUnits` (30) ran on an earlier build of this step; the launcher did not change. No crash and no graphics driver error in any of these runs.
+
+**Failed runs.**
+- Movement: [one](../SpacewarTest/Evidence/v0.5.1-b-move/20261222-234902/steps.log) was a trial that stops on purpose, and [one](../SpacewarTest/Evidence/v0.5.1-b-move/20261222-235737/steps.log) had a typing error in the test. In the others the test did not know what the game shows after a first run: the summon stone, two first-time messages and two scenes. They also showed that both games counted as being in the same room for a moment while neither had one; that is fixed.
+- [SteamDrop](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261223-010634/steps.log) failed once: Steam took 119 s for an anonymous login that normally takes seconds, and two login checks were missed. It passed when repeated.
+
+**Not covered.**
+- Both games share one Steam account and one PC, so P2 is a stand-in and the link was slowed by the test driver.
+- Only the run's first room. Moving on through a stage is v0.5.2-b. Until then each game has its own enemies, chests and pickups there, and what a player brings home from its copy is paid by the game itself. Payouts are v0.5.3-b.
+- A player who loses the server during a run stays in its copy of the room, which is not saved. Link loss is steps 12 to 14.
+- The other Noah's look, attacks, effects and HP are step 10.
+
 ### Second PC: first runs on another processor
 
 **Result (2026-12-22, sandbox).** Development now also runs on a second PC (i9-13900KF, 64 GB RAM). Windows on it has no logged processor error, but its processor was not stress-tested. The mod and driver sources are those of step 07's corrected build. This PC compiled them itself with .NET SDK 11, so the hashes differ: `NoahCoop.dll` `0AE70BE912E5`, driver `316D787080E4`. Both builds had no warnings. The saves come from the same `FreshSave`. Original saves unchanged in every test.

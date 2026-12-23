@@ -1,0 +1,119 @@
+{
+  "build": {
+    "launcher": "ADE0AA7D3CC7",
+    "noahCoop": "954112570810",
+    "driver": "1100963E03E1"
+  },
+  "checks": [
+    {
+      "check": "P1's game makes one two-slot lobby that names the hosted server",
+      "passed": true,
+      "detail": "members 1/2, the lobby names the ID in the server's profile"
+    },
+    {
+      "check": "the lobby came after the server answered P1's game",
+      "passed": true,
+      "detail": "the server answered after 6.0 s and 7 hello(s)"
+    },
+    {
+      "check": "a probe works in each direction for P1's game",
+      "passed": true,
+      "detail": "the server answered a hello and P1's game answered the server's probe"
+    },
+    {
+      "check": "a lobby without a server ID is refused and not entered",
+      "passed": true,
+      "detail": "attached False, nothing asked"
+    },
+    {
+      "check": "an ID that is no game server is refused (a number)",
+      "passed": true,
+      "detail": "attached False, nothing asked"
+    },
+    {
+      "check": "an ID that is no game server is refused (a player's ID)",
+      "passed": true,
+      "detail": "attached False, nothing asked"
+    },
+    {
+      "check": "an old server ID is refused and the lobby is not entered",
+      "passed": true,
+      "detail": "asked it, no answer, attached False"
+    },
+    {
+      "check": "Join Friend resolves the current server ID and attaches",
+      "passed": true,
+      "detail": "same ID as the server's profile, world at Town0001"
+    },
+    {
+      "check": "a probe works in each direction for P2's game",
+      "passed": true,
+      "detail": "the server answered a hello and P2's game answered the server's probe"
+    },
+    {
+      "check": "the lobby is repaired without help (its server ID is missing)",
+      "passed": true,
+      "detail": "same lobby, right ID for both games, P2 attached"
+    },
+    {
+      "check": "the lobby is repaired without help (it names another server)",
+      "passed": true,
+      "detail": "same lobby, right ID for both games, P2 attached"
+    },
+    {
+      "check": "the lobby is repaired without help (its server ID is changing)",
+      "passed": true,
+      "detail": "same lobby, right ID for both games, P2 attached"
+    },
+    {
+      "check": "the lobby is repaired without help (its route mark is missing)",
+      "passed": true,
+      "detail": "same lobby, right ID for both games, P2 attached"
+    },
+    {
+      "check": "the lobby's owner cannot control the world",
+      "passed": true,
+      "detail": "forged commands ignored; 8ea81b8be39f490ca872e9093f7bd6a2 2026-12-23T00:41:50.4785861Z state= where= save=53962A1FD655"
+    },
+    {
+      "check": "neither game became the prototype's host or guest",
+      "passed": true,
+      "detail": "Hosting and PlayingOnline are false in both games"
+    },
+    {
+      "check": "the route comes back after the server's Steam login was lost",
+      "passed": true,
+      "detail": "same process, lobby and both games back"
+    },
+    {
+      "check": "a refused write is not reported as ready",
+      "passed": true,
+      "detail": "P1 is told it is trying again, P2 waits"
+    },
+    {
+      "check": "the watchdog's restarted server has a new Steam ID",
+      "passed": true,
+      "detail": "new process, new ID"
+    },
+    {
+      "check": "the same lobby was refreshed before P2 attached again",
+      "passed": true,
+      "detail": "detached > the lobby names the server > the server answered > attached"
+    },
+    {
+      "check": "the old ID was never used again",
+      "passed": true,
+      "detail": "attached only to the new ID"
+    },
+    {
+      "check": "Stop Hosting closes the lobby and nothing opens another",
+      "passed": true,
+      "detail": "P1 left it, P2 is attached to nothing"
+    },
+    {
+      "check": "a two-game lobby without a server still works",
+      "passed": true,
+      "detail": "P1 hosts it, P2 entered it, no server asked"
+    }
+  ]
+}

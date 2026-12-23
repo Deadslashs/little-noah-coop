@@ -116,7 +116,7 @@ $n = @(ServerLog).Count
 Press (Wait-Id $main 'StartRun') 'Start run'
 [void](Wait-Log 'Room checkpoint: stg_.* saved to slot 1: True' 240 'the first room checkpoint' $n)
 $sl = Slots; $p1s = Ask 'P1' 'route status'; $st = Ask 'P2' 'route status'
-Check 'both players keep their slots into a run' ($sl -match 'slot1=P1 in1=True character1=none slot2=A in2=True character2=none' -and (Field $p1s 'slot') -eq '1' -and (Field $st 'slot') -eq '2') 'their characters stay in town until input reaches them (step 09)'
+Check 'both players keep their slots into a run' ($sl -match 'slot1=P1 in1=True character1=\S+ slot2=A in2=True ' -and (Field $p1s 'slot') -eq '1' -and (Field $st 'slot') -eq '2') 'their characters come in with their own games (step 09)'
 Check 'nobody comes in during a run' (Extra 'B' 'InRun') $extra
 [void](Ask 'P2' 'route hold on')
 Wait-Slots 'slot2=A in2=False' 'P2 left during the run'
@@ -131,7 +131,7 @@ function End-Run([string]$what) {
     [void](Driver 'endrun giveup' 'endrun: ')
     [void](Wait-Log 'Slots: P2 is connected again' 120 "back in town after $what" $n)
     [void](Wait-Status $main 'Ready: waiting in town' 90 'ready for another run')
-    Wait-World 'P2' 'Admitted' 'in town again'; Wait-Slots $bothIn 'both in after the run'
+    Wait-World 'P2' 'Admitted' 'in town again'; Return-Home; Wait-Slots $bothIn 'both in after the run'
     Check "a slot kept through $what is its player's again in town" ($true) 'P2 was waiting and came back in'
 }
 if (!$RunOnly) { End-Run 'the first run' }

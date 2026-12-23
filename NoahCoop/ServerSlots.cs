@@ -34,7 +34,7 @@ namespace NoahCoop
         static readonly Slot[] slots = { new Slot { Number = 1 }, new Slot { Number = 2 } };
         static readonly Dictionary<ulong, JoinCode> shown = new();   // attachment -> the last answer logged
         static int connected;
-        static float nextCharacters, nextSpawn;
+        static float nextCharacters, nextSpawn, nextMotionFault;
 
         // A run lasts from its start command until the world is back in town, whatever the game's dungeon ID says in between:
         // the start command returns without one and it follows by the next frame. The reservation (S16) must not depend on that.
@@ -106,7 +106,7 @@ namespace NoahCoop
                 if (slot.Player != 0) { slot = null; return JoinCode.Full; }
             }
             bool back = slot.Player != 0;
-            slot.Player = player; slot.Attachment = attachment; slot.Connected = true; slot.Seen = now; slot.From = 0; slot.Ready = false;
+            slot.Player = player; slot.Attachment = attachment; slot.Connected = true; slot.Seen = now; slot.From = 0; slot.Ready = false; Connected(slot);
             ServerMode.Log($"Slots: {Name(slot)} {(back ? "is connected again" : "came in")} as attachment {number}; {Summary}");
             Count();
             return JoinCode.Admitted;
@@ -162,6 +162,8 @@ namespace NoahCoop
                 // A connection the server no longer lets join gives the slot up, but nobody is put out of a run (S16, S34).
                 if (town && ServerAccess.Refused(s.Attachment) is var code && code != JoinCode.None) Disconnect(s, $"may no longer join ({code})");
             }
+            try { Movement(gm, now); }
+            catch (Exception e) { if (now >= nextMotionFault) { nextMotionFault = now + 10; ServerMode.Log("Players: " + e.Message); } }
             if (now < nextCharacters) return;
             nextCharacters = now + .5f;
             try { Characters(gm, town, now); }
@@ -169,8 +171,9 @@ namespace NoahCoop
         }
 
         // ---- One character per slot ----
-        // An instance of the game's own Noah, made as the prototype makes its second one (SecondPlayer). Until input
-        // reaches it (step 09) it stands in town without colliders and takes part in nothing; it does not go on runs.
+        // An instance of the game's own Noah, made as the prototype makes its second one (SecondPlayer). Its player moves it
+        // (step 09, ServerPlayers). It has no colliders. In town it is there as soon as the player is, in a run once that
+        // player's game has reached the room.
         static GameManager Manager => ProbeBehaviour.Manager is { } gm && !gm.WasCollected ? gm : null;
         static bool InTown(GameManager gm) =>
             gm != null && gm.IsGameStarted() && !gm.IsLoading() && gm.GetStageMng() != null && !InDungeon(gm) && !gm.GetStateTarget().IsReserve();
@@ -184,11 +187,13 @@ namespace NoahCoop
 
         static void Characters(GameManager gm, bool town, float now)
         {
-            if (!town) { ClearCharacters("the world left town"); return; }
+            bool inRun = InDungeon(gm) && haveRoom && !gm.GetStateTarget().IsReserve();
+            if (!town && !inRun) { ClearCharacters("the world is changing"); return; }
             foreach (var s in slots)
             {
                 if (s.Chara != null && !Listed(gm, s.Chara)) { s.Chara = null; ServerMode.Log($"Slots: the game released {Name(s)}'s character"); }
-                if (s.Connected && s.Chara == null && now >= nextSpawn && gm.mState.state == GameStateType.Main && gm.IsFreePlay()) Spawn(gm, s, now);
+                if (inRun && s.Chara != null && !InRoom(s, now)) RemoveCharacter(s, "its player is not in this room");
+                if (s.Connected && s.Chara == null && (town || InRoom(s, now)) && now >= nextSpawn && gm.mState.state == GameStateType.Main && gm.IsFreePlay()) Spawn(gm, s, now);
                 if (s.Chara == null) continue;
                 foreach (var c in s.Chara.GetComponentsInChildren<Collider2D>(true)) if (c.enabled) c.enabled = false;
                 foreach (var b in s.Chara.GetComponentsInChildren<Rigidbody2D>(true)) if (b.simulated) b.simulated = false;

@@ -13,7 +13,7 @@ internal static class DualSession
     static int seed;
     [HarmonyPrefix,HarmonyPatch(typeof(StageManager),nameof(StageManager.SetDungeon))]
     static void CommonStart(ref int __3){
-        if(Ready)return;
+        if(Ready || Environment.GetEnvironmentVariable("NOAH_NATIVE_LOBBY")=="1")return;   // on a co-op server the run's seed is the server's
         DriverLoop.Log("Starting dungeon seed "+__3+" -> "+seed);
         __3=seed;
     }

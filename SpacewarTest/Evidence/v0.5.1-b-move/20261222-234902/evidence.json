@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "step": "09",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D5",
+    "D7"
+  ],
+  "timestampUtc": "2026-12-22T23:50:45.4745115Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "5B49D38978894895ED1A5F77D3F6ED0EF3C85F1094B4F00AA5E59B9D70D1FAF5",
+    "noahCoopShort": "5B49D3897889",
+    "testDriverSha256": "0BD2D2A018D4F2CE054E3D9ED386F68567665ABB5227E283F27B01638B2207B6",
+    "testDriverShort": "0BD2D2A018D4",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "watchdog-4:watchdog",
+      "server-5:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 113520,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-22T23:49:06.7630929Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 78416,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-22T23:49:47.8278635Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 86360,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-22T23:49:50.0350331Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-4",
+        "role": "watchdog",
+        "pid": 111280,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-234902\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-22T23:50:40.1174542Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-5",
+        "role": "server",
+        "pid": 104552,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-234902\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-234902\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\642b33d69b9a4f7c83f2a85980206cf8\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-234902\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261222-234902\\Watch\\server\"",
+        "startedUtc": "2026-12-22T23:50:40.6294212Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261222-234902 (LauncherHosting, step 09). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Each player moves their own Noah. The other game and the server show it at the same place, facing the same way, also over a slow and lossy link and in the run's first room. Commands for another player's character change nothing."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "BFCC68E0E04E",
+      "noahCoop": "5B49D3897889",
+      "driver": "0BD2D2A018D4"
+    },
+    "checks": [
+      {
+        "check": "on arrival: all three agree at rest",
+        "passed": true,
+        "detail": "P1 at 10.640,0.025,Right; P2 at 10.640,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+      },
+      {
+        "check": "P1 alone: all three agree at rest",
+        "passed": true,
+        "detail": "P1 at 9.773,0.025,Right; P2 at 10.640,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+      },
+      {
+        "check": "P2 alone: all three agree at rest",
+        "passed": true,
+        "detail": "P1 at 9.773,0.025,Right; P2 at 10.173,0.025,Right; Noahs in P1's game 2, P2's 2, the server 3 with its own"
+      }
+    ]
+  },
+  "failures": [
+    "probe ends here"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, so latency and loss were made by the test driver. Looks, attacks and effects are step 10, encounters step 11, moving on through a stage v0.5.2-b."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-failure-bepinex.log",
+      "01-failure-driver-trace.log",
+      "01-failure-watchdog-status.txt",
+      "01-failure-watchdog.log",
+      "01-failure-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-failure.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt",
+      "track-p1-P1.log",
+      "track-p1-P2.log",
+      "track-p1-server.log",
+      "track-p2-P1.log",
+      "track-p2-P2.log",
+      "track-p2-server.log"
+    ]
+  }
+}

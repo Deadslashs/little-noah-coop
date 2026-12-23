@@ -68,6 +68,24 @@ function Start-P2([string]$say) {
         if ($t -match "Save path verified=True .*$session" -and $t -match 'Seeded save in play') { return $true }; return $null })
 }
 
+# After a run each game shows its own results (step 09): press them away, as the players would, with what the game shows after them.
+$homeTries = 0
+function Return-Home([string[]]$who = @('P1', 'P2')) {
+    foreach ($w in $who) {
+        if ($w -eq 'P2' -and (!$p2 -or $p2.HasExited)) { continue }
+        $dir = Join-Path $(if ($w -eq 'P1') { $testRoot } else { $guestRoot }) 'SpacewarTest\GameDriver'
+        [void](Wait-ServerCondition -Context $ctx -Description "$w's own game is back in town, past its results" -Seconds 90 -Condition {
+            $play = Field (Ask $w 'route status') 'play'
+            # Between two scenes the game is free for a frame, so it must still be free a moment later.
+            if ($play -eq 'town,Main,free') { Start-Sleep 2; if ((Field (Ask $w 'route status') 'play') -eq 'town,Main,free') { return $true }; return $null }
+            # The results, then the game's first-time message (A turns its page, B closes it), then its scenes (Y held skips them).
+            $press = if ($play -like 'town,Event*') { 'seq 0 0 2400 Y; 0 0 200' } elseif ($homeTries % 2) { 'seq 0 0 200 A; 0 0 500; 0 0 200 B; 0 0 200' } else { 'resultclick' }
+            [IO.File]::WriteAllText("$dir\home.tmp", $press); Move-Item -LiteralPath "$dir\home.tmp" -Destination "$dir\command.txt" -Force; Start-Sleep 1
+            if (++$script:homeTries % 8 -eq 0) { Save-Picture $(if ($w -eq 'P1') { (Get-Process -Id @(Games)[0].ProcessId).MainWindowHandle } else { (Get-Process -Id $p2.Id).MainWindowHandle }) "$w-results-$homeTries" }
+            return $null })
+    }
+}
+
 # ---- Two players in one world (the Slots and Reserve parts) ----
 $playerA = '76561201960265729'; $playerB = '76561201960265730'   # stand-ins; not accounts of ours
 $serverTrace = "$serverCopy\SpacewarTest\GameDriver\trace.log"

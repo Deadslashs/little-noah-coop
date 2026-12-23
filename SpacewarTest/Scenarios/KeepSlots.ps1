@@ -29,10 +29,11 @@ function Crash-Server([string]$tag) {
 function Wait-Access([string]$who, [string]$code, [string]$why, [int]$seconds = 40) {
     [void](Wait-ServerCondition -Context $ctx -Description "$who`: $code ($why)" -Seconds $seconds -Condition { $script:st = Ask $who 'route status'; if ((Field $st 'access') -eq $code) { return $true }; return $null })
 }
-function End-Run([string]$what) {
+function End-Run([string]$what, [switch]$KeepResults) {
     $script:endLog = @(ServerLog).Count
     [void](Driver 'endrun giveup' 'endrun: ')
     [void](Wait-Log 'Status ready: Ready: waiting in town' 150 "back in town after $what" $script:endLog)
+    if (!$KeepResults) { Return-Home }
 }
 
 # ---- A run of P1 and A ----
@@ -67,6 +68,9 @@ Start-P2 'sandbox=A'
 Wait-World 'P2' 'Reserved' 'A is recognized' 60
 Check 'the guest is recognized without a repeat invitation' ((Slots) -match 'slot2=A in2=False') 'its invitation was taken back; it waits for town (live entry is v0.5.5-b)'
 [void](Wait-ServerCondition -Context $ctx -Description 'P2 is told' -Seconds 15 -Condition { if ((Said 'P2') -match 'Your place is kept') { return $true }; return $null })
+$play = ''; $until = (Get-Date).AddSeconds(40)
+while ($play -notlike '*,Main,free' -and (Get-Date) -lt $until) { Start-Sleep 1; $play = Field (Ask 'P2' 'route status') 'play' }
+Check 'a reopened game is in its own town, not alone in the run' ($play -eq 'town,Main,free') "$play; the run was never written to its save"
 Save-Picture (Get-Process -Id $p2.Id).MainWindowHandle 'p2-place-kept'
 
 # ---- The server crashes during the run ----

@@ -51,6 +51,7 @@ namespace NoahCoop
             h.PatchAll(typeof(ChestSync));
             h.PatchAll(typeof(WorldSync));
         h.PatchAll(typeof(RunStart));
+        h.PatchAll(typeof(PlayerLink));
             h.PatchAll(typeof(RemoteSummons));
             h.PatchAll(typeof(SecondPlayer));
             PhaseProbe.Init();
@@ -109,6 +110,7 @@ namespace NoahCoop
 
         void LateUpdate()
         {
+            if (!ServerMode.Active && PlayerLink.Active) { Watchdog.At("Render"); PlayerLink.Render(); Watchdog.Beat(); return; }
             if (ServerMode.Active || !SteamLobby.PlayingOnline) return;
             Watchdog.At("Render"); OnlinePlayers.Render(); Watchdog.Beat();
         }
@@ -134,15 +136,16 @@ namespace NoahCoop
             if (Keyboard.current?.f4Key.wasPressedThisFrame == true) TestPeer.Toggle();
             Watchdog.At("SteamLobby"); if (TestPeer.Active) TestPeer.Poll(); else SteamLobby.Tick();
             Watchdog.At("OnlinePlayers"); if (SteamLobby.PlayingOnline) OnlinePlayers.Tick();
+            else if (PlayerLink.Tick()) { }   // the other Noah is the other player's: no test keys move it
             else SecondPlayer.Tick();
             Watchdog.Beat();
 
             var kb = Keyboard.current;
             if (kb == null) return;
-            if (!SteamLobby.PlayingOnline && kb.f9Key.wasPressedThisFrame)
+            if (!SteamLobby.PlayingOnline && !PlayerLink.Active && kb.f9Key.wasPressedThisFrame)
                 SecondPlayer.Spawn(kb.shiftKey.isPressed ? Game.BattleCharaData.CharaType.Player : Game.BattleCharaData.CharaType.Ally);
-            if (!SteamLobby.PlayingOnline && kb.f10Key.wasPressedThisFrame) SecondPlayer.Despawn("F10");
-            if (!SteamLobby.PlayingOnline && kb.f11Key.wasPressedThisFrame) SecondPlayer.TeleportToP1();
+            if (!SteamLobby.PlayingOnline && !PlayerLink.Active && kb.f10Key.wasPressedThisFrame) SecondPlayer.Despawn("F10");
+            if (!SteamLobby.PlayingOnline && !PlayerLink.Active && kb.f11Key.wasPressedThisFrame) SecondPlayer.TeleportToP1();
             if (!kb.f8Key.wasPressedThisFrame) return;
 
             Plugin.L.LogInfo("[probe] ---- F8 dump ----");

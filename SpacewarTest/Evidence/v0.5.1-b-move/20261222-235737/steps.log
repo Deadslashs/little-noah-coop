@@ -1,0 +1,55 @@
+2026-12-22T23:57:37.9325260Z Evidence 20261222-235737 (LauncherHosting, step 09). NoahCoop=not-applicable TestDriver=not-loaded
+2026-12-22T23:57:40.3765451Z FAILED: At <repo>\SpacewarTest\Scenarios\MovePlayers.ps1:27 char:130
++ … ((Join-Path $drivers[$who] 'moves.log'))) { $w = ($l -split ' ')[$col …
++                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Unexpected token 'moves.log'))) { $w = ($l -split '' in expression or statement.
+
+At <repo>\SpacewarTest\Scenarios\MovePlayers.ps1:36 char:18
++         foreach (var s in shown) {
++                  ~
+Missing variable name after foreach.
+The correct form is: foreach ($a in $b) {...}
+
+At <repo>\SpacewarTest\Scenarios\MovePlayers.ps1:36 char:18
++         foreach (var s in shown) {
++                  ~~~
+The 'var' keyword is not supported in this version of the language.
+
+At <repo>\SpacewarTest\Scenarios\MovePlayers.ps1:34 char:84
++ … ic double[] Compare(double[][] real, double[][] shown, double back) {
++                                                                       ~
+Missing closing '}' in statement block or type definition.
+
+At <repo>\SpacewarTest\Scenarios\MovePlayers.ps1:32 char:27
++ public static class Path9 {
++                           ~
+Missing closing '}' in statement block or type definition.
+
+At <repo>\SpacewarTest\Scenarios\MovePlayers.ps1:27 char:44
++ function Turns([string]$who, [int]$column) { $last = '; $all = foreac …
++                                            ~
+Missing closing '}' in statement block or type definition.
+
+At <repo>\SpacewarTest\Scenarios\MovePlayers.ps1:36 char:32
++         foreach (var s in shown) {
++                                ~
+Unexpected token ')' in expression or statement.
+
+At <repo>\SpacewarTest\Scenarios\MovePlayers.ps1:37 char:29
++             if (s[0] - back < real[0][0]) continue;
++                             ~
+The '<' operator is reserved for future use.
+
+At <repo>\SpacewarTest\Scenarios\MovePlayers.ps1:37 char:41
++             if (s[0] - back < real[0][0]) continue;
++                                         ~
+Missing statement block after if ( condition ).
+
+At <repo>\SpacewarTest\Scenarios\MovePlayers.ps1:39 char:31
++             for (int i = 1; i < real.Length; i++) {
++                               ~
+The '<' operator is reserved for future use.
+
+Not all parse errors were reported.  Correct the reported errors and try again. at <ScriptBlock>, <repo>\SpacewarTest\Scenarios\Test-LauncherHosting.ps1: line 146
+2026-12-22T23:57:46.6855219Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-22T23:57:46.7503852Z RESULT: FAIL

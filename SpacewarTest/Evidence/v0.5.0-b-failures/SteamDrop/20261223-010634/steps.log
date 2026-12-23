@@ -1,0 +1,40 @@
+2026-12-23T01:06:34.8808638Z Evidence 20261223-010634 (ServerFailure-SteamDrop, step 03). NoahCoop=954112570810 TestDriver=1100963E03E1
+2026-12-23T01:06:36.4636369Z SteamServerTest.exe 6D2E67BAE2A5
+2026-12-23T01:06:36.5302025Z run1 server started without graphics, pid 114548
+2026-12-23T01:06:48.9950109Z waiting 103 s so the outages begin past the 90 s first-logon limit
+2026-12-23T01:08:36.6154084Z probe probe-before: exit 0; 2026-12-23T01:08:36.5571386Z PROBE status=ANSWERED server=type 4, ...5192 elapsedMs=4271 hellos=12 where=ma_0101_A_sta / 2026-12-23T01:08:36.5576032Z Done.
+2026-12-23T01:08:36.6319265Z command: failsteam logoff
+2026-12-23T01:08:44.3542114Z probe probe-old-id: exit 2; 2026-12-23T01:08:44.3352210Z PROBE status=NO_ANSWER server=type 4, ...5192 elapsedMs=7005 hellos=20 / 2026-12-23T01:08:44.3355748Z Done.
+2026-12-23T01:09:10.5013260Z probe probe-after: exit 0; 2026-12-23T01:09:10.4825115Z PROBE status=ANSWERED server=type 4, ...5192 elapsedMs=4 hellos=1 where=ma_0101_A_sta / 2026-12-23T01:09:10.4827926Z Done.
+2026-12-23T01:09:10.5134053Z command: failsteam refuse 4
+2026-12-23T01:09:10.5342586Z command: failsteam logoff
+2026-12-23T01:11:36.6586859Z probe probe-after-kept-away: exit 0; 2026-12-23T01:11:36.6364045Z PROBE status=ANSWERED server=type 4, ...5192 elapsedMs=4107 hellos=12 where=ma_0101_A_sta / 2026-12-23T01:11:36.6367697Z Done.
+2026-12-23T01:11:36.6669977Z command: failsteam status
+2026-12-23T01:11:37.2246151Z command: failsteam lockid 15
+2026-12-23T01:11:37.7676907Z command: failsteam refuse 1
+2026-12-23T01:11:38.3143237Z command: failsteam logoff
+2026-12-23T01:12:00.0804259Z command: failsteam logoff
+2026-12-23T01:12:00.6492451Z command: failsteam lockid 25
+2026-12-23T01:12:27.7258871Z probe probe-after-locked-write: exit 0; 2026-12-23T01:12:27.7082429Z PROBE status=ANSWERED server=type 4, ...5192 elapsedMs=25 hellos=1 where=ma_0101_A_sta / 2026-12-23T01:12:27.7085263Z Done.
+2026-12-23T01:12:28.8266407Z run1 mod log errors: 0
+2026-12-23T01:12:28.8431525Z run2 server started without graphics, pid 115892
+2026-12-23T01:14:42.1159307Z probe probe-run2: exit 2; 2026-12-23T01:14:42.0958637Z PROBE status=NO_ANSWER server=type 4, ...3019 elapsedMs=12005 hellos=34 / 2026-12-23T01:14:42.0962919Z Done.
+2026-12-23T01:14:42.1234229Z probe probe-run2 was not answered; trying once more
+2026-12-23T01:14:54.2941729Z probe probe-run2-retry: exit 2; 2026-12-23T01:14:54.2762402Z PROBE status=NO_ANSWER server=type 4, ...3019 elapsedMs=12015 hellos=34 / 2026-12-23T01:14:54.2765570Z Done.
+2026-12-23T01:14:55.3334446Z run2 mod log errors: 0
+2026-12-23T01:14:55.3526100Z ok: the first probe answered through the server ID
+2026-12-23T01:14:55.3558730Z ok: while the login is lost the old ID file is removed
+2026-12-23T01:14:55.3595397Z ok: while the login is lost the server reports itself unavailable
+2026-12-23T01:14:55.3626847Z ok: while the login is lost the server's ID does not answer
+2026-12-23T01:14:55.3656158Z ok: the current server ID is written again and answers
+2026-12-23T01:14:55.3689036Z ok: with Steam kept away, four attempts were refused and the fifth logged on
+2026-12-23T01:14:55.3717197Z ok: the attempts waited 10, 20, 40, then 60 s at the cap
+2026-12-23T01:14:55.3751777Z ok: the status named each attempt
+2026-12-23T01:14:55.3784045Z ok: after Steam returned, the current ID is written again and answers
+2026-12-23T01:14:55.3831927Z ok: with the ID file locked at the loss, the removal failed, was retried and succeeded while the login was still lost
+2026-12-23T01:14:55.3864512Z ok: with the ID file locked at the logon, the server stayed unavailable until the current ID was written, then it answered
+2026-12-23T01:14:55.3896254Z ok: an outage after the first 90 s does not report a first-logon timeout, and the logon names the outage time
+2026-12-23T01:14:55.3930813Z ok: the same server process ran throughout (no restart)
+2026-12-23T01:14:55.3963283Z ok: a killed server leaves its ID file; the next process removes it before its own logon
+2026-12-23T01:14:56.7579143Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-23T01:14:56.9525733Z RESULT: KNOWN_DEFECT

@@ -276,7 +276,7 @@ namespace NoahCoop
 
                 P2Ctrl = new PlayerController();
                 P2Ctrl.Character = chara;
-                if (TestPeer.Active || SteamLobby.PlayingOnline)
+                if (TestPeer.Active || SteamLobby.PlayingOnline || PlayerLink.Active)
                 {
                     if (chara.Parameter == null)
                     {

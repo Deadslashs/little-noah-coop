@@ -73,7 +73,7 @@ namespace NoahCoop
         internal static ulong Id { get; private set; }
         static IntPtr server;
         internal static IntPtr Server => server;
-        internal static void Send(ulong to, byte[] data) => SteamAPI_ISteamNetworking_SendP2PPacket(net, to, data, (uint)data.Length, 2, Channel);
+        internal static void Send(ulong to, byte[] data, bool reliable = true) => SteamAPI_ISteamNetworking_SendP2PPacket(net, to, data, (uint)data.Length, reliable ? 2 : 0, Channel);
         static float started, nextReport, waitingSince;
         static bool tried, reportedTimeout, pumpFailed;
         // Step 12: when the login was lost (0 = not lost), the next logon attempt, attempts so far, the lost ID.
@@ -259,13 +259,14 @@ namespace NoahCoop
             ServerSlots.Tick(NetworkAvailable && LoggedOn);
             if (!NetworkAvailable || !LoggedOn) return;
             if (ServerMode.Ready) ServerAccess.Tick();
-            for (int i = 0; i < 16 && SteamAPI_ISteamNetworking_ReadP2PPacket(net, packet, (uint)packet.Length, out uint len, out ulong from, Channel); i++)
+            for (int i = 0; i < 128 && SteamAPI_ISteamNetworking_ReadP2PPacket(net, packet, (uint)packet.Length, out uint len, out ulong from, Channel); i++)
             {
                 bool ours = len == 20 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1;
                 if (ours && packet[3] == 4) { ProbeAnswered(from); continue; }
                 // Coming in and leaving (step 06). Asked too early, a game is told so.
                 if (ours && packet[3] == 7 && ServerSlots.Request(from, packet)) continue;
                 if (ours && packet[3] == 9 && ServerSlots.Leave(from, packet)) continue;
+                if (len == PlayerLink.Size && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 13) { ServerSlots.Command(from, packet); continue; }   // movement (step 09)
                 // Ready and start (step 07).
                 if (len == 25 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 10) { ServerSlots.SetReady(from, packet); continue; }
                 if (len == 24 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 11) { ServerSlots.Start(from, packet); continue; }
