@@ -145,9 +145,8 @@ namespace NoahCoop
             TellAll();
             SayLinks();
             int n = slots.Count(s => s.Connected || s.Waiting);   // a player whose link is lost is not here; one who waits is (S11, S51)
-            if (n == connected) return;
-            connected = n;
-            ServerMode.PlayersChanged(n);   // S11
+            if (n != connected) { connected = n; ServerMode.PlayersChanged(n); }   // S11
+            SaySession();
         }
 
         static string Summary => $"players {slots.Count(s => s.Connected)} of {slots.Length}";
@@ -163,7 +162,7 @@ namespace NoahCoop
             foreach (var s in slots)
             {
                 if (s.Player == 0) continue;
-                if (!s.Connected && s.LostAt == 0 && town && !Held(s, now)) { ServerMode.Log($"Slots: {Name(s)}'s slot is free again: the world is back in town without that player"); bool waited = s.Waiting; s.Player = s.Attachment = s.From = 0; s.Waiting = false; LinkPulse.Forget(s.Number); if (waited) Count(); continue; }
+                if (!s.Connected && s.LostAt == 0 && town && !Held(s, now)) { ServerMode.Log($"Slots: {Name(s)}'s slot is free again: the world is back in town without that player"); bool waited = s.Waiting; s.Player = s.Attachment = s.From = 0; s.Waiting = false; LinkPulse.Forget(s.Number); if (waited) Count(); else SaySession(); continue; }
                 if (!s.Connected && !s.Waiting) continue;
                 if (!hearing) { s.Seen = now + Silence; continue; }
                 // The same player's game may be on its way back over a new connection, which Steam has to confirm first.

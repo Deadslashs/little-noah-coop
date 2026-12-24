@@ -117,7 +117,14 @@ namespace NoahCoop
 
         static string Numbers(Func<Slot, bool> which) => string.Join(",", slots.Where(which).Select(s => s.Number));
         static string LinkLines => $"leader={leader}\nlost={Numbers(s => s.LostAt > 0)}\nwaiting={Numbers(s => s.Waiting)}";
-        static string toldLinks;
+        static string toldLinks, toldSession;
+        // Step 15 (S11, S51): who is connected, who takes part and whose place is reserved are three different things.
+        static void SaySession()
+        {
+            static string N(string n) => n.Length == 0 ? "0" : $"{n.Split(',').Length} (P{n.Replace(",", " P")})";
+            string text = $"{ServerMode.SessionKind(slots.Count(s => s.Connected))}; connected {N(Numbers(s => s.Connected || s.Waiting))}, taking part {N(Numbers(s => s.Connected))}, places reserved {N(Numbers(s => s.Player != 0))}";
+            if (text != toldSession) { toldSession = text; ServerMode.Log("Session: " + text); }
+        }
         static void SayLinks()
         {
             static string P(string n) => n.Length == 0 ? "none" : "P" + n.Replace(",", " P");

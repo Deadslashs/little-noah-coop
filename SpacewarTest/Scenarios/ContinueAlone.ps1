@@ -10,27 +10,9 @@
 . "$PSScriptRoot\MoveTracks.ps1"
 . "$PSScriptRoot\LinkTools.ps1"
 . "$PSScriptRoot\EncounterTools.ps1"
+$checkOpening = $true
 $lead = 'Links: P\d leads'
 function Runs { @(ServerLog | Where-Object { $_ -match 'Starting dungeon' }).Count }
-function Exit-Game([string]$who, [string]$tag) {
-    $script:n = @(ServerLog).Count
-    if ($who -eq 'P1') { $p = Get-Process -Id @(Games)[0].ProcessId; $logs = $gameLogs } else { $p = Get-Process -Id $p2.Id; $logs = $guestLogs }
-    $null = $p.Handle; [void]$p.CloseMainWindow(); $script:closedAt = [DateTimeOffset]::UtcNow
-    if (!$p.WaitForExit(20000)) { throw "$who's game did not close" }
-    Step "$who closed its game"
-    foreach ($x in $logs.Keys) { if (Test-Path -LiteralPath $logs[$x]) { Copy-Item -LiteralPath $logs[$x] -Destination (Join-Path $ctx.EvidenceDir "$tag-$x"); Remove-Item -LiteralPath $logs[$x] -Force } }
-}
-# P1 opens its game again. The launcher offers that only when hosting starts, so P1 does it from Steam; here it is opened as the launcher opened it.
-function Open-P1([string]$tag) {
-    $psi = New-Object System.Diagnostics.ProcessStartInfo($hostExe, '-screen-fullscreen 0 -screen-width 640 -screen-height 360')
-    $psi.UseShellExecute = $false; $psi.WorkingDirectory = $testRoot
-    $v = @{ NOAH_DUAL = 'Host'; NOAH_SESSION = $session; NOAH_PORT = "$(Get-Random -Minimum 31000 -Maximum 46000)"; NOAH_WIDTH = '640'; NOAH_HEIGHT = '360'; NOAH_QA_INPUT = '1'; NOAH_BRIDGE = '0'
-        NOAH_NATIVE_LOBBY = '1'; NOAH_ROUTE_PORT = "$routePort"; NOAH_GOD = '1'; NOAH_LOAD = '1'; SteamAppId = '1883260'; SteamGameId = '1883260' }
-    foreach ($k in $v.Keys) { $psi.EnvironmentVariables[$k] = $v[$k] }
-    [void]$ctx.ActiveProcesses.Add([Diagnostics.Process]::Start($psi))
-    Launcher-Says "while P1's game opens ($tag) nobody is told to open it" 'Your game is open but not in the co-op world yet'
-    Wait-Game $tag
-}
 function Step-Alone([string]$who) {
     $i = $who.Substring(1); $a = Moves 'server'; $from = Spot (Field (Moves $who) 'own')
     Send-Driver $who 'seq -1 0 600; 0 0 300'; Start-Sleep 2

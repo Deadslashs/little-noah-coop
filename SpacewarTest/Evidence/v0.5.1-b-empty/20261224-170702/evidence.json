@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "step": "15",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S11",
+    "S51"
+  ],
+  "timestampUtc": "2026-12-24T17:08:19.4820670Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "2152F79ED99B87E9A484E36009ECBF75E25AE67DAA730A2D9C08CE4F4D114B47",
+    "noahCoopShort": "2152F79ED99B",
+    "testDriverSha256": "5B4A64674EC22E174181FD9C3DF56FD1E1909A6D0971ABBAE772A54BDA66E396",
+    "testDriverShort": "5B4A64674EC2",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server",
+      "watchdog-5:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 83772,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\control-empty\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-24T17:07:05.9788771Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 3132,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-24T17:07:37.4408087Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 81372,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-24T17:07:39.6341767Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 77680,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-170702\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-170702\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\3721cac4145d457b8b1f469aa02ab158\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-170702\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-170702\\Watch\\server\"",
+        "startedUtc": "2026-12-24T17:08:00.6074434Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-5",
+        "role": "watchdog",
+        "pid": 92588,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\control-empty\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-170702\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-24T17:08:14.2522616Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261224-170702 (LauncherHosting, step 15). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "The empty session begins with the loss of the last connection. Time stops, the server stays reachable, and it saves and stops at the limit. A connected player who waits prevents it."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "F5EB5CE28FD8",
+      "noahCoop": "2152F79ED99B",
+      "driver": "5B4A64674EC2"
+    },
+    "checks": [
+      {
+        "check": "waiting for the first player is no empty session",
+        "passed": true,
+        "detail": "S11: a player connected; the empty-session timeout (15 min) applies from now on"
+      },
+      {
+        "check": "with both players the world runs and no time does",
+        "passed": true,
+        "detail": "link: server part1=True waiting1=False lost1=False kept1=True attached1=True part2=True waiting2=False lost2=False kept2=True attached2=True leader=1 connected=2 empty=False frozen=False state=Main dt=0.0011 runs=Battle+Player+Object+Chara+Effect+Map+Camera+HUD+Popup+Window ready=True left=none"
+      }
+    ]
+  },
+  "failures": [
+    "Timed out after 12s waiting for the server: nobody is connected and the world stands still"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "The links were cut inside the games, and the driver made the empty session older instead of waiting out 15 minutes. Fights are v0.5.5-b."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-failure-bepinex.log",
+      "01-failure-driver-trace.log",
+      "01-failure-watchdog-status.txt",
+      "01-failure-watchdog.log",
+      "01-failure-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-failure.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

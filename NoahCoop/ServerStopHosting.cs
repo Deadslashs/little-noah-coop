@@ -137,6 +137,7 @@ namespace NoahCoop
         static bool StopChoices(GameManager gm, float now)
         {
             if (!initialized || holdReason != null || suspendHold != null) return false;
+            if (LiftForStop(gm, now)) return true;
             if (giveupToken != null && (runEnding || RunId(gm) != giveupRun)) ExpireGiveup(runEnding || RunId(gm) == null ? "its run has ended" : "its run is no longer the one in progress");
             if (File.Exists(CancelFile) && TakeFile(CancelFile))
             {

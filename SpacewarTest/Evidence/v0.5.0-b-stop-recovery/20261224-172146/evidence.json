@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "step": "10",
+  "scenario": "StopRecovery",
+  "decisions": [
+    "S08",
+    "S25",
+    "S26",
+    "S27"
+  ],
+  "timestampUtc": "2026-12-24T17:27:10.4537939Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "C5B99C3E1515F255574FB1C4AE57E67422CE549AFD7461885707636A45061778",
+    "noahCoopShort": "C5B99C3E1515",
+    "testDriverSha256": "5B4A64674EC22E174181FD9C3DF56FD1E1909A6D0971ABBAE772A54BDA66E396",
+    "testDriverShort": "5B4A64674EC2",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "slot-session",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "-noah-save-audit",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server",
+      "run2:server",
+      "run3:server",
+      "run4:server",
+      "run5:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 65724,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-24T17:21:47.1821867Z",
+        "stoppedUtc": "2026-12-24T17:23:28.5484850Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 794.2,
+        "cpuSeconds": 104.25,
+        "respondingSamples": 117,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run2",
+        "role": "server",
+        "pid": 83076,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run2-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 2 -noah-playthrough ffff6666 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-24T17:23:28.8254069Z",
+        "stoppedUtc": "2026-12-24T17:24:06.8772865Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 792.4,
+        "cpuSeconds": 39.27,
+        "respondingSamples": 99,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run3",
+        "role": "server",
+        "pid": 82128,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run3-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-24T17:24:07.0455507Z",
+        "stoppedUtc": "2026-12-24T17:24:27.1444268Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 732.8,
+        "cpuSeconds": 20.44,
+        "respondingSamples": 33,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run4",
+        "role": "server",
+        "pid": 127560,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run4-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-24T17:24:27.2175938Z",
+        "stoppedUtc": "2026-12-24T17:25:18.8146836Z",
+        "exitCode": 0,
+        "peakWorkingSetMB": 791.3,
+        "cpuSeconds": 54.02,
+        "respondingSamples": 139,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "run5",
+        "role": "server",
+        "pid": 2752,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run5-unity.log\" -noah-sessions \"<work>\\sessions\" -noah-slot 1 -noah-playthrough eeee5555 -noah-seed \"<work>\\seed-early\\SaveData00.sav\" -noah-session-template \"<work>\\template\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-save-audit -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-24T17:25:18.9655462Z",
+        "stoppedUtc": "2026-12-24T17:27:07.5916443Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 684.4,
+        "cpuSeconds": 112.89,
+        "respondingSamples": 168,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261224-172146 (StopRecovery, step 10). NoahCoop=C5B99C3E1515 TestDriver=5B4A64674EC2",
+    "command: endrun giveup",
+    "command: nextroom",
+    "command: endrun giveup",
+    "command: failcheckpoint crash-commit",
+    "command: endrun giveup",
+    "command: savestate",
+    "command: failsave refuse 1",
+    "command: failsave delay-write 30"
+  ],
+  "expectations": [
+    "A Give Up request dies with its run; a stop between the game's town save and its record recovers to town; an unverified Save & Quit holds for P1 with the last valid checkpoint; a stop during the suspension's publication restarts consistently; deeper suspension restores room, seed, position and facing; Save & Quit in town restarts in normal hosting without starting a run; the session summary follows the checkpoint in use."
+  ],
+  "observed": {
+    "checks": [
+      "a Give Up request is void once its run ends by itself, and its request file is removed",
+      "the old token is ignored in the next run, which goes on unaffected",
+      "the next run keeps saving its rooms",
+      "the stop came after the game's town save and before the server recorded it (room record still the run's; the run-end record keeps the run's last save)",
+      "a newer town save from another session at the same difficulty is not taken for the run's return to town: nothing is recorded and the server blocks",
+      "the restart keeps the game's town save after the recorded run end, records town and removes the run-end record",
+      "hosting goes on from town after that recovery",
+      "an unverified Save & Quit records nothing, keeps the last valid checkpoint and holds for P1 instead of quitting",
+      "a retry does not take the save from before Save & Quit as the suspension",
+      "P1's end stops hosting with the last valid checkpoint unchanged, and the summary gives that checkpoint's own time",
+      "the restart keeps the checkpoint's own time in the summary (2026-12-24T17:24:54.1439139Z), not the time of the restart",
+      "the restart resumes from the last valid checkpoint, and the session summary names it",
+      "a Save & Quit save that has not landed yet is not verified: the server holds with the last valid checkpoint"
+    ],
+    "runEndRecord": "NoahRunEnd 2\r\nroom=430305194033 0 643690135 7448725296514162542 29556 54 0 -0.34500027 0.024999946 0 1 6863872187816304435 30787833919778865\r\nresults=16047BBDA884B6BAEB842AE4CCAD9813FE55FCBE4601470A1307B24AA14310B6\r\ntype=InitDungeon\r\ngiveup=0\r\nat=2026-12-24T17:23:19.4663999Z\r\n",
+    "substituted": {
+      "refused": "2026-12-24T17:24:09.1222964Z The run-end record does not explain the slot: the slot's play time (177.5 s) does not continue from the run's end (231.7 s). It is not used",
+      "status": "state=blocked\r\nstep=World initialization blocked; see the server log\r\nsince=2026-12-24T17:24:23.8142509Z\r\n"
+    }
+  },
+  "failures": [
+    "Timed out after 60s waiting for the late save to land"
+  ],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "run2-mod.log",
+      "run2-phase.log",
+      "run2-server.log",
+      "run2-trace.log",
+      "run3-mod.log",
+      "run3-phase.log",
+      "run3-server.log",
+      "run3-trace.log",
+      "run4-mod.log",
+      "run4-phase.log",
+      "run4-server.log",
+      "run4-trace.log",
+      "run5-mod.log",
+      "run5-phase.log",
+      "run5-server.log",
+      "run5-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

@@ -1665,7 +1665,7 @@ Slots now allows for Steam taking longer than 10 s to confirm a new ticket (12 s
 
 **Not covered.**
 
-- **The server's empty-session freeze (S11) does not stop time.** It opens the menu the direct way described above: with nobody connected the server reported `frozen=True` but `state=Main` and time running. Nobody can act meanwhile, but the simulation goes on. This was reported as working in v0.5.0-b; it is to be corrected in step 15, which owns empty sessions.
+- **The server's empty-session freeze (S11) does not stop time.** It opens the menu the direct way described above: with nobody connected the server reported `frozen=True` but `state=Main` and time running. Nobody can act meanwhile, but the simulation goes on. This was reported as working in v0.5.0-b; step 15, which owns empty sessions, [corrected it](#v051-b-step-15-distinguish-empty-and-inactive-sessions).
 - The cuts are made inside the game by the test driver. Both games use one Steam account on one PC, so a real internet failure and Steam's cancelled ticket for a remote P2 remain for the two-PC tests (v0.5.6-b).
 - A lost Steam login was left to [step 13](#v051-b-step-13-recover-from-steam-outages).
 - Give Up, Return to Title and Save & Quit pressed by choice during a co-op run were not tested.
@@ -1751,6 +1751,53 @@ Build `NoahCoop.dll` `2152F79ED99B`, driver `891E6ABD0ABD`. [Exit](../SpacewarTe
 - **Victory.** The driver ended the runs, as nobody can fight in the shared world yet. Ended as `Clear`, the game went from the results to its title screen, and the server stayed at "Loading the server's world" ([log](../SpacewarTest/Evidence/v0.5.1-b-exit/20261224-130952/server-01-failure.log)). The real victory, story holds and credit are v0.5.3-b.
 - **The server restarting while P1's game is closed.** P1's game writes the lobby, so until P1 is back a new server ID reaches nobody.
 - Rooms were changed by the driver.
+
+### v0.5.1-b step 15: distinguish empty and inactive sessions
+
+**Result (2026-12-24, sandbox).** `Test-LauncherHosting.ps1 -Part Empty` passed with [24 checks](../SpacewarTest/Evidence/v0.5.1-b-empty/20261224-193826/steps.log). Build `NoahCoop.dll` `C5B99C3E1515`, driver `5B4A64674EC2`. Original saves unchanged; no Steam ID in any log.
+
+**What was wrong.**
+
+- **The freeze did not stop time.** The server opened the game's system menu without the game's menu state, so the world ran on behind it. It now asks for that menu as the game does for a player ([ServerEmpty.cs](../NoahCoop/ServerEmpty.cs)). Only the clocks of the screen (popups, windows) go on, as in a player's own pause.
+- **The limit could be held up.** It counted only once play was frozen, so a menu the server does not know could keep an empty server running for ever. Such a server now stops at its last valid checkpoint when the time is over.
+
+**Three counts.** The log names a session by who is there: `Session: inactive; connected 1 (P2), taking part 0, places reserved 2 (P1 P2)`.
+
+| Session | Connected | Taking part | World | Time to the limit |
+|---|---|---|---|---|
+| Not begun | nobody yet | nobody | runs | none |
+| Active | at least one | at least one | runs | none |
+| Inactive | at least one, waiting | nobody | runs | none |
+| Empty | nobody | nobody | stands still | runs |
+
+| Check | Result |
+|---|---|
+| Both links lost at once in town | The time begins with the loss of the second link, while the links are still being tried; the world stood still 0.8 s later and the server stayed ready |
+| Both back after 7 s | Time stopped, play goes on, both move |
+| One link after the other | The first loss starts nothing, the second does at once; one player back is enough |
+| In a run, P2 waits and P1's link is lost | Inactive for 20 s: no time, the world runs |
+| P2's link lost too | Empty at once; giving the links up after 10 s changes nothing |
+| P1 back with 49 s left, only waiting | The time stops |
+| The 15-minute limit | Save & Quit, verified; the launcher says why; nothing restarts; the session can be resumed |
+| Unlimited | No stop after 100 hours |
+| An unknown menu is open | Left alone until the limit, then the stop at the last checkpoint |
+
+**Control.** With the same driver the build before, `2152F79ED99B`, [fails at the first freeze](../SpacewarTest/Evidence/v0.5.1-b-empty/20261224-170702/steps.log): it reports `frozen=True` with `state=Main` and every clock running. The run stops there.
+
+**Affected earlier tests.** On this build: [Exit](../SpacewarTest/Evidence/v0.5.1-b-exit/20261224-200505/steps.log) 35, [Link](../SpacewarTest/Evidence/v0.5.1-b-link/20261224-194321/steps.log) 37, [Start](../SpacewarTest/Evidence/v0.5.1-b-start/20261224-194941/steps.log) 22, [Slots](../SpacewarTest/Evidence/v0.5.1-b-slots/20261224-195825/steps.log) 33, [Reserve](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261224-180017/steps.log) 26, [Encounter](../SpacewarTest/Evidence/v0.5.1-b-encounter/20261224-181153/steps.log) 24, [Hosting](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261224-175743/steps.log) 17, [the launcher](../SpacewarTest/Evidence/v0.5.0-b-launcher/20261224-173105/steps.log) 59, [the empty session's edges](../SpacewarTest/Evidence/v0.5.0-b-empty-edges/20261224-190116/steps.log) 32, [stop and recovery](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261224-185043/steps.log) 26, [Stop Hosting](../SpacewarTest/Evidence/v0.5.0-b-stop/20261224-172716/steps.log) 14 and the launcher's units 30.
+
+**Failed runs before these passes.**
+
+- **One is unexplained.** The first runs of [the edges](../SpacewarTest/Evidence/v0.5.0-b-empty-edges/20261224-170845/steps.log) and [stop and recovery](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261224-172146/steps.log), a few minutes apart, failed because a save the game had asked for reached the slot seconds late or not at all. The server noticed, kept the last valid checkpoint and retried or held, as it should. No new pause stood at that moment. Both tests passed on the build before ([edges](../SpacewarTest/Evidence/v0.5.0-b-empty-edges/20261224-183050/steps.log), [stop](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261224-182009/steps.log)) and, repeated, on this one.
+- **The test PC's graphics driver** (nvlddmkm 153) stopped a test game in two runs of Slots, two of Exit and one of Empty. Each was repeated.
+- **The test setup.** With the test windows kept in the background, the game's log window could lie above the game, and the test closed or clicked that instead. This spoiled runs of Exit, Link and Start, [on the build before](../SpacewarTest/Evidence/v0.5.1-b-exit/20261224-181830/steps.log) as well. The test copies no longer open log windows.
+
+**Not covered.**
+
+- **Waiting out the time.** The driver made the empty session older; the limit itself is the server's own.
+- **Fights.** Resetting an encounter when nobody takes part is v0.5.5-b.
+- **A server process that restarts** counts as not begun until somebody connects, so it has no limit until then.
+- The links were cut inside the games on one PC.
 
 ### Second PC: first runs on another processor
 

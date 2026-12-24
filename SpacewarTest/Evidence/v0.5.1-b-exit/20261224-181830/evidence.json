@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "step": "14",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S12",
+    "S13",
+    "S34",
+    "D5"
+  ],
+  "timestampUtc": "2026-12-24T18:20:03.2641932Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "2152F79ED99B87E9A484E36009ECBF75E25AE67DAA730A2D9C08CE4F4D114B47",
+    "noahCoopShort": "2152F79ED99B",
+    "testDriverSha256": "5B4A64674EC22E174181FD9C3DF56FD1E1909A6D0971ABBAE772A54BDA66E396",
+    "testDriverShort": "5B4A64674EC2",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server",
+      "watchdog-5:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 82428,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\control-empty\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-24T18:18:34.2957099Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 76224,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-24T18:19:06.0639368Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 116028,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-24T18:19:10.3965995Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 2788,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-181830\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-181830\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\0a8efd34108d4f32b04866451ad016ad\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-181830\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-181830\\Watch\\server\"",
+        "startedUtc": "2026-12-24T18:19:47.1465729Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-5",
+        "role": "watchdog",
+        "pid": 92168,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\control-empty\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-181830\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-24T18:19:58.6043744Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261224-181830 (LauncherHosting, step 14). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "When either game closes, the server and the other player go on: that player leads, returns to town when the run ends and waits there. Only P1 starts the next run."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "F5EB5CE28FD8",
+      "noahCoop": "2152F79ED99B",
+      "driver": "5B4A64674EC2"
+    },
+    "checks": []
+  },
+  "failures": [
+    "Timed out after 10s waiting for P1 closed its game"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, so a real change of lobby owner did not happen. The driver ended the runs through the game's own end of a dungeon and moved the world between rooms."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-failure-bepinex.log",
+      "01-failure-driver-trace.log",
+      "01-failure-watchdog-status.txt",
+      "01-failure-watchdog.log",
+      "01-failure-watchdog.txt",
+      "evidence.json",
+      "p1-first-hang.log",
+      "p1-first-mod.log",
+      "p1-first-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-failure.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

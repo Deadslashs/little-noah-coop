@@ -8,9 +8,12 @@ using UnityEngine;
 namespace NoahCoop
 {
     // Step 13 (S11): the empty session.
-    //  - When the last connected player leaves an active session, the server freezes play: it opens the game's own
-    //    system menu, the game's pause, as soon as play is free (not during a scene or a load). It stays ready, so a
-    //    returning player can connect; once a player is back, the menu is closed and play goes on.
+    //  - When the last connected player leaves an active session, or its link is lost, the server freezes play: it opens
+    //    the game's own system menu, the game's pause, as soon as play is free (not during a scene or a load). It stays
+    //    ready, so a returning player can connect; once a player is back, the menu is closed and play goes on.
+    //  - v0.5.1-b step 15: the menu is opened through the game's menu state, as for a player. Only that stops time; the menu
+    //    alone (MenuManager.Open) stood open while the world ran on. Whatever needs play free lifts the pause first.
+    //  - A connected player who waits to come in keeps the session from being empty: nobody takes part, but no timer runs.
     //  - The wait is 15 minutes by default, set by -noah-empty-timeout <minutes> (the launcher's setting; "unlimited"
     //    or 0 never times out). On timeout the server keeps its recovery data and stops cleanly: Save & Quit through
     //    the game's menu where the game allows it (town, a cleared room), otherwise (an uncleared fight, S26) it stops
@@ -24,7 +27,11 @@ namespace NoahCoop
         static float emptyTimeout = 15 * 60;   // seconds; 0 = unlimited
         static int playersConnected;
         static bool everConnected, frozen, emptyStopping;
-        static float emptySince, freezeTries, timeoutSince;
+        static float emptySince, freezeTries, timeoutSince, liftSince;
+        // The pause of the empty session is asked for, stands, or is being lifted. The server is ready all the while.
+        static bool pauseOurs, pauseSeen;
+        static float pauseAsked;
+        internal static string SessionKind(int takingPart) => !everConnected ? "not begun" : playersConnected == 0 ? "empty" : takingPart == 0 ? "inactive" : "active";
         static string emptyStep;
 
         static void ConfigureEmpty(string[] args)
@@ -60,6 +67,37 @@ namespace NoahCoop
                 (emptyTimeout == 0 ? "no timeout (unlimited)" : $"stopping cleanly in {TimeoutText} unless a player returns"));
         }
 
+        // The game opens its system menu itself, through its menu state, which stops time.
+        static void Pause(GameManager gm, SystemMenu m, float now)
+        {
+            gm.GetStateTarget().Reserve(new MenuTarget(m.MenuId));
+            pauseOurs = true; pauseSeen = false; pauseAsked = now;
+        }
+
+        // Lifts the pause. True once play has left the menu state (or no pause of ours was there).
+        static bool Unpause(GameManager gm)
+        {
+            if (!pauseOurs) return true;
+            float now = Time.realtimeSinceStartup;
+            var m = FindSystemMenu();
+            bool open = m != null && m.state == BaseMenu.State.Opened, main = gm.mState.state == GameStateType.Main && !gm.GetStateTarget().IsReserve();
+            pauseSeen |= open || gm.mState.state == GameStateType.Menu;
+            if (open) { GameMain.GetCurrent().GetMenuMng().Close(m.MenuId, false); return false; }
+            if (!main || (!pauseSeen && now - pauseAsked < 2)) return false;   // on its way in or out
+            pauseOurs = frozen = false;
+            return true;
+        }
+
+        // P1's Save & Quit and Give Up need play free, also in an empty session. True while the pause is being lifted for one.
+        static bool LiftForStop(GameManager gm, float now)
+        {
+            if (!pauseOurs || stopStep != StopStep.None || !(File.Exists(SuspendFile) || File.Exists(GiveupFile))) { liftSince = 0; return false; }
+            if (liftSince == 0) { liftSince = now; Say("S11: P1 asked to stop hosting; the empty session's pause is lifted for it"); }
+            if (!Unpause(gm) && now - liftSince < 10) return true;   // after 10 s the choice itself says why it cannot run
+            liftSince = 0; freezeTries = now + 2;
+            return false;
+        }
+
         // Called from Tick after the Stop Hosting choices. True while the empty session holds play.
         static bool EmptySession(GameManager gm, float now)
         {
@@ -73,18 +111,15 @@ namespace NoahCoop
                     timeoutSince = 0; emptyStopping = false;
                     Say("S11: a player is back before the timeout's Save & Quit began; hosting continues");
                 }
-                if (frozen)
-                {
-                    frozen = false;
-                    try { if (m != null && m.state == BaseMenu.State.Opened) GameMain.GetCurrent().GetMenuMng().Close(m.MenuId, false); } catch { }
-                    Say("S11: play resumes (the game's system menu is closed)");
-                }
+                if (!pauseOurs) return false;
+                if (!Unpause(gm)) return true;   // nothing else looks at the menu while it closes
+                Say("S11: play resumes (the game's system menu is closed)");
                 return false;
             }
             if (timeoutSince != 0)
             {
                 // The freeze menu is closing: once play is free, Save & Quit runs exactly as P1's Stop Hosting does.
-                if (NotNow(gm, false) == null) { timeoutSince = 0; stopReason = "timeout"; Begin("suspend", now); return true; }
+                if (Unpause(gm) && NotNow(gm, false) == null) { timeoutSince = 0; stopReason = "timeout"; Begin("suspend", now); return true; }
                 if (now - timeoutSince > 10) { timeoutSince = 0; StopAtCheckpoint($"the empty session timed out, but play did not become free for Save & Quit ({NotNow(gm, false)})", null); }
                 return true;
             }
@@ -92,19 +127,33 @@ namespace NoahCoop
             float left = emptyTimeout == 0 ? float.PositiveInfinity : emptyTimeout - (now - emptySince);
             emptyStep = "Session empty: play frozen, waiting for players" +
                 (emptyTimeout == 0 ? " (no timeout)" : $" (stops cleanly in {Math.Max(0, left) / 60f:0.0} min)");
-            if (!frozen)
+            if (pauseOurs)
             {
-                if (NotNow(gm, false) != null || m == null) return false;   // a scene or a load first; play is not free
-                if (RoomCheckpointDue(gm)) return false;   // Step 13 review: the new room's checkpoint first (a few seconds)
-                if (now < freezeTries) return true;
-                freezeTries = now + 2;
-                bool opened = GameMain.GetCurrent().GetMenuMng().Open(m.MenuId);
-                if (m.state == BaseMenu.State.Opened || opened)
+                bool stands = m != null && m.state == BaseMenu.State.Opened && gm.mState.state == GameStateType.Menu;
+                if (stands && !frozen)
                 {
-                    frozen = true;
-                    Say($"S11: play is frozen in {gm.GetStageMng()?.GetStageId()}/{gm.GetStageMng()?.GetCurrentMapId()} (the game's system menu, its own pause)");
+                    frozen = pauseSeen = true;
+                    Say($"S11: play is frozen in {gm.GetStageMng()?.GetStageId()}/{gm.GetStageMng()?.GetCurrentMapId()} (the game's system menu, its own pause) after {now - emptySince:F1} s");
                 }
-                return true;
+                // Something else closed it, or it never came: play is free again, so it is asked for again.
+                else if (!stands && now - pauseAsked > 2 && gm.mState.state == GameStateType.Main && !gm.GetStateTarget().IsReserve()) { pauseOurs = frozen = false; Say("S11: the pause is gone; asking for it again"); }
+            }
+            if (!pauseOurs)
+            {
+                bool late = left <= 0 && !savePaused && !runEnding && !awaitingRoom;
+                if (NotNow(gm, false) != null || m == null || RoomCheckpointDue(gm))
+                {
+                    // A scene or a load first, or the new room's checkpoint (Step 13 review: a few seconds). The time runs all the
+                    // same: a menu the server does not know can keep play from ever being free (step 15).
+                    if (!late) return false;
+                }
+                else if (!late)
+                {
+                    if (now < freezeTries) return true;
+                    freezeTries = now + 2;
+                    Pause(gm, m, now);
+                    return true;
+                }
             }
             if (left > 0) return true;
             // Timeout: keep the recovery data and stop cleanly. Save & Quit goes through the same steps as P1's
@@ -116,8 +165,7 @@ namespace NoahCoop
             emptyStopping = true;
             Say($"S11: the empty session timed out after {TimeoutText} in {Where}: closing the freeze menu, then Save & Quit through the game's menu " +
                 $"(the freeze menu reported Save & Quit disabled {m?.bDisableSuspend})");
-            try { if (m != null && m.state == BaseMenu.State.Opened) GameMain.GetCurrent().GetMenuMng().Close(m.MenuId, false); } catch { }
-            frozen = false;
+            Unpause(gm);
             timeoutSince = now;
             return true;
         }

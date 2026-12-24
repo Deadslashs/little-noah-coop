@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Game;
@@ -94,7 +95,7 @@ internal static class LinkAudit
                 int i = (int)G("Number");
                 text += $" part{i}={AccessTools.Method(Mod("ServerSlots"), "TakesPart").Invoke(null, new object[] { i })} waiting{i}={G("Waiting")} lost{i}={(float)G("LostAt") > 0} kept{i}={(ulong)G("Player") != 0} attached{i}={(ulong)G("Attachment") != 0}";
             }
-            DriverLoop.Log($"{text} leader={S("ServerSlots", "leader")} connected={S("ServerMode", "playersConnected")} empty={(float)S("ServerMode", "emptySince") != 0} frozen={S("ServerMode", "frozen")} state={DriverLoop.Gm?.mState.state} dt={TimeManager.GetCurrent().UpdateTimeData.GetDeltaTime(TimeCategory.Player):F4}");
+            DriverLoop.Log($"{text} leader={S("ServerSlots", "leader")} connected={S("ServerMode", "playersConnected")} empty={(float)S("ServerMode", "emptySince") != 0} frozen={S("ServerMode", "frozen")} state={DriverLoop.Gm?.mState.state} dt={TimeManager.GetCurrent().UpdateTimeData.GetDeltaTime(TimeCategory.Player):F4} runs={string.Join("+", Enum.GetValues(typeof(TimeCategory)).Cast<TimeCategory>().Where(c => c.ToString() is not ("Max" or "Num") && TimeManager.GetCurrent().UpdateTimeData.GetDeltaTime(c) > 0))} ready={P("ServerMode", "Ready")} left={((float)S("ServerMode", "emptyTimeout") == 0 ? "unlimited" : (float)S("ServerMode", "emptySince") == 0 ? "none" : ((float)S("ServerMode", "emptyTimeout") - (Time.realtimeSinceStartup - (float)S("ServerMode", "emptySince"))).ToString("F0", System.Globalization.CultureInfo.InvariantCulture))}");
             return;
         }
         SystemMenu menu = null;
@@ -111,6 +112,20 @@ internal static class LinkAudit
             var w = cmd.Split(' ');
             if (w[1] == "status") { Status(); return true; }
             if (w[1] == "stall") { DriverLoop.Log("link: stalls " + w[2] + " ms"); System.Threading.Thread.Sleep(int.Parse(w[2])); return true; }
+            if (Server && w[1] == "age")
+            {
+                // The empty session is made this many seconds older, so the real limit is reached without waiting for it (step 15).
+                var since = AccessTools.Field(Mod("ServerMode"), "emptySince"); float was = (float)since.GetValue(null);
+                if (was != 0) since.SetValue(null, was - float.Parse(w[2], System.Globalization.CultureInfo.InvariantCulture));
+                DriverLoop.Log($"link: the empty session is {(was == 0 ? "not there" : w[2] + " s older")}"); return true;
+            }
+            if (Server && w[1] == "limit") { AccessTools.Field(Mod("ServerMode"), "emptyTimeout").SetValue(null, float.Parse(w[2], System.Globalization.CultureInfo.InvariantCulture)); DriverLoop.Log("link: the limit is " + w[2] + " s"); return true; }
+            if (Server && w[1] == "menu")
+            {
+                // The game's own system menu, opened as for a player and by nobody the server knows of (step 15).
+                foreach (var m in Resources.FindObjectsOfTypeAll<SystemMenu>()) if (m != null && m.gameObject.scene.IsValid()) { GameUtility.ReserveMenu(m.MenuId, default, false); break; }
+                DriverLoop.Log("link: opened a menu the server does not know"); return true;
+            }
             if (Server) { DriverLoop.Log("link: only a game's own link can be cut"); return true; }
             Install();
             switch (w[1])
