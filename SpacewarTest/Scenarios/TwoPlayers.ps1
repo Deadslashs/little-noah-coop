@@ -58,7 +58,8 @@ $n = @(ServerLog).Count; $one = Field $sl 'character1'
 Wait-World 'P2' 'Admitted' 'once Steam is back' 150; Wait-World 'P1' 'Admitted' 'P1 again' 60
 Wait-Slots $bothIn 'both in after the Steam login came back'
 $new = @(ServerLog | Select-Object -Skip $n)
-Check 'P1 comes back into the same slot and character after a Steam outage' ((Field $sl 'character1') -eq $one -and [bool]($new -match 'P1 is connected again') -and !($new -match 'P1 has been silent|Steam refused the ticket')) 'the server ended its old Steam sessions, so the new tickets counted at once'
+# Step 12: the outage also cut the gameplay link for longer than 10 s, so P1 came in over a new link, with its character made anew.
+Check 'P1 comes back into the same slot after a Steam outage' ($sl -match 'slot1=P1 in1=True' -and [bool]($new -match 'P1 (is connected again|came in)') -and !($new -match 'P1 has been silent|Steam refused the ticket')) 'the server ended its old Steam sessions, so the new tickets counted at once'
 
 # ---- Duplicate, occupied, third ----
 $before = $sl
@@ -66,8 +67,8 @@ $n = @(ServerLog).Count
 [void](Ask 'P2' 'route again')
 [void](Wait-Log 'Slots: P2 is connected again' 40 'P2''s newer connection takes over its slot' $n)
 $sl = Slots; $new = @(ServerLog | Select-Object -Skip $n)
-Check 'a player who connects anew gets the same slot and character, not a second one' ($sl -match $bothIn -and (Field $sl 'character2') -eq (Field $before 'character2') -and !($new -match 'the slot is free')) 'the slot was never free in between'
-Wait-World 'P2' 'Admitted' 'over the newer connection'
+Check 'a player who connects anew gets the same slot and one character, not a second one' ($sl -match $bothIn -and (Field $sl 'noahs') -eq '3' -and !($new -match 'the slot is free')) 'the slot was never free in between'
+Wait-World 'P2' 'Admitted' 'over the newer connection'; Wait-Slots $bothIn 'both with a character'; $before = Slots
 Check 'an account that is in gets no second slot' ((Extra 'P' 'AlreadyIn') -and (Slots) -match $bothIn) $extra
 Check 'an uninvited third player is refused' ((Extra 'B' 'NotInvited') -and (Slots) -match $bothIn) $extra
 Send-Invitation $playerB

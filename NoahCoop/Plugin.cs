@@ -67,6 +67,7 @@ namespace NoahCoop
             catch (Exception ex) { L.LogWarning("[companion] Damage observation unavailable: " + ex.Message); }
             try { h.PatchAll(typeof(RemoteEffects)); }
             catch (Exception ex) { L.LogWarning("[online] Visual effect capture unavailable: " + ex.Message); }
+            if (!ServerMode.Active) UnityEngine.Application.quitting += (Action)RouteLink.Quit;
             AddComponent<ProbeBehaviour>();
             Watchdog.Start(BepInEx.Paths.BepInExRootPath);
             L.LogInfo($"{Name} {Version} loaded. In a run: F9 = spawn P2 (as Ally), Shift+F9 = spawn P2 (as Player type), " +
@@ -127,6 +128,7 @@ namespace NoahCoop
 
         void Update()
         {
+            LinkPulse.Frame();
             Watchdog.At("PhaseProbe"); PhaseProbe.Tick();
             if (ServerMode.Active) { Watchdog.At("ServerMode"); ServerMode.Tick(); Watchdog.Beat(); return; }
             Watchdog.At("SessionSync"); SessionSync.Tick();
@@ -136,6 +138,7 @@ namespace NoahCoop
             Watchdog.At("GameShow"); GameShow.Tick();
             if (Keyboard.current?.f4Key.wasPressedThisFrame == true) TestPeer.Toggle();
             Watchdog.At("SteamLobby"); if (TestPeer.Active) TestPeer.Poll(); else SteamLobby.Tick();
+            LinkHold.Tick();
             Watchdog.At("OnlinePlayers"); if (SteamLobby.PlayingOnline) OnlinePlayers.Tick();
             else if (PlayerLink.Tick()) { }   // the other Noah is the other player's: no test keys move it
             else SecondPlayer.Tick();

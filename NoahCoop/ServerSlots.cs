@@ -27,8 +27,9 @@ namespace NoahCoop
         {
             internal int Number;
             internal ulong Player, Attachment, From;
-            internal bool Connected, Ready;
-            internal float Seen;
+            internal bool Connected, Ready;   // Connected: takes part
+            internal bool Waiting, Cancelled;   // step 12 (ServerLinks): its game is connected but not in; Steam cancelled its ticket
+            internal float Seen, LostAt, JudgeFrom;
             internal BattleCharaData Chara;
         }
         static readonly Slot[] slots = { new Slot { Number = 1 }, new Slot { Number = 2 } };
@@ -66,20 +67,21 @@ namespace NoahCoop
             float now = Time.realtimeSinceStartup;
             var code = access != JoinCode.Allowed ? access : Admit(player, attachment, number, now, out _);
             var mine = code == JoinCode.Admitted ? slots.First(s => s.Player == player) : null;
-            if (mine != null) { mine.Seen = now; mine.From = from; }
+            if (mine != null) { mine.Seen = now; mine.From = from; Follow(mine); }
+            int place = mine?.Number ?? (code == JoinCode.Reserved ? Wait(player, attachment, from, now) : 0);
             if (!shown.TryGetValue(attachment, out var last) || last != code)
             {
                 if (shown.Count >= 256) shown.Clear();
                 shown[attachment] = code;
                 if (code != JoinCode.Admitted) ServerMode.Log($"Slots: attachment {number} stays out: {code}{(code == JoinCode.NotReady ? $" ({ServerMode.StatusStep})" : "")}; {Summary}");
             }
-            Tell(from, packet, 4, code, mine?.Number ?? 0);
+            Tell(from, packet, 4, code, mine?.Number ?? 0, place);
             return true;
         }
 
-        static void Tell(ulong to, byte[] attachment, int at, JoinCode code, int number)
+        static void Tell(ulong to, byte[] attachment, int at, JoinCode code, int number, int place)
         {
-            var text = Encoding.UTF8.GetBytes(Party);
+            var text = Encoding.UTF8.GetBytes($"{Party}\nplace={place}");
             var reply = new byte[Math.Max(24, 14 + text.Length)];
             reply[0] = 78; reply[1] = 83; reply[2] = 1; reply[3] = 8; Array.Copy(attachment, at, reply, 4, 8);
             reply[12] = (byte)code; reply[13] = (byte)number;
@@ -105,7 +107,7 @@ namespace NoahCoop
                 if (slot.Player != 0) { slot = null; return JoinCode.Full; }
             }
             bool back = slot.Player != 0;
-            slot.Player = player; slot.Attachment = attachment; slot.Connected = true; slot.Seen = now; slot.From = 0; slot.Ready = false; Connected(slot);
+            slot.Player = player; slot.Attachment = attachment; slot.Connected = true; slot.Seen = now; slot.From = 0; slot.Ready = slot.Waiting = slot.Cancelled = false; slot.LostAt = slot.JudgeFrom = 0; Connected(slot);
             ServerMode.Log($"Slots: {Name(slot)} {(back ? "is connected again" : "came in")} as attachment {number}; {Summary}");
             Count();
             return JoinCode.Admitted;
@@ -116,7 +118,7 @@ namespace NoahCoop
         {
             ulong attachment = BitConverter.ToUInt64(packet, 4);
             if (ServerAccess.Current(from, attachment, out _, out _) == JoinCode.None) return false;
-            var s = slots.FirstOrDefault(x => x.Connected && x.Attachment == attachment);
+            var s = slots.FirstOrDefault(x => x.Player != 0 && x.Attachment == attachment);
             if (s != null) Disconnect(s, "left");
             shown.Remove(attachment);
             return true;
@@ -124,7 +126,8 @@ namespace NoahCoop
 
         static void Disconnect(Slot s, string why)
         {
-            s.Connected = false; s.Attachment = s.From = 0; s.Ready = false;
+            s.Connected = s.Waiting = s.Cancelled = false; s.Attachment = s.From = 0; s.Ready = false; s.LostAt = 0;
+            LinkPulse.Forget(s.Number);
             RemoveCharacter(s, why);
             bool kept = InRun(Manager);
             if (!kept) s.Player = 0;
@@ -134,8 +137,10 @@ namespace NoahCoop
 
         static void Count()
         {
+            Lead();
             TellAll();
-            int n = slots.Count(s => s.Connected);
+            SayLinks();
+            int n = slots.Count(s => s.Connected || s.Waiting);   // a player whose link is lost is not here; one who waits is (S11, S51)
             if (n == connected) return;
             connected = n;
             ServerMode.PlayersChanged(n);   // S11
@@ -150,16 +155,19 @@ namespace NoahCoop
             var gm = Manager;
             FollowRun(gm, now);
             bool town = !run && InTown(gm);
+            Links(gm, now, hearing);
             foreach (var s in slots)
             {
                 if (s.Player == 0) continue;
-                if (!s.Connected) { if (town && !Held(s, now)) { ServerMode.Log($"Slots: {Name(s)}'s slot is free again: the world is back in town without that player"); s.Player = 0; } continue; }
+                if (!s.Connected && s.LostAt == 0 && town && !Held(s, now)) { ServerMode.Log($"Slots: {Name(s)}'s slot is free again: the world is back in town without that player"); bool waited = s.Waiting; s.Player = s.Attachment = s.From = 0; s.Waiting = false; LinkPulse.Forget(s.Number); if (waited) Count(); continue; }
+                if (!s.Connected && !s.Waiting) continue;
                 if (!hearing) { s.Seen = now + Silence; continue; }
                 // The same player's game may be on its way back over a new connection, which Steam has to confirm first.
                 float silent = now - s.Seen;
-                if (silent > Reconnect || (silent > Silence && now - ServerAccess.Heard(s.Player) > Silence)) { Disconnect(s, $"has been silent for {silent:F0} s"); continue; }
+                // A game whose pulses are heard is judged by them (ServerLinks).
+                if (silent > Reconnect || (silent > Silence && !LinkPulse.Of(s.Number).Heard && now - ServerAccess.Heard(s.Player) > Silence)) { Disconnect(s, $"has been silent for {silent:F0} s"); continue; }
                 // A connection the server no longer lets join gives the slot up, but nobody is put out of a run (S16, S34).
-                if (town && ServerAccess.Refused(s.Attachment) is var code && code != JoinCode.None) Disconnect(s, $"may no longer join ({code})");
+                if (town && s.Connected && ServerAccess.Refused(s.Attachment) is var code && code != JoinCode.None) Disconnect(s, $"may no longer join ({code})");
             }
             try { Movement(gm, now); }
             catch (Exception e) { if (now >= nextMotionFault) { nextMotionFault = now + 10; ServerMode.Log("Players: " + e.Message); } }
@@ -237,6 +245,7 @@ namespace NoahCoop
     internal static partial class ServerMode
     {
         // Hosting is ending or a run is being closed: nobody new comes in.
+        internal static bool HostingEnds => quitting || emptyStopping;   // on purpose: no restart follows
         internal static bool Stopping => quitting || emptyStopping || runEnding || stopStep != StopStep.None;
     }
 }

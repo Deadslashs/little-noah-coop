@@ -60,6 +60,9 @@ namespace NoahCoop
         const int ServersConnected = 101, ServerConnectFailure = 102, ServersDisconnected = 103;
         const float Grace = 10, FirstLogonLimit = 90, LongestRetry = 60;
         static IntPtr net;
+        internal static IntPtr Net => net;
+        [DllImport(Dll)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SteamAPI_ISteamNetworking_CloseP2PSessionWithUser(IntPtr n, ulong user);
+        internal static void Hangup(ulong player) => SteamAPI_ISteamNetworking_CloseP2PSessionWithUser(net, player);
         static bool manualFailed;
         static readonly byte[] packet = new byte[2048];
         static readonly System.Collections.Generic.HashSet<ulong> players = new System.Collections.Generic.HashSet<ulong>();
@@ -359,6 +362,7 @@ namespace NoahCoop
         internal static void Stop()
         {
             if (!Up) return;
+            LinkPulse.Stop(ServerMode.HostingEnds);
             Up = false;
             try { File.Delete(Path.Combine(ServerMode.Profile, "NoahServer-steam.txt")); } catch { }
             try { SteamGameServer_Shutdown(); } catch { }

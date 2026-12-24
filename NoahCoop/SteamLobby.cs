@@ -104,6 +104,9 @@ namespace NoahCoop
             Plugin.L.LogInfo("[online] " + text);
         }
 
+        // The same status again, on screen only.
+        internal static void Remind(string text) { if (string.IsNullOrEmpty(text)) return; status = text; noticeUntil = Time.realtimeSinceStartup + 12f; }
+
         static void OpenPanel(bool joining)
         {
             if (!panelOpen)

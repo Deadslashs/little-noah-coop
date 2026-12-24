@@ -1599,6 +1599,45 @@ Regressions on the same build: the Slots ([33](../SpacewarTest/Evidence/v0.5.1-b
 - Enemy replication, combat damage, and wave-clear outcomes remain in v0.5.2-b.
 - Two-PC testing over a real network remains in v0.5.6-b.
 
+### v0.5.1-b step 12: detect gameplay link loss
+
+**Result (2026-12-24, sandbox).** `Test-LauncherHosting.ps1 -Part Link` passed with [27 checks](../SpacewarTest/Evidence/v0.5.1-b-link/20261224-024737/steps.log). Build `NoahCoop.dll` `219CA93ACB4E`, driver `E1B37990951D`. Original saves unchanged; no Steam ID in any log.
+
+**How it works.**
+
+- **Pulses** ([LinkPulse.cs](../NoahCoop/LinkPulse.cs)). Each game and the server send each other a small unreliable packet four times a second from a thread of their own, because a game that loads a room draws no frame for seconds. A pulse says how long ago its sender last heard the other side, so a link that works in one direction only counts as lost on both sides. Join protocol 8.
+- **Server** ([ServerLinks.cs](../NoahCoop/ServerLinks.cs)). After 3 s of silence, or 15 s without a frame in that game, the player takes no part: commands are refused, the character goes, and an active P2 leads when it was P1. The place is kept. Back within 10 s in town, the player comes in again. Back in a run, the player waits without control, leadership or credit (live entry is v0.5.5-b). After 10 s the link is closed once, and the place stays reserved during a run. Rewards do not exist on the server yet; later steps ask `TakesPart`.
+- **Known ends skip the wait:** a game that says it leaves, P1's process ending on this PC, and Steam cancelling the ticket of a game that is silent as well.
+- **The player's game** ([LinkHold.cs](../NoahCoop/LinkHold.cs)). Its copy of the run stands still behind the game's own system menu with a line saying why, until the player is in again. Give Up still leaves that copy.
+
+| Check | Result |
+|---|---|
+| Lost link, P1 and P2 | Noticed 2.5 s after the cut; both players are told; P2 leads once and only while P1 is away |
+| Back within 10 s | In town both came in again by themselves and moved in step. In a run P1 waited, paused; late movement, forged commands and a start command were refused |
+| Not back within 10 s | Closed once after 10.0 s, place kept, nothing repeated in the next 14 s; P2 played on |
+| Later reconnection | Waits over a new link; both came in when the world was back in town |
+| One direction only | Lost on both sides |
+| P1's game killed / P2's game closed | Known after 0.4 s / at once, without the 10 s |
+| Loading a run | No link lost while both games drew no frame |
+
+**Found and corrected on the way.**
+
+- **The menu alone does not stop the game.** Opened with `MenuManager.Open`, the system menu stood on the screen while time ran on (`dt` 0.0167) and Noah could still walk. The game's own route, `MenuTarget` through its menu state, stops time (`dt` 0).
+- **P2 was dropped along with P1.** P1's game takes the server's ID out of the lobby when its own link fails, and P2's game then let go of a link that worked. A working link is now kept whatever the lobby says.
+- **A player who left and came straight back** could lose the link after 3 s: the first pulses counted as late. Pulses now carry the sender's clock.
+- **A replaced connection** (the same account in a second game) could take its place back by connecting anew. It no longer tries.
+
+**Affected earlier tests.** On the final build: [Slots](../SpacewarTest/Evidence/v0.5.1-b-slots/20261224-022752/steps.log) 33, [Access](../SpacewarTest/Evidence/v0.5.1-b-access/20261224-023450/steps.log) 38, [Hosting](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261224-024044/steps.log) 17, [Lobby](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261224-030026/steps.log) 22, [Reserve](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261224-030428/steps.log) 26, [Move](../SpacewarTest/Evidence/v0.5.1-b-move/20261224-031450/steps.log) 36 and [Encounter](../SpacewarTest/Evidence/v0.5.1-b-encounter/20261224-032022/steps.log) 21 checks. On the build before the last two corrections: [Start](../SpacewarTest/Evidence/v0.5.1-b-start/20261224-014720/steps.log) 22, [Party](../SpacewarTest/Evidence/v0.5.1-b-party/20261224-020606/steps.log) 99, SteamDrop 16, Units 30.
+
+Expectations changed with the rule: Slots no longer expects the same character object after a lost link (the character goes at once and is made anew), and Hosting starts its run before it closes P1's game, since a closed game now leaves at once. Encounter failed four times on random layouts that step 11 never met: with a Monster House room in the stage the game shows a first-time message on arrival, which only B closes (the test pressed A), and a later part expected to be in a room the test had already left. Both are corrected in the test; the mod was not at fault.
+
+**Not covered.**
+
+- **The server's empty-session freeze (S11) does not stop time.** It opens the menu the direct way described above: with nobody connected the server reported `frozen=True` but `state=Main` and time running. Nobody can act meanwhile, but the simulation goes on. This was reported as working in v0.5.0-b; it is to be corrected in step 15, which owns empty sessions.
+- The cuts are made inside the game by the test driver. Both games use one Steam account on one PC, so a real internet failure and Steam's cancelled ticket for a remote P2 remain for the two-PC tests (v0.5.6-b).
+- A lost Steam login is step 13. Until then an outage that also cuts the gameplay link for more than 10 s closes that link, and the player comes in anew.
+- Give Up, Return to Title and Save & Quit pressed by choice during a co-op run were not tested.
+
 ### Second PC: first runs on another processor
 
 **Result (2026-12-22, sandbox).** Development now also runs on a second PC (i9-13900KF, 64 GB RAM). Windows on it has no logged processor error, but its processor was not stress-tested. The mod and driver sources are those of step 07's corrected build. This PC compiled them itself with .NET SDK 11, so the hashes differ: `NoahCoop.dll` `0AE70BE912E5`, driver `316D787080E4`. Both builds had no warnings. The saves come from the same `FreshSave`. Original saves unchanged in every test.

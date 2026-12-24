@@ -20,16 +20,17 @@
 #   -Part Move (v0.5.1-b step 09; D5, D7): each player moves their own Noah, seen in both games and on the server (MovePlayers.ps1)
 #   -Part Party (v0.5.1-b step 10; D7): skins, attacks, Lilliputs, HP and effects of each player in the other game (PartyViews.ps1)
 #   -Part Encounter (v0.5.1-b step 11; D7): native encounter boundaries triggered near and beyond the server's camera by P1 and P2 (TriggerEncounters.ps1)
-param([string]$BuildDirectory, [ValidateSet('Hosting', 'Tutorial', 'Lobby', 'Access', 'Slots', 'Start', 'Reserve', 'Move', 'Party', 'Encounter')][string]$Part = 'Hosting', [switch]$RunOnly)   # RunOnly: the Slots part without its readiness, duplicate and tutorial checks
+#   -Part Link (v0.5.1-b step 12; S51, D5): either player's link to the server is cut, for a while or for good; crashes and exits (LoseLinks.ps1)
+param([string]$BuildDirectory, [ValidateSet('Hosting', 'Tutorial', 'Lobby', 'Access', 'Slots', 'Start', 'Reserve', 'Move', 'Party', 'Encounter', 'Link')][string]$Part = 'Hosting', [switch]$RunOnly)   # RunOnly: the Slots part without its readiness, duplicate and tutorial checks
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\LauncherBuild.ps1"
 $testBuild = Resolve-LauncherTestBuild -BuildDirectory $BuildDirectory
 $BuildDirectory = $testBuild.Directory
 . "$PSScriptRoot\ServerCommon.ps1"
 
-$ctx = New-ServerTestContext -Step @{ Hosting = '02'; Tutorial = '03'; Lobby = '04'; Access = '05'; Slots = '06'; Start = '07'; Reserve = '08'; Move = '09'; Party = '10'; Encounter = '11' }[$Part] -Scenario 'LauncherHosting' `
+$ctx = New-ServerTestContext -Step @{ Hosting = '02'; Tutorial = '03'; Lobby = '04'; Access = '05'; Slots = '06'; Start = '07'; Reserve = '08'; Move = '09'; Party = '10'; Encounter = '11'; Link = '12' }[$Part] -Scenario 'LauncherHosting' `
     -EvidenceCategory "v0.5.1-b-$($Part.ToLowerInvariant())" `
-    -Decisions @{ Hosting = @('S09', 'S37', 'D8'); Tutorial = @('S09', 'S18', 'S19', 'S37'); Lobby = @('S09', 'S32', 'D7'); Access = @('S18', 'S33', 'S35', 'D8'); Slots = @('S09', 'S16', 'S18', 'S33', 'D7'); Start = @('S02', 'S10', 'S12'); Reserve = @('S16', 'S33', 'S34', 'D8'); Move = @('D5', 'D7'); Party = @('D7'); Encounter = @('D7') }[$Part] -WorkPrefix 'hosting' -BuildDirectory $BuildDirectory -SkipServerCopy
+    -Decisions @{ Hosting = @('S09', 'S37', 'D8'); Tutorial = @('S09', 'S18', 'S19', 'S37'); Lobby = @('S09', 'S32', 'D7'); Access = @('S18', 'S33', 'S35', 'D8'); Slots = @('S09', 'S16', 'S18', 'S33', 'D7'); Start = @('S02', 'S10', 'S12'); Reserve = @('S16', 'S33', 'S34', 'D8'); Move = @('D5', 'D7'); Party = @('D7'); Encounter = @('D7'); Link = @('S51', 'D5') }[$Part] -WorkPrefix 'hosting' -BuildDirectory $BuildDirectory -SkipServerCopy
 $checks = New-Object System.Collections.ArrayList
 $failures = New-Object System.Collections.ArrayList
 $observed = [ordered]@{}
@@ -78,7 +79,7 @@ $hostExe = Join-Path $testRoot 'LittleNoah.exe'
 function Games { Remember @(Get-CimInstance Win32_Process -Filter "Name='LittleNoah.exe'" | Where-Object { $_.ExecutablePath -eq $hostExe }) 'player' }
 function Read-Shared([string]$path) { @(Read-ServerLogLines -Path $path) -join "`n" }
 function Open-Launcher {
-    $script:launcher = Start-Launcher @{ NOAH_TEST_GAME = "NOAH_DUAL=Host;NOAH_SESSION=$session;NOAH_PORT=$(Get-Random -Minimum 31000 -Maximum 46000);NOAH_WIDTH=640;NOAH_HEIGHT=360;NOAH_QA_INPUT=1;NOAH_BRIDGE=0;NOAH_NATIVE_LOBBY=1$(if ($Part -in 'Lobby', 'Access', 'Slots', 'Start', 'Reserve', 'Move', 'Party', 'Encounter') { ";NOAH_ROUTE_PORT=$routePort" });NOAH_GOD=1;NOAH_LOAD=1;SteamAppId=1883260;SteamGameId=1883260" }
+    $script:launcher = Start-Launcher @{ NOAH_TEST_GAME = "NOAH_DUAL=Host;NOAH_SESSION=$session;NOAH_PORT=$(Get-Random -Minimum 31000 -Maximum 46000);NOAH_WIDTH=640;NOAH_HEIGHT=360;NOAH_QA_INPUT=1;NOAH_BRIDGE=0;NOAH_NATIVE_LOBBY=1$(if ($Part -in 'Lobby', 'Access', 'Slots', 'Start', 'Reserve', 'Move', 'Party', 'Encounter', 'Link') { ";NOAH_ROUTE_PORT=$routePort" });NOAH_GOD=1;NOAH_LOAD=1;SteamAppId=1883260;SteamGameId=1883260" }
     $script:main = Wait-Window $script:launcher.Id '*Co-op*' 30
 }
 function Clear-GameLogs { foreach ($f in $gameLogs.Values) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force } } }
@@ -130,7 +131,7 @@ try {
     [IO.File]::WriteAllText("$template\template.txt", "slot=$((Get-FileHash "$template\SaveData00.sav").Hash)`r`nsystem=$((Get-FileHash "$template\SystemSave.sav").Hash)`r`nphase=10030`r`n")
     [IO.File]::WriteAllText("$template\compat.txt", "gameAssembly=$((Get-FileHash (Join-Path $testRoot 'GameAssembly.dll')).Hash)`r`n")
     # The same mod and driver for P1's game and the server; the copies' own plugins and playthrough record come back at the end.
-    foreach ($copy in @($testRoot) + @($(if ($Part -in 'Lobby', 'Access', 'Slots', 'Start', 'Reserve', 'Move', 'Party', 'Encounter') { Join-Path $root 'SpacewarTest\Dual\Guest' }) | Where-Object { $_ })) { foreach ($n in 'NoahCoop', 'NoahTestDriver') {
+    foreach ($copy in @($testRoot) + @($(if ($Part -in 'Lobby', 'Access', 'Slots', 'Start', 'Reserve', 'Move', 'Party', 'Encounter', 'Link') { Join-Path $root 'SpacewarTest\Dual\Guest' }) | Where-Object { $_ })) { foreach ($n in 'NoahCoop', 'NoahTestDriver') {
         $target = Join-Path $copy "BepInEx\plugins\$n\$n.dll"; $keep = Join-Path $ctx.WorkDir "$(Split-Path $copy -Leaf)-$n.dll"
         Copy-Item -LiteralPath $target -Destination $keep; $pluginFiles[$target] = $keep
         Copy-Item -LiteralPath (Join-Path $BuildDirectory "$n.dll") -Destination $target -Force
@@ -148,7 +149,7 @@ try {
     Write-Settings -launchGame '1'
     $oldLobby = '109775240917155841'; $lobby = '109775240917155842'   # well-formed lobby IDs that name no lobby
 
-    if ($Part -eq 'Tutorial') { . "$PSScriptRoot\HostDuringTutorial.ps1" } elseif ($Part -eq 'Lobby') { . "$PSScriptRoot\LobbyToServer.ps1" } elseif ($Part -eq 'Access') { . "$PSScriptRoot\WhoCanJoin.ps1" } elseif ($Part -eq 'Slots') { . "$PSScriptRoot\TwoPlayers.ps1" } elseif ($Part -eq 'Start') { . "$PSScriptRoot\StartRuns.ps1" } elseif ($Part -eq 'Reserve') { . "$PSScriptRoot\KeepSlots.ps1" } elseif ($Part -eq 'Move') { . "$PSScriptRoot\MovePlayers.ps1" } elseif ($Part -eq 'Party') { . "$PSScriptRoot\PartyViews.ps1" } elseif ($Part -eq 'Encounter') { . "$PSScriptRoot\TriggerEncounters.ps1" } else {
+    if ($Part -eq 'Tutorial') { . "$PSScriptRoot\HostDuringTutorial.ps1" } elseif ($Part -eq 'Lobby') { . "$PSScriptRoot\LobbyToServer.ps1" } elseif ($Part -eq 'Access') { . "$PSScriptRoot\WhoCanJoin.ps1" } elseif ($Part -eq 'Slots') { . "$PSScriptRoot\TwoPlayers.ps1" } elseif ($Part -eq 'Start') { . "$PSScriptRoot\StartRuns.ps1" } elseif ($Part -eq 'Reserve') { . "$PSScriptRoot\KeepSlots.ps1" } elseif ($Part -eq 'Move') { . "$PSScriptRoot\MovePlayers.ps1" } elseif ($Part -eq 'Party') { . "$PSScriptRoot\PartyViews.ps1" } elseif ($Part -eq 'Encounter') { . "$PSScriptRoot\TriggerEncounters.ps1" } elseif ($Part -eq 'Link') { . "$PSScriptRoot\LoseLinks.ps1" } else {
     # ---- join ----
     Clear-GameLogs; Open-Launcher
     Save-Picture ([IntPtr]$main.Current.NativeWindowHandle) 'launcher'
@@ -190,12 +191,12 @@ try {
     $gameAt = $gm[0].CreationDate.ToUniversalTime()
     Check 'P1''s game opens after the server''s Steam login' ($onAt -le $gameAt.AddSeconds(1)) "login $($onAt.ToString('HH:mm:ss.f')), game $($gameAt.ToString('HH:mm:ss.f'))"
     Check 'hosting drops an older join request' (!((Read-Shared $gameLogs['mod.log']) -match '\[online\] Joining lobby') -and !(Test-Path -LiteralPath $launchFile)) 'no request left, no join tried'
-    Close-Game 'host'
-    Write-Settings
-    # A run, so the session has real room checkpoints to protect.
+    # A run, so the session has real room checkpoints to protect. P1 starts it while in: a closed game leaves at once (step 12).
     $n = @(ServerLog).Count
     Press (Wait-Id $main 'StartRun') 'Start run'
     [void](Wait-Log 'Room checkpoint: stg_.* saved to slot 1: True' 240 'the first room checkpoint' $n)
+    Close-Game 'host'
+    Write-Settings
     [void](Wait-Status $main 'server: ready' 120 'ready in the run')
     Start-Sleep 5
     # A second server on the same session, past the launcher: the server itself refuses.

@@ -43,6 +43,9 @@ namespace NoahCoop
         // In the run's room together with the server: only the server's world moves on from there.
         internal static bool InServerRoom => Active && worldAt > 0 && haveHere && world.Dungeon.IsValid() && here.SameRoom(world);
 
+        // This game's own copy of the server's run (step 12).
+        internal static bool InRunCopy(StageManager stage) => followedSeed != 0 && stage.GetDungeonId().IsValid() && stage.GetDungeonSeed() == followedSeed;
+
         internal static void Reset()
         {
             if (visible || SecondPlayer.Active || SecondPlayer.Hidden) SecondPlayer.Despawn("the co-op world is gone");
@@ -115,7 +118,7 @@ namespace NoahCoop
                 var next = RoomAddress.Get(gm.GetStageMng());
                 if (here.Map.IsValid() && next.Map.IsValid() && !next.SameRoom(here)) PlayerLook.ClearEffects();
                 here = next;
-                if (now >= nextSend) { nextSend = now + 1 / 30f; Send(gm, me, now); PlayerLook.Send(gm, me, here, now); }
+                if (now >= nextSend && !RouteLink.Cut) { nextSend = now + 1 / 30f; Send(gm, me, now); PlayerLook.Send(gm, me, here, now); }
                 Follow(gm, now);
             }
             bool together = playing && here.Map.IsValid() && Fresh(now) && here.SameRoom(poses[^1].Room) && !gm.IsFadeMoving() &&

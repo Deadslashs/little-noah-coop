@@ -55,7 +55,9 @@ function Wait-Clients-Follow {
         do {
             $m = Moves $w
             $st = Field $m 'state'
-            if ($st -eq 'Get' -or $st -eq 'Menu' -or $st -eq 'Event') { Send-Driver $w 'seq 0 0 200 A; 0 0 500' }
+            # Scenes: Y held skips them. The game's first-time messages: A turns the page, B closes it.
+            if ($st -eq 'Event') { Send-Driver $w 'seq 0 0 2400 Y; 0 0 200'; Start-Sleep 2 }
+            elseif ($st -eq 'Get' -or $st -eq 'Menu') { Send-Driver $w 'seq 0 0 200 A; 0 0 400; 0 0 200 B; 0 0 200' }
             if ((Field $m 'place') -eq $there -and (Field $m 'free') -eq 'True') {
                 $cScan = Enc-Scan $w
                 if ((Field ([string]$cScan.Header) 'map') -eq $srvMap -and (Field ([string]$cScan.Header) 'key') -eq $srvKey) {
@@ -64,7 +66,7 @@ function Wait-Clients-Follow {
             }
             Start-Sleep 1
         } while ((Get-Date) -lt $until)
-        if (!$followed) { throw "Timed out waiting for $w to follow into $there (key=$srvKey)" }
+        if (!$followed) { Send-Driver $w 'status'; Start-Sleep 1; Save-Picture (Window $w) "stuck-$w"; throw "Timed out waiting for $w to follow into $there (key=$srvKey)" }
     }
     Start-Sleep 2
 }
@@ -265,12 +267,11 @@ $rooms2 = @(Enc-Rooms)
 $followRoom2 = $rooms2 | Where-Object { $_ -match 'mh=True mhs=True' } | Select-Object -First 1
 if (!$followRoom2) { $followRoom2 = $rooms2 | Where-Object { $_ -match 'mh=True mhs=False' } | Select-Object -First 1 }
 if (!$followRoom2) { $followRoom2 = $rooms2 | Where-Object { $_ -match 'content=None .*clear=False' } | Select-Object -First 1 }
-$usedNatMhs2 = $false; $usedNatMns2 = $false
+$usedNatMhs2 = $false
 if ($followRoom2) {
     Jump-And-Follow (Field $followRoom2 'key')
     Check 'clients follow across stage transition with matching mapKey' $true "stage=stg_0102_n room=$($followRoom2)"
     if ($followRoom2 -match 'mh=True mhs=True') { $usedNatMhs2 = $true }
-    elseif ($followRoom2 -match 'mh=True mhs=False') { $usedNatMns2 = $true }
 }
 
 # ---- Part 4: MH_Switch_S (super) - P1 distant (beyond server camera) ----
@@ -278,10 +279,10 @@ if (!$usedNatMhs2) { MapJump-And-Follow $emhMaps[0] }
 Verify-Switch -Who 'P1' -SlotNum 1 -Kind 2 -Distant $true -ElemPick 'ice' -FullAudit $true
 
 # ---- Part 5: MH_Switch (normal) - P2 distant (beyond server camera) ----
-if (!$usedNatMns2) {
-    $mns2 = if ($mnsMaps.Count -gt 1) { $mnsMaps[1] } else { $mnsMaps[0] }
-    MapJump-And-Follow $mns2
-}
+# Part 4 left the stage's own Monster House room, if part 3 went there, so this is always a room of its own.
+$used2 = Field ([string]$followRoom2) 'map'
+$mns2 = @($mnsMaps | Select-Object -Skip 1 | Where-Object { $_ -ne $used2 }) + @($mnsMaps[0]) | Select-Object -First 1
+MapJump-And-Follow $mns2
 Verify-Switch -Who 'P2' -SlotNum 2 -Kind 1 -Distant $true -ElemPick '' -FullAudit $false
 
 # ---- Part 6: MH_Switch_S (super) - P2 near (in-camera) ----

@@ -1,0 +1,324 @@
+2026-12-24T02:27:52.5532944Z Evidence 20261224-022752 (LauncherHosting, step 06). NoahCoop=not-applicable TestDriver=not-loaded
+2026-12-24T02:27:56.3720165Z press: Host Co-op
+2026-12-24T02:27:56.8076016Z press: slot 1
+2026-12-24T02:28:26.1356915Z status: Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online | P2: not here
+2026-12-24T02:28:26.1740443Z P1: lobby ...3321 created: friends only, 2 slots, for the co-op server
+2026-12-24T02:28:26.6970546Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:28:26.7099545Z driver: slots status
+2026-12-24T02:28:27.2252457Z slots: status slot1=P1 in1=True character1=234298EF540 slot2=nobody in2=False character2=none separate=1 noahs=2 server=234276687E0 colliders=0 connected=1 ready=True where=Town0001
+2026-12-24T02:28:27.2384721Z CHECK PASS: P1 comes into slot 1 with a character - slot 2 is free
+2026-12-24T02:28:27.2485093Z driver: access friend A yes
+2026-12-24T02:28:27.7590557Z driver: access friend B yes
+2026-12-24T02:28:29.2938475Z log:  Access: P1 invited a player; 1 invited
+2026-12-24T02:28:29.8319184Z P2's game opened, pid 122876
+2026-12-24T02:28:44.1453346Z P2: route status -> route: status lobby=0 members=0/0 serverLobby=False joining=...3321 attached=False named=0 says=nothing target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=NoSave world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,MapJump,held slotsSeen=[] tutorial=yes
+2026-12-24T02:28:45.1681055Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[] tutorial=yes
+2026-12-24T02:28:46.1875012Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:28:46.1957007Z driver: slots status
+2026-12-24T02:28:46.7029995Z slots: status slot1=P1 in1=True character1=234298EF540 slot2=A in2=True character2=234298EF2A0 separate=2 noahs=3 server=234276687E0 colliders=0 connected=2 ready=True where=Town0001
+2026-12-24T02:28:47.2174000Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:28:47.7324237Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:28:48.2758258Z CHECK PASS: both games are in one ready world, each in its own slot - P1 in slot 1, P2 in slot 2, one server
+2026-12-24T02:28:48.2855970Z CHECK PASS: each player has a character of their own - two characters, neither is the server's Noah; they take part in nothing yet
+2026-12-24T02:28:48.8941355Z driver: failgate status
+2026-12-24T02:28:49.9109372Z P2: route hold on -> route: this game stays out of the server's world: True
+2026-12-24T02:28:49.9164466Z driver: slots status
+2026-12-24T02:28:50.4305729Z slots: status slot1=P1 in1=True character1=234298EF540 slot2=nobody in2=False character2=none separate=1 noahs=2 server=234276687E0 colliders=0 connected=1 ready=True where=Town0001
+2026-12-24T02:28:50.4365361Z driver: failgate unready on
+2026-12-24T02:28:50.9536728Z driver: failgate status
+2026-12-24T02:28:51.9838990Z P2: route hold off -> route: this game stays out of the server's world: False
+2026-12-24T02:28:58.0015316Z driver: slots status
+2026-12-24T02:28:59.0362782Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=NotReady slot=0 party=[1] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:28:59.0476446Z CHECK PASS: nobody comes in while only 'world' is not ready - asked for 6 s: NotReady
+2026-12-24T02:28:59.0566534Z driver: failgate unready off
+2026-12-24T02:29:00.0899100Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=NotReady slot=0 party=[1] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:29:01.1242289Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:29:01.1348052Z driver: slots status
+2026-12-24T02:29:01.6563104Z slots: status slot1=P1 in1=True character1=234298EF540 slot2=A in2=True character2=234298EF000 separate=2 noahs=3 server=234276687E0 colliders=0 connected=2 ready=True where=Town0001
+2026-12-24T02:29:02.1774757Z P2: route hold on -> route: this game stays out of the server's world: True
+2026-12-24T02:29:02.1880776Z driver: slots status
+2026-12-24T02:29:02.6983310Z slots: status slot1=P1 in1=True character1=234298EF540 slot2=nobody in2=False character2=none separate=1 noahs=2 server=234276687E0 colliders=0 connected=1 ready=True where=Town0001
+2026-12-24T02:29:02.7079744Z driver: failgate noah on
+2026-12-24T02:29:03.2197091Z driver: failgate status
+2026-12-24T02:29:03.7491600Z driver: failgate status
+2026-12-24T02:29:04.7854016Z P2: route hold off -> route: this game stays out of the server's world: False
+2026-12-24T02:29:10.8035489Z driver: slots status
+2026-12-24T02:29:11.8366585Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=NotReady slot=0 party=[1] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:29:11.8465228Z CHECK PASS: nobody comes in while only 'noah' is not ready - asked for 6 s: NotReady
+2026-12-24T02:29:11.8570835Z driver: failgate noah off
+2026-12-24T02:29:12.8805327Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=NotReady slot=0 party=[1] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:29:13.9181104Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:29:13.9275413Z driver: slots status
+2026-12-24T02:29:14.4515981Z slots: status slot1=P1 in1=True character1=234298EF540 slot2=A in2=True character2=23425E90D20 separate=2 noahs=3 server=234276687E0 colliders=0 connected=2 ready=True where=Town0001
+2026-12-24T02:29:14.9685613Z P2: route hold on -> route: this game stays out of the server's world: True
+2026-12-24T02:29:14.9776184Z driver: slots status
+2026-12-24T02:29:15.5032173Z slots: status slot1=P1 in1=True character1=234298EF540 slot2=nobody in2=False character2=none separate=1 noahs=2 server=234276687E0 colliders=0 connected=1 ready=True where=Town0001
+2026-12-24T02:29:15.5106255Z driver: failtutorial open unknown
+2026-12-24T02:29:16.0225913Z driver: failgate status
+2026-12-24T02:29:17.0594058Z P2: route hold off -> route: this game stays out of the server's world: False
+2026-12-24T02:29:23.0788615Z driver: slots status
+2026-12-24T02:29:24.1028210Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=NotReady slot=0 party=[1] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:29:24.1124557Z CHECK PASS: nobody comes in while only 'menu' is not ready - asked for 6 s: NotReady
+2026-12-24T02:29:24.1234844Z driver: failtutorial close
+2026-12-24T02:29:25.1541394Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=NotReady slot=0 party=[1] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:29:26.1865538Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:29:26.1948775Z driver: slots status
+2026-12-24T02:29:26.7049549Z slots: status slot1=P1 in1=True character1=234298EF540 slot2=A in2=True character2=2339CBD12A0 separate=2 noahs=3 server=234276687E0 colliders=0 connected=2 ready=True where=Town0001
+2026-12-24T02:29:27.2268853Z P2: route hold on -> route: this game stays out of the server's world: True
+2026-12-24T02:29:27.2361113Z driver: slots status
+2026-12-24T02:29:27.7591185Z slots: status slot1=P1 in1=True character1=234298EF540 slot2=nobody in2=False character2=none separate=1 noahs=2 server=234276687E0 colliders=0 connected=1 ready=True where=Town0001
+2026-12-24T02:29:27.7698502Z driver: failgate saves on
+2026-12-24T02:29:28.2945366Z driver: failgate status
+2026-12-24T02:29:29.3318481Z P2: route hold off -> route: this game stays out of the server's world: False
+2026-12-24T02:29:35.3507343Z driver: slots status
+2026-12-24T02:29:36.3897856Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=NotReady slot=0 party=[1] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:29:36.3993552Z CHECK PASS: nobody comes in while only 'saves' is not ready - asked for 6 s: NotReady
+2026-12-24T02:29:36.4096010Z driver: failgate saves off
+2026-12-24T02:29:37.4401564Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=NotReady slot=0 party=[1] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:29:38.4721494Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:29:38.4815476Z driver: slots status
+2026-12-24T02:29:39.0008641Z slots: status slot1=P1 in1=True character1=234298EF540 slot2=A in2=True character2=23429FF5D20 separate=2 noahs=3 server=234276687E0 colliders=0 connected=2 ready=True where=Town0001
+2026-12-24T02:29:39.5177573Z P2: route hold on -> route: this game stays out of the server's world: True
+2026-12-24T02:29:39.5265453Z driver: slots status
+2026-12-24T02:29:40.0399082Z slots: status slot1=P1 in1=True character1=234298EF540 slot2=nobody in2=False character2=none separate=1 noahs=2 server=234276687E0 colliders=0 connected=1 ready=True where=Town0001
+2026-12-24T02:29:40.0516593Z driver: failsteam network-off
+2026-12-24T02:29:40.5769514Z driver: failgate status
+2026-12-24T02:29:41.6106804Z P2: route hold off -> route: this game stays out of the server's world: False
+2026-12-24T02:29:47.6272393Z driver: slots status
+2026-12-24T02:29:48.6655540Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:29:48.6751030Z CHECK PASS: nobody comes in while only 'network' is not ready - asked for 6 s: None
+2026-12-24T02:29:48.6815090Z driver: failsteam network-on
+2026-12-24T02:29:49.7033860Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:29:49.7127920Z driver: slots status
+2026-12-24T02:29:50.2372776Z slots: status slot1=P1 in1=True character1=234298EF540 slot2=A in2=True character2=23429FF5A80 separate=2 noahs=3 server=234276687E0 colliders=0 connected=2 ready=True where=Town0001
+2026-12-24T02:29:50.7532528Z P2: route hold on -> route: this game stays out of the server's world: True
+2026-12-24T02:29:50.7625234Z driver: slots status
+2026-12-24T02:29:50.7730349Z slots: status slot1=P1 in1=True character1=234298EF540 slot2=nobody in2=False character2=none separate=1 noahs=2 server=234276687E0 colliders=0 connected=1 ready=True where=Town0001
+2026-12-24T02:29:50.7809470Z driver: failsteam refuse 50
+2026-12-24T02:29:51.2995033Z driver: failsteam logoff
+2026-12-24T02:29:51.8151912Z driver: slots status
+2026-12-24T02:29:52.8360276Z P2: route hold off -> route: this game stays out of the server's world: False
+2026-12-24T02:29:58.8538528Z driver: slots status
+2026-12-24T02:29:59.3724788Z CHECK PASS: nobody comes in while only 'steam' is not ready - no answer without the server's Steam login
+2026-12-24T02:29:59.3804844Z CHECK PASS: P1's slot outlasts the server's Steam login - losing Steam alone puts nobody out (S32)
+2026-12-24T02:29:59.3920642Z driver: failsteam refuse 0
+2026-12-24T02:30:00.4234472Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=False named=0 says=missing target=0 where= hosting=False playingOnline=False peer=0 access=None world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:30:01.4632078Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=False named=0 says=missing target=0 where= hosting=False playingOnline=False peer=0 access=None world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:30:02.5039467Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=False named=0 says=missing target=0 where= hosting=False playingOnline=False peer=0 access=None world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:30:03.5344263Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=False named=0 says=missing target=0 where= hosting=False playingOnline=False peer=0 access=None world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:30:04.5570786Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=False named=0 says=...1115 target=...1115 where= hosting=False playingOnline=False peer=0 access=None world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:30:05.5967208Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=False named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Checking world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:30:06.6272320Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:30:07.6589410Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:30:08.1760670Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Checking world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:30:09.1994466Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Checking world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:30:10.2329877Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Checking world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:30:11.2766017Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Checking world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:30:12.3062824Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Checking world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:30:13.3315588Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Checking world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:30:14.3576307Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Checking world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:30:15.3875755Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Checking world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:30:16.4142222Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Checking world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:30:17.4442138Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Checking world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:30:18.4735067Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Checking world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:30:19.4996836Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Identity world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:30:20.5307157Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Checking world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:30:21.5608568Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Checking world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:30:22.5929046Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:30:23.6205382Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:30:23.6311383Z driver: slots status
+2026-12-24T02:30:24.1506526Z slots: status slot1=P1 in1=True character1=23429FF5540 slot2=A in2=True character2=23429FF57E0 separate=2 noahs=3 server=234276687E0 colliders=0 connected=2 ready=True where=Town0001
+2026-12-24T02:30:24.1627983Z CHECK PASS: P1 comes back into the same slot after a Steam outage - the server ended its old Steam sessions, so the new tickets counted at once
+2026-12-24T02:30:24.6856407Z P2: route again -> route: attaching anew
+2026-12-24T02:30:27.7556475Z log:  Slots: P2 is connected again as attachment 5; players 2 of 2
+2026-12-24T02:30:27.7656260Z driver: slots status
+2026-12-24T02:30:28.2899920Z CHECK PASS: a player who connects anew gets the same slot and one character, not a second one - the slot was never free in between
+2026-12-24T02:30:28.8063050Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:30:28.8165426Z driver: slots status
+2026-12-24T02:30:29.3348653Z slots: status slot1=P1 in1=True character1=23429FF5540 slot2=A in2=True character2=23429FF52A0 separate=2 noahs=3 server=234276687E0 colliders=0 connected=2 ready=True where=Town0001
+2026-12-24T02:30:29.3458955Z driver: slots status
+2026-12-24T02:30:30.3853567Z P2: route extra P 12 -> route: this game now also speaks for stand-in P
+2026-12-24T02:30:42.0913141Z P access=Checking; P world=Checking slot=0; P access=Allowed; P world=AlreadyIn slot=0; P ended
+2026-12-24T02:30:42.1015430Z driver: slots status
+2026-12-24T02:30:42.6109331Z CHECK PASS: an account that is in gets no second slot - P access=Checking; P world=Checking slot=0; P access=Allowed; P world=AlreadyIn slot=0; P ended
+2026-12-24T02:30:43.1318000Z P2: route extra B 12 -> route: this game now also speaks for stand-in B
+2026-12-24T02:30:55.2840392Z B access=Checking; B world=Checking slot=0; B access=NotInvited; B world=NotInvited slot=0; B ended
+2026-12-24T02:30:55.2944502Z driver: slots status
+2026-12-24T02:30:55.8036520Z CHECK PASS: an uninvited third player is refused - B access=Checking; B world=Checking slot=0; B access=NotInvited; B world=NotInvited slot=0; B ended
+2026-12-24T02:30:56.3225262Z log:  Access: P1 invited a player; 2 invited
+2026-12-24T02:30:56.8453250Z P2: route extra B 12 -> route: this game now also speaks for stand-in B
+2026-12-24T02:31:08.9773187Z B access=Checking; B world=Checking slot=0; B access=Allowed; B world=Full slot=0; B ended
+2026-12-24T02:31:08.9799244Z driver: slots status
+2026-12-24T02:31:09.5038012Z CHECK PASS: an invited third player finds the world full - B access=Checking; B world=Checking slot=0; B access=Allowed; B world=Full slot=0; B ended
+2026-12-24T02:31:09.5130796Z driver: slots status
+2026-12-24T02:31:10.0382553Z CHECK PASS: the refused attempts changed neither player's character - same two characters
+2026-12-24T02:31:10.5585783Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:31:11.0805302Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:11.0894416Z CHECK PASS: every answer reached the game it was for - P1's game only ever heard of slot 1, P2's only of slot 2
+2026-12-24T02:31:11.0980113Z CHECK PASS: the server's own copy is no player - two players in both games' lists and on the server; its Noah holds no slot
+2026-12-24T02:31:11.6150370Z P2: route hold on -> route: this game stays out of the server's world: True
+2026-12-24T02:31:11.6259693Z driver: slots status
+2026-12-24T02:31:12.1476349Z slots: status slot1=P1 in1=True character1=23429FF5540 slot2=nobody in2=False character2=none separate=1 noahs=2 server=234276687E0 colliders=0 connected=1 ready=True where=Town0001
+2026-12-24T02:31:12.6688378Z P2: route extra B 12 -> route: this game now also speaks for stand-in B
+2026-12-24T02:31:24.7897896Z B access=Checking; B world=Checking slot=0; B access=Allowed; B world=Admitted slot=2; B ended
+2026-12-24T02:31:24.8021102Z CHECK PASS: a free slot goes to another invited friend - B access=Checking; B world=Checking slot=0; B access=Allowed; B world=Admitted slot=2; B ended
+2026-12-24T02:31:25.3277571Z P2: route hold off -> route: this game stays out of the server's world: False
+2026-12-24T02:31:25.8484043Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Full slot=0 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:25.8578956Z driver: slots status
+2026-12-24T02:31:25.8673483Z CHECK PASS: an occupied slot is not given away - A waits while B holds it
+2026-12-24T02:31:26.3847851Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Full slot=0 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:27.4240307Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Full slot=0 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:28.4506044Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Full slot=0 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:29.4835400Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Full slot=0 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:30.5245854Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Full slot=0 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:31.5600013Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Full slot=0 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:32.6038363Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Full slot=0 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:33.6445747Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Full slot=0 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:34.6813597Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Full slot=0 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:35.7165761Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Full slot=0 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:36.7558809Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Full slot=0 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:37.7747285Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Full slot=0 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:38.8144849Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Full slot=0 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:39.8407181Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:39.8520261Z driver: slots status
+2026-12-24T02:31:40.3714787Z slots: status slot1=P1 in1=True character1=23429FF5540 slot2=A in2=True character2=2342BB81D20 separate=2 noahs=3 server=234276687E0 colliders=0 connected=2 ready=True where=Town0001
+2026-12-24T02:31:40.3808374Z CHECK PASS: a silent player's slot in town becomes free - after 15 s
+2026-12-24T02:31:40.9095283Z P2: route hold on -> route: this game stays out of the server's world: True
+2026-12-24T02:31:40.9201401Z driver: slots status
+2026-12-24T02:31:41.4433702Z slots: status slot1=P1 in1=True character1=23429FF5540 slot2=nobody in2=False character2=none separate=1 noahs=2 server=234276687E0 colliders=0 connected=1 ready=True where=Town0001
+2026-12-24T02:31:41.9600638Z P1: route say tutorial=no -> route: this game now says [tutorial=no]
+2026-12-24T02:31:41.9714951Z driver: slots status
+2026-12-24T02:31:42.4955433Z slots: status slot1=nobody in1=False character1=none slot2=nobody in2=False character2=none separate=0 noahs=1 server=234276687E0 colliders=0 connected=0 ready=True where=Town0001
+2026-12-24T02:31:43.0204517Z P2: route hold off -> route: this game stays out of the server's world: False
+2026-12-24T02:31:43.5415037Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:44.5795733Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:45.6039156Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:46.6259743Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=HostTutorial slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:46.6368140Z driver: slots status
+2026-12-24T02:31:47.1593886Z CHECK PASS: P2 waits until P1's tutorial is finished too - S18, checked at the moment of coming in
+2026-12-24T02:31:47.6815705Z P1: route say -> route: this game now says []
+2026-12-24T02:31:48.2029951Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Tutorial world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:31:49.2265646Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:31:50.2488184Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:31:50.7684108Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:50.7785985Z driver: slots status
+2026-12-24T02:31:51.3017845Z slots: status slot1=P1 in1=True character1=2342BB817E0 slot2=A in2=True character2=2342BB81A80 separate=2 noahs=3 server=234276687E0 colliders=0 connected=2 ready=True where=Town0001
+2026-12-24T02:31:51.8191133Z P1: route hold on -> route: this game stays out of the server's world: True
+2026-12-24T02:31:52.3388289Z P2: route hold on -> route: this game stays out of the server's world: True
+2026-12-24T02:31:52.3492172Z log:  S11: play is frozen in /Town0001 (the game's system menu, its own pause)
+2026-12-24T02:31:52.8741075Z P1: route hold off -> route: this game stays out of the server's world: False
+2026-12-24T02:31:53.3929296Z P2: route hold off -> route: this game stays out of the server's world: False
+2026-12-24T02:31:53.9094596Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:31:54.4311712Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:55.4621265Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:56.4976792Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:31:56.5090895Z log:  S11: play resumes (the game's system menu is closed)
+2026-12-24T02:31:56.5159737Z driver: slots status
+2026-12-24T02:31:57.0309430Z slots: status slot1=P1 in1=True character1=2342BB81540 slot2=A in2=True character2=2342BB812A0 separate=2 noahs=3 server=234276687E0 colliders=0 connected=2 ready=True where=Town0001
+2026-12-24T02:31:57.0401094Z CHECK PASS: players can come back into an empty session - frozen without players, going on with them
+2026-12-24T02:31:58.0862900Z status: Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online | P2: not ready
+2026-12-24T02:31:58.0958026Z press: Start run
+2026-12-24T02:32:08.1745623Z log:  Room checkpoint: stg_0101_n/ma_0101_A_sta saved to slot 1: True; verified 18186 bytes, checkpoint A generation 1, stage backup; hits ignored 0, enemy turns skipped 229035, gold refused 0, pickups refused 0, put back at pin 0, coin and mana gathering refused 429084, gets refused 0
+2026-12-24T02:32:08.1847389Z driver: slots status
+2026-12-24T02:32:09.2173635Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=ma_0101_A_sta hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=True runs=1 play=dungeon,MapJump,held slotsSeen=[1] tutorial=yes
+2026-12-24T02:32:09.7361770Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=ma_0101_A_sta hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=True runs=1 play=dungeon,Event,held slotsSeen=[2] tutorial=yes
+2026-12-24T02:32:09.7453610Z CHECK PASS: both players keep their slots into a run - their characters come in with their own games (step 09)
+2026-12-24T02:32:10.2679484Z P2: route extra B 12 -> route: this game now also speaks for stand-in B
+2026-12-24T02:32:22.4268685Z B access=Checking; B world=Checking slot=0; B access=Allowed; B world=InRun slot=0; B ended
+2026-12-24T02:32:22.4351132Z CHECK PASS: nobody comes in during a run - B access=Checking; B world=Checking slot=0; B access=Allowed; B world=InRun slot=0; B ended
+2026-12-24T02:32:22.9636386Z P2: route hold on -> route: this game stays out of the server's world: True
+2026-12-24T02:32:22.9753277Z driver: slots status
+2026-12-24T02:32:23.4991647Z slots: status slot1=P1 in1=True character1=2342BB81000 slot2=A in2=False character2=none separate=1 noahs=2 server=234276687E0 colliders=0 connected=1 ready=True where=ma_0101_A_sta
+2026-12-24T02:32:24.0299173Z P2: route hold off -> route: this game stays out of the server's world: False
+2026-12-24T02:32:24.5639677Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=ma_0101_A_sta hosting=False playingOnline=False peer=0 access=Allowed world=None slot=0 party=[] ready=False inRun=False runs=1 play=dungeon,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:32:25.6002867Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=ma_0101_A_sta hosting=False playingOnline=False peer=0 access=Allowed world=None slot=0 party=[] ready=False inRun=False runs=1 play=dungeon,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:32:26.6344818Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=ma_0101_A_sta hosting=False playingOnline=False peer=0 access=Allowed world=None slot=0 party=[] ready=False inRun=False runs=1 play=dungeon,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:32:27.6687126Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=ma_0101_A_sta hosting=False playingOnline=False peer=0 access=Allowed world=Reserved slot=0 party=[1] ready=False inRun=True runs=1 play=dungeon,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:32:28.1912142Z P2: route extra B 12 -> route: this game now also speaks for stand-in B
+2026-12-24T02:32:40.2978321Z B access=Checking; B world=Checking slot=0; B access=Allowed; B world=InRun slot=0; B ended
+2026-12-24T02:32:40.3093293Z driver: slots status
+2026-12-24T02:32:40.8302225Z CHECK PASS: a slot stays with its player during a run - neither given away nor re-entered
+2026-12-24T02:32:40.8409663Z driver: endrun giveup
+2026-12-24T02:32:51.0714978Z log:  Slots: P2 is connected again as attachment 5; players 2 of 2
+2026-12-24T02:32:55.2159513Z status: Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online | P2: not ready
+2026-12-24T02:32:55.7306966Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=1 play=town,Menu,held slotsSeen=[2] tutorial=yes
+2026-12-24T02:32:56.2589092Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=1 play=town,Menu,held slotsSeen=[1] tutorial=yes
+2026-12-24T02:32:58.3033153Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=1 play=town,Menu,held slotsSeen=[1] tutorial=yes
+2026-12-24T02:33:00.3480247Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=1 play=town,Event,held slotsSeen=[1] tutorial=yes
+2026-12-24T02:33:02.3877011Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=1 play=town,Event,held slotsSeen=[1] tutorial=yes
+2026-12-24T02:33:04.4302112Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=1 play=town,Event,held slotsSeen=[1] tutorial=yes
+2026-12-24T02:33:06.4752048Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=1 play=town,Event,held slotsSeen=[1] tutorial=yes
+2026-12-24T02:33:08.5202160Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=1 play=town,Menu,held slotsSeen=[1] tutorial=yes
+2026-12-24T02:33:10.5538971Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=1 play=town,Menu,held slotsSeen=[1] tutorial=yes
+2026-12-24T02:33:13.1742766Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=1 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:33:15.7046753Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=1 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:33:16.2367347Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=1 play=town,Menu,held slotsSeen=[2] tutorial=yes
+2026-12-24T02:33:18.2896183Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=1 play=town,Menu,held slotsSeen=[2] tutorial=yes
+2026-12-24T02:33:20.3371394Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=1 play=town,MapJump,held slotsSeen=[2] tutorial=yes
+2026-12-24T02:33:22.3827985Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=1 play=town,Event,held slotsSeen=[2] tutorial=yes
+2026-12-24T02:33:24.4284022Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=1 play=town,Event,held slotsSeen=[2] tutorial=yes
+2026-12-24T02:33:26.4739404Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=1 play=town,Event,held slotsSeen=[2] tutorial=yes
+2026-12-24T02:33:28.5217790Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=1 play=town,Menu,held slotsSeen=[2] tutorial=yes
+2026-12-24T02:33:30.5717836Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=1 play=town,Menu,held slotsSeen=[2] tutorial=yes
+2026-12-24T02:33:32.6546568Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=1 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:33:35.1839702Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=1 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:33:35.1935009Z driver: slots status
+2026-12-24T02:33:35.7119635Z slots: status slot1=P1 in1=True character1=234298EFA80 slot2=A in2=True character2=234298EF7E0 separate=2 noahs=3 server=234276687E0 colliders=0 connected=2 ready=True where=Town0001
+2026-12-24T02:33:35.7209818Z CHECK PASS: a slot kept through the first run is its player's again in town - P2 was waiting and came back in
+2026-12-24T02:33:35.7299600Z driver: slots drop
+2026-12-24T02:33:36.2486939Z press: Start run
+2026-12-24T02:33:36.6609171Z log:  Starting dungeon d0001 (seed 712905621) on P1's start command (run 2 of this server)
+2026-12-24T02:33:37.1940467Z P2: route extra B 12 -> route: this game now also speaks for stand-in B
+2026-12-24T02:33:48.9466863Z B access=Checking; B world=Checking slot=0; B access=Allowed; B world=InRun slot=0; B ended
+2026-12-24T02:33:48.9595405Z log:  Room checkpoint: stg_0101_n/ma_0101_A_sta saved to slot 1: True; verified 18186 bytes, checkpoint A generation 3, stage backup; hits ignored 0, enemy turns skipped 312497, gold refused 0, pickups refused 0, put back at pin 1, coin and mana gathering refused 596008, gets refused 0
+2026-12-24T02:33:48.9881910Z watch: the start command returned with dungeon=none in frame 303549
+2026-12-24T02:33:48.9971269Z watch: P2 left (True) at dungeon=d0001 reserved=False loading=False started=True slot2=A in2=True
+2026-12-24T02:33:49.0059007Z watch: frame 303550 dungeon=d0001 reserved=False loading=False started=True slot2=A in2=False
+2026-12-24T02:33:49.0140820Z watch: frame 304079 dungeon=d0001 reserved=True loading=False started=True slot2=A in2=False
+2026-12-24T02:33:49.0210936Z watch: frame 308357 dungeon=d0001 reserved=False loading=False started=True slot2=A in2=False
+2026-12-24T02:33:49.0287205Z watch: frame 308380 dungeon=d0001 reserved=True loading=False started=True slot2=A in2=False
+2026-12-24T02:33:49.0367546Z watch: frame 308381 dungeon=d0001 reserved=False loading=False started=True slot2=A in2=False
+2026-12-24T02:33:49.0471009Z driver: slots status
+2026-12-24T02:33:49.5722895Z CHECK PASS: leaving on the first check after the start command keeps the slot, as the game is - on every check up to the first room
+2026-12-24T02:33:49.5825359Z CHECK PASS: a third player gets nothing meanwhile, as the game is - B access=Checking; B world=Checking slot=0; B access=Allowed; B world=InRun slot=0; B ended
+2026-12-24T02:33:50.1064030Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=ma_0101_A_sta hosting=False playingOnline=False peer=0 access=Allowed world=Reserved slot=0 party=[1] ready=False inRun=True runs=2 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:33:50.1184019Z driver: endrun giveup
+2026-12-24T02:33:51.1454736Z log:  Slots: P2 is connected again as attachment 5; players 2 of 2
+2026-12-24T02:34:04.0354010Z status: Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online | P2: not ready
+2026-12-24T02:34:04.5573057Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=2 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:34:05.0847087Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=2 play=town,Menu,held slotsSeen=[1] tutorial=yes
+2026-12-24T02:34:07.1393712Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=2 play=town,Event,held slotsSeen=[1] tutorial=yes
+2026-12-24T02:34:09.1848781Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=2 play=town,Event,held slotsSeen=[1] tutorial=yes
+2026-12-24T02:34:11.2222379Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=2 play=town,Event,held slotsSeen=[1] tutorial=yes
+2026-12-24T02:34:13.2704821Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=2 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:34:15.8097942Z P1: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=0 attached=False named=...1115 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1,2] ready=False inRun=False runs=2 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-24T02:34:16.3436450Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=2 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:34:18.8903448Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=2 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:34:18.8993025Z driver: slots status
+2026-12-24T02:34:19.4214431Z slots: status slot1=P1 in1=True character1=23428111000 slot2=A in2=True character2=23427668000 separate=2 noahs=3 server=234276687E0 colliders=0 connected=2 ready=True where=Town0001
+2026-12-24T02:34:19.4298587Z CHECK PASS: a slot kept through the second run is its player's again in town - P2 was waiting and came back in
+2026-12-24T02:34:19.4396484Z driver: slots drop
+2026-12-24T02:34:19.9565928Z driver: slots blind
+2026-12-24T02:34:20.4783350Z press: Start run
+2026-12-24T02:34:21.3887304Z log:  Starting dungeon d0001 (seed 819323316) on P1's start command (run 3 of this server)
+2026-12-24T02:34:21.9093746Z P2: route extra B 12 -> route: this game now also speaks for stand-in B
+2026-12-24T02:34:33.6233504Z B access=Checking; B world=Checking slot=0; B world=InRun slot=0; B access=Allowed; B ended
+2026-12-24T02:34:33.6341176Z log:  Room checkpoint: stg_0101_n/ma_0101_A_sta saved to slot 1: True; verified 17616 bytes, checkpoint A generation 5, stage backup; hits ignored 0, enemy turns skipped 350741, gold refused 0, pickups refused 0, put back at pin 1, coin and mana gathering refused 672496, gets refused 0
+2026-12-24T02:34:33.6456099Z watch: the start command returned with dungeon=none in frame 341565
+2026-12-24T02:34:33.6540322Z watch: P2 left (True) at dungeon=d0001 reserved=False loading=False started=True slot2=A in2=True
+2026-12-24T02:34:33.6618528Z watch: frame 341566 dungeon=d0001 reserved=False loading=False started=True slot2=A in2=False
+2026-12-24T02:34:33.6695420Z watch: frame 342125 dungeon=d0001 reserved=True loading=False started=True slot2=A in2=False
+2026-12-24T02:34:33.6777335Z watch: frame 346583 dungeon=d0001 reserved=False loading=False started=True slot2=A in2=False
+2026-12-24T02:34:33.6841378Z watch: frame 346608 dungeon=d0001 reserved=True loading=False started=True slot2=A in2=False
+2026-12-24T02:34:33.6904521Z watch: frame 346609 dungeon=d0001 reserved=False loading=False started=True slot2=A in2=False
+2026-12-24T02:34:33.7012769Z driver: slots status
+2026-12-24T02:34:34.2226746Z CHECK PASS: leaving on the first check after the start command keeps the slot, with no dungeon ID yet - on every check up to the first room
+2026-12-24T02:34:34.2314082Z CHECK PASS: a third player gets nothing meanwhile, with no dungeon ID yet - B access=Checking; B world=Checking slot=0; B world=InRun slot=0; B access=Allowed; B ended
+2026-12-24T02:34:34.7584448Z P2: route status -> route: status lobby=...3321 members=1/2 serverLobby=True joining=...3321 attached=True named=0 says=...1115 target=...1115 where=ma_0101_A_sta hosting=False playingOnline=False peer=0 access=Allowed world=Reserved slot=0 party=[1] ready=False inRun=True runs=3 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-24T02:34:34.7695311Z status: Hosting slot server: ready - Ready for players | Steam: server online | P2: not here
+2026-12-24T02:34:34.7778551Z press: Stop Hosting
+2026-12-24T02:34:35.2791092Z press: Save & Quit
+2026-12-24T02:34:38.6178774Z press: Back
+2026-12-24T02:34:39.0529941Z CHECK PASS: no Steam ID reached a log - server and game logs name attachments and slots only
+2026-12-24T02:34:44.6978314Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-24T02:34:44.9738404Z RESULT: VERIFIED

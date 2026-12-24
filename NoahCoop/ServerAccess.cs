@@ -29,7 +29,7 @@ namespace NoahCoop
     // What both sides compare, sent as key=value lines so that later versions can still read each other's.
     internal static class JoinTerms
     {
-        internal const int Protocol = 7;   // 2: slots (step 06), 3: ready and start (step 07), 4: a start names its waiting period, 5: reserved (step 08), 6: movement (step 09), 7: looks (step 10)
+        internal const int Protocol = 8;   // 2: slots (step 06), 3: ready and start (step 07), 4: a start names its waiting period, 5: reserved (step 08), 6: movement (step 09), 7: looks (step 10), 8: pulses and lost links (step 12)
         // Other mod versions tested to play together with this one. Same protocol alone is not enough (S35).
         static readonly string[] CompatibleMods = { };
 
@@ -260,6 +260,7 @@ namespace NoahCoop
                 if (visitors.Count >= 64) return true;
                 visitors[attachment] = v = new Visitor { Player = from, Number = ++count };
             }
+            if (ServerSlots.Closed(attachment)) { visitors.Remove(attachment); return true; }   // step 12: that link is over
             if (v.Player != from) return true;   // another account cannot speak for this attachment
             v.Seen = now; v.Asked = asked;
             var mine = JoinTerms.Read(versions);
@@ -322,7 +323,20 @@ namespace NoahCoop
             int result = Marshal.ReadInt32(data, 8);
             if (!sessions.TryGetValue(player, out var attachment) || !visitors.TryGetValue(attachment, out var v)) return;
             v.Verified = result == 0; v.Failed = result != 0;
+            if (result == 6) ServerSlots.TicketCancelled(attachment);   // k_EAuthSessionResponseAuthTicketCanceled: the game gave it back or has ended
             ServerMode.Log($"Access: Steam {(result == 0 ? "confirmed" : "did not confirm")} the account of attachment {v.Number} (response {result})");
+        }
+
+        // Step 12: a lost link was given up. Its connection is forgotten, and Steam's session with that player ends unless
+        // another connection of the same account is there.
+        internal static void Close(ulong attachment, ulong from)
+        {
+            if (visitors.Remove(attachment) && sessions.TryGetValue(from, out var held) && held == attachment)
+            {
+                sessions.Remove(from); SteamAPI_ISteamGameServer_EndAuthSession(ServerSteam.Server, from);
+                foreach (var r in replaced.Where(r => r.Value == from).ToArray()) replaced.Remove(r.Key);
+            }
+            if (!visitors.Any(x => x.Value.Player == from)) ServerSteam.Hangup(from);
         }
 
         // Called while the server is ready.
