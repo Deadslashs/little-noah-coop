@@ -138,7 +138,7 @@ namespace NoahCoop
             Watchdog.At("GameShow"); GameShow.Tick();
             if (Keyboard.current?.f4Key.wasPressedThisFrame == true) TestPeer.Toggle();
             Watchdog.At("SteamLobby"); if (TestPeer.Active) TestPeer.Poll(); else SteamLobby.Tick();
-            LinkHold.Tick();
+            LinkHold.Tick(); PauseVote.Tick();
             Watchdog.At("OnlinePlayers"); if (SteamLobby.PlayingOnline) OnlinePlayers.Tick();
             else if (PlayerLink.Tick()) { }   // the other Noah is the other player's: no test keys move it
             else SecondPlayer.Tick();

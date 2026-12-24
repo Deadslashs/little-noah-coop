@@ -92,7 +92,7 @@ namespace NoahCoop
         static bool LiftForStop(GameManager gm, float now)
         {
             if (!pauseOurs || stopStep != StopStep.None || !(File.Exists(SuspendFile) || File.Exists(GiveupFile))) { liftSince = 0; return false; }
-            if (liftSince == 0) { liftSince = now; emptyStep = "Session empty: P1 stops hosting"; Say("S11: P1 asked to stop hosting; the empty session's pause is lifted for it"); }
+            if (liftSince == 0) { liftSince = now; emptyStep = (emptySince != 0 ? "Session empty" : "Shared pause") + ": P1 stops hosting"; Say(emptySince != 0 ? "S11: P1 asked to stop hosting; the empty session's pause is lifted for it" : "Shared pause: lifted for P1, who asked to stop hosting"); }
             if (!Unpause(gm) && now - liftSince < 10) return true;   // after 10 s the choice itself says why it cannot run
             liftSince = 0; freezeTries = now + 2;
             return false;
@@ -112,6 +112,7 @@ namespace NoahCoop
                     Say("S11: a player is back before the timeout's Save & Quit began; hosting continues");
                 }
                 if (!pauseOurs) return false;
+                if (SharedStands || voteLifting) { frozen = false; return false; }   // the players' own pause stands: they end it (S39)
                 if (!Unpause(gm)) return true;   // nothing else looks at the menu while it closes
                 Say("S11: play resumes (the game's system menu is closed)");
                 return false;

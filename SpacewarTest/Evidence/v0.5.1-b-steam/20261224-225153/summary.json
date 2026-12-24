@@ -1,0 +1,119 @@
+{
+  "build": {
+    "launcher": "3024396F2A5A",
+    "noahCoop": "FEB5059FC030",
+    "driver": "FE22FAE3DA0B"
+  },
+  "checks": [
+    {
+      "check": "neither game lets go of its working link",
+      "passed": true,
+      "detail": "P1: Admitted, P2: Admitted"
+    },
+    {
+      "check": "without Steam both players move and see each other",
+      "passed": true,
+      "detail": "P1 moved over 2.0; off its way at most 0.02 in P2's game and 0.02 on the server; 90 ms behind; faced Right>Left>Right in all three; P2 moved over 2.3; off its way at most 0.02 in P1's game and 0.02 on the server; 80 ms behind; faced Right>Left>Right in all three"
+    },
+    {
+      "check": "the lobby names no server while Steam is away",
+      "passed": true,
+      "detail": "nobody new is led to it"
+    },
+    {
+      "check": "P1 is told",
+      "passed": true,
+      "detail": "The co-op server lost Steam. You can play on. Nobody can join until Steam is back."
+    },
+    {
+      "check": "a player who is not in does not come in",
+      "passed": true,
+      "detail": "a third player with a real ticket, friendship and an invitation was not even answered: B ended"
+    },
+    {
+      "check": "after 45 s without Steam both still take part",
+      "passed": true,
+      "detail": "link: server part1=True waiting1=False lost1=False kept1=True attached1=True part2=True waiting2=False lost2=False kept2=True attached2=True leader=1 connected=2 empty=False frozen=False state=Main dt=0.0010 runs=Battle+Player+Object+Chara+Effect+Map+Camera+HUD+Popup+Window ready=False left=none shared=Play yes=0 turn=724410903 hold=the_co-op_server_is_not_ready menus="
+    },
+    {
+      "check": "in town a link that is back in time brings its player back without Steam",
+      "passed": true,
+      "detail": "Links: the link to P2 is back after 4.5 s. The world is in town, so it takes part again"
+    },
+    {
+      "check": "a player whose link is over does not come in again without Steam",
+      "passed": true,
+      "detail": "its link works again, its account cannot be confirmed"
+    },
+    {
+      "check": "when Steam is back P2 comes in by itself",
+      "passed": true,
+      "detail": "Slots: P2 came in as attachment 3; players 2 of 2"
+    },
+    {
+      "check": "P1 never left",
+      "passed": true,
+      "detail": "Steam: reconnected 141.7 s after the login was lost, without a restart (after 5 logon attempt(s)); new server ID: False"
+    },
+    {
+      "check": "the lobby leads to the server again",
+      "passed": true,
+      "detail": "the lobby names no server now; the lobby names the server type 4, ...0363; it reads back True"
+    },
+    {
+      "check": "with another server ID both games reconnect to that one",
+      "passed": true,
+      "detail": "Slots: P1 came in as attachment 2; players 1 of 2; Slots: P2 came in as attachment 1; players 2 of 2"
+    },
+    {
+      "check": "without Steam both play on in the run",
+      "passed": true,
+      "detail": "P1 moved over 1.9; off its way at most 0.02 in P2's game and 0.02 on the server; 80 ms behind; faced Right>Left>Right in all three; P2 moved over 2.4; off its way at most 0.02 in P1's game and 0.02 on the server; 90 ms behind; faced Right>Left>Right in all three"
+    },
+    {
+      "check": "nobody lost the place, control or the lead",
+      "passed": true,
+      "detail": "35 s without Steam, also after Steam's word that a player's account is offline: Access: the account of attachment 1 is not connected to Steam now; its link decides, not Steam"
+    },
+    {
+      "check": "losing the lobby costs nobody the link",
+      "passed": true,
+      "detail": "link: server part1=True waiting1=False lost1=False kept1=True attached1=True part2=True waiting2=False lost2=False kept2=True attached2=True leader=1 connected=2 empty=False frozen=False state=Main dt=0.0010 runs=Battle+Player+Object+Chara+Effect+Map+Camera+HUD+Popup+Window ready=False left=none shared=Play yes=0 turn=724411105 hold=the_co-op_server_is_not_ready menus="
+    },
+    {
+      "check": "P1's game makes a new lobby and P2 follows",
+      "passed": true,
+      "detail": "Steam: reconnected 81.7 s after the login was lost, without a restart (after 4 logon attempt(s)); new server ID: False; lobby ...1266 names the current server"
+    },
+    {
+      "check": "the run went on all the time",
+      "passed": true,
+      "detail": "no slot, character or leader changed"
+    },
+    {
+      "check": "in a run a link that is back in time leaves its player waiting",
+      "passed": true,
+      "detail": "Links: the link to P2 is back after 4.1 s. It waits: no control, leadership or credit until it can come in safely"
+    },
+    {
+      "check": "without Steam P2 does not connect anew",
+      "passed": true,
+      "detail": "link: server part1=True waiting1=False lost1=False kept1=True attached1=True part2=False waiting2=False lost2=False kept2=True attached2=False leader=1 connected=1 empty=False frozen=False state=Main dt=0.0009 runs=Battle+Player+Object+Chara+Effect+Map+Camera+HUD+Popup+Window ready=False left=none shared=Play yes=0 turn=724411106 hold=the_co-op_server_is_not_ready menus="
+    },
+    {
+      "check": "when Steam is back P2 is recognized and waits",
+      "passed": true,
+      "detail": "Steam: reconnected 41.7 s after the login was lost, without a restart (after 3 logon attempt(s)); new server ID: False; P1 played on"
+    },
+    {
+      "check": "another ID during a run keeps both places",
+      "passed": true,
+      "detail": "P1 and P2 are recognized by the next server and wait"
+    },
+    {
+      "check": "no Steam ID reached a log",
+      "passed": true,
+      "detail": "server and game logs name slots only"
+    }
+  ]
+}

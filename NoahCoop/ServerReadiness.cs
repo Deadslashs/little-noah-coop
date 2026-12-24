@@ -162,6 +162,7 @@ namespace NoahCoop
             townIdleSince = !idle ? 0 : idleBefore == 0 ? now : idleBefore;
             AcceptingStart = idle && now - townIdleSince >= 4 && !discardPending && !Starting;
             if (emptyStep != null) { SetStatus("ready", emptyStep); return; }   // Step 13 (S11): ready for players to return
+            if (SharedStands) { SetStatus("ready", PauseText); return; }   // v0.5.1-b step 16
             if (runEnding) { SetStatus("ready", "Ending the run: results and the way back to town"); return; }
             if (giveupToken != null) { SetStatus("ready", "Waiting for P1 to confirm Give Up (NoahServer-giveup.txt)"); return; }
             if (Starting) { SetStatus("ready", "Starting the run: saving who plays it"); return; }

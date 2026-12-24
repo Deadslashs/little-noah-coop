@@ -1803,6 +1803,42 @@ Build `NoahCoop.dll` `F73D4B312D5C`, driver `5B4A64674EC2`. [Empty](../SpacewarT
 - **A server process that restarts** counts as not begun until somebody connects, so it has no limit until then.
 - The links were cut inside the games on one PC.
 
+### v0.5.1-b step 16: vote to pause and resume
+
+**Result (2026-12-24, sandbox).** `Test-LauncherHosting.ps1 -Part Pause` passed with [32 checks](../SpacewarTest/Evidence/v0.5.1-b-pause/20261224-220606/steps.log). Build `NoahCoop.dll` `FEB5059FC030`, driver `FE22FAE3DA0B`. Original saves unchanged; no Steam ID in any log.
+
+**The button.** F2, L1 + R1 + D-pad Right, or Pause in the co-op panel ([PauseVote.cs](../NoahCoop/PauseVote.cs)). It asks, agrees, says "ready to go on", takes any of these back and stops the countdown. The game's normal menu is untouched. [ServerPause.cs](../NoahCoop/ServerPause.cs) decides.
+
+| Step | World | What leads on |
+|---|---|---|
+| Asked | runs | everyone who takes part says yes |
+| Agreed | runs until play is free | no scene, load, room save or safety pause |
+| Paused | stands still, as do both games | everyone who takes part is ready |
+| Going | stands still for 3 s | nobody takes it back, no safety pause begins |
+
+| Check | Result |
+|---|---|
+| Own menu: status and equipment, settings, the map in a run | Only that player stands still; the other walks on and sees them standing; the server's world runs |
+| One player asks | Play goes on; the request can be taken back |
+| Both ask | World and both games stand still 0.4 s later; the launcher shows it; closing the menu does not end it |
+| One player is ready | Still paused |
+| Both are ready | 3.0 s, then play goes on. Either player can stop the countdown |
+| Late, repeated or older votes | Refused |
+| The missing voter leaves, or its link is lost | The other's word is enough, also during the countdown |
+| A player comes in during the pause | Has a say in ending it |
+| A player who waits | Has no vote and holds nothing up. The other pauses and goes on alone |
+| Both links fail during the pause and return | Still paused; both have to say ready again |
+| A failed save, or a menu the server does not know | Comes first: no pause begins, a countdown stops, nothing is pressed |
+| Stop Hosting during the pause | Save & Quit verified |
+
+**Control.** With the same driver the build before, `F73D4B312D5C`, passes the four checks of the players' own menus in town and [stops where P1 asks](../SpacewarTest/Evidence/v0.5.1-b-pause/20261224-221216/steps.log).
+
+**Affected earlier tests.** On this build: [Link](../SpacewarTest/Evidence/v0.5.1-b-link/20261224-221415/steps.log) 37, [Empty](../SpacewarTest/Evidence/v0.5.1-b-empty/20261224-222559/steps.log) 25, [Start](../SpacewarTest/Evidence/v0.5.1-b-start/20261224-223051/steps.log) 22, [Slots](../SpacewarTest/Evidence/v0.5.1-b-slots/20261224-223933/steps.log) 33, [Access](../SpacewarTest/Evidence/v0.5.1-b-access/20261224-224556/steps.log) 38, [Steam](../SpacewarTest/Evidence/v0.5.1-b-steam/20261224-225153/steps.log) 22, [Exit](../SpacewarTest/Evidence/v0.5.1-b-exit/20261224-234024/steps.log) 35, [Encounter](../SpacewarTest/Evidence/v0.5.1-b-encounter/20261224-230525/steps.log) 24, [Hosting](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261224-232446/steps.log) 17, [Stop Hosting](../SpacewarTest/Evidence/v0.5.0-b-stop/20261224-231048/steps.log) 14, [stop and recovery](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261224-231429/steps.log) 26, [the launcher](../SpacewarTest/Evidence/v0.5.0-b-launcher/20261224-232721/steps.log) 59 and its units 30.
+
+**Failed runs.** The test PC's graphics driver (nvlddmkm) stopped a test game once each in Pause, Empty and Exit; the repeats passed. Earlier runs of Pause stopped or failed on mistakes in the test itself, not in the mod.
+
+**Not covered.** The failed save was stood in for by its flag on the server, and the F2 key by the mod's reading of it. The controller combination was not pressed. P1 leaving while a request is open follows the general rule here (the remaining player's yes is enough); S43 changes that in step 17. A server that restarts during the pause comes back running.
+
 ### Second PC: first runs on another processor
 
 **Result (2026-12-22, sandbox).** Development now also runs on a second PC (i9-13900KF, 64 GB RAM). Windows on it has no logged processor error, but its processor was not stress-tested. The mod and driver sources are those of step 07's corrected build. This PC compiled them itself with .NET SDK 11, so the hashes differ: `NoahCoop.dll` `0AE70BE912E5`, driver `316D787080E4`. Both builds had no warnings. The saves come from the same `FreshSave`. Original saves unchanged in every test.

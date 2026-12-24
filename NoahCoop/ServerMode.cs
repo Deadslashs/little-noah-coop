@@ -166,6 +166,7 @@ namespace NoahCoop
             { var g0 = ProbeBehaviour.Manager; UpdateReadiness(g0 == null || g0.WasCollected ? null : g0); }
             ServerSteam.Answer();
             { var g1 = ProbeBehaviour.Manager; ScreenStartCommand(g1 == null || g1.WasCollected ? null : g1); }
+            FollowVotes();
             if (profileVerified && !SavesIsolated) return;   // v0.5.1-b step 03: never act, or save, outside the isolated folder
             if (SuspendChoices()) return;   // Step 10: an unverified Save & Quit waits for P1 at the title
             if (CheckpointChoices()) return;   // Step 09: nothing loads while startup recovery waits for P1
@@ -198,6 +199,7 @@ namespace NoahCoop
                 LateTick(now);   // Step 14 review: a late write of a retried checkpoint (S36), also while frozen (S11)
                 if (StopChoices(gm, now)) return;   // Step 10: the server's own Stop Hosting flow owns the menus
                 if (EmptySession(gm, now)) return;   // Step 13 (S11): an empty session holds play frozen
+                if (SharedPauseHolds(gm, now)) return;   // v0.5.1-b step 16 (S38): so do players who paused together
                 ClosePrompts(gm, now);
                 if (pausedMenu != null) return;   // S17: nothing else acts while an unknown menu holds play
                 EnterDungeon(gm, now);

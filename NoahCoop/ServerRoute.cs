@@ -497,7 +497,7 @@ namespace NoahCoop
             if (!Cut)
             {
                 if (!l.Down) return;
-                Cut = true; cutAt = now; tries = 0; nextSend = 0; startId = 0; wantReady = null;   // what was asked before the link failed is not asked again after it
+                Cut = true; cutAt = now; tries = 0; nextSend = 0; startId = 0; wantReady = null; PauseVote.Drop();   // what was asked before the link failed is not asked again after it
                 Plugin.L.LogInfo($"[link] lost: {(l.Age > LinkPulse.LostAfter ? $"nothing heard from the server for {l.Age:F1} s" : $"the server has not heard this game for {l.Deaf:F1} s")}; trying again for {LinkPulse.Keep:F0} s");
                 LinkHold.Begin("Connection to the co-op server lost. Trying again...");
                 return;
@@ -551,7 +551,7 @@ namespace NoahCoop
         static bool Transmit(byte[] b, int size, bool reliable) => SteamAPI_ISteamNetworking_SendP2PPacket(net, Target, b, (uint)size, reliable ? 2 : 0, Channel);
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         static void Moved(byte[] b, int size) => PlayerLink.Receive(b, size);
-        static void Out() { Admission = JoinCode.None; Slot = 0; Party = ""; GuestReady = InRun = false; wantReady = null; startId = 0; wait = 0; HostLobby = 0; }
+        static void Out() { Admission = JoinCode.None; Slot = 0; Party = ""; GuestReady = InRun = false; wantReady = null; startId = 0; wait = 0; HostLobby = 0; PauseVote.Forget(); }
         // Step 07: whether P2 says it is ready, the number of runs the server has started and whether one is on.
         internal static bool GuestReady { get; private set; }
         internal static bool InRun { get; private set; }
@@ -582,6 +582,7 @@ namespace NoahCoop
                 if (ready == GuestReady) wantReady = null;
                 else if (now >= nextReady) { nextReady = now + 3; var b = Command(10, ++count, run, 25); b[24] = (byte)(ready ? 1 : 0); Transmit(b, 25, true); }
             }
+            if (PauseVote.Due(now, out bool yes, out int vote)) { var b = Command(21, ++count, vote, 25); b[24] = (byte)(yes ? 1 : 0); Transmit(b, 25, true); }
             if (startId == 0 || now < nextStart) return;
             if (startTries++ == 3) { startId = 0; SteamLobby.Report("The co-op server did not answer. Try again."); return; }
             nextStart = now + 3;
@@ -724,7 +725,7 @@ namespace NoahCoop
                     if (code != Admission || buffer[13] != Slot || party != Party)
                         Plugin.L.LogInfo($"[route] the server's world: {code}{(buffer[13] > 0 ? $", this game is P{buffer[13]}" : "")}; players in it: {(party.Length > 0 ? party : "none")}");
                     Admission = code; Slot = buffer[13]; Party = party;
-                    if (code == JoinCode.Admitted) { News(told, party, inRun); if (!Cut) LinkHold.End("it takes part again"); } else otherWas = null;
+                    if (code == JoinCode.Admitted) { News(told, party, inRun); PauseVote.Told(told); if (!Cut) LinkHold.End("it takes part again"); } else { otherWas = null; PauseVote.Forget(); }
                     if (code == JoinCode.Reserved && LinkHold.Holding && !Cut) LinkHold.Say(ExplainAdmission());
                     continue;
                 }

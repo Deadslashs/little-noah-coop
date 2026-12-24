@@ -54,10 +54,12 @@ The first time you click **Host a lobby** or **Join friend**, the launcher downl
 | Open the host panel | F7 | Hold L1 + R1, tap D-pad Up |
 | Open the join panel | F6 | Hold L1 + R1, tap D-pad Down |
 | Leave the lobby | F5 | Hold L1 + R1, tap D-pad Left |
+| Shared pause: ask, agree, go on, or take it back | F2 | Hold L1 + R1, tap D-pad Right |
 | Copy lobby ID (host panel) | Ctrl+C | Triangle |
 | Paste lobby ID (join panel) | Ctrl+V | Square |
 | Join (join panel) | Enter | Cross |
 | Say you are ready, or not (P2, lobby panel in town) | R | Square |
+| Shared pause (lobby panel) | Click **Pause** | Cross |
 | Close the panel | Esc | Circle |
 
 In the join panel on a controller, D-pad Up/Down picks a digit, Right adds it and Left erases.

@@ -220,7 +220,10 @@ namespace NoahCoop
             float note = lobby == 0 && !(joinPanel && call == 0) ? 196 : 330;
             MenuArt.DrawOr(MenuArt.Note, Area(60, note, 840, 88), scale);
             MenuArt.Text(Area(84, note, 792, 88), status, (status.Length > 66 ? 21 : 24) * scale, MenuArt.Ink);
-            if (MenuArt.Press(Area(309, 432, 342, 78), "Close", Icon("b", "maru"), "Esc", scale, false)) ClosePanel();
+            // The shared pause (step 16) has its own button here, beside the key: the game's normal menu stays the player's own.
+            bool canPause = lobby != 0 && PauseVote.Possible;
+            if (canPause && MenuArt.Press(Area(130, 432, 342, 78), PauseVote.Label, Icon("a", "batu"), "F2", scale, true)) PauseVote.Press();
+            if (MenuArt.Press(canPause ? Area(488, 432, 342, 78) : Area(309, 432, 342, 78), "Close", Icon("b", "maru"), "Esc", scale, false)) ClosePanel();
         }
         static void RemoveDigit()
         {
@@ -295,10 +298,12 @@ namespace NoahCoop
             bool host = (kb != null && kb.f7Key.wasPressedThisFrame) || (chord && pad.dpad.up.wasPressedThisFrame);
             bool guestKey = (kb != null && kb.f6Key.wasPressedThisFrame) || (chord && pad.dpad.down.wasPressedThisFrame);
             bool leave = (kb != null && kb.f5Key.wasPressedThisFrame) || (chord && pad.dpad.left.wasPressedThisFrame);
+            if ((kb != null && kb.f2Key.wasPressedThisFrame) || (chord && pad.dpad.right.wasPressedThisFrame)) PauseVote.Press();
             if (panelOpen && pad != null && !chord)
             {
                 if (pad.buttonEast.wasPressedThisFrame) ClosePanel();
                 else if (lobby != 0 && pad.buttonNorth.wasPressedThisFrame) CopyId();
+                else if (lobby != 0 && PauseVote.Possible && pad.buttonSouth.wasPressedThisFrame) PauseVote.Press();
                 else if (CanReady && pad.buttonWest.wasPressedThisFrame) RouteLink.SetReady(!RouteLink.GuestReady);
                 else if (joinPanel && lobby == 0 && call == 0)
                 {

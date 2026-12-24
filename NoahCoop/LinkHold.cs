@@ -10,6 +10,7 @@ namespace NoahCoop
     // opened with MenuManager.Open, stands on the screen while the game runs on behind it. It opens as soon as play is free and again if it is closed, so nobody plays on in
     // a run that goes on elsewhere. Its Give Up still leaves that copy, the game's own way.
     // In the player's own town only the ten seconds of retrying are held.
+    // The shared pause (step 16, PauseVote) holds it the same way, in town too, once it is where the server's world is.
     internal static class LinkHold
     {
         static bool on, opened;
@@ -36,23 +37,25 @@ namespace NoahCoop
 
         internal static void Tick()
         {
-            if (!on && !opened) return;
+            bool hold = on || PauseVote.Stands;
+            if (!hold && !opened) return;
             float now = Time.realtimeSinceStartup;
             var gm = ProbeBehaviour.Manager;
             if (gm == null || gm.WasCollected || !gm.IsGameStarted() || gm.GetStageMng() is not { } stage) { opened = false; return; }
             try
             {
-                if (on && !RouteLink.Cut && !PlayerLink.InRunCopy(stage)) End("it is in its own town");
-                if (!on)
+                if (on && !RouteLink.Cut && !PlayerLink.InRunCopy(stage)) { End("it is in its own town"); hold = PauseVote.Stands; }
+                if (!hold)
                 {
                     // Released while the menu is only on its way: it is closed once it stands open, not left to the player.
                     if (Menu() is { } m && m.state == BaseMenu.State.Opened) { opened = false; GameMain.GetCurrent().GetMenuMng().Close(m.MenuId, false); }
                     else if (now - askedAt > 2 && gm.mState.state == GameStateType.Main && !gm.GetStateTarget().IsReserve()) opened = false;   // it never came, or is closed already
                     return;
                 }
-                if (now >= nextSay) { nextSay = now + 10; SteamLobby.Remind(text); }
+                if (on && now >= nextSay) { nextSay = now + 10; SteamLobby.Remind(text); }
                 if (now < nextLook || gm.IsLoading() || gm.mState.state != GameStateType.Main || !gm.IsFreePlay() || gm.IsEventState() || gm.GetStateTarget().IsReserve()) return;
                 nextLook = now + .1f;
+                if (!on && (RouteLink.InRun ? !PlayerLink.InServerRoom : stage.GetDungeonId().IsValid())) return;   // on its way to the others first
                 if (Menu() is not { } menu) return;
                 gm.GetStateTarget().Reserve(new MenuTarget(menu.MenuId));
                 opened = true; askedAt = now; nextLook = now + 1;

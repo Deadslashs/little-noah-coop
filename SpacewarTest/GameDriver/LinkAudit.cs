@@ -19,6 +19,10 @@ using UnityEngine;
 //   link late           a game: what was kept during the last cut arrives now, movement and commands alike
 //   link ticket         a game: Steam is told that its ticket is over, as Steam's client does when a game's process is gone
 //   link command        a game: a start command goes to the server though the game itself would not send one
+//   link own <class>   opens one of the game's own menus, as for its player; link shut <class> closes it (step 16)
+//   link vote          a game: the shared pause's button; link key <name>: that key or button as the mod reads it
+//   link ballot <turn> <counter> <1|0>   a game: a vote sent past the game's own rules
+//   link failsave on|off   the server: a room save counts as failed
 //   link status         a game: how it sees the link and whether it stands still; the server: every slot, the leader and the
 //                       number of players that keep the session from being empty
 internal static class LinkAudit
@@ -84,6 +88,20 @@ internal static class LinkAudit
         DriverLoop.Log($"link: late packets delivered: movement={moves} others={others}"); kept.Clear();
     }
 
+    // A key of the keyboard or a button of the pad, as the mod reads it, for one frame. The window need not be in front.
+    static string key; static int keyFrame;
+    static void Key(string name)
+    {
+        if (key == null) new Harmony("noah.test.key").Patch(AccessTools.PropertyGetter(typeof(UnityEngine.InputSystem.Controls.ButtonControl), "wasPressedThisFrame"), postfix: new HarmonyMethod(typeof(LinkAudit), nameof(KeyPostfix)));
+        key = name; keyFrame = Time.frameCount + 1;
+    }
+    static void KeyPostfix(UnityEngine.InputSystem.Controls.ButtonControl __instance, ref bool __result) { if (Time.frameCount == keyFrame && __instance.name == key) __result = true; }
+
+    // A build from before step 16 has no shared pause: the control run reads it as never asked for.
+    static bool HasPause => Type.GetType("NoahCoop.PauseVote, NoahCoop") != null;
+    static string Shared() => !HasPause ? "shared=Play yes=0" : $"shared={P("ServerMode", "SharedPause")} yes={P("ServerSlots", "PauseVotes")} turn={S("ServerSlots", "turn")} hold={((string)P("ServerMode", "PauseHold")).Replace(' ', '_')}";
+    static string Menus() => string.Join("+", Resources.FindObjectsOfTypeAll<BaseMenu>().Where(m => m != null && m.gameObject.scene.IsValid() && m.state == BaseMenu.State.Opened).Select(m => m.GetIl2CppType().Name).Distinct());
+
     static void Status()
     {
         if (Server)
@@ -95,13 +113,13 @@ internal static class LinkAudit
                 int i = (int)G("Number");
                 text += $" part{i}={AccessTools.Method(Mod("ServerSlots"), "TakesPart").Invoke(null, new object[] { i })} waiting{i}={G("Waiting")} lost{i}={(float)G("LostAt") > 0} kept{i}={(ulong)G("Player") != 0} attached{i}={(ulong)G("Attachment") != 0}";
             }
-            DriverLoop.Log($"{text} leader={S("ServerSlots", "leader")} connected={S("ServerMode", "playersConnected")} empty={(float)S("ServerMode", "emptySince") != 0} frozen={S("ServerMode", "frozen")} state={DriverLoop.Gm?.mState.state} dt={TimeManager.GetCurrent().UpdateTimeData.GetDeltaTime(TimeCategory.Player):F4} runs={string.Join("+", Enum.GetValues(typeof(TimeCategory)).Cast<TimeCategory>().Where(c => c.ToString() is not ("Max" or "Num") && TimeManager.GetCurrent().UpdateTimeData.GetDeltaTime(c) > 0))} ready={P("ServerMode", "Ready")} left={((float)S("ServerMode", "emptyTimeout") == 0 ? "unlimited" : (float)S("ServerMode", "emptySince") == 0 ? "none" : ((float)S("ServerMode", "emptyTimeout") - (Time.realtimeSinceStartup - (float)S("ServerMode", "emptySince"))).ToString("F0", System.Globalization.CultureInfo.InvariantCulture))}");
+            DriverLoop.Log($"{text} leader={S("ServerSlots", "leader")} connected={S("ServerMode", "playersConnected")} empty={(float)S("ServerMode", "emptySince") != 0} frozen={S("ServerMode", "frozen")} state={DriverLoop.Gm?.mState.state} dt={TimeManager.GetCurrent().UpdateTimeData.GetDeltaTime(TimeCategory.Player):F4} runs={string.Join("+", Enum.GetValues(typeof(TimeCategory)).Cast<TimeCategory>().Where(c => c.ToString() is not ("Max" or "Num") && TimeManager.GetCurrent().UpdateTimeData.GetDeltaTime(c) > 0))} ready={P("ServerMode", "Ready")} left={((float)S("ServerMode", "emptyTimeout") == 0 ? "unlimited" : (float)S("ServerMode", "emptySince") == 0 ? "none" : ((float)S("ServerMode", "emptyTimeout") - (Time.realtimeSinceStartup - (float)S("ServerMode", "emptySince"))).ToString("F0", System.Globalization.CultureInfo.InvariantCulture))} {Shared()} menus={Menus()}");
             return;
         }
         SystemMenu menu = null;
         foreach (var m in Resources.FindObjectsOfTypeAll<SystemMenu>()) if (m != null && m.gameObject.scene.IsValid() && m.state == BaseMenu.State.Opened) menu = m;
         var me = DriverLoop.Gm?.GetPlayerCtrl()?.Character; var at = me == null ? Vector3.zero : me.transform.position;
-        DriverLoop.Log(FormattableString.Invariant($"link: game cut={P("RouteLink", "Cut")} world={P("RouteLink", "Admission")} slot={P("RouteLink", "Slot")} holding={P("LinkHold", "Holding")} paused={menu != null} own={at.x:F3},{at.y:F3} state={DriverLoop.Gm?.mState.state} free={DriverLoop.Gm?.IsFreePlay()} dt={TimeManager.GetCurrent().UpdateTimeData.GetDeltaTime(TimeCategory.Player):F4} scale={Time.timeScale:F2} focus={Application.isFocused}"));
+        DriverLoop.Log(FormattableString.Invariant($"link: game cut={P("RouteLink", "Cut")} world={P("RouteLink", "Admission")} slot={P("RouteLink", "Slot")} holding={P("LinkHold", "Holding")} paused={menu != null} own={at.x:F3},{at.y:F3} state={DriverLoop.Gm?.mState.state} free={DriverLoop.Gm?.IsFreePlay()} dt={TimeManager.GetCurrent().UpdateTimeData.GetDeltaTime(TimeCategory.Player):F4} scale={Time.timeScale:F2} focus={Application.isFocused} menus={Menus()} pause={(HasPause ? P("PauseVote", "Status") : "play")}"));
     }
 
     internal static bool Handle(string cmd)
@@ -126,6 +144,19 @@ internal static class LinkAudit
                 foreach (var m in Resources.FindObjectsOfTypeAll<SystemMenu>()) if (m != null && m.gameObject.scene.IsValid()) { GameUtility.ReserveMenu(m.MenuId, default, false); break; }
                 DriverLoop.Log("link: opened a menu the server does not know"); return true;
             }
+            if (w[1] == "own")
+            {
+                // One of the game's own menus by its class, opened through the menu state as the game does it for the player (step 16).
+                foreach (var m in Resources.FindObjectsOfTypeAll<BaseMenu>()) if (m != null && m.gameObject.scene.IsValid() && m.GetIl2CppType().Name == w[2]) { GameUtility.ReserveMenu(m.MenuId, default, false); DriverLoop.Log("link: opens " + w[2]); return true; }
+                DriverLoop.Log("link: there is no " + w[2]); return true;
+            }
+            if (w[1] == "shut")
+            {
+                var open = Resources.FindObjectsOfTypeAll<BaseMenu>().Where(m => m != null && m.gameObject.scene.IsValid() && m.state == BaseMenu.State.Opened && m.GetIl2CppType().Name == w[2]).ToList();
+                foreach (var m in open) GameMain.GetCurrent().GetMenuMng().Close(m.MenuId, false);
+                DriverLoop.Log($"link: closed {open.Count} {w[2]}"); return true;
+            }
+            if (Server && w[1] == "failsave") { AccessTools.Field(Mod("ServerMode"), "savePaused").SetValue(null, w[2] == "on"); DriverLoop.Log("link: a save counts as failed: " + w[2]); return true; }
             if (Server) { DriverLoop.Log("link: only a game's own link can be cut"); return true; }
             Install();
             switch (w[1])
@@ -138,6 +169,13 @@ internal static class LinkAudit
                     AccessTools.Method(Mod("LinkHold"), "Begin").Invoke(null, new object[] { "Connection to the co-op server lost. Trying again..." });
                     AccessTools.Method(Mod("LinkHold"), "Tick").Invoke(null, null);
                     AccessTools.Method(Mod("LinkHold"), "End").Invoke(null, new object[] { "a test" }); DriverLoop.Log("link: paused and released at once"); break;
+                case "vote": AccessTools.Method(Mod("PauseVote"), "Press").Invoke(null, null); DriverLoop.Log("link: the shared pause's button"); break;
+                case "key": Key(w[2]); DriverLoop.Log("link: presses " + w[2]); break;
+                case "ballot":
+                    // A vote past the game's own rules: link ballot <number of the vote> <counter, from the game's own last one> <1 or 0>
+                    var last = AccessTools.Field(Mod("RouteLink"), "count"); long id = (long)last.GetValue(null) + long.Parse(w[3]); if (id > (long)last.GetValue(null)) last.SetValue(null, id);
+                    var vote = (byte[])AccessTools.Method(Mod("RouteLink"), "Command").Invoke(null, new object[] { (byte)21, id, int.Parse(w[2]), 25 }); vote[24] = byte.Parse(w[4]);
+                    AccessTools.Method(Mod("RouteLink"), "Transmit").Invoke(null, new object[] { vote, 25, true }); DriverLoop.Log("link: sent a vote past the game's own rules"); break;
                 case "mute": mute = true; DriverLoop.Log("link: pulses are lost"); break;
                 case "ask":
                     passing = true;

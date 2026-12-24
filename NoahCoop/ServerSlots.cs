@@ -29,6 +29,9 @@ namespace NoahCoop
             internal ulong Player, Attachment, From;
             internal bool Connected, Ready;   // Connected: takes part
             internal bool Waiting, Cancelled;   // step 12 (ServerLinks): its game is connected but not in; Steam cancelled its ticket
+            internal bool Vote;   // step 16 (ServerPause): says yes to the shared pause, or to going on
+            internal ulong VoteFor;
+            internal long VoteId;
             internal float Seen, LostAt, JudgeFrom;
             internal BattleCharaData Chara;
         }
@@ -111,7 +114,7 @@ namespace NoahCoop
                 if (slot.Player != 0) { slot = null; return JoinCode.Full; }
             }
             bool back = slot.Player != 0;
-            slot.Player = player; slot.Attachment = attachment; slot.Connected = true; slot.Seen = now; slot.From = 0; slot.Ready = slot.Waiting = slot.Cancelled = false; slot.LostAt = slot.JudgeFrom = 0; Connected(slot);
+            slot.Player = player; slot.Attachment = attachment; slot.Connected = true; slot.Seen = now; slot.From = 0; slot.Ready = slot.Vote = slot.Waiting = slot.Cancelled = false; slot.LostAt = slot.JudgeFrom = 0; Connected(slot);
             ServerMode.Log($"Slots: {Name(slot)} {(back ? "is connected again" : "came in")} as attachment {number}; {Summary}");
             Count();
             return JoinCode.Admitted;
@@ -142,6 +145,7 @@ namespace NoahCoop
         static void Count()
         {
             Lead();
+            RecountVotes(); ServerMode.FollowVotes();
             TellAll();
             SayLinks();
             int n = slots.Count(s => s.Connected || s.Waiting);   // a player whose link is lost is not here; one who waits is (S11, S51)

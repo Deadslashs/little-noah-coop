@@ -1,0 +1,119 @@
+{
+  "build": {
+    "launcher": "3024396F2A5A",
+    "noahCoop": "FEB5059FC030",
+    "driver": "FE22FAE3DA0B"
+  },
+  "checks": [
+    {
+      "check": "the launcher starts the server without unattended entry",
+      "passed": true,
+      "detail": "S10: only developer tests pass it"
+    },
+    {
+      "check": "no run starts by itself, P1 alone",
+      "passed": true,
+      "detail": "40 s in town; Ready: waiting in town for P1's start command; players=1 guest=absent"
+    },
+    {
+      "check": "P1 alone starts a run by leaving town in its own game",
+      "passed": true,
+      "detail": "off the airship's edge, as in the game itself"
+    },
+    {
+      "check": "a command during a run starts nothing",
+      "passed": true,
+      "detail": "answered: already started"
+    },
+    {
+      "check": "no run starts by itself, after the first run",
+      "passed": true,
+      "detail": "40 s in town; Ready: waiting in town for P1's start command; players=1 guest=absent"
+    },
+    {
+      "check": "a late command starts nothing: given during the run, delivered after it",
+      "passed": true,
+      "detail": "Start command from P1's game: Late"
+    },
+    {
+      "check": "a late command starts nothing: given before an interruption, delivered after it",
+      "passed": true,
+      "detail": "Start command from P1's game: Late"
+    },
+    {
+      "check": "P2 leaving town in its own game starts nothing",
+      "passed": true,
+      "detail": "not even sent"
+    },
+    {
+      "check": "the server refuses a start command from P2",
+      "passed": true,
+      "detail": "P2's game sent one anyway"
+    },
+    {
+      "check": "test automation cannot start a run in normal hosting",
+      "passed": true,
+      "detail": "S10"
+    },
+    {
+      "check": "P1 starts a run with P2 not ready",
+      "passed": true,
+      "detail": "the launcher's Start run"
+    },
+    {
+      "check": "a late command starts nothing: given before a run, delivered after it",
+      "passed": true,
+      "detail": "Start command from P1's game: Late"
+    },
+    {
+      "check": "P1 sees that P2 is ready",
+      "passed": true,
+      "detail": "in the game and in the launcher"
+    },
+    {
+      "check": "no run starts by itself, with P2 ready",
+      "passed": true,
+      "detail": "40 s in town; Ready: waiting in town for P1's start command; players=1,2 guest=ready"
+    },
+    {
+      "check": "P2 can take ready back and give it again",
+      "passed": true,
+      "detail": "the server, P1's game and the launcher follow"
+    },
+    {
+      "check": "P1 starts a run with both ready",
+      "passed": true,
+      "detail": "off the airship's edge"
+    },
+    {
+      "check": "the launcher follows a run started from the game",
+      "passed": true,
+      "detail": "Hosting slot server: ready - Ready for players | Steam: server online | P2: not ready"
+    },
+    {
+      "check": "ready does not carry over to the next run",
+      "passed": true,
+      "detail": "Ready: waiting in town for P1's start command; players=1,2 guest=not ready"
+    },
+    {
+      "check": "no run starts by itself, after the last run",
+      "passed": true,
+      "detail": "40 s in town; Ready: waiting in town for P1's start command; players=1,2 guest=not ready"
+    },
+    {
+      "check": "a slow command still counts within its own waiting period",
+      "passed": true,
+      "detail": "lateness alone refuses nothing"
+    },
+    {
+      "check": "every run had its own command",
+      "passed": true,
+      "detail": "four commands, 4 runs"
+    },
+    {
+      "check": "no Steam ID reached a log",
+      "passed": true,
+      "detail": "server and game logs name slots only"
+    }
+  ]
+}
