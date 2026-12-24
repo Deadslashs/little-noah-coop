@@ -1595,6 +1595,21 @@ Regressions on the same build: the Slots ([33](../SpacewarTest/Evidence/v0.5.1-b
   - `Test-LauncherHosting.ps1 -Part Move` passed with [36 checks](../SpacewarTest/Evidence/v0.5.1-b-move/20261223-230604/steps.log).
   - `Test-LauncherHosting.ps1 -Part Party` passed with [99 checks](../SpacewarTest/Evidence/v0.5.1-b-party/20261223-232551/steps.log) (one earlier run on the same build, [20261223-231811](../SpacewarTest/Evidence/v0.5.1-b-party/20261223-231811/steps.log), passed 98/99 with a 1-frame combo timing flake on `all-4` actor 5 where 0 beams fired in P2's own game as well).
 
+#### Correction after step 12: two weak spots in step 11
+
+**Result (2026-12-24, sandbox).** `-Part Encounter` passes with [24 checks](../SpacewarTest/Evidence/v0.5.1-b-encounter/20261224-070223/steps.log). Build `NoahCoop.dll` `7301E84FEFFB`, driver `152F7AA8F20B`. Original saves unchanged. Both were found by reading the code. A review had named two open step 11 issues without describing them here, so these need not be the same two.
+
+| Weak spot | Correction | Check |
+|---|---|---|
+| After one report was taken up, even one the server's game then turned down, the idle server Noah could activate any switch in that room | Only the switch of an accepted report may be activated. A report that comes to nothing (turned down, or its element choice timed out) releases the switch again | The server's game turns P1's report down: the idle Noah is still blocked and the switch stays off |
+| A game reported each switch once. A refused or lost report was never made again, so that room's fight never began on the server | The game repeats the report every 0.5 s until the server says that the switch is on (`N S 1 19`), or until it leaves the room. Protocol 9 | Turned down for 4 s: on after 10 reports. Link cut for 2 s: on after 5 reports |
+
+**Control.** With the same driver the build before, `66CD25FC5F69`, [fails 6 checks](../SpacewarTest/Evidence/v0.5.1-b-encounter/20261224-070747/steps.log): the idle Noah turned the switch on, and neither the refused nor the lost report ever reached the server's world.
+
+**Affected earlier tests, same build.** [Link](../SpacewarTest/Evidence/v0.5.1-b-link/20261224-071407/steps.log) 33, [Move](../SpacewarTest/Evidence/v0.5.1-b-move/20261224-072027/steps.log) 36, [Access](../SpacewarTest/Evidence/v0.5.1-b-access/20261224-072514/steps.log) 38, [Slots](../SpacewarTest/Evidence/v0.5.1-b-slots/20261224-073116/steps.log) 33, Units 30.
+
+**Limits.** After 3 s without a link the player takes no part until it can come in safely (S51, S41), so a switch pressed during a longer loss does not count on the server. The timed-out element choice was not provoked in a test. Earlier runs of the new checks failed on the test's own faults: the server's Noah was placed past a real door, a 6 s cut was expected to count, and the driver did not pass packets under 20 bytes between two games on one Steam account.
+
 **Not covered.**
 - Enemy replication, combat damage, and wave-clear outcomes remain in v0.5.2-b.
 - Two-PC testing over a real network remains in v0.5.6-b.

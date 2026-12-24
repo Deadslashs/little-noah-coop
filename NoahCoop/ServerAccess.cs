@@ -29,7 +29,7 @@ namespace NoahCoop
     // What both sides compare, sent as key=value lines so that later versions can still read each other's.
     internal static class JoinTerms
     {
-        internal const int Protocol = 8;   // 2: slots (step 06), 3: ready and start (step 07), 4: a start names its waiting period, 5: reserved (step 08), 6: movement (step 09), 7: looks (step 10), 8: pulses and lost links (step 12)
+        internal const int Protocol = 9;   // 2: slots (step 06), 3: ready and start (step 07), 4: a start names its waiting period, 5: reserved (step 08), 6: movement (step 09), 7: looks (step 10), 8: pulses and lost links (step 12), 9: answers to encounter reports (step 11)
         // Other mod versions tested to play together with this one. Same protocol alone is not enough (S35).
         static readonly string[] CompatibleMods = { };
 

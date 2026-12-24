@@ -315,6 +315,24 @@ internal static class EncounterAudit
         Log($"dup sent for {idStr} (kind={kind}) as P{me} at {F(pos.x)},{F(pos.y)}");
     }
 
+    // The server's game turns a player's accepted report down, as while it is not ready for it.
+    static bool refusing, refusePatched;
+    static bool RefusePrefix(ref bool __result)
+    {
+        if (!refusing || !(bool)S("ServerEncounters", "Authorizing")) return true;
+        __result = false; return false;
+    }
+    static void RefuseNative(bool on)
+    {
+        if (!Server) { Log("refuse failed: server only"); return; }
+        if (!refusePatched)
+        {
+            refusePatched = true;
+            new Harmony("noah.test.encounter").Patch(AccessTools.Method(typeof(PlacementObjectBehavior), "OnAction"), prefix: new HarmonyMethod(typeof(EncounterAudit), nameof(RefusePrefix)));
+        }
+        refusing = on; Log("refuse " + on);
+    }
+
     internal static bool Handle(string cmd)
     {
         if (!cmd.StartsWith("encounter ", StringComparison.Ordinal)) return false;
@@ -335,6 +353,7 @@ internal static class EncounterAudit
                 case "pinfar": PinFar(w[2]); break;
                 case "interact": Interact(w[2]); break;
                 case "pick": PickElement(w[2]); break;
+                case "refuse": RefuseNative(w[2] == "on"); break;
                 case "idle": IdleTest(w[2]); break;
                 case "forge": Forge(byte.Parse(w[2], CultureInfo.InvariantCulture), w[3]); break;
                 case "dup": Duplicate(byte.Parse(w[2], CultureInfo.InvariantCulture), w[3]); break;

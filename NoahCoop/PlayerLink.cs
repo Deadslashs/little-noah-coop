@@ -49,7 +49,7 @@ namespace NoahCoop
         internal static void Reset()
         {
             if (visible || SecondPlayer.Active || SecondPlayer.Hidden) SecondPlayer.Despawn("the co-op world is gone");
-            poses.Clear(); visible = haveHere = false; PlayerLook.Reset(); ServerEncounters.ResetClient(); clips.Clear(); playing.Clear();
+            poses.Clear(); visible = haveHere = false; PlayerLook.Reset(); clips.Clear(); playing.Clear();
             other = 0; heardAt = worldAt = nextSpawn = retry = 0;
         }
 
@@ -119,6 +119,7 @@ namespace NoahCoop
                 if (here.Map.IsValid() && next.Map.IsValid() && !next.SameRoom(here)) PlayerLook.ClearEffects();
                 here = next;
                 if (now >= nextSend && !RouteLink.Cut) { nextSend = now + 1 / 30f; Send(gm, me, now); PlayerLook.Send(gm, me, here, now); }
+                ServerEncounters.Repeat(now);
                 Follow(gm, now);
             }
             bool together = playing && here.Map.IsValid() && Fresh(now) && here.SameRoom(poses[^1].Room) && !gm.IsFadeMoving() &&

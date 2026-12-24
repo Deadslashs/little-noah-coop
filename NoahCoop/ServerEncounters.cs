@@ -20,6 +20,9 @@ namespace NoahCoop
     // Protocol (reliable):
     //   game -> server   N S 1 18 + attachment (8) + counter (4) + player number (1) + kind (1: 1=MH_Switch, 2=MH_Switch_S)
     //                    + x (4) + y (4) + placementId (16) + elementId (16) + room (RoomAddress, 92)
+    //   server -> game   N S 1 19 + attachment (8) + the report's counter (4)     that switch is on in the server's world
+    // A game repeats its report until that answer or until it leaves the room: the player's own switch is on already, so a
+    // report that was lost, or refused because the server was not ready for it yet, would never be made again.
     //
     // The idle server Noah is blocked from activating switches (ServerNoah.NoPickups + ActivateMHSwitch guard).
     // Validated player reports run through the complete native OnAction -> menu/event -> GenerateGroup sequence.
@@ -31,7 +34,6 @@ namespace NoahCoop
         internal const float ReportMargin = 1.5f, TrackMargin = 3.0f;
 
         internal static bool Authorizing;
-        internal static bool AuthorizedInRoom;
         internal static int IdleBlocked { get; private set; }
 
         // Pending validated MonsterHouseMenu element choice (Variant 2: MH_Switch_S)
@@ -41,11 +43,10 @@ namespace NoahCoop
         internal static bool HasPendingMenu => pendingElement.IsValid() && Time.realtimeSinceStartup <= pendingUntil;
 
         // ---- Client side: report native Monster House switch activations ----
+        sealed class Report { internal byte[] Packet; internal float Next; internal int Tries; }
         static uint sent;
         static RoomAddress sentRoom;
-        static readonly HashSet<IntKey128> sentInRoom = new();
-
-        internal static void ResetClient() { sentRoom = default; sentInRoom.Clear(); }
+        static readonly Dictionary<IntKey128, Report> open = new();   // by switch, in sentRoom; kept while the link is away
 
         internal static byte[] BuildPacket(int slot, byte kind, uint counter, float x, float y, IntKey128 placementId, IntKey128 elementId, RoomAddress room)
         {
@@ -71,13 +72,41 @@ namespace NoahCoop
             var me = gm == null || gm.WasCollected ? null : gm.GetPlayerCtrl()?.Character;
             var here = PlayerLink.Here;
             if (me == null || !here.Dungeon.IsValid() || !here.Map.IsValid()) return;
-            if (!here.SameRoom(sentRoom)) { sentRoom = here; sentInRoom.Clear(); }
-            if (!sentInRoom.Add(placementId)) return;
+            if (!here.SameRoom(sentRoom)) { sentRoom = here; open.Clear(); }
+            if (open.ContainsKey(placementId)) return;
             var pos = me.transform.position;
             var b = BuildPacket(RouteLink.Slot, kind, ++sent, pos.x, pos.y, placementId, elementId, here);
             RouteLink.Post(b, true);
+            open[placementId] = new Report { Packet = b, Next = Time.realtimeSinceStartup + .5f, Tries = 1 };
             Plugin.L.LogInfo($"[encounters] reported {(kind == KindSwitchSuper ? "MH_Switch_S" : "MH_Switch")} {placementId}" +
                 (elementId.IsValid() ? $" element={elementId}" : "") + $" in {here.Map} at {pos.x:F2},{pos.y:F2}");
+        }
+
+        // Every frame while this game has a room.
+        internal static void Repeat(float now)
+        {
+            if (open.Count == 0) return;
+            var here = PlayerLink.Here;
+            if (here.Map.IsValid() && !here.SameRoom(sentRoom)) { open.Clear(); return; }
+            if (RouteLink.Cut || !PlayerLink.InServerRoom) return;
+            foreach (var r in open.Values)
+            {
+                if (now < r.Next) continue;
+                r.Next = now + .5f; r.Tries++;
+                RouteLink.Sign(r.Packet, 18); r.Packet[16] = (byte)RouteLink.Slot;   // this game may have connected anew
+                RouteLink.Post(r.Packet, true);
+            }
+        }
+
+        internal static void Answered(uint counter)
+        {
+            foreach (var r in open)
+                if (BitConverter.ToUInt32(r.Value.Packet, 12) == counter)
+                {
+                    Plugin.L.LogInfo($"[encounters] the server has {r.Key} on, after {r.Value.Tries} report(s)");
+                    open.Remove(r.Key);
+                    return;
+                }
         }
 
         // ---- Native switch lookup & geometry ----
@@ -120,20 +149,29 @@ namespace NoahCoop
 
         // ---- Server room state & MonsterHouseMenu driver ----
         static readonly HashSet<IntKey128> blockedInRoom = new();
+        // The switches a player's accepted report has set going in this room. Only these may be activated on the server.
         internal static readonly HashSet<IntKey128> TriggeredInRoom = new();
+        static IntKey128 pendingSwitch;
 
         internal static void ClearRoom()
         {
             blockedInRoom.Clear();
             TriggeredInRoom.Clear();
-            AuthorizedInRoom = false;
-            pendingElement = default;
+            pendingSwitch = pendingElement = default;
             pendingUntil = 0;
             pendingClicked = false;
         }
 
-        internal static void BeginSuperChoice(IntKey128 elementId, float now)
+        // Nothing came of an accepted report: the switch is as if nobody had touched it.
+        internal static void Release(IntKey128 placementId)
         {
+            TriggeredInRoom.Remove(placementId);
+            if (pendingSwitch == placementId) { pendingSwitch = pendingElement = default; pendingClicked = false; }
+        }
+
+        internal static void BeginSuperChoice(IntKey128 placementId, IntKey128 elementId, float now)
+        {
+            pendingSwitch = placementId;
             pendingElement = elementId;
             pendingUntil = now + 15f;
             pendingClicked = false;
@@ -148,7 +186,7 @@ namespace NoahCoop
             if (chosen == null)
             {
                 ServerMode.Log($"Encounters: MonsterHouseMenu has no slot for element {pendingElement}; clearing pending choice");
-                pendingElement = default;
+                Release(pendingSwitch);
                 return;
             }
             pendingClicked = true;
@@ -162,6 +200,7 @@ namespace NoahCoop
             if (now > pendingUntil)
             {
                 ServerMode.Log($"Encounters: MonsterHouseMenu choice {pendingElement} timed out");
+                if (!pendingClicked) Release(pendingSwitch);
                 pendingElement = default;
                 pendingClicked = false;
                 return;
@@ -195,9 +234,9 @@ namespace NoahCoop
         [HarmonyPrefix, HarmonyPatch(typeof(PlacementObjectBehavior), nameof(PlacementObjectBehavior.ActivateMHSwitch))]
         static bool GuardActivateMHSwitch(PlacementObjectBehavior __instance)
         {
-            if (!ServerMode.Active || ServerNoah.StageAuditActive || ServerNoah.BossAuditActive || Authorizing || AuthorizedInRoom) return true;
-            IdleBlocked++;
             var id = __instance != null ? __instance.PlacementId : default;
+            if (!ServerMode.Active || ServerNoah.StageAuditActive || ServerNoah.BossAuditActive || Authorizing || TriggeredInRoom.Contains(id)) return true;
+            IdleBlocked++;
             if (blockedInRoom.Add(id))
                 ServerMode.Log($"Encounters: idle server Noah did not activate Monster House switch {id}");
             return false;
@@ -241,27 +280,34 @@ namespace NoahCoop
             var po = placementId.IsValid() ? ServerEncounters.FindSwitch(placementId, category) : null;
             if (po == null) { Refuse("unknown encounter trigger"); return; }
 
-            // Duplicate check: already activated, already recorded in this room, menu pending, or wav_mns already running.
-            if (po.bActivate || ServerEncounters.TriggeredInRoom.Contains(placementId) || ServerEncounters.HasPendingMenu)
+            // On already: the answer ends the game's repeats.
+            void On()
             {
-                Refuse("duplicate");
-                return;
+                var b = new byte[16];
+                Array.Copy(packet, b, 16); b[3] = 19;
+                ServerSteam.Send(from, b);
             }
+            uint counter = BitConverter.ToUInt32(packet, 12);
+            void Duplicate() { if (!m.Encounters.Contains(counter)) Refuse("duplicate"); On(); }
+            if (po.bActivate) { Duplicate(); return; }
             var waves = gm?.GetEnemyGenerator()?.mCurrentMapData?.ConfigData?.WaveList;
             if (waves != null && waves.TryGetValue(new IntKey128("wav_mns"), out var mnsWave) && mnsWave != null && mnsWave.bRun)
             {
-                Refuse("duplicate");
+                Duplicate();
                 return;
             }
+            // Under way, but not on yet: the game asks again.
+            if (ServerEncounters.TriggeredInRoom.Contains(placementId) || ServerEncounters.HasPendingMenu) return;
 
-            if (!po.IsEnable() || !po.IsEnableAction()) { Refuse("trigger not active in room"); return; }
             if (!ServerEncounters.InsideSwitch(x, y, po, ServerEncounters.ReportMargin)) { Refuse("outside trigger boundary"); return; }
-            if (!ServerEncounters.InsideSwitch(m.Pos.x, m.Pos.y, po, ServerEncounters.TrackMargin)) { Refuse("player position outside trigger"); return; }
+            // Once seen at the switch with this very report, the player may walk on while the report is repeated.
+            if (!m.Encounters.Contains(counter) && !ServerEncounters.InsideSwitch(m.Pos.x, m.Pos.y, po, ServerEncounters.TrackMargin)) { Refuse("player position outside trigger"); return; }
+            m.Encounters.Add(counter);
+            if (!po.IsEnable() || !po.IsEnableAction()) { Refuse("trigger not active in room"); return; }
 
             // Run the complete native OnAction path (MH_Switch -> evs_mh01 -> wav_mns; MH_Switch_S -> MonsterHouseMenu -> element -> ActivateMHSwitch -> evs_mh01 -> wav_mns).
             ServerEncounters.TriggeredInRoom.Add(placementId);
-            ServerEncounters.AuthorizedInRoom = true;
-            if (kind == ServerEncounters.KindSwitchSuper) ServerEncounters.BeginSuperChoice(elementId, now);
+            if (kind == ServerEncounters.KindSwitchSuper) ServerEncounters.BeginSuperChoice(placementId, elementId, now);
 
             bool ok = false;
             ServerEncounters.Authorizing = true;
@@ -274,8 +320,7 @@ namespace NoahCoop
 
             if (!ok)
             {
-                ServerEncounters.TriggeredInRoom.Remove(placementId);
-                if (kind == ServerEncounters.KindSwitchSuper) ServerEncounters.ClearRoom();
+                ServerEncounters.Release(placementId);
                 Refuse("native action refused");
                 return;
             }

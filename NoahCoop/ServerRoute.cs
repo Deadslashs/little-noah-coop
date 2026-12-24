@@ -649,6 +649,11 @@ namespace NoahCoop
                     if (code != Access) { Access = code; if (code != JoinCode.Checking) Plugin.L.LogInfo($"[route] the server says: {code}"); }
                     continue;
                 }
+                if (from == Target && size == 16 && buffer[0] == 78 && buffer[1] == 83 && buffer[2] == 1 && buffer[3] == 19)
+                {
+                    if (buffer.AsSpan(4, 8).SequenceEqual(hello.AsSpan(4, 8))) ServerEncounters.Answered(BitConverter.ToUInt32(buffer, 12));
+                    continue;
+                }
                 if (from == Target && size == 24 && buffer[0] == 78 && buffer[1] == 83 && buffer[2] == 1 && buffer[3] == 12 && buffer.AsSpan(4, 8).SequenceEqual(hello.AsSpan(4, 8)))
                 {
                     if (startId == 0 || BitConverter.ToInt64(buffer, 12) != startId) continue;

@@ -280,8 +280,8 @@ internal static class RouteAudit
     {
         if (__result)
         {
-            if (__0 >= 20 && hello.AsSpan(4, 8).SequenceEqual(buffer.AsSpan(4, 8))) { Mine(); return; }
-            if (__0 < 20) return;
+            if (__0 >= 16 && hello.AsSpan(4, 8).SequenceEqual(buffer.AsSpan(4, 8))) { Mine(); return; }
+            if (__0 < 16) return;   // the shortest packet that names an attachment (N S 1 19)
             if (ExtraReceived(buffer, 0)) { __0 = 0; return; }
             var b = new byte[8 + __0];
             BitConverter.GetBytes(__1).CopyTo(b, 0); Array.Copy(buffer, 0, b, 8, (int)__0);
@@ -293,7 +293,7 @@ internal static class RouteAudit
         {
             if (relay.Available == 0) return;
             IPEndPoint from = null; var b = relay.Receive(ref from);
-            if (b.Length < 28 || b.Length - 8 > buffer.Length || ExtraReceived(b, 8) || !hello.AsSpan(4, 8).SequenceEqual(b.AsSpan(12, 8))) return;
+            if (b.Length < 24 || b.Length - 8 > buffer.Length || ExtraReceived(b, 8) || !hello.AsSpan(4, 8).SequenceEqual(b.AsSpan(12, 8))) return;
             __1 = BitConverter.ToUInt64(b, 0); __0 = (uint)(b.Length - 8); Array.Copy(b, 8, buffer, 0, b.Length - 8); __result = true; Mine();
         }
         catch (SocketException) { }   // the other game is not open

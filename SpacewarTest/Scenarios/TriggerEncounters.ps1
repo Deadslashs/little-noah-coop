@@ -9,6 +9,8 @@
 . "$PSScriptRoot\TwoGames.ps1"
 . "$PSScriptRoot\MoveTracks.ps1"
 
+function Link([string]$who, [string]$command = 'link status') { Ask $who $command '^link: ' }
+
 function Enc-Scan([string]$who) {
     if ($who -eq 'server') {
         $n = @(Read-ServerLogLines -Path $serverTrace).Count
@@ -118,7 +120,8 @@ function Verify-Switch {
         [byte]$Kind,          # 1=MH_Switch, 2=MH_Switch_S
         [bool]$Distant,       # $true = pin server Noah far (inCam=False), $false = near (inCam=True)
         [string]$ElemPick,    # 'fire', 'ice', 'wind' (Kind=2 only)
-        [bool]$FullAudit      # $true = also run idle-Noah + forge checks
+        [bool]$FullAudit,     # $true = also run idle-Noah + forge checks
+        [string]$Trouble = '' # 'refused': the server's game turns the first reports down; 'lost N': the link is cut for N s around the report
     )
     $cat = if ($Kind -eq 2) { 'MH_Switch_S' } else { 'MH_Switch' }
     $distLabel = if ($Distant) { 'distant (beyond server camera)' } else { 'near (in server camera)' }
@@ -167,10 +170,22 @@ function Verify-Switch {
     # Valid native activation
     [void](Ask $Who "encounter near $swId 0" '^encounter: moved')
     Start-Sleep 1
+    if ($Trouble -eq 'refused') { [void](Driver 'encounter refuse on' 'encounter: refuse ') }
+    if ($Trouble -match 'lost (\d+)' -and $Kind -eq 1) { [void](Link $Who "link cut $($Matches[1])") }
     [void](Ask $Who "encounter interact $swId" '^encounter: interact ')
     if ($Kind -eq 2) {
         Start-Sleep 2
+        if ($Trouble -match 'lost (\d+)') { [void](Link $Who "link cut $($Matches[1])") }
         [void](Ask $Who "encounter pick $ElemPick" '^encounter: pick ')
+    }
+    if ($Trouble -eq 'refused') {
+        Start-Sleep 2
+        $srvR = Enc-Scan 'server'; $mnsR = $srvR.Waves | Where-Object { $_ -match 'id=wav_mns' } | Select-Object -First 1
+        $blkR = [int](Field ([string]$srvR.Header) 'idleBlocked')
+        [void](Driver "encounter idle $swId" 'encounter: idle ')
+        $idle = @(Read-ServerLogLines -Path $serverTrace | Where-Object { $_ -match 'encounter: idle ' })[-1]
+        Check "after a report the server's game turned down, its idle Noah still cannot activate $cat" ((Field ([string]$srvR.Header) $refField) -match 'encounter-native-action-refused:' -and $mnsR -match 'run=False' -and $idle -match 'bActivate=False' -and [int]([regex]::Match($idle, 'blocked=(\d+)').Groups[1].Value) -gt $blkR) ($idle -replace '^\S+ ')
+        [void](Driver 'encounter refuse off' 'encounter: refuse ')
     }
     $until = (Get-Date).AddSeconds(25)
     $started = $false
@@ -193,6 +208,16 @@ function Verify-Switch {
         Check "$Who activates $cat ($distLabel, $swId) via MonsterHouseMenu: matches native activation" $okAct "server elem=$srvElem $mnsAfter; $Who elem=$cliElem $cliMns"
     } else {
         Check "$Who activates $cat ($distLabel, $swId): matches native activation" $okAct "server=$mnsAfter; $Who=$cliMns"
+    }
+
+    if ($Trouble) {
+        $until = (Get-Date).AddSeconds(8)   # the game writes its log every few seconds
+        do {
+        Start-Sleep 1
+        $said = @((Read-Shared $(if ($Who -eq 'P1') { $gameLogs['mod.log'] } else { $guestLogs['mod.log'] })) -split "`r?`n" | Where-Object { $_ -match '\[encounters\]' })[-1]
+        $tries = [int]([regex]::Match([string]$said, 'on, after (\d+) report').Groups[1].Value)
+        } while ($tries -eq 0 -and (Get-Date) -lt $until)
+        Check "$Who's report is repeated until the server has $cat on (first $Trouble)" ($started -and $tries -gt 1) $said
     }
 
     # Duplicate rejected
@@ -259,7 +284,7 @@ if ($natMns1) {
 } else {
     MapJump-And-Follow $mnsMaps[0]
 }
-Verify-Switch -Who 'P1' -SlotNum 1 -Kind 1 -Distant $false -ElemPick '' -FullAudit $true
+Verify-Switch -Who 'P1' -SlotNum 1 -Kind 1 -Distant $false -ElemPick '' -FullAudit $true -Trouble 'refused'
 
 # ---- Part 3: Advance to stg_0102_n (verifies stage-transition room-following with matching mapKeys) ----
 Advance-Stage
@@ -267,16 +292,16 @@ $rooms2 = @(Enc-Rooms)
 $followRoom2 = $rooms2 | Where-Object { $_ -match 'mh=True mhs=True' } | Select-Object -First 1
 if (!$followRoom2) { $followRoom2 = $rooms2 | Where-Object { $_ -match 'mh=True mhs=False' } | Select-Object -First 1 }
 if (!$followRoom2) { $followRoom2 = $rooms2 | Where-Object { $_ -match 'content=None .*clear=False' } | Select-Object -First 1 }
-$usedNatMhs2 = $false
 if ($followRoom2) {
     Jump-And-Follow (Field $followRoom2 'key')
     Check 'clients follow across stage transition with matching mapKey' $true "stage=stg_0102_n room=$($followRoom2)"
-    if ($followRoom2 -match 'mh=True mhs=True') { $usedNatMhs2 = $true }
 }
 
 # ---- Part 4: MH_Switch_S (super) - P1 distant (beyond server camera) ----
-if (!$usedNatMhs2) { MapJump-And-Follow $emhMaps[0] }
-Verify-Switch -Who 'P1' -SlotNum 1 -Kind 2 -Distant $true -ElemPick 'ice' -FullAudit $true
+# In a room of its own: the stage's own Monster House has real doors, and the far side lies past one.
+$emh1 = @($emhMaps | Where-Object { $_ -ne (Field ([string]$followRoom2) 'map') })[0]
+MapJump-And-Follow $emh1
+Verify-Switch -Who 'P1' -SlotNum 1 -Kind 2 -Distant $true -ElemPick 'ice' -FullAudit $true -Trouble 'lost 2'
 
 # ---- Part 5: MH_Switch (normal) - P2 distant (beyond server camera) ----
 # Part 4 left the stage's own Monster House room, if part 3 went there, so this is always a room of its own.
@@ -286,7 +311,7 @@ MapJump-And-Follow $mns2
 Verify-Switch -Who 'P2' -SlotNum 2 -Kind 1 -Distant $true -ElemPick '' -FullAudit $false
 
 # ---- Part 6: MH_Switch_S (super) - P2 near (in-camera) ----
-$emh2 = if ($emhMaps.Count -gt 1) { $emhMaps[1] } else { $emhMaps[0] }
+$emh2 = @($emhMaps | Where-Object { $_ -ne $emh1 })[0]
 MapJump-And-Follow $emh2
 Verify-Switch -Who 'P2' -SlotNum 2 -Kind 2 -Distant $false -ElemPick 'fire' -FullAudit $false
 
