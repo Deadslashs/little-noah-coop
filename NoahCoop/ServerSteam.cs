@@ -119,7 +119,7 @@ namespace NoahCoop
                 lostSince = now; lostId = Id; attempts = 0; nextLogon = now + Grace;
                 ServerMode.Log($"Steam: game server lost its login (id ...{Id % 10000:D4}); the process keeps running. Waiting {Grace:F0} s for Steam's own reconnection, then logging on again");
                 idSynced = false; nextIdTry = 0;
-                ServerAccess.Reset();
+                ServerAccess.Hold();
             }
             if (!on && now >= nextLogon) Retry(now);
             if (on && !LoggedOn)
@@ -259,8 +259,10 @@ namespace NoahCoop
         // Nothing else on this channel does anything: owning the lobby gives a player no control of the world.
         internal static void Answer()
         {
-            ServerSlots.Tick(NetworkAvailable && LoggedOn);
-            if (!NetworkAvailable || !LoggedOn) return;
+            // Step 13 (S32): a lost Steam login alone stops nothing here. Links made before go on working, and whether one
+            // does is judged by its pulses as always (step 12). Whoever is not in yet meets the checks below: not ready.
+            ServerSlots.Tick(NetworkAvailable);
+            if (!NetworkAvailable) return;
             if (ServerMode.Ready) ServerAccess.Tick();
             for (int i = 0; i < 128 && SteamAPI_ISteamNetworking_ReadP2PPacket(net, packet, (uint)packet.Length, out uint len, out ulong from, Channel); i++)
             {
@@ -276,7 +278,7 @@ namespace NoahCoop
                 if (len == 25 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 10) { ServerSlots.SetReady(from, packet); continue; }
                 if (len == 24 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 11) { ServerSlots.Start(from, packet); continue; }
                 // A request for access counts only on a ready server, like a hello (S09).
-                if (len > 20 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 5 && (!ServerMode.Ready || ServerAccess.Handle(from, packet, (int)len))) continue;
+                if (len > 20 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 5 && (!(ServerMode.Ready || ServerMode.SteamAway && ServerAccess.Knows(from, packet)) || ServerAccess.Handle(from, packet, (int)len))) continue;
                 if (!ours || packet[3] != 1)
                 {
                     if (++ignored == 1 || ignored % 100 == 0)

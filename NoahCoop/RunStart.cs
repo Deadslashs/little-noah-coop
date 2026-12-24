@@ -56,7 +56,7 @@ namespace NoahCoop
     internal static partial class ServerSlots
     {
         // What every player and the launcher are told: who is in, whether P2 is ready, the number of runs and where the world is.
-        static string Party => $"players={string.Join(",", slots.Where(s => s.Connected).Select(s => s.Number))}\nready={(slots[1].Ready ? "2" : "")}\nrun={ServerMode.Runs}\nwait={ServerMode.Wait}\nfailed={ServerMode.FailedStarts}\n{LinkLines}\nworld={(run ? "run" : "town")}";
+        static string Party => $"players={string.Join(",", slots.Where(s => s.Connected).Select(s => s.Number))}\nready={(slots[1].Ready ? "2" : "")}\nrun={ServerMode.Runs}\nwait={ServerMode.Wait}\nfailed={ServerMode.FailedStarts}\n{LinkLines}\nworld={(run ? "run" : "town")}\nlobby={ServerAccess.Lobby()}";
         internal static string Published { get; private set; } = "";
         internal static void TellAll()
         {

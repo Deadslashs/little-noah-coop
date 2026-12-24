@@ -41,8 +41,10 @@ Check 'an old server ID is refused and the lobby is not entered' ((& $no $st) -a
 
 # ---- The right ID ----
 $n = @(Route 'P2').Count
+[void](Ask 'P2' 'route failjoin')   # step 13: Steam answers the first request to enter the lobby with an error
 [void](Ask 'P1' 'route free')
 [void](Wait-Route 'P2' 'attached to the server' 60 'attaches to the hosted server' $n)
+Check 'a request that Steam did not answer is made again' ((@(Route 'P2' | Select-Object -Skip $n) -match 'did not answer the request to enter the lobby; trying again').Count -eq 1) 'the join goes on by itself'
 $st = Ask 'P2' 'route status'
 Check 'Join Friend resolves the current server ID and attaches' ((Field $st 'target') -eq $id1 -and (Field $st 'attached') -eq 'True' -and (Field $st 'lobby') -eq $lobbyId) "same ID as the server's profile, world at $(Field $st 'where')"
 [void](Wait-Log 'the link works both ways \(attachment 2\)' 20 'P2''s answer to the server''s probe')

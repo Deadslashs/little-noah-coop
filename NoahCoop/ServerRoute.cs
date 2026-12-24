@@ -103,7 +103,7 @@ namespace NoahCoop
         {
             RouteLink.Drop();
             joinTarget = id; joinStarted = Time.realtimeSinceStartup;
-            nextRefresh = nextLook = routeSeen = 0; named = staleId = 0; attached = everAttached = false; said = refused = null;
+            nextCreate = nextRefresh = nextLook = routeSeen = 0; named = staleId = 0; attached = everAttached = false; said = refused = null;
             Plugin.L.LogInfo($"[online] Joining lobby {id}.");
             Say("Looking for the host's co-op server...");
         }
@@ -129,6 +129,10 @@ namespace NoahCoop
             HostRoute(now);
             return true;
         }
+
+        // Nobody is in a lobby that Steam dropped, not even this game. Its own method so the test driver can drop one.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static int Members() => SteamAPI_ISteamMatchmaking_GetNumLobbyMembers(mm, lobby);
 
         static void EndRoute(string why)
         {
@@ -166,15 +170,18 @@ namespace NoahCoop
                 named = Unwritten; announced = 0; written = everAttached = false; faultSaid = null;
                 RouteLog($"lobby {lobby} created: friends only, {SteamAPI_ISteamMatchmaking_GetLobbyMemberLimit(mm, lobby)} slots, for the co-op server");
             }
-            if (hostedId != RouteLink.Target) { if (hostedId == 0) RouteLink.Drop(); else RouteLink.Aim(hostedId, now); }
-            RouteLink.WantIn = lobby != 0 && !leftByPlayer;
+            // Step 13 (S32): the server's ID and the lobby only lead to the server. While Steam is away the ID is gone, but a link that
+            // works is kept, and one that failed has its ten seconds (step 12). Another ID means that the old one is over: that
+            // failed link cannot come back, so this game connects to the current ID at once.
+            if (hostedId != RouteLink.Target && !RouteLink.Alive && !(hostedId == 0 && RouteLink.Cut)) { if (hostedId == 0) RouteLink.Drop(); else RouteLink.Aim(hostedId, now); }
+            RouteLink.WantIn = !leftByPlayer && (lobby != 0 || RouteLink.Placed);
             RouteLink.Tick(now);
             if (RouteLink.Access != hostAccess)
             {
                 hostAccess = RouteLink.Access;
                 if (hostAccess > JoinCode.Checking && hostAccess != JoinCode.NoSave) Report(RouteLink.Explain());
             }
-            bool answers = hosted && hostedId != 0 && RouteLink.Answering(now);
+            bool answers = hosted && hostedId != 0 && hostedId == RouteLink.Target && RouteLink.Answering(now);
             if (lobby == 0)
             {
                 if (!answers || leftByPlayer || now < nextCreate) return;
@@ -187,10 +194,10 @@ namespace NoahCoop
             nextLook = now + 0.5f;
             if (hostingEnded) { LinkHold.End("hosting has ended"); EndRoute("Hosting has ended. The co-op lobby is closed."); return; }
             // Steam drops lobbies when its service goes away (S32): make a new one once the server answers again.
-            if (SteamAPI_ISteamMatchmaking_GetNumLobbyMembers(mm, lobby) == 0)
+            if (Members() == 0)
             {
                 if (emptySince == 0) emptySince = now;
-                else if (now - emptySince > 5) { RouteLog($"lobby {lobby} no longer exists; a new one follows"); EndRoute(null); }
+                else if (now - emptySince > 5) { { RouteLog($"lobby {lobby} no longer exists; a new one follows"); if (RouteLink.Placed) { lobby = named = 0; serverLobby = false; said = null; } else EndRoute(null); } }
                 return;
             }
             emptySince = 0;
@@ -217,7 +224,7 @@ namespace NoahCoop
                 RouteLog(want == 0 ? "the lobby names no server now" : $"the lobby names the server {Short(want)}; it reads back True");
             }
             faultSaid = null;
-            if (want == 0) { announced = 0; Say("The co-op server is not answering. Waiting for it..."); }
+            if (want == 0) { announced = 0; Say(hostedId == 0 && RouteLink.Alive ? SteamAwayText : "The co-op server is not answering. Waiting for it..."); }
             else if (announced != want)
             {
                 announced = want;
@@ -239,6 +246,9 @@ namespace NoahCoop
             else if (ready != hostReady && admitted && !inRun) Say(ready ? "Your friend is ready." : "Your friend is not ready yet.");
             hostParty = party; hostReady = ready; hostInRun = inRun;
         }
+        const string SteamAwayText = "The co-op server lost Steam. You can play on. Nobody can join until Steam is back.";
+        // What P1's game tells the server, so that P2 can follow to a new lobby.
+        internal static ulong LedLobby => serverLobby && joinTarget == 0 ? lobby : 0;
         static string hostParty;
         static bool hostReady, hostInRun;
 
@@ -294,6 +304,9 @@ namespace NoahCoop
             if (routeCall)
             {
                 if (!RouteResult(out ulong entered, out uint status)) return;
+                if (entered == 0 && RouteLink.Placed) { RouteLog($"the host's lobby was not entered (status {status}); trying again in 10 s"); nextCreate = now + 10; return; }
+                // Steam itself failed to answer, which says nothing about the lobby (step 13; seen once without any outage).
+                if (entered == 0 && status == 0 && now - joinStarted <= WaitLimit) { RouteLog("Steam did not answer the request to enter the lobby; trying again in 5 s"); Say("Steam did not answer. Trying again..."); nextCreate = now + 5; return; }
                 if (entered == 0)
                 {
                     EndRoute(status == 2 ? "Join failed. Lobby no longer exists. Ask for a fresh ID." : status == 4 ? "Join failed. The lobby is full." : $"Join failed (Steam status {status}).");
@@ -305,6 +318,21 @@ namespace NoahCoop
             }
             RouteLink.WantIn = attached;
             RouteLink.Tick(now);
+            // Step 13: Steam drops lobbies in an outage. P1's game makes a new one, whose ID comes over the working link; this
+            // game enters it, and enters the same one again when only its own Steam was away.
+            if (attached && RouteLink.Alive)
+            {
+                bool gone = lobby != 0 && Members() == 0;
+                if (!gone) emptySince = 0; else if (emptySince == 0) emptySince = now;
+                bool moved = RouteLink.HostLobby != 0 && RouteLink.HostLobby != joinTarget;
+                if (moved || (gone && now - emptySince > 5))
+                {
+                    RouteLog(moved ? $"the host's game leads a new lobby, {RouteLink.HostLobby}; following it" : $"no longer in lobby {lobby}; entering it again");
+                    if (lobby != 0) SteamAPI_ISteamMatchmaking_LeaveLobby(mm, lobby);
+                    if (moved) joinTarget = RouteLink.HostLobby;
+                    lobby = 0; serverLobby = false; emptySince = nextRefresh = nextCreate = 0;
+                }
+            }
             if (now >= nextRefresh) { nextRefresh = now + 2; SteamAPI_ISteamMatchmaking_RequestLobbyData(mm, joinTarget); }
             if (now < nextLook) return;
             nextLook = now + 0.25f;
@@ -323,8 +351,9 @@ namespace NoahCoop
             }
             // Step 12: the lobby only leads to the server. A link that works is kept whatever the lobby says for the moment:
             // when P1's own link is lost, P1's game takes the server's ID out of the lobby, and P2 plays on (S12, S51).
-            bool alive = attached && RouteLink.Alive;
-            if (route != "server" && !alive)
+            // One that failed has its ten seconds, unless the lobby names another server by now (step 13).
+            bool alive = attached && RouteLink.Alive, trying = attached && RouteLink.Cut;
+            if (route != "server" && !alive && !trying)
             {
                 if (everAttached) Lost("the lobby is gone");
                 if (now - Math.Max(joinStarted, routeSeen) > LookupLimit)
@@ -338,6 +367,7 @@ namespace NoahCoop
             routeSeen = now;
             string why = null;
             ulong server = alive ? RouteLink.Target : ReadNamed(joinTarget, out why);
+            if (server == 0 && trying) server = RouteLink.Target;
             if (server == 0)
             {
                 Lost($"the lobby's server ID is {why}");
@@ -354,7 +384,7 @@ namespace NoahCoop
                 RouteLog($"the lobby names the server {Short(server)}; asking it");
                 RouteLink.Aim(server, now);
             }
-            if (!RouteLink.Answering(now))
+            if (!alive && !trying && !RouteLink.Answering(now))
             {
                 Lost("the server stopped answering");
                 if (RouteLink.Waited(now) > AnswerLimit && staleId != server)
@@ -376,7 +406,7 @@ namespace NoahCoop
                 Say(RouteLink.Explain());
                 return;
             }
-            if (attached)
+            if (attached && (lobby != 0 || now < nextCreate))
             {
                 if (RouteLink.Admission == JoinCode.Admitted)
                     Say(RouteLink.InRun ? "The co-op run has started." : RouteLink.GuestReady && RouteLink.Party == "1,2" ? "You are ready. The host starts the run." : RouteLink.Party == "1,2" ? $"You are in the co-op world as P{RouteLink.Slot}. Press F6 when ready." : $"You are in the co-op world as P{RouteLink.Slot}. The host's game is not in it.");
@@ -385,12 +415,15 @@ namespace NoahCoop
             }
             if (lobby == 0)
             {
+                if (now < nextCreate) return;
                 callback = LobbyEntered;
                 call = SteamAPI_ISteamMatchmaking_JoinLobby(mm, joinTarget);
                 routeCall = call != 0;
-                if (!routeCall) EndRoute("Steam rejected the lobby request.");
+                if (!routeCall && attached) nextCreate = now + 10;
+                else if (!routeCall) EndRoute("Steam rejected the lobby request.");
                 return;
             }
+            if (attached) return;
             attached = everAttached = true; staleId = 0;
             RouteLog($"attached to the server {Short(server)} through lobby {lobby}; its world is at {RouteLink.Where}");
             ClosePanel();
@@ -437,6 +470,9 @@ namespace NoahCoop
         static string otherWas;
         internal static bool Cut { get; private set; }
         internal static bool Alive => Target != 0 && place != 0 && !Cut && LinkPulse.Of(place) is { Heard: true, Down: false };
+        // This game has a place in the server's world and its link works, or may still come back.
+        internal static bool Placed => Alive || Cut;
+        internal static ulong HostLobby { get; private set; }
         static void Link(float now)
         {
             if (place == 0) { if (WantIn && Access == JoinCode.Allowed) LinkPulse.Ask(net, Target, BitConverter.ToUInt64(hello, 4)); return; }
@@ -510,7 +546,7 @@ namespace NoahCoop
         static bool Transmit(byte[] b, int size, bool reliable) => SteamAPI_ISteamNetworking_SendP2PPacket(net, Target, b, (uint)size, reliable ? 2 : 0, Channel);
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         static void Moved(byte[] b, int size) => PlayerLink.Receive(b, size);
-        static void Out() { Admission = JoinCode.None; Slot = 0; Party = ""; GuestReady = InRun = false; wantReady = null; startId = 0; wait = 0; }
+        static void Out() { Admission = JoinCode.None; Slot = 0; Party = ""; GuestReady = InRun = false; wantReady = null; startId = 0; wait = 0; HostLobby = 0; }
         // Step 07: whether P2 says it is ready, the number of runs the server has started and whether one is on.
         internal static bool GuestReady { get; private set; }
         internal static bool InRun { get; private set; }
@@ -615,6 +651,7 @@ namespace NoahCoop
                 if (ticketHandle != 0) { ticket = new byte[size]; Array.Copy(bytes, ticket, (int)size); }
             }
             if (ticket == null) return;
+            if (SteamLobby.LedLobby != 0) text += "\nlobby=" + SteamLobby.LedLobby;
             var lines = System.Text.Encoding.UTF8.GetBytes(text);
             var ask = new byte[14 + ticket.Length + lines.Length];
             Array.Copy(hello, ask, 12); ask[3] = 5;
@@ -672,6 +709,7 @@ namespace NoahCoop
                     int.TryParse(JoinTerms.Get(told, "run"), out int runs);
                     if (int.TryParse(JoinTerms.Get(told, "place"), out int kept) && kept != 0) place = kept;
                     int.TryParse(JoinTerms.Get(told, "wait"), out wait);
+                    HostLobby = ulong.TryParse(JoinTerms.Get(told, "lobby"), out ulong led) ? led : 0;
                     int.TryParse(JoinTerms.Get(told, "failed"), out int failed);
                     if (Admission == JoinCode.Admitted && failed > failedStarts) SteamLobby.Report("The run could not start: the server could not save who plays it. Try again.");
                     failedStarts = failed;
@@ -705,7 +743,7 @@ namespace NoahCoop
             }
             Link(now);
             if (Target == 0) return;
-            if (Answering(now) && !Cut) { Ask(now); SendCommands(now); }
+            if ((Answering(now) || Alive) && !Cut) { Ask(now); SendCommands(now); }
             if (now < nextSend) return;
             if (Cut) tries++;
             nextSend = now + (!Cut && Answering(now) && now - answeredAt < 6 ? 3 : 1);

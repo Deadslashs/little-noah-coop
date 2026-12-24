@@ -1,0 +1,256 @@
+{
+  "schemaVersion": 1,
+  "step": "13",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S32",
+    "S51",
+    "S33"
+  ],
+  "timestampUtc": "2026-12-24T10:42:13.2175705Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "AEA7D88B4F9AFA3F86DCBFAA4F8DF7A84F44C56409AF0251F91B39DEC4199987",
+    "noahCoopShort": "AEA7D88B4F9A",
+    "testDriverSha256": "1322FA755C3402B4F1A3908C9339726254CFF14F424AA16E07AF322F3DF267AA",
+    "testDriverShort": "1322FA755C34",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server",
+      "server-5:server",
+      "watchdog-6:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 123408,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-24T10:34:32.4808032Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 114060,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-24T10:35:03.8112379Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 125844,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-24T10:35:07.5217064Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 114516,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-103429\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-103429\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\c2096ab9fc1d4e62b69f57385a4a1a6a\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-103429\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-103429\\Watch\\server\"",
+        "startedUtc": "2026-12-24T10:37:59.9429262Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-5",
+        "role": "server",
+        "pid": 124344,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-103429\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-103429\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\c2096ab9fc1d4e62b69f57385a4a1a6a\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-103429\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-103429\\Watch\\server\"",
+        "startedUtc": "2026-12-24T10:38:35.2041178Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-6",
+        "role": "watchdog",
+        "pid": 122936,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-103429\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-24T10:42:03.7331355Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261224-103429 (LauncherHosting, step 13). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "While Steam is away both players play on over working links and nobody new comes in. Broken links follow step 12. When Steam is back the lobby leads to the current server ID, the same or another, without anyone doing anything."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "F1B1F0374A2F",
+      "noahCoop": "AEA7D88B4F9A",
+      "driver": "1322FA755C34"
+    },
+    "checks": [
+      {
+        "check": "neither game lets go of its working link",
+        "passed": true,
+        "detail": "P1: Admitted, P2: Admitted"
+      },
+      {
+        "check": "without Steam both players move and see each other",
+        "passed": true,
+        "detail": "P1 moved over 2.0; off its way at most 0.02 in P2's game and 0.02 on the server; 80 ms behind; faced Right>Left>Right in all three; P2 moved over 2.3; off its way at most 0.02 in P1's game and 0.02 on the server; 80 ms behind; faced Right>Left>Right in all three"
+      },
+      {
+        "check": "the lobby names no server while Steam is away",
+        "passed": true,
+        "detail": "nobody new is led to it"
+      },
+      {
+        "check": "P1 is told",
+        "passed": true,
+        "detail": "The co-op server lost Steam. You can play on. Nobody can join until Steam is back."
+      },
+      {
+        "check": "a player who is not in does not come in",
+        "passed": true,
+        "detail": "a third player with a real ticket, friendship and an invitation was not even answered: B ended"
+      },
+      {
+        "check": "after 45 s without Steam both still take part",
+        "passed": true,
+        "detail": "link: server part1=True waiting1=False lost1=False kept1=True attached1=True part2=True waiting2=False lost2=False kept2=True attached2=True leader=1 connected=2 empty=False frozen=False state=Main dt=0.0009"
+      },
+      {
+        "check": "in town a link that is back in time brings its player back without Steam",
+        "passed": true,
+        "detail": "Links: the link to P2 is back after 4.5 s. The world is in town, so it takes part again"
+      },
+      {
+        "check": "a player whose link is over does not come in again without Steam",
+        "passed": true,
+        "detail": "its link works again, its account cannot be confirmed"
+      },
+      {
+        "check": "when Steam is back P2 comes in by itself",
+        "passed": true,
+        "detail": "Slots: P2 came in as attachment 3; players 2 of 2"
+      },
+      {
+        "check": "P1 never left",
+        "passed": true,
+        "detail": "Steam: reconnected 141.6 s after the login was lost, without a restart (after 5 logon attempt(s)); new server ID: False"
+      },
+      {
+        "check": "the lobby leads to the server again",
+        "passed": true,
+        "detail": "the lobby names no server now; the lobby names the server type 4, ...1179; it reads back True"
+      },
+      {
+        "check": "with another server ID both games reconnect to that one",
+        "passed": true,
+        "detail": "Slots: P1 came in as attachment 2; players 1 of 2; Slots: P2 came in as attachment 1; players 2 of 2"
+      },
+      {
+        "check": "without Steam both play on in the run",
+        "passed": true,
+        "detail": "P1 moved over 2.0; off its way at most 0.02 in P2's game and 0.02 on the server; 90 ms behind; faced Right>Left>Right in all three; P2 moved over 2.4; off its way at most 0.02 in P1's game and 0.02 on the server; 80 ms behind; faced Right>Left>Right in all three"
+      },
+      {
+        "check": "nobody lost the place, control or the lead",
+        "passed": true,
+        "detail": "35 s without Steam, also after Steam's word that a player's account is offline: Access: the account of attachment 1 is not connected to Steam now; its link decides, not Steam"
+      },
+      {
+        "check": "losing the lobby costs nobody the link",
+        "passed": true,
+        "detail": "link: server part1=True waiting1=False lost1=False kept1=True attached1=True part2=True waiting2=False lost2=False kept2=True attached2=True leader=1 connected=2 empty=False frozen=False state=Main dt=0.0014"
+      },
+      {
+        "check": "P1's game makes a new lobby and P2 follows",
+        "passed": true,
+        "detail": "Steam: reconnected 81.6 s after the login was lost, without a restart (after 4 logon attempt(s)); new server ID: False; lobby ...6745 names the current server"
+      },
+      {
+        "check": "the run went on all the time",
+        "passed": true,
+        "detail": "no slot, character or leader changed"
+      },
+      {
+        "check": "in a run a link that is back in time leaves its player waiting",
+        "passed": true,
+        "detail": "Links: the link to P2 is back after 4.2 s. It waits: no control, leadership or credit until it can come in safely"
+      },
+      {
+        "check": "without Steam P2 does not connect anew",
+        "passed": true,
+        "detail": "link: server part1=True waiting1=False lost1=False kept1=True attached1=True part2=False waiting2=False lost2=False kept2=True attached2=False leader=1 connected=1 empty=False frozen=False state=Main dt=0.0010"
+      },
+      {
+        "check": "when Steam is back P2 is recognized and waits",
+        "passed": true,
+        "detail": "Steam: reconnected 41.5 s after the login was lost, without a restart (after 3 logon attempt(s)); new server ID: False; P1 played on"
+      },
+      {
+        "check": "another ID during a run keeps both places",
+        "passed": true,
+        "detail": "P1 and P2 are recognized by the next server and wait"
+      },
+      {
+        "check": "no Steam ID reached a log",
+        "passed": true,
+        "detail": "server and game logs name slots only"
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC. Only the server's own Steam login really went away; what Steam says when a player's Steam goes away and the loss of the lobby were made by the test driver."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-steam-bepinex.log",
+      "01-steam-driver-trace.log",
+      "01-steam-watchdog-status.txt",
+      "01-steam-watchdog.log",
+      "01-steam-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-steam.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt",
+      "track-run-away-P1.log",
+      "track-run-away-P2.log",
+      "track-run-away-server.log",
+      "track-town-away-P1.log",
+      "track-town-away-P2.log",
+      "track-town-away-server.log"
+    ]
+  }
+}

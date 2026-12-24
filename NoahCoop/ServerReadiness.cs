@@ -81,6 +81,9 @@ namespace NoahCoop
         // enough: players' hellos are declined until then. Progress goes to the log and to
         // NoahServer-status.txt in the profile (state, step, time), for the launcher.
         internal static bool Ready { get; private set; }
+        // v0.5.1-b step 13 (S32): every other check holds and only the server's Steam login (or its published ID) is missing.
+        // Nobody new comes in then, but whoever Steam had confirmed before plays on while the link works.
+        internal static bool SteamAway { get; private set; }
         static bool everReady, reachedTown;
         // v0.5.1-b step 03 (S09): checked live, not only at startup. If the game's save path ever leaves the isolated
         // profile, the server stops admitting players and does nothing further (Tick) until it points back.
@@ -111,7 +114,7 @@ namespace NoahCoop
         // Called every frame from Tick, before anything can return early.
         static void UpdateReadiness(GameManager gm)
         {
-            Ready = false;
+            Ready = SteamAway = false;
             AcceptingStart = false;
             // Any state other than ready and idle in town restarts the 4-second settling period (step 08).
             float idleBefore = townIdleSince;
@@ -138,9 +141,9 @@ namespace NoahCoop
             // Do not wait for ClosePrompts' grace period or its first identity check.
             else if (gm.mState.state == GameStateType.Menu) step = "Checking a blocking menu";
             else if (!ServerNoah.KeptOut && !ServerNoah.StageAuditActive) step = "Keeping the server's Noah out of play";
-            else if (!ServerSteam.LoggedOn) step = everReady ? ServerSteam.LossStep : "Logging in to Steam";
+            else if (!ServerSteam.LoggedOn) { step = everReady ? ServerSteam.LossStep : "Logging in to Steam"; SteamAway = everReady && ServerSteam.NetworkAvailable; }
             else if (!ServerSteam.NetworkAvailable) step = "Waiting for Steam networking";
-            else if (!ServerSteam.IdPublished) step = "Publishing the server's Steam ID for the lobby";
+            else if (!ServerSteam.IdPublished) { step = "Publishing the server's Steam ID for the lobby"; SteamAway = everReady; }
             else step = null;
             if (step != null)
             {

@@ -14,6 +14,8 @@ using HarmonyLib;
 //   route logoff            the server, only in the launcher tests' own disposable copy: logs it off Steam once (S32)
 //   route leave             leaves the lobby and stops looking for a server, as F5 does
 //   route forget            the same without telling Steam: the test games share one account, so a real leave ends P1's membership too
+//   route drop              P1's game: its lobby is gone, as after an outage of Steam; the mod is told nothing (step 13)
+//   route failjoin          P2's game: Steam fails to answer its next request to enter a lobby (step 13)
 //   route forge             sends this game's own made-up commands and prototype host packets to the server
 //   route say <k=v;k=v>     what this game tells the server about itself from now on (protocol, game, code, mod, accepts,
 //                           tutorial; a key without "=" is left out). Nothing after "say" ends it. sandbox=A or B makes it a
@@ -345,6 +347,14 @@ internal static class RouteAudit
         DriverLoop.Log("route: asked Steam to log the server off");
     }
 
+    static bool failJoin, failPatched;
+    static void ResultPostfix(bool __result, ref ulong __0, ref uint __1)
+    {
+        if (!__result || !failJoin) return;
+        failJoin = false; __0 = 0; __1 = 0; DriverLoop.Log("route-result: failed");
+    }
+    static ulong dropped;
+    static bool MembersPrefix(ref int __result) { if ((ulong)F("lobby") != dropped) return true; __result = 0; return false; }
     static void Do(string what)
     {
         if (what == "again") { AccessTools.Method(Mod("RouteLink"), "Drop").Invoke(null, null); DriverLoop.Log("route: attaching anew"); return; }
@@ -398,6 +408,17 @@ internal static class RouteAudit
             return;
         }
         if (what == "free") { Set("nextLook", 0f); DriverLoop.Log("route: the mod looks after the lobby again"); return; }
+        if (what == "failjoin")
+        {
+            if (!failPatched) { failPatched = true; new Harmony("noah.test.join").Patch(AccessTools.Method(Mod("SteamLobby"), "RouteResult"), postfix: new HarmonyMethod(typeof(RouteAudit), nameof(ResultPostfix))); }
+            failJoin = true; DriverLoop.Log("route: the next request to enter a lobby fails"); return;
+        }
+        if (what == "drop")
+        {
+            // Both test games are one account, so Steam goes on counting a member: the mod is told that nobody is in this lobby.
+            if (dropped == 0) new Harmony("noah.test.drop").Patch(AccessTools.Method(Mod("SteamLobby"), "Members"), prefix: new HarmonyMethod(typeof(RouteAudit), nameof(MembersPrefix)));
+            dropped = lobby; Api("SteamAPI_ISteamMatchmaking_LeaveLobby", mm, lobby); DriverLoop.Log("route: Steam dropped lobby " + lobby); return;
+        }
         if (what == "forge") { Forge(); return; }
         if (what.StartsWith("break ", StringComparison.Ordinal))
         {

@@ -1667,8 +1667,42 @@ Slots now allows for Steam taking longer than 10 s to confirm a new ticket (12 s
 
 - **The server's empty-session freeze (S11) does not stop time.** It opens the menu the direct way described above: with nobody connected the server reported `frozen=True` but `state=Main` and time running. Nobody can act meanwhile, but the simulation goes on. This was reported as working in v0.5.0-b; it is to be corrected in step 15, which owns empty sessions.
 - The cuts are made inside the game by the test driver. Both games use one Steam account on one PC, so a real internet failure and Steam's cancelled ticket for a remote P2 remain for the two-PC tests (v0.5.6-b).
-- A lost Steam login is step 13. Until then an outage that also cuts the gameplay link for more than 10 s closes that link, and the player comes in anew.
+- A lost Steam login was left to [step 13](#v051-b-step-13-recover-from-steam-outages).
 - Give Up, Return to Title and Save & Quit pressed by choice during a co-op run were not tested.
+
+### v0.5.1-b step 13: recover from Steam outages
+
+**Result (2026-12-24, sandbox).** `Test-LauncherHosting.ps1 -Part Steam` passed with [22 checks](../SpacewarTest/Evidence/v0.5.1-b-steam/20261224-103429/steps.log). Build `NoahCoop.dll` `AEA7D88B4F9A`, driver `1322FA755C34`. Original saves unchanged; no Steam ID in any log.
+
+**What was wrong.** The links themselves survive the loss of the server's Steam login. The mod ended them: the server stopped reading packets and forgot every confirmed account, and P1's game let go as soon as the server's ID file was gone.
+
+**How it works now.**
+
+- **Whoever is in stays in** ([ServerSteam.cs](../NoahCoop/ServerSteam.cs), [ServerAccess.cs](../NoahCoop/ServerAccess.cs)). The server goes on reading packets. A connection that Steam had confirmed and that has a place keeps its confirmation, also when Steam says that this player's account is offline. Its pulses decide, as in step 12.
+- **Nobody new comes in.** The server is not ready without Steam, so hellos, new requests for access and new connections get no answer. A run cannot be started either (S09).
+- **A link that fails meanwhile follows step 12.** Back within 10 s, the player takes part again in town and waits in a run. After 10 s the link is closed, and the player can connect anew only once Steam can confirm the account.
+- **Which server to reconnect to** ([ServerRoute.cs](../NoahCoop/ServerRoute.cs)). A working link is kept whatever the ID file or the lobby says. A failed one has its 10 s, unless another server ID is there by then: the old link cannot come back, so the game connects to the current ID at once.
+- **The lobby.** It names no server during the outage and the current one afterwards. Steam can drop the lobby itself. P1's game then makes a new one and P2's game learns its ID over the working link and follows. Join protocol 10.
+- **A Steam error while entering the lobby** no longer ends the join; the game asks again after 5 s.
+
+| Check | Result |
+|---|---|
+| 45 s without Steam in town, 35 s in a run | Both took part all the time and moved in step in both games and on the server; P1 is told |
+| A third player with a real ticket, friendship and an invitation | Not answered |
+| P2's link cut for a while / for good, without Steam | In town back in after 4.4 s, in a run waiting; closed after 10 s and kept out until Steam was back |
+| Steam back, same server ID | After 141 s P1 had never left, P2 came in by itself, the lobby named the server again |
+| Lobby lost during the outage | Nobody lost the link; new lobby after Steam's return, P2 in it |
+| Another server ID | A new server process: in town both came in again, in a run both were recognized and wait |
+
+**Control.** With the same driver the build before this step, `CADE6DCE9834`, [fails at the first check](../SpacewarTest/Evidence/v0.5.1-b-steam/20261224-094116/steps.log): P1's game had left the world 5 s after the login was lost.
+
+**Affected earlier tests.** On the final build: [Lobby](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261224-103026/steps.log) 23, [Slots](../SpacewarTest/Evidence/v0.5.1-b-slots/20261224-104219/steps.log) 33 and [Link](../SpacewarTest/Evidence/v0.5.1-b-link/20261224-104847/steps.log) 33. On the build before the lobby request was repeated, `9E2624457E7E`: [Access](../SpacewarTest/Evidence/v0.5.1-b-access/20261224-095317/steps.log) 38, [Reserve](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261224-095913/steps.log) 26, [Move](../SpacewarTest/Evidence/v0.5.1-b-move/20261224-100931/steps.log) 36, [Encounter](../SpacewarTest/Evidence/v0.5.1-b-encounter/20261224-101416/steps.log) 24, [Hosting](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261224-101929/steps.log) 17, [SteamDrop](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261224-102215/evidence.json) 16, Units 30. Slots now expects P1 to keep the same character through an outage. One Lobby run failed because Steam did not answer P2's request to enter the lobby, without any outage; that is the last correction above, and the test now forces that error.
+
+**Not covered.**
+
+- Only the server's own Steam login really went away. Steam's word that a player's account is offline and the loss of the lobby were made by the test driver. An outage of the players' own Steam clients, and real internet failures, remain for the two-PC tests (v0.5.6-b).
+- Within one server process the ID never changed, also after 141 s. The changed ID was tested with a new process, not together with an outage.
+- Combat during an outage: enemies are v0.5.2-b.
 
 ### Second PC: first runs on another processor
 

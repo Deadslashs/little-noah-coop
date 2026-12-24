@@ -874,6 +874,19 @@ internal static class FailureAudit
                     Note($"failsteam: NoahServer-steam.txt unlocked after {seconds} s");
                 }) { IsBackground = true }.Start();
             }
+            else if (cmd == "failsteam playeraway")
+            {
+                // What Steam tells a server about a player whose own Steam went away: result 1, for the account and nothing else.
+                var access = Type.GetType("NoahCoop.ServerAccess, NoahCoop", true);
+                var sessions = (System.Collections.Generic.Dictionary<ulong, ulong>)AccessTools.Field(access, "sessions").GetValue(null);
+                var data = Marshal.AllocHGlobal(24);
+                try
+                {
+                    foreach (var player in System.Linq.Enumerable.ToArray(sessions.Keys)) { Marshal.WriteInt64(data, (long)player); Marshal.WriteInt32(data, 8, 1); AccessTools.Method(access, "Confirmed").Invoke(null, new object[] { data }); }
+                }
+                finally { Marshal.FreeHGlobal(data); }
+                DriverLoop.Log($"failsteam: told the server that {sessions.Count} account(s) are not connected to Steam");
+            }
             else if (cmd == "failsteam status")
             {
                 IntPtr gs = SteamAPI_SteamGameServer_v013();

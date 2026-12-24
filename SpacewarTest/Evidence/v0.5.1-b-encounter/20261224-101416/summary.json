@@ -1,0 +1,129 @@
+{
+  "build": {
+    "launcher": "4213A50B3179",
+    "noahCoop": "9E2624457E7E",
+    "driver": "387E44BFE39E"
+  },
+  "checks": [
+    {
+      "check": "regular fight room spawns Init wave natively on entry",
+      "passed": true,
+      "detail": "waves=2, server enemies=5, P1 enemies=5, P1 outOfCam=5"
+    },
+    {
+      "check": "P1 MH_Switch (near (in server camera)) starts inactive",
+      "passed": true,
+      "detail": "switch=po_mns_02 dist=0.45 inCam=True wave=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/6"
+    },
+    {
+      "check": "idle server Noah cannot activate MH_Switch",
+      "passed": true,
+      "detail": "idleBlocked 0->1, wav_mns=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/6"
+    },
+    {
+      "check": "invalid MH_Switch requests from P1 are rejected",
+      "passed": true,
+      "detail": "refused1=[encounter-for-no-player's-character:1,encounter-for-P2's-character:1,encounter-from-another-room:1,encounter-no-real-position:1,encounter-outside-trigger-boundary:1,encounter-player-position-outside-trigger:1,encounter-unknown-encounter-trigger:1]"
+    },
+    {
+      "check": "after a report the server's game turned down, its idle Noah still cannot activate MH_Switch",
+      "passed": true,
+      "detail": "encounter: idle po_mns_02 actionOk=False bActivate=False blocked=2"
+    },
+    {
+      "check": "P1 activates MH_Switch (near (in server camera), po_mns_02): matches native activation",
+      "passed": true,
+      "detail": "server=wave id=wav_mns cond=None run=True pop=False end=False enemies=0/6; P1=wave id=wav_mns cond=None run=True pop=True end=False enemies=6/6"
+    },
+    {
+      "check": "P1's report is repeated until the server has MH_Switch on (first refused)",
+      "passed": true,
+      "detail": "[Info   :  NoahCoop] [encounters] the server has po_mns_02 on, after 10 report(s)"
+    },
+    {
+      "check": "duplicate MH_Switch activation from P1 is rejected",
+      "passed": true,
+      "detail": "refused1=[encounter-duplicate:1,encounter-for-no-player's-character:1,encounter-for-P2's-character:1,encounter-from-another-room:1,encounter-native-action-refused:8,encounter-no-real-position:1,encounter-outside-trigger-boundary:1,encounter-player-position-outside-trigger:1,encounter-unknown-encounter-trigger:1]"
+    },
+    {
+      "check": "clients follow across stage transition with matching mapKey",
+      "passed": true,
+      "detail": "stage=stg_0102_n room=room stage=stg_0102_n key=0 map=ma_0102_C_06_01 content=None mh=False mhs=False clear=False"
+    },
+    {
+      "check": "P1 MH_Switch_S (distant (beyond server camera)) starts inactive",
+      "passed": true,
+      "detail": "switch=po_mns_07 dist=13.32 inCam=False wave=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/5"
+    },
+    {
+      "check": "idle server Noah cannot activate MH_Switch_S",
+      "passed": true,
+      "detail": "idleBlocked 2->3, wav_mns=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/5"
+    },
+    {
+      "check": "invalid MH_Switch_S requests from P1 are rejected",
+      "passed": true,
+      "detail": "refused1=[encounter-duplicate:1,encounter-for-no-player's-character:2,encounter-for-P2's-character:2,encounter-from-another-room:2,encounter-invalid-element:1,encounter-native-action-refused:8,encounter-no-real-position:2,encounter-outside-trigger-boundary:2,encounter-player-position-outside-trigger:2,encounter-unknown-encounter-trigger:2]"
+    },
+    {
+      "check": "P1 activates MH_Switch_S (distant (beyond server camera), po_mns_07) via MonsterHouseMenu: matches native activation",
+      "passed": true,
+      "detail": "server elem=Ice wave id=wav_mns cond=None run=True pop=False end=False enemies=0/5; P1 elem=Ice wave id=wav_mns cond=None run=True pop=True end=False enemies=5/5"
+    },
+    {
+      "check": "P1's report is repeated until the server has MH_Switch_S on (first lost 2)",
+      "passed": true,
+      "detail": "[Info   :  NoahCoop] [encounters] the server has po_mns_07 on, after 5 report(s)"
+    },
+    {
+      "check": "duplicate MH_Switch_S activation from P1 is rejected",
+      "passed": true,
+      "detail": "refused1=[encounter-duplicate:2,encounter-for-no-player's-character:2,encounter-for-P2's-character:2,encounter-from-another-room:2,encounter-invalid-element:1,encounter-native-action-refused:8,encounter-no-real-position:2,encounter-outside-trigger-boundary:2,encounter-player-position-outside-trigger:2,encounter-unknown-encounter-trigger:2]"
+    },
+    {
+      "check": "P2 MH_Switch (distant (beyond server camera)) starts inactive",
+      "passed": true,
+      "detail": "switch=po_mns_02 dist=13.32 inCam=False wave=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/5"
+    },
+    {
+      "check": "P2 activates MH_Switch (distant (beyond server camera), po_mns_02): matches native activation",
+      "passed": true,
+      "detail": "server=wave id=wav_mns cond=None run=True pop=False end=False enemies=0/5; P2=wave id=wav_mns cond=None run=True pop=False end=False enemies=0/5"
+    },
+    {
+      "check": "duplicate MH_Switch activation from P2 is rejected",
+      "passed": true,
+      "detail": "refused2=[encounter-duplicate:1]"
+    },
+    {
+      "check": "P2 MH_Switch_S (near (in server camera)) starts inactive",
+      "passed": true,
+      "detail": "switch=po_mns_07 dist=0.45 inCam=True wave=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/6"
+    },
+    {
+      "check": "P2 activates MH_Switch_S (near (in server camera), po_mns_07) via MonsterHouseMenu: matches native activation",
+      "passed": true,
+      "detail": "server elem=Fire wave id=wav_mns cond=None run=True pop=False end=False enemies=0/6; P2 elem=Fire wave id=wav_mns cond=None run=True pop=True end=False enemies=6/6"
+    },
+    {
+      "check": "duplicate MH_Switch_S activation from P2 is rejected",
+      "passed": true,
+      "detail": "refused2=[encounter-duplicate:2]"
+    },
+    {
+      "check": "MonsterHouseMenu handled without unknown-menu server pause",
+      "passed": true,
+      "detail": "unknown menu pauses=0"
+    },
+    {
+      "check": "the run stays out of both players' own saves",
+      "passed": true,
+      "detail": "unchanged since town: 53962A1FD655, 53962A1FD655"
+    },
+    {
+      "check": "no Steam ID reached a log",
+      "passed": true,
+      "detail": "server and game logs name slots only"
+    }
+  ]
+}

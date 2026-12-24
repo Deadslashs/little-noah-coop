@@ -45,7 +45,7 @@ foreach ($c in @(
     Wait-World 'P2' 'Admitted' "once '$($c[0])' is ready" 40
     Wait-Slots $bothIn 'P2 back in'
 }
-# The Steam login is the last one: losing it also ends every confirmed account.
+# The Steam login is the last one. Whoever is in stays in (step 13); P2, who left before, does not come in.
 [void](Ask 'P2' 'route hold on'); Wait-Slots 'slot2=nobody' 'P2 left'
 [void](Driver 'failsteam refuse 50' 'failsteam: '); [void](Driver 'failsteam logoff' 'failsteam: ')
 [void](Wait-ServerCondition -Context $ctx -Description 'the Steam login is lost' -Seconds 30 -Condition { if ((Slots) -match 'ready=False') { return $true }; return $null })
@@ -58,8 +58,7 @@ $n = @(ServerLog).Count; $one = Field $sl 'character1'
 Wait-World 'P2' 'Admitted' 'once Steam is back' 150; Wait-World 'P1' 'Admitted' 'P1 again' 60
 Wait-Slots $bothIn 'both in after the Steam login came back'
 $new = @(ServerLog | Select-Object -Skip $n)
-# Step 12: the outage also cut the gameplay link for longer than 10 s, so P1 came in over a new link, with its character made anew.
-Check 'P1 comes back into the same slot after a Steam outage' ($sl -match 'slot1=P1 in1=True' -and [bool]($new -match 'P1 (is connected again|came in)') -and !($new -match 'P1 has been silent|Steam refused the ticket')) 'the server ended its old Steam sessions, so the new tickets counted at once'
+Check 'P1 keeps the slot and the character through a Steam outage' ($sl -match 'slot1=P1 in1=True' -and (Field $sl 'character1') -eq $one -and !($new -match 'P1 (is connected again|came in|has been silent)|link to P1 is lost|Steam refused the ticket')) 'its link worked all the time (step 13)'
 
 # ---- Duplicate, occupied, third ----
 $before = $sl

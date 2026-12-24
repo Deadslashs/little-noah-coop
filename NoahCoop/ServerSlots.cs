@@ -57,6 +57,8 @@ namespace NoahCoop
         }
 
         static string Name(Slot s) => $"P{s.Number}";
+        // Whether this connection has a place: taking part, waiting, or lost for the moment.
+        internal static bool Attached(ulong attachment) => slots.Any(s => s.Attachment == attachment);
 
         // A request to come in. False when it names no attachment of this account.
         internal static bool Request(ulong from, byte[] packet)
@@ -94,7 +96,8 @@ namespace NoahCoop
         {
             slot = slots.FirstOrDefault(s => s.Player == player);
             if (slot != null && slot.Connected && slot.Attachment == attachment) return JoinCode.Admitted;   // already in
-            if (!ServerMode.Ready || ServerMode.Stopping) return JoinCode.NotReady;
+            // Without the server's Steam login only the very connection that Steam had confirmed for this place comes back (step 13).
+            if (!(ServerMode.Ready || ServerMode.SteamAway && slot?.Attachment == attachment) || ServerMode.Stopping) return JoinCode.NotReady;
             // The same account again, while its first connection still counts: it never gets a second slot.
             if (slot != null && slot.Connected && now - slot.Seen <= Silence && ServerAccess.Counts(slot.Attachment)) return JoinCode.AlreadyIn;
             var gm = Manager;
@@ -168,7 +171,7 @@ namespace NoahCoop
                 // A game whose pulses are heard is judged by them (ServerLinks).
                 if (silent > Reconnect || (silent > Silence && !LinkPulse.Of(s.Number).Heard && now - ServerAccess.Heard(s.Player) > Silence)) { Disconnect(s, $"has been silent for {silent:F0} s"); continue; }
                 // A connection the server no longer lets join gives the slot up, but nobody is put out of a run (S16, S34).
-                if (town && s.Connected && ServerAccess.Refused(s.Attachment) is var code && code != JoinCode.None) Disconnect(s, $"may no longer join ({code})");
+                if (town && s.Connected && !ServerMode.SteamAway && ServerAccess.Refused(s.Attachment) is var code && code != JoinCode.None) Disconnect(s, $"may no longer join ({code})");
             }
             try { Movement(gm, now); }
             catch (Exception e) { if (now >= nextMotionFault) { nextMotionFault = now + 10; ServerMode.Log("Players: " + e.Message); } }

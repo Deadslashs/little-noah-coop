@@ -29,7 +29,7 @@ namespace NoahCoop
     // What both sides compare, sent as key=value lines so that later versions can still read each other's.
     internal static class JoinTerms
     {
-        internal const int Protocol = 9;   // 2: slots (step 06), 3: ready and start (step 07), 4: a start names its waiting period, 5: reserved (step 08), 6: movement (step 09), 7: looks (step 10), 8: pulses and lost links (step 12), 9: answers to encounter reports (step 11)
+        internal const int Protocol = 10;   // 2: slots (step 06), 3: ready and start (step 07), 4: a start names its waiting period, 5: reserved (step 08), 6: movement (step 09), 7: looks (step 10), 8: pulses and lost links (step 12), 9: answers to encounter reports (step 11), 10: the lobby P1's game leads now (step 13)
         // Other mod versions tested to play together with this one. Same protocol alone is not enough (S35).
         static readonly string[] CompatibleMods = { };
 
@@ -169,6 +169,16 @@ namespace NoahCoop
             var user = SteamNative.SteamAPI_SteamUser_v020();
             return user == IntPtr.Zero ? 0 : SteamNative.SteamAPI_ISteamUser_GetSteamID(user);
         }
+        [DllImport(Dll)] [return: MarshalAs(UnmanagedType.I1)] static extern bool SteamAPI_ISteamUser_BLoggedOn(IntPtr user);
+        static bool HostOnline() { var user = SteamNative.SteamAPI_SteamUser_v020(); return user != IntPtr.Zero && SteamAPI_ISteamUser_BLoggedOn(user); }
+        // Step 13: the lobby P1's game leads now. Steam drops lobbies in an outage and P1's game makes a new one, so P2 is told.
+        internal static ulong Lobby()
+        {
+            ulong host = Host();
+            foreach (var x in visitors) if (x.Value.Asked != null && Counts(x.Key) && Account(x.Key) == host && ulong.TryParse(JoinTerms.Get(x.Value.Asked, "lobby"), out var id)) return id;
+            return 0;
+        }
+        internal static bool Knows(ulong from, byte[] packet) => visitors.TryGetValue(BitConverter.ToUInt64(packet, 4), out var v) && v.Player == from;
         // Read from P1's own friends list, through that same login. Own methods, so the test driver can add sandbox players.
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         static bool IsFriend(ulong player)
@@ -201,6 +211,8 @@ namespace NoahCoop
             if (v.Failed) return JoinCode.Identity;
             if (!v.Verified) return JoinCode.Checking;
             var permission = Permission(v.Player);
+            // P1's friends list is Steam's: while P1's own Steam is away it takes nobody's place (S32) and lets nobody new in.
+            if (permission == JoinCode.NotFriend && !HostOnline()) permission = ServerSlots.Attached(attachment) ? JoinCode.Allowed : JoinCode.Checking;
             if (permission != JoinCode.Allowed) return permission;
             return JoinTerms.Get(asked, "tutorial") switch { "yes" => JoinCode.Allowed, "no" => JoinCode.Tutorial, _ => JoinCode.NoSave };
         }
@@ -266,7 +278,7 @@ namespace NoahCoop
             var mine = JoinTerms.Read(versions);
             // A replaced connection counts again only once the newer one is gone, and then with a ticket Steam checks anew.
             if (replaced.ContainsKey(attachment) && !sessions.ContainsKey(from)) replaced.Remove(attachment);
-            if (!replaced.ContainsKey(attachment) && JoinTerms.Compare(mine, asked) == JoinCode.Allowed) Check(v, attachment, packet, length, now);
+            if (ServerSteam.LoggedOn && !replaced.ContainsKey(attachment) && JoinTerms.Compare(mine, asked) == JoinCode.Allowed) Check(v, attachment, packet, length, now);
 
             var code = Decide(v, attachment, mine, asked);
             if (code != v.Shown)
@@ -322,6 +334,9 @@ namespace NoahCoop
             ulong player = (ulong)Marshal.ReadInt64(data);
             int result = Marshal.ReadInt32(data, 8);
             if (!sessions.TryGetValue(player, out var attachment) || !visitors.TryGetValue(attachment, out var v)) return;
+            // Step 13 (S32): Steam lost sight of a player it had confirmed (1: that account is not connected to Steam now). While
+            // the link works that takes nothing away; a new connection needs a confirmation again.
+            if (result == 1 && v.Verified && ServerSlots.Attached(attachment)) { ServerMode.Log($"Access: the account of attachment {v.Number} is not connected to Steam now; its link decides, not Steam"); return; }
             v.Verified = result == 0; v.Failed = result != 0;
             if (result == 6) ServerSlots.TicketCancelled(attachment);   // k_EAuthSessionResponseAuthTicketCanceled: the game gave it back or has ended
             ServerMode.Log($"Access: Steam {(result == 0 ? "confirmed" : "did not confirm")} the account of attachment {v.Number} (response {result})");
@@ -357,12 +372,19 @@ namespace NoahCoop
             Invite();
         }
 
-        // The server's Steam login ended: nothing it confirmed counts any more (S32).
-        // Steam still holds the sessions, though, and would refuse the same players' new tickets as duplicates until they are ended.
-        internal static void Reset()
+        // The server's Steam login ended (S32, S51). A confirmed connection that has a place keeps its confirmation: it is that
+        // same link, and step 12 ends it when it fails. Everything else counts no more and is asked for a new ticket later.
+        // Steam still holds the sessions and would refuse the same players' new tickets as duplicates until they are ended.
+        internal static void Hold()
         {
-            foreach (var player in sessions.Keys) SteamAPI_ISteamGameServer_EndAuthSession(ServerSteam.Server, player);
-            visitors.Clear(); sessions.Clear(); replaced.Clear();
+            foreach (var x in visitors.ToArray())
+            {
+                if (x.Value.Verified && !replaced.ContainsKey(x.Key) && ServerSlots.Attached(x.Key)) continue;
+                visitors.Remove(x.Key);
+                if (sessions.TryGetValue(x.Value.Player, out var held) && held == x.Key) { sessions.Remove(x.Value.Player); SteamAPI_ISteamGameServer_EndAuthSession(ServerSteam.Server, x.Value.Player); }
+            }
+            foreach (var r in replaced.Where(r => !sessions.ContainsKey(r.Value)).ToArray()) replaced.Remove(r.Key);
+            ServerMode.Log($"Access: Steam is away; {visitors.Count} confirmed connection(s) with a place stay, nobody new comes in");
         }
 
         // P1's word, as a file in the server's profile on P1's PC, like the start command: a friend's Steam ID invites that
