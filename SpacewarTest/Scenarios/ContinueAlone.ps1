@@ -28,6 +28,7 @@ function Open-P1([string]$tag) {
         NOAH_NATIVE_LOBBY = '1'; NOAH_ROUTE_PORT = "$routePort"; NOAH_GOD = '1'; NOAH_LOAD = '1'; SteamAppId = '1883260'; SteamGameId = '1883260' }
     foreach ($k in $v.Keys) { $psi.EnvironmentVariables[$k] = $v[$k] }
     [void]$ctx.ActiveProcesses.Add([Diagnostics.Process]::Start($psi))
+    Launcher-Says "while P1's game opens ($tag) nobody is told to open it" 'Your game is open but not in the co-op world yet'
     Wait-Game $tag
 }
 function Step-Alone([string]$who) {
@@ -129,6 +130,7 @@ Open-P1 'p1-third'
 Wait-World 'P1' 'Reserved' 'P1 is recognized' 60
 Wait-Links 'part1=False waiting1=True .*part2=True .*leader=2 connected=2' 'P1 waits, P2 leads on'
 Check 'P1 back during the run waits and P2 leads on' ((Step-Alone 'P2') -and (Field (Ask 'P1' 'route status') 'play') -match '^town' -and (Since $n $lead).Count -eq 1) "P1 is in its own town and read '$(@(Said 'P1')[-1] -replace '^.*\[online\] ', '')'"
+Launcher-Says 'the launcher tells a waiting P1 to wait, not to open the game' 'You are waiting: you come in when the world is back in town' 'launcher-p1-waits'
 End-As 'giveup'
 Wait-Links 'part1=True .*part2=True .*leader=1 connected=2' 'both take part in town' 60
 Return-Home
@@ -141,6 +143,7 @@ $t = @(Said 'P1').Count; $k = Runs
 Exit-Game 'P2' 'p2-first'
 [void](Wait-Log 'Slots: P2 left.*; the slot stays' 10 'P2 closed its game' $n)
 Wait-Links ($p1Alone -f 'True') 'P1 is alone and leads' 8
+Launcher-Says 'the launcher says that P2 is not here, and nothing about P1' 'P2: not here(?!\. You)'
 Check 'P2''s exit leaves P1 leading' (!(Since $n $lead) -and !(Since $n 'the link to P\d is lost') -and @(Servers)[0].ProcessId -eq $server) "P1 read '$(Said-After 'P1' $t 'Your friend left the co-op world' 'P2 is gone')'"
 Check 'P1 moves on in the run' (Step-Alone 'P1') "moved $($way.ToString('F2')), on the server too"
 $followers = @('P1')

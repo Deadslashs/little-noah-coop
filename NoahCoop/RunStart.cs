@@ -58,9 +58,12 @@ namespace NoahCoop
         // What every player and the launcher are told: who is in, whether P2 is ready, the number of runs and where the world is.
         static string Party => $"players={string.Join(",", slots.Where(s => s.Connected).Select(s => s.Number))}\nready={(slots[1].Ready ? "2" : "")}\nrun={ServerMode.Runs}\nwait={ServerMode.Wait}\nfailed={ServerMode.FailedStarts}\n{LinkLines}\nworld={(run ? "run" : "town")}\nlobby={ServerAccess.Lobby()}";
         internal static string Published { get; private set; } = "";
+        // For the launcher: a player who waits or whose link is lost is not gone (step 14 correction).
+        static void Publish() => Published = $"players={Numbers(s => s.Connected)}{Environment.NewLine}host={Here(slots[0], "in")}{Environment.NewLine}guest={Here(slots[1], slots[1].Ready ? "ready" : "not ready")}{Environment.NewLine}";
+        static string Here(Slot s, string part) => s.Connected ? part : s.LostAt > 0 ? "lost" : s.Waiting ? "waiting" : "absent";
         internal static void TellAll()
         {
-            Published = $"players={string.Join(",", slots.Where(s => s.Connected).Select(s => s.Number))}{Environment.NewLine}guest={(!slots[1].Connected ? "absent" : slots[1].Ready ? "ready" : "not ready")}{Environment.NewLine}";
+            Publish();
             foreach (var s in slots) if ((s.Connected || s.Waiting) && s.From != 0) Tell(s.From, BitConverter.GetBytes(s.Attachment), 0, s.Connected ? JoinCode.Admitted : JoinCode.Reserved, s.Connected ? s.Number : 0, s.Number);
         }
 

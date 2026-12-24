@@ -1730,6 +1730,21 @@ Slots now allows for Steam taking longer than 10 s to confirm a new ticket (12 s
 
 **Affected earlier tests.** On this build: [Encounter](../SpacewarTest/Evidence/v0.5.1-b-encounter/20261224-134359/steps.log) 24 (its functions moved to `EncounterTools.ps1`), [Start](../SpacewarTest/Evidence/v0.5.1-b-start/20261224-134923/steps.log) 22, [Reserve](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261224-135810/steps.log) 26, [Lobby](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261224-141036/steps.log) 23, [Link](../SpacewarTest/Evidence/v0.5.1-b-link/20261224-141445/steps.log) 33, [Hosting](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261224-142108/steps.log) 17, [Slots](../SpacewarTest/Evidence/v0.5.1-b-slots/20261224-143242/steps.log) 33, [the launcher](../SpacewarTest/Evidence/v0.5.0-b-launcher/20261224-133107/steps.log) 59 and Units 30. The first Slots run [stopped](../SpacewarTest/Evidence/v0.5.1-b-slots/20261224-140830/steps.log) when P2's game froze 6 s after a graphics driver error; see [the freezes](#game-freezes-graphics-driver-errors).
 
+**Correction after review (2026-12-24).** The launcher took "takes no part" for "the game is closed". It told a P1 who waits for town to open Little Noah, although it was running, and did so while the game was still opening. P2 had the same fault: waiting or cut off, it was shown as "not here".
+
+The server's status now says for each player whether it is in, waiting, cut off or absent ([RunStart.cs](../NoahCoop/RunStart.cs)). The launcher shows each as such and tells P1 to open the game only while it is closed ([HostUi.cs](../NoahCoopLauncher/HostUi.cs)).
+
+| P1 | The launcher says |
+|---|---|
+| Game closed | You are away: open Little Noah from Steam to come back. |
+| Game open, not in the world | Your game is open but not in the co-op world yet. |
+| Waiting for town | You are waiting: you come in when the world is back in town. |
+| Link lost | Your game lost its connection and is reconnecting. |
+
+Build `NoahCoop.dll` `2152F79ED99B`, driver `891E6ABD0ABD`. [Exit](../SpacewarTest/Evidence/v0.5.1-b-exit/20261224-160350/steps.log) passed with 35 checks and [Link](../SpacewarTest/Evidence/v0.5.1-b-link/20261224-161136/steps.log), with the lost and waiting players, with 37. The build before, `EE977ABD3D49`, [fails the three checks](../SpacewarTest/Evidence/v0.5.1-b-exit/20261224-155517/steps.log) of an opening and a waiting P1. Affected tests on the corrected build: [Start](../SpacewarTest/Evidence/v0.5.1-b-start/20261224-161757/steps.log) 22, [Hosting](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261224-162643/steps.log) 17, [the launcher](../SpacewarTest/Evidence/v0.5.0-b-launcher/20261224-162920/steps.log) 59 and Units 30.
+
+**One unexplained failure.** The first run of the corrected build [stopped](../SpacewarTest/Evidence/v0.5.1-b-exit/20261224-155256/steps.log) because P1's game never opened; the launcher showed a message box whose text the test did not record. No Windows error was logged. The check for a running game now also survives a process that has only just started, which is one possible cause but not a proven one: 250 starts of a small program did not reproduce it. The test now records the text of such a box.
+
 **Not covered.**
 
 - **A real change of lobby owner.** Both test games use one Steam account. That needs the second account of the two-PC tests (v0.5.6-b).

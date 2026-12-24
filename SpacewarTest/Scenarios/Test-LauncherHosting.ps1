@@ -264,7 +264,7 @@ try {
     $outcome = if ($failures.Count) { 'FAIL' } else { 'VERIFIED' }
 } catch {
     [void]$failures.Add($_.Exception.Message); Step "FAILED: $($_.Exception.Message) $(($_.ScriptStackTrace -split "`n")[0])"
-    try { if ($launcher -and !$launcher.HasExited) { Step ("windows: " + (@(Get-Windows $launcher.Id | ForEach-Object { $_.Current.Name }) -join ' / ')) } } catch { }
+    try { if ($launcher -and !$launcher.HasExited) { Step ("windows: " + (@(Get-Windows $launcher.Id | ForEach-Object { $_.Current.Name + $(if ($_.Current.ClassName -eq '#32770') { ' [' + (@($_.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Text } | ForEach-Object { $_.Current.Name -replace '\s+', ' ' }) -join ' ') + ']' }) }) -join ' / ')) } } catch { }
     try { Keep-ServerLog 'failure' } catch { }
 } finally {
     if ($lock) { $lock.Dispose() }

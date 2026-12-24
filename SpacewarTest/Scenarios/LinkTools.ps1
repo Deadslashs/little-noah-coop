@@ -25,3 +25,9 @@ function Start-Run([string]$what) {
     $there = Field (Moves 'server') 'place'
     foreach ($w in 'P1', 'P2') { [void](Wait-ServerCondition -Context $ctx -Description "$w is in the run's room and sees the other" -Seconds 120 -Condition { $m = Moves $w; if ((Field $m 'place') -eq $there -and (Field $m 'free') -eq 'True' -and (Field $m 'other') -ne 'none') { return $true }; Start-Sleep 1; return $null }) }
 }
+# What the launcher tells P1 about the players (step 14 correction). Only a P1 whose game is closed is told to open it.
+function Launcher-Says([string]$name, [string]$pattern, [string]$picture = '') {
+    $s = ''; for ($i = 0; $i -lt 16; $i++) { $s = Status $main; if ($s -match $pattern) { break }; Start-Sleep -Milliseconds 500 }
+    if ($picture) { Save-Picture ([IntPtr]$main.Current.NativeWindowHandle) $picture }
+    Check $name ($s -match $pattern -and ($s -notmatch 'open Little Noah from Steam' -or $pattern -match 'open Little Noah')) "P2: $(($s -split 'P2: ')[1] -replace "`r?`n.*", '')"
+}

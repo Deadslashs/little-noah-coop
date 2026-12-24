@@ -113,6 +113,7 @@ Check 'P2 plays on' ((Near $pos[0] $pos[1]) -and [Math]::Abs((Spot $pos[1]).X - 
 $n2 = @(ServerLog).Count
 [void](Link 'P1' 'link cut on')
 Wait-Links 'lost1=True kept1=True .*connected=1' 'the waiting P1''s link is lost'
+Launcher-Says 'the launcher tells P1 that its link is lost' 'Your game lost its connection and is reconnecting'
 Wait-Links 'lost1=False kept1=True attached1=False' 'the link is given up' 16
 $c = Since $n2 'did not come back within'
 Check 'after 10 s the link is closed once and the place stays reserved' ($c.Count -eq 1 -and $c[0] -match 'within 10\.\d s' -and (Since $n2 'Slots: P1 is away; the slot stays with that account during the run').Count -eq 1) ($c -join '; ')
@@ -120,6 +121,7 @@ Start-Sleep 14
 Check 'nothing is repeated after that' ((Since $n2 'did not come back within').Count -eq 1 -and (Since $n $lead).Count -eq 1 -and (Links) -match 'part2=True .*leader=2' -and !(Since $n 'P2 (is gone|is away|left)')) "closed once, handed over once: $((Since $n $lead) -join '; ')"
 Check 'the cut-off game keeps trying and stays paused' ((Link 'P1') -match 'holding=True paused=True' -and (Pushed 'P1') -lt .05) (@(Said 'P1')[-1] -replace '^.*\[online\] ', '')
 Save-Picture (Window 'P1') 'p1-unreachable'
+Launcher-Says 'the launcher knows that a cut-off game is open' 'Your game is open but not in the co-op world yet'
 $n3 = @(ServerLog).Count
 [void](Link 'P1' 'link join'); [void](Link 'P1' 'link late')
 Wait-Links 'part1=False waiting1=True .*connected=2' 'P1 connected anew and waits' 60
@@ -151,11 +153,13 @@ $n = @(ServerLog).Count; $t = @(Said 'P1').Count
 [void](Link 'P2' 'link cut on')
 Wait-Links 'part1=True .*part2=False .*lost2=True kept2=True' 'P2''s link is lost'
 Check 'P1 leads on when P2''s link is lost' ($ls -match 'leader=1' -and !(Since $n $lead)) "P1 read '$(Said-After 'P1' $t 'Your friend lost connection' 'P2''s link')'"
+Launcher-Says 'the launcher says that P2''s link is lost' 'P2: connection lost, reconnecting(?!\. You)'
 $n2 = @(ServerLog).Count; [void](Link 'P2' 'link ticket')
 [void](Wait-Log 'Slots: P2 is gone: Steam cancelled its game''s ticket; the slot stays' 9 'Steam''s word that the silent game is over' $n2)
 Check 'Steam''s word that a silent game is over skips the wait' (!(Since $n 'did not come back within')) ($hit -replace '^\S+ ', '')
 [void](Link 'P2' 'link join')
 Wait-Links 'waiting2=True' 'P2 connected again and waits' 60
+Launcher-Says 'the launcher says that P2 waits' 'P2: waiting for the world to return to town(?!\. You)'
 $n = @(ServerLog).Count; $closing = [DateTimeOffset]::UtcNow
 [void]$p2.CloseMainWindow(); if (!$p2.WaitForExit(20000)) { throw 'P2''s game did not close' }
 [void](Wait-Log 'Slots: P2 left.*; the slot stays' 10 'P2 closed its game' $n)

@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "step": "14",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S12",
+    "S13",
+    "S34",
+    "D5"
+  ],
+  "timestampUtc": "2026-12-24T15:55:10.9425479Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "2152F79ED99B87E9A484E36009ECBF75E25AE67DAA730A2D9C08CE4F4D114B47",
+    "noahCoopShort": "2152F79ED99B",
+    "testDriverSha256": "891E6ABD0ABDFA2EFAAC226BB97ABB4BA5DF19E5AFEEC057F187EB1DB377617E",
+    "testDriverShort": "891E6ABD0ABD",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "watchdog-2:watchdog",
+      "server-3:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 126664,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-24T15:53:00.6674003Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-2",
+        "role": "watchdog",
+        "pid": 126604,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-155256\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-24T15:55:05.5358922Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-3",
+        "role": "server",
+        "pid": 124828,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-155256\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-155256\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\e4f2bb70de3d4d3fbea4e3e64fd8bfcf\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-155256\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-155256\\Watch\\server\"",
+        "startedUtc": "2026-12-24T15:55:05.9294569Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261224-155256 (LauncherHosting, step 14). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "When either game closes, the server and the other player go on: that player leads, returns to town when the run ends and waits there. Only P1 starts the next run."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "6D4186C3E335",
+      "noahCoop": "2152F79ED99B",
+      "driver": "891E6ABD0ABD"
+    },
+    "checks": []
+  },
+  "failures": [
+    "Timed out after 120s waiting for p1: P1's game on its isolated saves"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, so a real change of lobby owner did not happen. The driver ended the runs through the game's own end of a dungeon and moved the world between rooms."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-failure-bepinex.log",
+      "01-failure-driver-trace.log",
+      "01-failure-watchdog-status.txt",
+      "01-failure-watchdog.log",
+      "01-failure-watchdog.txt",
+      "evidence.json",
+      "server-01-failure.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

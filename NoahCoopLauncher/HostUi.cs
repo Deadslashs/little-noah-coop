@@ -209,6 +209,8 @@ internal sealed class HostUi
             using (p)
                 try { if (string.Equals(p.MainModule.FileName, exe, StringComparison.OrdinalIgnoreCase)) return true; }
                 catch (System.ComponentModel.Win32Exception) { }
+                catch (InvalidOperationException) { }   // it closed meanwhile
+                catch (NullReferenceException) { }   // it has only just started: .NET knows no main module of it yet
         return false;
     }
 
@@ -312,8 +314,7 @@ internal sealed class HostUi
             text = "Hosting slot server: " + server + (s.Step != null ? " - " + s.Step : "") +
                    (s.Restarts > 0 ? "\r\nWatchdog restarts: " + s.Restarts : "") +
                    "\r\nSteam: " + (s.SteamId != null ? "server online" : server == "unavailable" ? "Steam login lost; reconnecting" : "not yet logged on") +
-                   (server == "ready" && s.Guest != null ? "\r\nP2: " + (s.Guest == "absent" ? "not here" : s.Guest) +
-                   (s.Players == "2" ? ". You are away: open Little Noah from Steam to come back." : "") : "") +
+                   (server == "ready" && s.Guest != null ? "\r\nP2: " + Players(s) : "") +
                    (s.Watch == "restarting" ? "\r\nThe watchdog is restarting the server: " + s.WatchWhy : "");
         if (status.Text != text) status.Text = text;
         bool inTown = s.Step != null && s.Step.StartsWith("Ready: waiting in town for P1's start command", StringComparison.Ordinal);
@@ -329,6 +330,17 @@ internal sealed class HostUi
         if (approve.Visible) retry.Visible = end.Visible = false;
         back.Visible = !hosting;
         if (!hosting) tray.Visible = false;
+    }
+
+    // Who is in the co-op world. A player who waits for town or whose link is lost has the game open, so nobody is told to open it.
+    string Players(HostCoop.Snapshot s)
+    {
+        string guest = s.Guest == "absent" ? "not here" : s.Guest == "waiting" ? "waiting for the world to return to town" : s.Guest == "lost" ? "connection lost, reconnecting" : s.Guest;
+        return guest +
+            (s.Host == "waiting" ? ". You are waiting: you come in when the world is back in town." :
+             s.Host == "lost" ? ". Your game lost its connection and is reconnecting." :
+             s.Host != "absent" || s.Guest == "absent" ? "" :
+             GameRunning() ? ". Your game is open but not in the co-op world yet." : ". You are away: open Little Noah from Steam to come back.");
     }
 
     static string Ended(HostCoop.Snapshot s)

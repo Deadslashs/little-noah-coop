@@ -461,7 +461,7 @@ internal static class HostCoop
     // What P1 sees: the watchdog's and the server's own status, and the server's current profile.
     internal sealed class Snapshot
     {
-        public string Watch, WatchWhy, Server, Step, Guest, Players, Profile, SteamId, GiveupRequest, RollbackRequest, StopRefused, ServerPid;
+        public string Watch, WatchWhy, Server, Step, Guest, Host, Profile, SteamId, GiveupRequest, RollbackRequest, StopRefused, ServerPid;
         public bool Stale;   // a heartbeat from an earlier server process: not used
         public DateTime? ServerStarted;   // the start time of the process the watchdog names (binds a PID to one process)
         public int Restarts;
@@ -488,7 +488,7 @@ internal static class HostCoop
         if (s.Profile != null)
         {
             var st = Fields(Path.Combine(s.Profile, "NoahServer-status.txt"));
-            s.Server = Value(st, "state"); s.Step = Value(st, "step"); s.Guest = Value(st, "guest"); s.Players = Value(st, "players");
+            s.Server = Value(st, "state"); s.Step = Value(st, "step"); s.Guest = Value(st, "guest"); s.Host = Value(st, "host");
             try { string id = Path.Combine(s.Profile, "NoahServer-steam.txt"); if (System.IO.File.Exists(id)) s.SteamId = System.IO.File.ReadAllText(id).Trim(); } catch (IOException) { }
             s.GiveupRequest = ReadRequest(Path.Combine(s.Profile, "NoahServer-giveup.txt"));
             s.RollbackRequest = ReadRequest(Path.Combine(s.Profile, "NoahServer-rollback.txt"));
