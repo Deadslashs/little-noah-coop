@@ -13,7 +13,7 @@ namespace NoahCoop
     internal static class LinkHold
     {
         static bool on, opened;
-        static float nextLook, nextSay;
+        static float nextLook, nextSay, askedAt;
         static string text;
         internal static bool Holding => on;
 
@@ -45,8 +45,9 @@ namespace NoahCoop
                 if (on && !RouteLink.Cut && !PlayerLink.InRunCopy(stage)) End("it is in its own town");
                 if (!on)
                 {
-                    opened = false;
-                    if (Menu() is { } m && m.state == BaseMenu.State.Opened) GameMain.GetCurrent().GetMenuMng().Close(m.MenuId, false);
+                    // Released while the menu is only on its way: it is closed once it stands open, not left to the player.
+                    if (Menu() is { } m && m.state == BaseMenu.State.Opened) { opened = false; GameMain.GetCurrent().GetMenuMng().Close(m.MenuId, false); }
+                    else if (now - askedAt > 2 && gm.mState.state == GameStateType.Main && !gm.GetStateTarget().IsReserve()) opened = false;   // it never came, or is closed already
                     return;
                 }
                 if (now >= nextSay) { nextSay = now + 10; SteamLobby.Remind(text); }
@@ -54,7 +55,7 @@ namespace NoahCoop
                 nextLook = now + .1f;
                 if (Menu() is not { } menu) return;
                 gm.GetStateTarget().Reserve(new MenuTarget(menu.MenuId));
-                opened = true; nextLook = now + 1;
+                opened = true; askedAt = now; nextLook = now + 1;
             }
             catch (Exception e) { nextLook = now + 2; Plugin.L.LogWarning("[link] pausing: " + e.Message); }
         }

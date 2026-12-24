@@ -37,6 +37,38 @@ Start-Sleep 5
 Check 'while nothing is wrong both take part and P1 leads' ((Links) -match 'part1=True .*part2=True .*leader=1 connected=2 empty=False' -and !(Since 0 'the link to P\d is lost')) (Since 0 'Links: ')[-1]
 
 if (!$RunOnly) {
+# ---- Review of step 12: three ways around the 3 and the 10 seconds ----
+# 1. The link fails before its first pulse.
+[void](Ask 'P2' 'route hold on'); Wait-Links 'kept2=False' 'P2 left'; Start-Sleep 1
+$n = @(ServerLog).Count; $s = @(Said 'P2').Count
+[void](Link 'P2' 'link mute on'); [void](Ask 'P2' 'route hold off')
+[void](Wait-Log 'Slots: P2 came in' 40 'P2 is admitted' $n); $in = When $hit
+Start-Sleep 5
+$c = @(ServerLog | Select-Object -Skip $n | Where-Object { $_ -match 'the link to P2 is lost' })[0]; $took = if ($c) { ((When $c) - $in).TotalSeconds } else { 99 }
+Check 'a link that never brings a pulse is lost after 3 s as well' ($took -lt 4 -and (Links) -match 'part2=False') ('lost {0:F1} s after P2 came in: {1}' -f $took, ($c -replace '^\S+ ', ''))
+Check 'P2''s game notices it too' ([bool](@(Said 'P2' | Select-Object -Skip $s) -match 'Connection to the co-op server lost')) 'it heard no pulse of the server either'
+[void](Link 'P2' 'link join'); Wait-World 'P2' 'Admitted' 'P2 is in again' 60; Wait-Slots $bothIn 'both players'; Start-Sleep 4
+
+# 2. An old request to come in arrives while the link is lost.
+$n = @(ServerLog).Count
+[void](Link 'P2' 'link cut 9'); Wait-Links 'part2=False .*lost2=True' 'P2''s link is lost' 8
+[void](Link 'P2' 'link ask'); Start-Sleep 1
+Check 'an old request does not bring a lost player back' ((Links) -match 'part2=False .*lost2=True' -and !(Since $n 'P2 (is connected again|came in)')) 'the link was still cut'
+Wait-Links 'part2=True' 'its pulses bring P2 back' 15
+Check 'its own pulses do' ((Since $n 'the link to P2 is back after').Count -eq 1) (Since $n 'the link to P2 is back after')[0]
+Start-Sleep 4
+
+# 3. The link comes back after the deadline, while both the server and the game stand still and see it only later.
+$n = @(ServerLog).Count
+[void](Link 'P2' 'link cut 15'); $cut = Get-Date
+Wait-Links 'lost2=True' 'P2''s link is lost' 8
+while (((Get-Date) - $cut).TotalSeconds -lt 11) { Start-Sleep -Milliseconds 100 }
+Send-Driver 'P2' 'link stall 6000'; Send-Driver 'server' 'link stall 6000'
+Start-Sleep 8
+$c = Since $n 'the link to P2 (is back|did not come back)'
+Check 'a link that is back after the deadline is over, also when nobody could look in time' ($c.Count -ge 1 -and $c[0] -match 'did not come back within') $c[0]
+Wait-World 'P2' 'Admitted' 'P2 connects anew' 60; Wait-Slots $bothIn 'both players'; Start-Sleep 4
+
 # ---- In town ----
 foreach ($w in 'P2', 'P1') {
     $i = [int]$w.Substring(1); $o = 3 - $i; $other = "P$o"; $n = @(ServerLog).Count; $s = @(Said $w).Count; $t = @(Said $other).Count
@@ -76,6 +108,9 @@ function Start-Run([string]$what) {
 $n = @(ServerLog).Count
 Start-Run 'the first run'; Start-Sleep 3
 Check 'loading the run lost nobody''s link' (!(Since $n 'the link to P\d is lost') -and (Links) -match 'part1=True .*part2=True .*leader=1') 'both games drew no frame for a while'
+function Menus { @((Read-Shared $guestLogs['mod.log']) -split "`n" -match 'state:(Main->Menu|Menu->Main)') }
+$m = @(Menus).Count; [void](Link 'P2' 'link flash'); $seen = 1..6 | ForEach-Object { Link 'P2' }
+Check 'a pause released before its menu is open does not stay' (@(Menus).Count -eq $m + 2 -and $seen[-1] -match 'holding=False paused=False .*state=Main free=True') "its menu opened and closed: $((@(Menus) | Select-Object -Skip $m | ForEach-Object { [regex]::Match($_, 'state:\S+').Value }) -join ', ')"
 $n = @(ServerLog).Count; $s = @(Said 'P1').Count; $t = @(Said 'P2').Count
 [void](Link 'P1' 'link cut 8'); $cut = [DateTimeOffset]::UtcNow
 Wait-Links 'part1=False .*lost1=True kept1=True .*part2=True' 'P1''s link is lost'

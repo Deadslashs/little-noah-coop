@@ -1,0 +1,213 @@
+{
+  "schemaVersion": 1,
+  "step": "12",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S51",
+    "D5"
+  ],
+  "timestampUtc": "2026-12-24T04:50:16.7910109Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "2EF4A688FBD32F9C61887371DEA55DCE793B7ED4FFF497C451E1DB9927C5681C",
+    "noahCoopShort": "2EF4A688FBD3",
+    "testDriverSha256": "B577418CAB6DC215082478CF092FBBADA6FCF2C6B32B5C9C58AEF4CDEFDBD504",
+    "testDriverShort": "B577418CAB6D",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "watchdog-4:watchdog",
+      "server-5:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 122376,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\control-hold\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-24T04:45:38.5159335Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 123360,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-24T04:46:08.7890265Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 122508,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-24T04:46:11.5580961Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-4",
+        "role": "watchdog",
+        "pid": 123696,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\control-hold\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-044534\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-24T04:50:11.2602280Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-5",
+        "role": "server",
+        "pid": 101412,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-044534\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-044534\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\af53abb55b7e4d5294538bff4fbeb1d2\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-044534\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-044534\\Watch\\server\"",
+        "startedUtc": "2026-12-24T04:50:11.7779292Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261224-044534 (LauncherHosting, step 12). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Only Host Co-op starts a local server and watchdog. Repeated clicks, a failed start and an occupied session never give a session a second server or change its checkpoints."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "7F0D7A4602AF",
+      "noahCoop": "2EF4A688FBD3",
+      "driver": "B577418CAB6D"
+    },
+    "checks": [
+      {
+        "check": "while nothing is wrong both take part and P1 leads",
+        "passed": true,
+        "detail": "Links: taking part P1 P2, waiting none, link lost none, places kept P1 P2, leader P1"
+      },
+      {
+        "check": "loading the run lost nobody's link",
+        "passed": true,
+        "detail": "both games drew no frame for a while"
+      },
+      {
+        "check": "a pause released before its menu is open does not stay",
+        "passed": false,
+        "detail": "link: game cut=False world=Admitted slot=2 holding=False paused=True own=-2.000,0.025 state=Menu free=False dt=0.0000 scale=1.00 focus=True"
+      },
+      {
+        "check": "a lost link ends participation at once",
+        "passed": true,
+        "detail": "noticed 2.5 s after the cut: Links: the link to P1 is lost (nothing heard for 3.0 s). It takes no part and earns nothing from now on; its place is kept, and the link may come back for 10 s"
+      },
+      {
+        "check": "an active P2 leads",
+        "passed": true,
+        "detail": "Links: P2 leads instead of P1"
+      },
+      {
+        "check": "P2 is warned and told that it leads",
+        "passed": true,
+        "detail": "The host lost connection. You lead for now."
+      },
+      {
+        "check": "the cut-off game is paused",
+        "passed": true,
+        "detail": "pushed the stick: moved 0, game time stands still; P1 read 'Connection to the co-op server lost. Trying again...'; its character is gone from the server"
+      },
+      {
+        "check": "a link that is back within 10 s leaves the player waiting",
+        "passed": true,
+        "detail": "Links: the link to P1 is back after 5.1 s. It waits: no control, leadership or credit until it can come in safely"
+      },
+      {
+        "check": "a waiting player has no control",
+        "passed": true,
+        "detail": "pushed the stick: moved 0; link: late packets delivered: movement=68 others=14, and forged and start commands: none accepted"
+      },
+      {
+        "check": "P2 plays on",
+        "passed": false,
+        "detail": "P2 at -2.000,0.025,Right, on the server at -2.000,0.005,Right"
+      },
+      {
+        "check": "after 10 s the link is closed once and the place stays reserved",
+        "passed": true,
+        "detail": "Links: the link to P1 did not come back within 10.0 s and is closed"
+      },
+      {
+        "check": "nothing is repeated after that",
+        "passed": true,
+        "detail": "closed once, handed over once: Links: P2 leads instead of P1"
+      },
+      {
+        "check": "the cut-off game keeps trying and stays paused",
+        "passed": true,
+        "detail": "The co-op server cannot be reached. Still trying. Give Up leaves the run."
+      },
+      {
+        "check": "a later reconnection waits too, over a new link",
+        "passed": true,
+        "detail": "P1 reads 'Your place is kept. You can come in once the world is back in town.'"
+      },
+      {
+        "check": "nobody leads while nobody takes part",
+        "passed": true,
+        "detail": "a waiting player keeps the session from being empty; Links: P2 leads no more; nobody takes part"
+      },
+      {
+        "check": "a link that works in one direction is lost, and P2 waits too",
+        "passed": true,
+        "detail": "Links: the link to P2 is back after 4.0 s. It waits: no control, leadership or credit until it can come in safely"
+      }
+    ]
+  },
+  "failures": [
+    "a pause released before its menu is open does not stay - link: game cut=False world=Admitted slot=2 holding=False paused=True own=-2.000,0.025 state=Menu free=False dt=0.0000 scale=1.00 focus=True",
+    "P2 plays on - P2 at -2.000,0.025,Right, on the server at -2.000,0.005,Right",
+    "Timed out after 90s waiting for P2's own game is back in town, past its results"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "The joined lobby does not exist; joining the server is steps 04-06."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-failure-bepinex.log",
+      "01-failure-driver-trace.log",
+      "01-failure-watchdog-status.txt",
+      "01-failure-watchdog.log",
+      "01-failure-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-failure.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

@@ -64,6 +64,7 @@ namespace NoahCoop
             ulong attachment = BitConverter.ToUInt64(packet, 4);
             var access = ServerAccess.Current(from, attachment, out ulong player, out int number);
             if (access == JoinCode.None) return false;
+            if (Lost(attachment)) return true;
             float now = Time.realtimeSinceStartup;
             var code = access != JoinCode.Allowed ? access : Admit(player, attachment, number, now, out _);
             var mine = code == JoinCode.Admitted ? slots.First(s => s.Player == player) : null;

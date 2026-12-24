@@ -10,6 +10,10 @@ using UnityEngine;
 //   link cut <s>|on     a game: from now on (for <s> seconds) nothing it sends leaves and nothing arrives, as when its internet
 //                       connection fails. What it would have sent is kept: Steam delivers such packets late
 //   link deaf <s>       a game: only what it sends is lost; it still hears the server
+//   link mute on        a game: only its pulses are lost, both ways; requests and answers still pass
+//   link ask           a game: its last request to come in reaches the server now, whatever is cut (it was under way)
+//   link stall <ms>    a game or the server: its main thread stands still, as while it loads
+//   link flash         a game in a run: the pause is asked for and given up again before its menu stands open
 //   link join           a game: the link works again
 //   link late           a game: what was kept during the last cut arrives now, movement and commands alike
 //   link ticket         a game: Steam is told that its ticket is over, as Steam's client does when a game's process is gone
@@ -24,7 +28,8 @@ internal static class LinkAudit
     static object P(string type, string name) => AccessTools.Property(Mod(type), name).GetValue(null);
     static bool Server => (bool)P("ServerMode", "Active");
     static bool patched, passing;
-    static volatile bool noOut, noIn;
+    static volatile bool noOut, noIn, mute;
+    static byte[] asked;
     static long until;
     static readonly List<(byte[] Packet, bool Reliable)> kept = new();
     static readonly List<byte[]> held = new();   // reliable packets that came in during a cut: Steam hands them over later
@@ -43,11 +48,12 @@ internal static class LinkAudit
     }
     static void Expire() { if (until != 0 && Environment.TickCount64 >= until) { until = 0; noOut = noIn = false; } }
     // Pulses in both directions ask Open; a deaf server's game still hears, so only its own pulses are stopped then.
-    static bool OpenPrefix(ref bool __result) { Expire(); if (!noIn) return true; __result = false; return false; }
-    static bool PulseOut() { Expire(); return !noOut; }
+    static bool OpenPrefix(ref bool __result) { Expire(); if (!noIn && !mute) return true; __result = false; return false; }
+    static bool PulseOut() { Expire(); return !noOut && !mute; }
     static bool TransmitPrefix(byte[] __0, int __1, bool __2, ref bool __result)
     {
         Expire();
+        if (__1 > 3 && __0[3] == 7) { asked = new byte[__1]; Array.Copy(__0, asked, __1); }
         if (passing || !noOut) return true;
         if (kept.Count < 2000) { var b = new byte[__1]; Array.Copy(__0, b, __1); kept.Add((b, __2)); }
         __result = true; return false;
@@ -104,6 +110,7 @@ internal static class LinkAudit
         {
             var w = cmd.Split(' ');
             if (w[1] == "status") { Status(); return true; }
+            if (w[1] == "stall") { DriverLoop.Log("link: stalls " + w[2] + " ms"); System.Threading.Thread.Sleep(int.Parse(w[2])); return true; }
             if (Server) { DriverLoop.Log("link: only a game's own link can be cut"); return true; }
             Install();
             switch (w[1])
@@ -111,7 +118,16 @@ internal static class LinkAudit
                 case "cut": case "deaf":
                     kept.Clear(); until = w[2] == "on" ? 0 : Environment.TickCount64 + 1000 * int.Parse(w[2]);
                     noIn = w[1] == "cut"; noOut = true; DriverLoop.Log($"link: {cmd.Substring(5)}"); break;
-                case "join": until = 0; noOut = noIn = false; DriverLoop.Log("link: works again"); break;
+                case "join": until = 0; noOut = noIn = mute = false; DriverLoop.Log("link: works again"); break;
+                case "flash":
+                    AccessTools.Method(Mod("LinkHold"), "Begin").Invoke(null, new object[] { "Connection to the co-op server lost. Trying again..." });
+                    AccessTools.Method(Mod("LinkHold"), "Tick").Invoke(null, null);
+                    AccessTools.Method(Mod("LinkHold"), "End").Invoke(null, new object[] { "a test" }); DriverLoop.Log("link: paused and released at once"); break;
+                case "mute": mute = true; DriverLoop.Log("link: pulses are lost"); break;
+                case "ask":
+                    passing = true;
+                    try { AccessTools.Method(Mod("RouteLink"), "Transmit").Invoke(null, new object[] { asked, asked.Length, true }); } finally { passing = false; }
+                    DriverLoop.Log("link: an old request to come in arrives"); break;
                 case "late": Late(); break;
                 case "command":
                     var word = (byte[])AccessTools.Method(Mod("RouteLink"), "Command").Invoke(null, new object[] { (byte)11, 77, 1, 24 });

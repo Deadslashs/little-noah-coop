@@ -38,7 +38,7 @@ namespace NoahCoop
             {
                 if (s.Attachment == 0) continue;
                 var l = LinkPulse.Of(s.Number);
-                if (!l.Heard) continue;
+                if (!l.Followed) continue;
                 if (l.Says == LinkState.Leaving) { Disconnect(s, "left: its game was closed"); continue; }
                 if (s.Number == 1 && l.Age > .5f && LinkPulse.Ended(l.Pid)) { Disconnect(s, "is gone: its game has ended"); continue; }
                 if (s.Cancelled && l.Age > 1) { Disconnect(s, "is gone: Steam cancelled its game's ticket"); continue; }
@@ -47,10 +47,15 @@ namespace NoahCoop
                 if (!hearing) { s.JudgeFrom = now + LinkPulse.LostAfter; continue; }
                 bool frozen = l.Busy > Silence, down = now >= s.JudgeFrom && (l.Down || frozen);
                 if (down && s.LostAt == 0) Lose(s, now, frozen ? $"its game has not moved for {l.Busy:F0} s" : l.Age > LinkPulse.LostAfter ? $"nothing heard for {l.Age:F1} s" : $"it has not heard the server for {l.Deaf:F1} s");
-                else if (s.LostAt > 0 && !down && l.Age < 1) Restore(s, now);
+                // The deadline first: a link that comes back after it is over, also when this frame comes late.
                 else if (s.LostAt > 0 && now - s.LostAt >= LinkPulse.Keep) Close(s, now);
+                else if (s.LostAt > 0 && !down && l.Up) Restore(s, now);
             }
         }
+
+        // A lost link comes back only by its pulses (Restore). A request to come in that was under way when it failed proves
+        // nothing, and gets no answer. A game that connects anew has another attachment.
+        static bool Lost(ulong attachment) => slots.Any(s => s.LostAt > 0 && s.Attachment == attachment);
 
         static void Lose(Slot s, float now, string why)
         {

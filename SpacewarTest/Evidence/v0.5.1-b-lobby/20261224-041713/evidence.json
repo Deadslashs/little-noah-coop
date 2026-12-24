@@ -1,0 +1,256 @@
+{
+  "schemaVersion": 1,
+  "step": "04",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S09",
+    "S32",
+    "D7"
+  ],
+  "timestampUtc": "2026-12-24T04:21:04.7017558Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "2EF4A688FBD32F9C61887371DEA55DCE793B7ED4FFF497C451E1DB9927C5681C",
+    "noahCoopShort": "2EF4A688FBD3",
+    "testDriverSha256": "CCA715F21161363D96254395336FEFC8698A7134EE43F94A885E0E10ED8BA1F0",
+    "testDriverShort": "CCA715F21161",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server",
+      "server-5:server",
+      "watchdog-6:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 123492,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-24T04:17:16.0097694Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 111504,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-24T04:17:46.4892591Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 98224,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-24T04:17:48.7729843Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 119484,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-041713\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-041713\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\67e9cfdfb6904c7bb6af5a93d53faffc\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-041713\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-041713\\Watch\\server\"",
+        "startedUtc": "2026-12-24T04:19:50.2896183Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-5",
+        "role": "server",
+        "pid": 120508,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-041713\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-041713\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\67e9cfdfb6904c7bb6af5a93d53faffc\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-041713\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-041713\\Watch\\server\"",
+        "startedUtc": "2026-12-24T04:20:20.5225237Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-6",
+        "role": "watchdog",
+        "pid": 120236,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-041713\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-24T04:20:22.4179117Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261224-041713 (LauncherHosting, step 04). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "P1's game leads a two-slot lobby to the hosted server. A joining game attaches only to the server ID the lobby names now, once that server answers, also after a lost Steam login and a crash."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "7F0D7A4602AF",
+      "noahCoop": "2EF4A688FBD3",
+      "driver": "CCA715F21161"
+    },
+    "checks": [
+      {
+        "check": "P1's game makes one two-slot lobby that names the hosted server",
+        "passed": true,
+        "detail": "members 1/2, the lobby names the ID in the server's profile"
+      },
+      {
+        "check": "the lobby came after the server answered P1's game",
+        "passed": true,
+        "detail": "the server answered after 6.1 s and 7 hello(s)"
+      },
+      {
+        "check": "a probe works in each direction for P1's game",
+        "passed": true,
+        "detail": "the server answered a hello and P1's game answered the server's probe"
+      },
+      {
+        "check": "a lobby without a server ID is refused and not entered",
+        "passed": true,
+        "detail": "attached False, nothing asked"
+      },
+      {
+        "check": "an ID that is no game server is refused (a number)",
+        "passed": true,
+        "detail": "attached False, nothing asked"
+      },
+      {
+        "check": "an ID that is no game server is refused (a player's ID)",
+        "passed": true,
+        "detail": "attached False, nothing asked"
+      },
+      {
+        "check": "an old server ID is refused and the lobby is not entered",
+        "passed": true,
+        "detail": "asked it, no answer, attached False"
+      },
+      {
+        "check": "Join Friend resolves the current server ID and attaches",
+        "passed": true,
+        "detail": "same ID as the server's profile, world at Town0001"
+      },
+      {
+        "check": "a probe works in each direction for P2's game",
+        "passed": true,
+        "detail": "the server answered a hello and P2's game answered the server's probe"
+      },
+      {
+        "check": "the lobby is repaired without help (its server ID is missing)",
+        "passed": true,
+        "detail": "same lobby, right ID for both games, P2 attached"
+      },
+      {
+        "check": "the lobby is repaired without help (it names another server)",
+        "passed": true,
+        "detail": "same lobby, right ID for both games, P2 attached"
+      },
+      {
+        "check": "the lobby is repaired without help (its server ID is changing)",
+        "passed": true,
+        "detail": "same lobby, right ID for both games, P2 attached"
+      },
+      {
+        "check": "the lobby is repaired without help (its route mark is missing)",
+        "passed": true,
+        "detail": "same lobby, right ID for both games, P2 attached"
+      },
+      {
+        "check": "the lobby's owner cannot control the world",
+        "passed": true,
+        "detail": "forged commands ignored; 2a44295ef0cc4064ac0261c63ab0a20d 2026-12-24T04:17:31.3848482Z state= where= save=53962A1FD655"
+      },
+      {
+        "check": "neither game became the prototype's host or guest",
+        "passed": true,
+        "detail": "Hosting and PlayingOnline are false in both games"
+      },
+      {
+        "check": "the route comes back after the server's Steam login was lost",
+        "passed": true,
+        "detail": "same process, lobby and both games back"
+      },
+      {
+        "check": "a refused write is not reported as ready",
+        "passed": true,
+        "detail": "P1 is told it is trying again, P2 waits"
+      },
+      {
+        "check": "the watchdog's restarted server has a new Steam ID",
+        "passed": true,
+        "detail": "new process, new ID"
+      },
+      {
+        "check": "the same lobby was refreshed before P2 attached again",
+        "passed": true,
+        "detail": "detached > the lobby names the server > the server answered > attached"
+      },
+      {
+        "check": "the old ID was never used again",
+        "passed": true,
+        "detail": "attached only to the new ID"
+      },
+      {
+        "check": "Stop Hosting closes the lobby and nothing opens another",
+        "passed": true,
+        "detail": "P1 left it, P2 is attached to nothing"
+      },
+      {
+        "check": "a two-game lobby without a server still works",
+        "passed": true,
+        "detail": "P1 hosts it, P2 entered it, no server asked"
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, so the second lobby slot and a change of lobby owner were not exercised. The join request file was written by the test: the launcher refuses to join while a game runs on the same PC. Who may join is step 05."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-before-crash-bepinex.log",
+      "01-before-crash-driver-trace.log",
+      "01-before-crash-watchdog-status.txt",
+      "01-before-crash-watchdog.log",
+      "01-before-crash-watchdog.txt",
+      "02-lobby-bepinex.log",
+      "02-lobby-driver-trace.log",
+      "02-lobby-watchdog-status.txt",
+      "02-lobby-watchdog.log",
+      "02-lobby-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-before-crash.log",
+      "server-02-lobby.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

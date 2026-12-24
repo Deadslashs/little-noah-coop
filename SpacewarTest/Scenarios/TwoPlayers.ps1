@@ -65,9 +65,11 @@ Check 'P1 comes back into the same slot after a Steam outage' ($sl -match 'slot1
 $before = $sl
 $n = @(ServerLog).Count
 [void](Ask 'P2' 'route again')
-[void](Wait-Log 'Slots: P2 is connected again' 40 'P2''s newer connection takes over its slot' $n)
-$sl = Slots; $new = @(ServerLog | Select-Object -Skip $n)
-Check 'a player who connects anew gets the same slot and one character, not a second one' ($sl -match $bothIn -and (Field $sl 'noahs') -eq '3' -and !($new -match 'the slot is free')) 'the slot was never free in between'
+[void](Wait-Log 'Slots: P2 (is connected again|came in)' 40 'P2''s newer connection takes over its slot' $n)
+Wait-Slots $bothIn 'P2 with its character'; $new = @(ServerLog | Select-Object -Skip $n)
+# Its old link counts as lost meanwhile. Steam mostly confirms the new ticket in 1 to 2 s; over 10 s the place in town is free (S51).
+$slow = [bool]($new -match 'the link to P2 did not come back within')
+Check 'a player who connects anew gets the same slot and one character, not a second one' ($sl -match $bothIn -and (Field $sl 'noahs') -eq '3' -and ($slow -or !($new -match 'the slot is free'))) $(if ($slow) { 'Steam took longer than 10 s to confirm the new ticket: the place was free, then P2''s again' } else { 'the slot was never free in between' })
 Wait-World 'P2' 'Admitted' 'over the newer connection'; Wait-Slots $bothIn 'both with a character'; $before = Slots
 Check 'an account that is in gets no second slot' ((Extra 'P' 'AlreadyIn') -and (Slots) -match $bothIn) $extra
 Check 'an uninvited third player is refused' ((Extra 'B' 'NotInvited') -and (Slots) -match $bothIn) $extra
@@ -82,12 +84,14 @@ Check 'the server''s own copy is no player' ((Field $p1s 'members') -match '^[12
 # ---- S18 at the moment of coming in: P1's tutorial counts for P2 as well ----
 [void](Ask 'P2' 'route hold on'); Wait-Slots 'slot2=nobody' 'P2 left'
 Check 'a free slot goes to another invited friend' ((Extra 'B' 'Admitted') -and [bool](@(ServerLog) -match 'Slots: P2 came in')) $extra
-[void](Ask 'P2' 'route hold off')
+$n = @(ServerLog).Count; [void](Ask 'P2' 'route hold off')
 Wait-World 'P2' 'Full' 'B still holds the slot' 20
-Check 'an occupied slot is not given away' ((Slots) -match 'slot2=B in2=True') 'A waits while B holds it'
+# By the server's log: B's place becomes free soon after, maybe before a look at the slots.
+$order = @(ServerLog | Select-Object -Skip $n | Where-Object { $_ -match 'stays out: Full|P2 is away; the slot is free|P2 came in' })
+Check 'an occupied slot is not given away' ($order.Count -ge 1 -and $order[0] -match 'stays out: Full') 'A was refused while B held it'
 Wait-World 'P2' 'Admitted' 'B fell silent' 40
 Wait-Slots $bothIn 'A in B''s former slot'
-Check 'a silent player''s slot in town becomes free' ([bool](@(ServerLog) -match 'P2 has been silent for \d+ s; the slot is free')) 'after 15 s'
+Check 'a silent player''s slot in town becomes free' ([bool](@(ServerLog) -match 'P2 is away; the slot is free')) 'this stand-in sends no pulse: lost after 3 s, closed 10 s later'
 [void](Ask 'P2' 'route hold on'); Wait-Slots 'slot2=nobody' 'P2 left'
 [void](Ask 'P1' 'route say tutorial=no')
 Wait-Slots 'slot1=nobody' 'P1 without a finished tutorial'

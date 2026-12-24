@@ -439,13 +439,12 @@ namespace NoahCoop
         internal static bool Alive => Target != 0 && place != 0 && !Cut && LinkPulse.Of(place) is { Heard: true, Down: false };
         static void Link(float now)
         {
-            if (place == 0) return;
+            if (place == 0) { if (WantIn && Access == JoinCode.Allowed) LinkPulse.Ask(net, Target, BitConverter.ToUInt64(hello, 4)); return; }
             // The server says that this game may not join (another game of the same account replaced it, say): there is no
             // link to lose any more, and connecting anew would take the place back from that other game.
             if (Access > JoinCode.Checking && Access != JoinCode.Allowed) { Unlink(); return; }
             LinkPulse.Follow(net, false, place, Target, BitConverter.ToUInt64(hello, 4), Admission == JoinCode.Admitted ? LinkState.Playing : LinkState.Waiting);
             var l = LinkPulse.Of(place);
-            if (!l.Heard) return;
             if (l.Says == LinkState.Leaving)
             {
                 Plugin.L.LogInfo("[link] the server says that hosting has ended");
@@ -462,21 +461,23 @@ namespace NoahCoop
                 LinkHold.Begin("Connection to the co-op server lost. Trying again...");
                 return;
             }
-            if (!l.Down && l.Age < 1 && l.Says != LinkState.Lost)
+            if (now - cutAt >= LinkPulse.Keep)   // the deadline first, as on the server
+            {
+                Plugin.L.LogInfo($"[link] not back within {now - cutAt:F1} s and {tries} tries; closed. This game connects anew");
+                LinkHold.Say("The co-op server cannot be reached. Still trying. Give Up leaves the run.");
+                Drop();
+                return;
+            }
+            if (l.Up && l.Says != LinkState.Lost)
             {
                 Cut = false; nextAsk = 0;
                 bool playing = l.Says == LinkState.Playing;
                 Plugin.L.LogInfo($"[link] back after {now - cutAt:F1} s and {tries} tries; the server says: {l.Says}");
                 if (playing) { LinkHold.End("the connection is back"); SteamLobby.Report("The connection to the co-op server is back."); }
                 else { Admission = JoinCode.Reserved; Slot = 0; LinkHold.Say(ExplainAdmission()); }
-                return;
             }
-            if (now - cutAt < LinkPulse.Keep) return;
-            Plugin.L.LogInfo($"[link] not back after {now - cutAt:F1} s and {tries} tries; closed. This game connects anew");
-            LinkHold.Say("The co-op server cannot be reached. Still trying. Give Up leaves the run.");
-            Drop();
         }
-        static void Unlink() { if (place != 0) LinkPulse.Forget(place); place = 0; Cut = false; otherWas = null; }
+        static void Unlink() { LinkPulse.Forget(place != 0 ? place : 3); place = 0; Cut = false; otherWas = null; }
         // The game closes: the server is told, so it need not wait for the link to come back.
         internal static void Quit()
         {

@@ -1631,6 +1631,23 @@ Regressions on the same build: the Slots ([33](../SpacewarTest/Evidence/v0.5.1-b
 
 Expectations changed with the rule: Slots no longer expects the same character object after a lost link (the character goes at once and is made anew), and Hosting starts its run before it closes P1's game, since a closed game now leaves at once. Encounter failed four times on random layouts that step 11 never met: with a Monster House room in the stage the game shows a first-time message on arrival, which only B closes (the test pressed A), and a later part expected to be in a room the test had already left. Both are corrected in the test; the mod was not at fault.
 
+#### Correction after the review of step 12
+
+**Result (2026-12-24, sandbox).** `-Part Link` passes with [33 checks](../SpacewarTest/Evidence/v0.5.1-b-link/20261224-051041/steps.log). Build `NoahCoop.dll` `66CD25FC5F69`, driver `B577418CAB6D`. Original saves unchanged.
+
+| Gap | Correction | Check |
+|---|---|---|
+| A link that fails before its first pulse was not judged by the 3 s | The 3 s count from when a side begins to follow the link. A game sends pulses from the moment it asks to come in, so one that loads just then is heard | Pulses cut before P2 came in: lost 3.0 s later on the server, noticed in P2's game too |
+| A link that came back after the 10 s could still be accepted, when a frame came late | Server and game look at the deadline before the recovery | Link back after 15 s while both stood still for 6 s: closed |
+| In town an old request to come in brought a lost player back | While a link is lost, only its pulses bring it back. Requests over it get no answer; a game that connects anew has another attachment | The game's last request delivered during the cut: P2 stayed out until its pulses came |
+| Found by Reserve: a pause released while its menu was still opening left the player in that menu | The release is kept until the menu stands open, then closes it | Paused and released in one frame: the menu opened, closed and play went on |
+
+**Controls.** With the same driver the published build `219CA93ACB4E` [fails the checks for the first three](../SpacewarTest/Evidence/v0.5.1-b-link/20261224-035152/steps.log) (P2 was never lost; came back by the old request; came back after 14.7 s). The build before the menu correction, `2EF4A688FBD3`, [stays in the menu](../SpacewarTest/Evidence/v0.5.1-b-link/20261224-044534/steps.log).
+
+**Affected earlier tests.** On the final build: [Slots](../SpacewarTest/Evidence/v0.5.1-b-slots/20261224-052358/steps.log) 33 and [Reserve](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261224-050004/steps.log) 26. Before the menu correction only: [Access](../SpacewarTest/Evidence/v0.5.1-b-access/20261224-041115/steps.log) 38, [Lobby](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261224-041713/steps.log) 22, [Move](../SpacewarTest/Evidence/v0.5.1-b-move/20261224-043242/steps.log) 36, SteamDrop 16, Units 30.
+
+Slots now allows for Steam taking longer than 10 s to confirm a new ticket (12 s in one run): the place in town is free by then and the player comes in anew. A stand-in that sends no pulse is lost after 3 s and gives its place up 10 s later, where it used to be 15 s of silence.
+
 **Not covered.**
 
 - **The server's empty-session freeze (S11) does not stop time.** It opens the menu the direct way described above: with nobody connected the server reported `frozen=True` but `state=Main` and time running. Nobody can act meanwhile, but the simulation goes on. This was reported as working in v0.5.0-b; it is to be corrected in step 15, which owns empty sessions.
