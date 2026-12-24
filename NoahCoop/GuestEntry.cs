@@ -255,8 +255,18 @@ namespace NoahCoop
             }
             else if (action == "stage")
             {
-                var param = new ReserveEnterStageParam { LoadData = new LoadData { StageIdx = host.Index, StageSelectIdx = host.Select } };
-                GameUtility.ReserveStage(host.List, ref param);
+                OwnTransfer = true;
+                try
+                {
+                    if (host.Index > local.Index && local.Index >= 0)
+                        GameUtility.ReserveNextStage(Math.Max(0, host.Select), false);
+                    else
+                    {
+                        var param = new ReserveEnterStageParam { LoadData = new LoadData { StageIdx = host.Index, StageSelectIdx = host.Select } };
+                        GameUtility.ReserveStage(host.List, ref param);
+                    }
+                }
+                finally { OwnTransfer = false; }
             }
             else if (host.Key.IsValid() && stage.GetMapData(host.Key)?.mapId == host.Map)
                 GameUtility.ReserveStageMapJump(host.Key, position, ActionWay.Right, default);

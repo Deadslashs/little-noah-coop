@@ -296,7 +296,7 @@ namespace NoahCoop
         [HarmonyPrefix, HarmonyPatch(typeof(PlacementObjectBehavior), nameof(PlacementObjectBehavior.OnAction))]
         static bool NoPickups()
         {
-            if (!ServerMode.Active || SaveAuditOpening) return true;
+            if (!ServerMode.Active || SaveAuditOpening || ServerEncounters.Authorizing) return true;
             pickupsRefused++;
             return false;
         }

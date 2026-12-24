@@ -317,7 +317,7 @@ public partial class DriverLoop : MonoBehaviour
         if(TutorialAudit.Handle(cmd))return;
         if(RouteAudit.Handle(cmd))return;
         if(PanelAudit.Handle(cmd))return;
-        if(MoveAudit.Handle(cmd))return;if(PartyAudit.Handle(cmd))return;
+        if(MoveAudit.Handle(cmd))return;if(PartyAudit.Handle(cmd))return;if(EncounterAudit.Handle(cmd))return;
         if(StageCommand(cmd))return;
         if(cmd.StartsWith("pad ")){QaInput.Press(cmd);return;}
         if(cmd.StartsWith("seq ")){followUntil=0;QaInput.Sequence(cmd.Substring(4));return;}

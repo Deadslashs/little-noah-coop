@@ -26,7 +26,7 @@ namespace NoahCoop
             internal readonly SortedDictionary<string, int> Refused = new();
             internal readonly PlayerLook.Window[] Looks = new PlayerLook.Window[PlayerLook.Kinds];   // step 10
             internal string Look;
-            internal int Hp, MaxHp, Relayed;
+            internal int Hp, MaxHp, Relayed, EncountersAccepted;
         }
         static readonly Motion[] motions = { new(), new() };
         static Motion Of(Slot s) => motions[s.Number - 1];
@@ -123,7 +123,7 @@ namespace NoahCoop
             haveRoom = gm != null && gm.IsGameStarted() && !gm.IsLoading() && gm.GetStageMng() != null;
             if (haveRoom) { var r = RoomAddress.Get(gm.GetStageMng()); if (r.Map.IsValid()) room = r; else haveRoom = false; }   // between two rooms there is none
             bool changed = haveRoom && (!had || !room.SameRoom(before));
-            if (changed) { foreach (var m in motions) m.At = 0; ClearCharacters("the room changed"); }
+            if (changed) { foreach (var m in motions) m.At = 0; ClearCharacters("the room changed"); ServerEncounters.ClearRoom(); }
             foreach (var s in slots)
             {
                 var m = Of(s);

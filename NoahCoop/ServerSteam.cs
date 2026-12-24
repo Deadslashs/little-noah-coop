@@ -268,6 +268,7 @@ namespace NoahCoop
                 if (ours && packet[3] == 9 && ServerSlots.Leave(from, packet)) continue;
                 if (len == PlayerLink.Size && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 13) { ServerSlots.Command(from, packet); continue; }   // movement (step 09)
                 if (len >= PlayerLook.Head && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 16) { ServerSlots.Look(from, packet, (int)len); continue; }   // looks (step 10)
+                if (len == ServerEncounters.Size && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 18) { ServerSlots.Encounter(from, packet); continue; }   // encounters (step 11)
                 // Ready and start (step 07).
                 if (len == 25 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 10) { ServerSlots.SetReady(from, packet); continue; }
                 if (len == 24 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 11) { ServerSlots.Start(from, packet); continue; }

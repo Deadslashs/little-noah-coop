@@ -1567,6 +1567,38 @@ Regressions on the same build: the Slots ([33](../SpacewarTest/Evidence/v0.5.1-b
 - `Test-LauncherHosting.ps1 -Part Party` passed with [99 checks](../SpacewarTest/Evidence/v0.5.1-b-party/20261223-174157/steps.log), including three new checks: a delayed type `17` effect packet from another room is dropped (`fault=none events=0->0 shown=0->0; looping=0`), and a live looping effect (`Pfb_Ef_ChrZip1_Barrier00`) on P2 ends in P1's game when P2 disconnects without sending an end packet (`looping=0`, no leftover effect). Two earlier runs on the same build had transient failures outside the new checks (`attack-p2` `ChrFry0` frame count, `all-4` beam window); both passed on the clean 99/99 run.
 - Targeted regression: `Test-LauncherHosting.ps1 -Part Move` passed with [36 checks](../SpacewarTest/Evidence/v0.5.1-b-move/20261223-175508/steps.log).
 
+### v0.5.1-b step 11: trigger encounters beyond the camera
+
+**Result (2026-12-23, sandbox).** Build `NoahCoop.dll` `406DC5FD3D81`, driver `3E19B1F7EC23`. Original saves unchanged in every run; 0 cleanup errors.
+
+**Native encounter investigation (shipped `GameDataManager` and live runtime checks).**
+- `GenerateConfigData` has 848 rows: `Init: 550`, `NextFromAnd: 104`, `NextFromOr: 130`, `None: 64`, **`InFuncPoint: 0`**. `MapTriggerData`, `CommonTriggerData`, and `PhaseTriggerData` contain **0** `FuncitonPointIn -> GenerateGroup` rows ([database dump](../SpacewarTest/Evidence/v0.5.1-b-encounter/20261223-222821/steps.log)). No artificial encounter boundaries or unused `InFuncPoint` production hooks were added.
+- **Regular fight rooms (`Init` waves):** wave 1 spawns natively on room entry even beyond the camera. In a wide fight room (`ma_0101_C_*`), all 4 `Init` enemies (`Pfb_ChrRat0_E`, `Pfb_ChrGag0_E`) already patrol (`cond=Search`, `act=Walk`/`Turn`) while outside P1's camera (`inCam=False`, `vpInCam=False`), and transition to `SearchedAttack`/`Attack` and `Move`/`ChaseRun` once P1 moves into range (`inCam=True`, `vpInCam=True`). On the server, enemy AI stays paused (`cond=Init`, `act=Wait`) in v0.5.1-b because enemy replication and combat outcomes belong to v0.5.2-b.
+- **Player-activated encounters (both Monster House switch variants):**
+  - Variant 1 (`PlecementCategory.MH_Switch`, 27 shipped `_mns_` maps): `OnAction` -> `ct0009` (`Event/evs_mh01`) -> `ct0009_1` (`GenerateGroup/wav_mns`).
+  - Variant 2 (`PlecementCategory.MH_Switch_S`, 24 shipped `_emh_` maps): `OnAction` -> `ct0011` (`Menu/MonsterHouseMenu`) -> `OnClick` (element choice `Fire`/`Ice`/`Wind`) -> `ct0012` (`cond=IsRoomElement` -> `ActivateMHSwitch`) -> `ct0012_1` (`Event/evs_mh01`) -> `ct0012_2` (`GenerateGroup/wav_mns`).
+
+**Implementation and room-following fix.**
+- `NoahCoop/ServerEncounters.cs` adds reliable protocol type `18` (`Size = 58 + RoomAddress.Size`), client hooks on `PlacementObjectBehavior.OnAction` (`MH_Switch`) and `MonsterHouseMenu.OnClick` (`MH_Switch_S`), idle server Noah guard on `PlacementObjectBehavior.ActivateMHSwitch` (plus `ServerNoah.NoPickups`), server-side validation (`ServerSlots.Encounter`), and `ServerReadiness.ClosePrompts` handling for validated `MonsterHouseMenu` choices without pausing the server (unvalidated `MonsterHouseMenu` still pauses the server under S17).
+- `NoahCoop/GuestEntry.cs` now uses `GameUtility.ReserveNextStage(Math.Max(0, host.Select), false)` when advancing stages within the same dungeon (`host.Index > local.Index && local.Index >= 0`), keeping client and server `StageManager` RNG layouts and `mapKey`s identical across stage transitions (fixing a room-key mismatch where `ReserveStage` produced a different `mapList` layout and caused `from-another-room` / `encounter-player-not-in-room` rejections).
+
+**Acceptance and targeted regressions (same build `406DC5FD3D81`, driver `3E19B1F7EC23`).**
+- `Test-LauncherHosting.ps1 -Part Encounter` passed with [21 checks](../SpacewarTest/Evidence/v0.5.1-b-encounter/20261223-224848/steps.log):
+  - Wide fight room `Init` wave spawns natively on entry; out-of-camera vs in-camera enemy AI state recorded on server and P1.
+  - Stage transition `stg_0101_n -> stg_0102_n`: both clients follow with matching `mapKey` (`key=0`, `ma_0102_C_03_01`).
+  - **P1 near (`inCam=True`, `dist=0.45`) on `MH_Switch` (`po_mns_02`)**: starts inactive, idle server Noah blocked (`idleBlocked 0->1`), 7 invalid/forged requests rejected, native activation matches P1 (`wav_mns`, 6/6 enemies), duplicate rejected.
+  - **P1 distant (`inCam=False`, `dist=13.32`) on `MH_Switch_S` (`po_mns_07`)**: starts inactive beyond server camera, idle server Noah blocked (`idleBlocked 1->2`), 8 invalid/forged requests (including bad element) rejected, native activation via `MonsterHouseMenu` (`Ice`) matches P1 (`elem=Ice`, `wav_mns`, 5/5 enemies spawned beyond camera), duplicate rejected.
+  - **P2 distant (`inCam=False`, `dist=13.32`) on `MH_Switch` (`po_mns_02`)**: starts inactive beyond server camera, native activation matches P2 (`wav_mns`, 5/5 enemies spawned beyond camera), duplicate rejected.
+  - **P2 near (`inCam=True`, `dist=0.45`) on `MH_Switch_S` (`po_mns_07`)**: starts inactive, native activation via `MonsterHouseMenu` (`Fire`) matches P2 (`elem=Fire`, `wav_mns`, 6/6 enemies), duplicate rejected.
+  - Zero unknown-menu server pauses during `MonsterHouseMenu`; original saves unchanged; no Steam ID in any log.
+- Targeted regressions on the same build (covering `GuestEntry.cs`, `PlayerLink.cs`, `ServerPlayers.cs`, `ServerSlots.cs`, `ServerSteam.cs`, `ServerNoah.cs`, `ServerReadiness.cs`):
+  - `Test-LauncherHosting.ps1 -Part Move` passed with [36 checks](../SpacewarTest/Evidence/v0.5.1-b-move/20261223-230604/steps.log).
+  - `Test-LauncherHosting.ps1 -Part Party` passed with [99 checks](../SpacewarTest/Evidence/v0.5.1-b-party/20261223-232551/steps.log) (one earlier run on the same build, [20261223-231811](../SpacewarTest/Evidence/v0.5.1-b-party/20261223-231811/steps.log), passed 98/99 with a 1-frame combo timing flake on `all-4` actor 5 where 0 beams fired in P2's own game as well).
+
+**Not covered.**
+- Enemy replication, combat damage, and wave-clear outcomes remain in v0.5.2-b.
+- Two-PC testing over a real network remains in v0.5.6-b.
+
 ### Second PC: first runs on another processor
 
 **Result (2026-12-22, sandbox).** Development now also runs on a second PC (i9-13900KF, 64 GB RAM). Windows on it has no logged processor error, but its processor was not stress-tested. The mod and driver sources are those of step 07's corrected build. This PC compiled them itself with .NET SDK 11, so the hashes differ: `NoahCoop.dll` `0AE70BE912E5`, driver `316D787080E4`. Both builds had no warnings. The saves come from the same `FreshSave`. Original saves unchanged in every test.

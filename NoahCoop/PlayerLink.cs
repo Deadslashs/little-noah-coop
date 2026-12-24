@@ -46,7 +46,7 @@ namespace NoahCoop
         internal static void Reset()
         {
             if (visible || SecondPlayer.Active || SecondPlayer.Hidden) SecondPlayer.Despawn("the co-op world is gone");
-            poses.Clear(); visible = haveHere = false; PlayerLook.Reset(); clips.Clear(); playing.Clear();
+            poses.Clear(); visible = haveHere = false; PlayerLook.Reset(); ServerEncounters.ResetClient(); clips.Clear(); playing.Clear();
             other = 0; heardAt = worldAt = nextSpawn = retry = 0;
         }
 

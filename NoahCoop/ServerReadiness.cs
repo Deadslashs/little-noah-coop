@@ -253,6 +253,7 @@ namespace NoahCoop
                 if (m.TryCast<TutorialMenu>() is { } t && KnownTutorial(t)) { if (t.state == BaseMenu.State.Opened) tutorial = t; continue; }
                 if (m.TryCast<AutoSaveDialogMenu>() is { } a) { if (a.state == BaseMenu.State.Opened) notice = a; continue; }
                 if (RunEndMenu(m)) { runEnd = true; continue; }
+                if (m.TryCast<MonsterHouseMenu>() is { } mh && ServerEncounters.HasPendingMenu) { ServerEncounters.HandleMenu(mh); continue; }
                 unknown.Add(Identity(m));
             }
             if (unknown.Count > 0)
