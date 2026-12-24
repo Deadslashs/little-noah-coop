@@ -44,7 +44,7 @@ $how = Began; $lost = $ls -match 'lost1=True|lost2=True'
 Check 'the time starts with the loss of the last link, while the links are still being tried' ($gap -lt .3 -and $lost -and !(Since $n 'did not come back within')) $how
 Check 'the world really stands still, and the server can still be reached' ($stood -lt 2.5 -and $ls -match $stands -and (Left) -gt 885) $ls
 Launcher-Says 'the launcher shows the empty session' 'P2: connection lost' 'launcher-empty'
-$text = Status $main; Check 'and when it ends' ($text -match 'Session empty: play frozen, waiting for players \(stops cleanly in 1[45]\.\d min\)') (($text -split "`r?`n")[0])
+$text = Wait-Status $main 'play frozen' 10 'the frozen session'; Check 'and when it ends' ($text -match 'Session empty: play frozen, waiting for players \(stops cleanly in 1[45]\.\d min\)') (($text -split "`r?`n")[0])
 Wait-Links "part1=True .*part2=True .*connected=2 $runs" 'both are back and the world runs' 20
 Check 'both players back in time: the time is stopped and play goes on' ((Since $n 'S11: a player is back after').Count -eq 1 -and (Since $n 'S11: play resumes').Count -eq 1) (Since $n 'S11: a player is back')[0]
 Start-Sleep 2; $a = Moves 'server'; Send-Driver 'P1' 'seq -1 0 600; 0 0 300'; Send-Driver 'P2' 'seq 1 0 600; 0 0 300'; Start-Sleep 3; $b = Moves 'server'
@@ -119,4 +119,15 @@ Wait-Ended 'the server to stop at the limit' 90
 $l = @(ServerLog | Select-Object -Skip $n2 | ForEach-Object { $_ -replace '^\S+ ', '' })
 Check 'the limit also counts while that menu is open' ($l -match 'did not become free' -and $l -match 'Stopping at the last valid checkpoint') (@($l -match 'last valid checkpoint')[0])
 Keep-ServerLog 'menu'; [void](Wait-Status $main 'Hosting has ended' 30 'the end'); Back-ToLobby
+# The status says "play frozen" only between the confirmed pause and its end (step 15 review).
+function Early-Frozen([string[]]$lines) {
+    $still = $false
+    foreach ($l in $lines) {
+        if ($l -match 'S11: play is frozen') { $still = $true } elseif ($l -match 'S11: (a player is back|play resumes|the pause is gone|the empty session timed out|P1 asked to stop)') { $still = $false }
+        elseif (!$still -and $l -match 'Status \w+: .*play frozen') { $l -replace '^\S+ ', '' }
+    }
+}
+$all = @(Get-ChildItem -LiteralPath $ctx.EvidenceDir -Filter 'server-*-menu.log' | Select-Object -First 1 | ForEach-Object { Get-Content -LiteralPath $_.FullName })
+$early = @(Early-Frozen $all); $freezing = @($all -match 'Status \w+: Session empty: freezing play').Count; $frozenSaid = @($all -match 'Status \w+: Session empty: play frozen').Count
+Check 'the status says that play is frozen only once it is' (!$early.Count -and $freezing -ge 1 -and $frozenSaid -ge 4) $(if ($early.Count) { "said $($early.Count) times too early: $($early[0])" } else { "freezing said $freezing times, frozen $frozenSaid times, never too early" })
 Check 'no Steam ID reached a log' (!(@(Get-ChildItem -LiteralPath $ctx.EvidenceDir -File | Select-String -Pattern $playerA, '7656119\d{10}').Count)) 'server and game logs name slots only'

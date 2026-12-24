@@ -92,7 +92,7 @@ namespace NoahCoop
         static bool LiftForStop(GameManager gm, float now)
         {
             if (!pauseOurs || stopStep != StopStep.None || !(File.Exists(SuspendFile) || File.Exists(GiveupFile))) { liftSince = 0; return false; }
-            if (liftSince == 0) { liftSince = now; Say("S11: P1 asked to stop hosting; the empty session's pause is lifted for it"); }
+            if (liftSince == 0) { liftSince = now; emptyStep = "Session empty: P1 stops hosting"; Say("S11: P1 asked to stop hosting; the empty session's pause is lifted for it"); }
             if (!Unpause(gm) && now - liftSince < 10) return true;   // after 10 s the choice itself says why it cannot run
             liftSince = 0; freezeTries = now + 2;
             return false;
@@ -125,11 +125,10 @@ namespace NoahCoop
             }
             if (emptyStopping) return stopStep != StopStep.None;
             float left = emptyTimeout == 0 ? float.PositiveInfinity : emptyTimeout - (now - emptySince);
-            emptyStep = "Session empty: play frozen, waiting for players" +
-                (emptyTimeout == 0 ? " (no timeout)" : $" (stops cleanly in {Math.Max(0, left) / 60f:0.0} min)");
+            bool stands = false;
             if (pauseOurs)
             {
-                bool stands = m != null && m.state == BaseMenu.State.Opened && gm.mState.state == GameStateType.Menu;
+                stands = m != null && m.state == BaseMenu.State.Opened && gm.mState.state == GameStateType.Menu;
                 if (stands && !frozen)
                 {
                     frozen = pauseSeen = true;
@@ -138,6 +137,9 @@ namespace NoahCoop
                 // Something else closed it, or it never came: play is free again, so it is asked for again.
                 else if (!stands && now - pauseAsked > 2 && gm.mState.state == GameStateType.Main && !gm.GetStateTarget().IsReserve()) { pauseOurs = frozen = false; Say("S11: the pause is gone; asking for it again"); }
             }
+            // "Play frozen" is said only while the pause really stands.
+            emptyStep = $"Session empty: {(frozen && stands ? "play frozen" : "freezing play")}, waiting for players" +
+                (emptyTimeout == 0 ? " (no timeout)" : $" (stops cleanly in {Math.Max(0, left) / 60f:0.0} min)");
             if (!pauseOurs)
             {
                 bool late = left <= 0 && !savePaused && !runEnding && !awaitingRoom;
@@ -165,6 +167,7 @@ namespace NoahCoop
             emptyStopping = true;
             Say($"S11: the empty session timed out after {TimeoutText} in {Where}: closing the freeze menu, then Save & Quit through the game's menu " +
                 $"(the freeze menu reported Save & Quit disabled {m?.bDisableSuspend})");
+            emptyStep = "Session empty: its time is over, stopping cleanly";
             Unpause(gm);
             timeoutSince = now;
             return true;

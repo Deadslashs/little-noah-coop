@@ -1792,6 +1792,10 @@ Build `NoahCoop.dll` `2152F79ED99B`, driver `891E6ABD0ABD`. [Exit](../SpacewarTe
 - **The test PC's graphics driver** (nvlddmkm 153) stopped a test game in two runs of Slots, two of Exit and one of Empty. Each was repeated.
 - **The test setup.** With the test windows kept in the background, the game's log window could lie above the game, and the test closed or clicked that instead. This spoiled runs of Exit, Link and Start, [on the build before](../SpacewarTest/Evidence/v0.5.1-b-exit/20261224-181830/steps.log) as well. The test copies no longer open log windows.
 
+**Correction after review (2026-12-24).** The status, which the launcher shows, said "play frozen" as soon as the session was empty, about half a second before the pause was confirmed. It now says "freezing play" until the pause stands ([ServerEmpty.cs](../NoahCoop/ServerEmpty.cs)). While the pause is being lifted, at the limit or for P1's Stop Hosting, it says that instead.
+
+Build `NoahCoop.dll` `F73D4B312D5C`, driver `5B4A64674EC2`. [Empty](../SpacewarTest/Evidence/v0.5.1-b-empty/20261224-201643/steps.log) passed with 25 checks. The new one reads the whole server log and fails on any "play frozen" outside a confirmed pause; applied to the recording of the build before, `C5B99C3E1515`, it finds five. Affected tests: [Exit](../SpacewarTest/Evidence/v0.5.1-b-exit/20261224-202153/steps.log) 35 and [the launcher](../SpacewarTest/Evidence/v0.5.0-b-launcher/20261224-202933/steps.log) 59.
+
 **Not covered.**
 
 - **Waiting out the time.** The driver made the empty session older; the limit itself is the server's own.
