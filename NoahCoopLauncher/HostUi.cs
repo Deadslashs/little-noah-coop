@@ -312,7 +312,8 @@ internal sealed class HostUi
             text = "Hosting slot server: " + server + (s.Step != null ? " - " + s.Step : "") +
                    (s.Restarts > 0 ? "\r\nWatchdog restarts: " + s.Restarts : "") +
                    "\r\nSteam: " + (s.SteamId != null ? "server online" : server == "unavailable" ? "Steam login lost; reconnecting" : "not yet logged on") +
-                   (server == "ready" && s.Guest != null ? "\r\nP2: " + (s.Guest == "absent" ? "not here" : s.Guest) : "") +
+                   (server == "ready" && s.Guest != null ? "\r\nP2: " + (s.Guest == "absent" ? "not here" : s.Guest) +
+                   (s.Players == "2" ? ". You are away: open Little Noah from Steam to come back." : "") : "") +
                    (s.Watch == "restarting" ? "\r\nThe watchdog is restarting the server: " + s.WatchWhy : "");
         if (status.Text != text) status.Text = text;
         bool inTown = s.Step != null && s.Step.StartsWith("Ready: waiting in town for P1's start command", StringComparison.Ordinal);

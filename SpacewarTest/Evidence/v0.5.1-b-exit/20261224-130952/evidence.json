@@ -1,0 +1,270 @@
+{
+  "schemaVersion": 1,
+  "step": "14",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S12",
+    "S13",
+    "S34",
+    "D5"
+  ],
+  "timestampUtc": "2026-12-24T13:18:15.4229337Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "EE977ABD3D49FBDD13834B3E8979EC6FC6622422E6138708429808F8102E28A8",
+    "noahCoopShort": "EE977ABD3D49",
+    "testDriverSha256": "23C267B6C4D584934D2A01EBF5033AEC52C11073A0B9F15345BAE428EA4FEB34",
+    "testDriverShort": "23C267B6C4D5",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server",
+      "player-5:player",
+      "player-6:player",
+      "watchdog-7:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 124532,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-24T13:09:56.1397641Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 125896,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-24T13:10:27.2225395Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 123688,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-24T13:10:31.0636489Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 119692,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-130952\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-130952\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\c8172aa135034c63ab114a03a426913e\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-130952\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-130952\\Watch\\server\"",
+        "startedUtc": "2026-12-24T13:11:08.7827150Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-5",
+        "role": "player",
+        "pid": 125056,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-24T13:14:09.7178631Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-6",
+        "role": "player",
+        "pid": 122244,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-24T13:15:02.2143154Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-7",
+        "role": "watchdog",
+        "pid": 108636,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261224-130952\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-24T13:18:09.4929007Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261224-130952 (LauncherHosting, step 14). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "When either game closes, the server and the other player go on: that player leads, returns to town when the run ends and waits there. Only P1 starts the next run."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "79DFA2F95706",
+      "noahCoop": "EE977ABD3D49",
+      "driver": "23C267B6C4D5"
+    },
+    "checks": [
+      {
+        "check": "P1's exit leaves the server and P2 in the run",
+        "passed": true,
+        "detail": "noticed 0.0 s after the window closed; same server; P1's place is kept"
+      },
+      {
+        "check": "P2 leads at once",
+        "passed": true,
+        "detail": "Links: P2 leads instead of P1; P2 read 'The host left the co-op world. You lead for now.'"
+      },
+      {
+        "check": "the launcher tells P1 that hosting goes on",
+        "passed": true,
+        "detail": "Hosting slot server: ready - Ready for players | Steam: server online | P2: not ready. You are away: open Little Noah from Steam to come back."
+      },
+      {
+        "check": "P2 moves on in the run",
+        "passed": true,
+        "detail": "moved 2.35 to -4.351,0.025,Left, on the server too"
+      },
+      {
+        "check": "the lobby's next owner is no host",
+        "passed": true,
+        "detail": "P2's game: members 1/2, hosting False, still P2 on the same server"
+      },
+      {
+        "check": "a changed lobby moves neither P2 nor the server",
+        "passed": true,
+        "detail": "the lobby says malformed; P2 stays on its link and does not write to the lobby"
+      },
+      {
+        "check": "leading in the run gives P2 no right to start one",
+        "passed": true,
+        "detail": "refused: NotHost"
+      },
+      {
+        "check": "nobody takes P1's place in the run",
+        "passed": true,
+        "detail": "an invited friend asked"
+      },
+      {
+        "check": "P2 changes rooms with the server's world",
+        "passed": true,
+        "detail": "ma_0101_A_mns_01/779670874"
+      },
+      {
+        "check": "P2 MH_Switch (near (in server camera)) starts inactive",
+        "passed": true,
+        "detail": "switch=po_mns_02 dist=0.45 inCam=True wave=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/6"
+      },
+      {
+        "check": "P2 activates MH_Switch (near (in server camera), po_mns_02): matches native activation",
+        "passed": true,
+        "detail": "server=wave id=wav_mns cond=None run=True pop=False end=False enemies=0/6; P2=wave id=wav_mns cond=None run=True pop=True end=False enemies=6/6"
+      },
+      {
+        "check": "duplicate MH_Switch activation from P2 is rejected",
+        "passed": true,
+        "detail": "refused2=[encounter-duplicate:1]"
+      },
+      {
+        "check": "after the run P2 is back in town, still in the world",
+        "passed": false,
+        "detail": "P2 never left; P1's place is free for P1 to come back to: Slots: P1's slot is free again: the world is back in town without that player"
+      },
+      {
+        "check": "P2 moves in town",
+        "passed": true,
+        "detail": "P2 read 'You are in the co-op world as P2. The host is away. Press F6 when ready.'; moved 2.47"
+      },
+      {
+        "check": "P1's place in town goes to nobody else",
+        "passed": true,
+        "detail": "an invited friend asked: Full"
+      },
+      {
+        "check": "P2 gets ready and waits",
+        "passed": true,
+        "detail": "P2 read 'You are ready. Only the host can start the run, and the host is away.'"
+      },
+      {
+        "check": "no run starts without P1",
+        "passed": true,
+        "detail": "P2's command, P2's own departure and 40 s of waiting; P2 read 'Only the host can start a run. The host is away.'"
+      },
+      {
+        "check": "P1 comes back as P1 and leads",
+        "passed": true,
+        "detail": "Links: P1 leads instead of P2; P2 read 'The host is back and leads again.'"
+      },
+      {
+        "check": "P1's new lobby leads to the same server and P2 is in it",
+        "passed": true,
+        "detail": "P1 read 'Your friend is in the co-op world as P2 and is ready.'"
+      },
+      {
+        "check": "P1 knows that P2 is ready",
+        "passed": true,
+        "detail": "kept while P1 was away"
+      },
+      {
+        "check": "P1 starts the next run and both are in it",
+        "passed": true,
+        "detail": "Start command from P1's game: Accepted"
+      },
+      {
+        "check": "P1 back during the run waits and P2 leads on",
+        "passed": true,
+        "detail": "P1 is in its own town and read 'Your place is kept. You can come in once the world is back in town.'"
+      }
+    ]
+  },
+  "failures": [
+    "after the run P2 is back in town, still in the world - P2 never left; P1's place is free for P1 to come back to: Slots: P1's slot is free again: the world is back in town without that player",
+    "Timed out after 180s waiting for back in town after the run (clear)"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, so a real change of lobby owner did not happen. The driver ended the runs through the game's own end of a dungeon and moved the world between rooms."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-failure-bepinex.log",
+      "01-failure-driver-trace.log",
+      "01-failure-watchdog-status.txt",
+      "01-failure-watchdog.log",
+      "01-failure-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p1-first-hang.log",
+      "p1-first-mod.log",
+      "p1-first-trace.log",
+      "p1-second-hang.log",
+      "p1-second-mod.log",
+      "p1-second-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-failure.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

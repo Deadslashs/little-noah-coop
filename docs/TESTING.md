@@ -1704,6 +1704,39 @@ Slots now allows for Steam taking longer than 10 s to confirm a new ticket (12 s
 - Within one server process the ID never changed, also after 141 s. The changed ID was tested with a new process, not together with an outage.
 - Combat during an outage: enemies are v0.5.2-b.
 
+### v0.5.1-b step 14: continue when either game closes
+
+**Result (2026-12-24, sandbox).** `Test-LauncherHosting.ps1 -Part Exit` passed with [31 checks](../SpacewarTest/Evidence/v0.5.1-b-exit/20261224-142423/steps.log). Build `NoahCoop.dll` `EE977ABD3D49`, driver `23C267B6C4D5`. Original saves unchanged; no Steam ID in any log.
+
+**What was already there.** Slots, kept places, leadership and the start command (steps 06–12) carried the whole path without a change. This step proves it with games that really close, and tells the players what is going on.
+
+**What is new.**
+
+- P2 is told that the host is away, in its status line, in the panel (F6) and when it tries to leave town ([ServerRoute.cs](../NoahCoop/ServerRoute.cs), [RunStart.cs](../NoahCoop/RunStart.cs)). P1, coming back, is told that P2 is ready.
+- With only P2 in the world, the launcher adds "You are away: open Little Noah from Steam to come back." ([HostUi.cs](../NoahCoopLauncher/HostUi.cs)).
+
+| Check | Result |
+|---|---|
+| P1's window closed in a run | Known at once, without the 10 s of a lost link; same server; P2 leads and P1's place is kept |
+| P2 alone | Moves, changes rooms with the world and sets off a Monster House once |
+| The lobby P1 left | P2's game does not host and does not repair a damaged lobby; its link and the server are unaffected; an invited third player gets no place |
+| The run ends natively (`Dead`) with P1 away | P2 is back in town as P2, moves, gets ready and waits. P2's command, P2's own departure and 40 s of waiting start nothing |
+| P1's game opened again | In as P1 and leading, in a new lobby that P2's game follows to; P2 still ready; P1 starts the next run |
+| P1 closes and returns during that run | P1 waits, P2 leads on; when the run ends (`Giveup`) P1 comes in and leads |
+| P2's window closed in a run | P1 leads on, moves and changes rooms; after the run P2's place is free and P1 starts the next run alone |
+| Empty session (S11) | Starts only when P1 closes too |
+
+**Control.** With the same driver the Step 13 build, `AEA7D88B4F9A`, [fails at the first new text](../SpacewarTest/Evidence/v0.5.1-b-exit/20261224-132916/steps.log): its launcher does not say that P1 is away. The run stops there, so it says nothing about the later checks on that build. The two checks before it, about the server and the new leader, pass there too.
+
+**Affected earlier tests.** On this build: [Encounter](../SpacewarTest/Evidence/v0.5.1-b-encounter/20261224-134359/steps.log) 24 (its functions moved to `EncounterTools.ps1`), [Start](../SpacewarTest/Evidence/v0.5.1-b-start/20261224-134923/steps.log) 22, [Reserve](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261224-135810/steps.log) 26, [Lobby](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261224-141036/steps.log) 23, [Link](../SpacewarTest/Evidence/v0.5.1-b-link/20261224-141445/steps.log) 33, [Hosting](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261224-142108/steps.log) 17, [Slots](../SpacewarTest/Evidence/v0.5.1-b-slots/20261224-143242/steps.log) 33, [the launcher](../SpacewarTest/Evidence/v0.5.0-b-launcher/20261224-133107/steps.log) 59 and Units 30. The first Slots run [stopped](../SpacewarTest/Evidence/v0.5.1-b-slots/20261224-140830/steps.log) when P2's game froze 6 s after a graphics driver error; see [the freezes](#game-freezes-graphics-driver-errors).
+
+**Not covered.**
+
+- **A real change of lobby owner.** Both test games use one Steam account. That needs the second account of the two-PC tests (v0.5.6-b).
+- **Victory.** The driver ended the runs, as nobody can fight in the shared world yet. Ended as `Clear`, the game went from the results to its title screen, and the server stayed at "Loading the server's world" ([log](../SpacewarTest/Evidence/v0.5.1-b-exit/20261224-130952/server-01-failure.log)). The real victory, story holds and credit are v0.5.3-b.
+- **The server restarting while P1's game is closed.** P1's game writes the lobby, so until P1 is back a new server ID reaches nobody.
+- Rooms were changed by the driver.
+
 ### Second PC: first runs on another processor
 
 **Result (2026-12-22, sandbox).** Development now also runs on a second PC (i9-13900KF, 64 GB RAM). Windows on it has no logged processor error, but its processor was not stress-tested. The mod and driver sources are those of step 07's corrected build. This PC compiled them itself with .NET SDK 11, so the hashes differ: `NoahCoop.dll` `0AE70BE912E5`, driver `316D787080E4`. Both builds had no warnings. The saves come from the same `FreshSave`. Original saves unchanged in every test.
@@ -1730,6 +1763,7 @@ Slots now allows for Steam taking longer than 10 s to confirm a new ticket (12 s
 | [Reserve](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261222-170253/steps.log), first PC | 17:03:23, 17:03:25 | P1's game stopped answering in town |
 | [Reserve](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261223-021633/steps.log), first PC, 23 December | 02:17:03, 02:17:06 | P1's game froze while it opened |
 | [Access](../SpacewarTest/Evidence/v0.5.1-b-access/20261223-150554/steps.log), first PC, 23 December | 15:07:33, 15:07:35 | P2's game froze in town within a second of the second error; the main thread was in the game's own code |
+| [Slots](../SpacewarTest/Evidence/v0.5.1-b-slots/20261224-140830/steps.log), first PC, 24 December | 14:09:22, 14:09:24 | P2's game froze in town; the main thread was in the game's own code |
 
 - Two hosting runs on the first PC (21 December 21:30, 22 December 01:51) also have the error in their time span. One failed and one has no result; what stopped them was not looked into again.
 - The two PCs have different cards and driver versions (RTX 5060 with 610.88, RTX 3090 with 621.14), so one bad driver release or one bad card does not explain it. The second PC has logged the error since July across several driver versions, mostly outside these tests.

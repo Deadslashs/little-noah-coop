@@ -38,7 +38,7 @@ namespace NoahCoop
             if (__0.Type != StateTargetType.EnterDungeon) return true;
             if (gm == null || gm.WasCollected || !gm.IsGameStarted() || gm.GetStageMng() is not { } st || st.GetDungeonId().IsValid()) return true;
             if (RouteLink.Slot == 1) RouteLink.StartRun();
-            else SteamLobby.Notice("Only the host can start a run.");
+            else SteamLobby.Notice(RouteLink.HostAway ? "Only the host can start a run. The host is away." : "Only the host can start a run.");
             Plugin.L.LogInfo($"[route] this game's own departure stays in town; it is P{RouteLink.Slot} in the co-op world");
             return false;
         }

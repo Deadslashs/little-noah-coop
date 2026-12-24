@@ -24,6 +24,7 @@ using HarmonyLib;
 //   route ticket bad|none   replaces this game's Steam ticket once
 //   route start             this game sends the start command, whoever it is (step 07)
 //   route start hold        the same, but what this game sends stays behind until "route start release", as on a slow connection
+//   route ready on|off      P2's game: the ready button (step 14)
 //   route hold on|off       this game leaves the server's world and does not ask to come in again until "off" (step 06)
 //   route extra B|A <s>     this game also speaks for one more stand-in player over its own attachment and ticket for <s> seconds
 //   slots status            the server, launcher tests' copy only: its two player slots, their characters and its own Noah
@@ -373,6 +374,7 @@ internal static class RouteAudit
             DriverLoop.Log($"route: start command {(what == "start" ? "sent" : holdCommands ? "given and held back" : "delivered now")}; it names {names.GetValue(null)}");
             return;
         }
+        if (what is "ready on" or "ready off") { AccessTools.Method(Mod("RouteLink"), "SetReady").Invoke(null, new object[] { what == "ready on" }); DriverLoop.Log("route: pressed " + what); return; }
         if (what is "hold on" or "hold off")
         {
             held = what == "hold on";

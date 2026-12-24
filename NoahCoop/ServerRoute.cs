@@ -238,7 +238,7 @@ namespace NoahCoop
             {
                 if (admitted)
                 {
-                    if (party == "1,2") Say("Your friend is in the co-op world as P2."); else said = null;   // RouteLink.News tells why it is not
+                    if (party == "1,2") Say(ready && !inRun ? "Your friend is in the co-op world as P2 and is ready." : "Your friend is in the co-op world as P2."); else said = null;   // RouteLink.News tells why it is not
                 }
                 else if (RouteLink.Admission > JoinCode.Admitted) Say(RouteLink.ExplainAdmission());
             }
@@ -255,6 +255,7 @@ namespace NoahCoop
         // The panel's ready button (P2, in town) and what it says about P2 (both).
         internal static bool CanReady => lobby != 0 && RouteLink.Admission == JoinCode.Admitted && RouteLink.Slot == 2 && !RouteLink.InRun;
         static string ReadyLine => RouteLink.Admission != JoinCode.Admitted ? "" : RouteLink.InRun ? "A run is under way."
+            : RouteLink.HostAway ? (RouteLink.GuestReady ? "You are ready. The host is away. Only the host can start the run." : "The host is away. You can already get ready.")
             : RouteLink.Slot == 2 ? (RouteLink.GuestReady ? "You are ready. The host starts the run." : "Tell the host when you are ready. The host can start at any time.")
             : RouteLink.Party != "1,2" ? "You can start a run alone." : RouteLink.GuestReady ? "Your friend is ready." : "Your friend is not ready yet. You can still start.";
 
@@ -409,7 +410,9 @@ namespace NoahCoop
             if (attached && (lobby != 0 || now < nextCreate))
             {
                 if (RouteLink.Admission == JoinCode.Admitted)
-                    Say(RouteLink.InRun ? "The co-op run has started." : RouteLink.GuestReady && RouteLink.Party == "1,2" ? "You are ready. The host starts the run." : RouteLink.Party == "1,2" ? $"You are in the co-op world as P{RouteLink.Slot}. Press F6 when ready." : $"You are in the co-op world as P{RouteLink.Slot}. The host's game is not in it.");
+                    Say(RouteLink.InRun ? "The co-op run has started."
+                        : RouteLink.HostAway ? (RouteLink.GuestReady ? "You are ready. Only the host can start the run, and the host is away." : $"You are in the co-op world as P{RouteLink.Slot}. The host is away. Press F6 when ready.")   // step 14 (S13)
+                        : RouteLink.GuestReady ? "You are ready. The host starts the run." : $"You are in the co-op world as P{RouteLink.Slot}. Press F6 when ready.");
                 else if (RouteLink.Admission > JoinCode.Admitted) Say(RouteLink.ExplainAdmission());
                 return;
             }
@@ -463,6 +466,8 @@ namespace NoahCoop
         internal static JoinCode Admission { get; private set; }
         internal static int Slot { get; private set; }
         internal static string Party { get; private set; } = "";
+        // Step 14 (S12, S13): this is P2's game and P1 takes no part, so P2 leads but cannot start a run.
+        internal static bool HostAway => Admission == JoinCode.Admitted && Slot == 2 && Party.Length > 0 && !Party.Split(',').Contains("1");
         // ---- Step 12 (S51): the link itself, by the pulses of both sides (LinkPulse) ----
         // place: the slot this game has or keeps, also while it waits to come in. Cut: the server cannot be reached.
         static int place, tries;
