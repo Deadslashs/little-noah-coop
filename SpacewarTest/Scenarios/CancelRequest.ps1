@@ -2,7 +2,7 @@
 # v0.5.1-b step 17 (S12, S43): P1 leaves while a pause has been asked for and play has not been paused yet. The request ends, whoever
 # asked, and P2 leads; votes that were under way do nothing when they arrive.
 #   town      P1's link is lost, or P1 leaves, with P2's, with P1's and with both players' yes. A failed save and a menu the server
-#             does not know stay what they are. A pause that stands already stays, and P2 can end it
+#             does not know stay what they are. P1 also leaves in the moment in which the game is opening the pause. A pause that stands already stays, and P2 can end it
 #   run       P1's game closes; P2 leads, may pause alone and may not start a run
 . "$PSScriptRoot\TwoGames.ps1"
 . "$PSScriptRoot\MoveTracks.ps1"
@@ -48,6 +48,37 @@ Check 'a pause that stands is not cancelled' ((Links) -match "part1=False .*lead
 Vote 'P2'; Playing 'P2 goes on' 10; $took = Counted
 Check 'P2 ends it alone' ($took -ge 2.95 -and $took -lt 3.4) "$($took.ToString('F2')) s after P2 was ready"
 P1-Returns; Both-Free
+
+# ---- P1 leaves while the game is opening the pause: agreed and asked for, but play does not stand still yet ----
+# That moment lasts about a quarter of a second, so P1's game leaves by itself; a try that misses it is repeated.
+function Leave-Opening([string[]]$voters) {
+    foreach ($ms in 200, 150, 250, 200, 170) {
+        Mark; [void](Link 'P1' "link leaves $ms"); foreach ($v in $voters) { Vote $v }
+        Wait-Links 'part1=False' 'P1 left' 10; Start-Sleep 3
+        $log = @(ServerLog | Select-Object -Skip $n); $script:left = @($log -match 'Slots: P1 left')[0]; $stood = @($log -match 'Shared pause: play stands still')[0]; $began = @($log -match 'Shared pause: pausing play')[0]
+        if ($began -and (When $began) -le (When $left) -and !($stood -and (When $stood) -le (When $left))) { return $true }
+        Step "P1 left outside the moment (after $ms ms)"
+        if ($voters.Count -gt 1 -and (Links) -match 'shared=Paused') { Vote 'P2'; Playing 'P2 goes on' 10 }
+        P1-Returns
+    }
+    throw 'P1 never left in the moment in which the pause opens.'
+}
+$t2 = @(Said 'P2').Count; [void](Leave-Opening 'P1', 'P2'); $l = Links; $over = @(ServerLog | Select-Object -Skip $n | Where-Object { $_ -match 'Shared pause: over' })[0]
+$ended = $l -match "leader=2 .*$runs .*shared=Play yes=0" -and (Since $n $cancelled).Count -eq 1 -and !(Since $n 'stands still') -and $over
+Check 'P1 leaves while the pause opens: it ends as well' $ended "$((Since $n $cancelled)[0]); shared=$(Field $l 'shared')$(if ($over) { ", play free $(((When $over) - (When $left)).TotalSeconds.ToString('F2')) s after P1 left" })"
+if (!$ended) { throw 'The pause opened without P1.' }
+Free 'P2'; $went = Walk-P2 1
+Check 'P2 plays on and is told' ($went -gt .6) "P2 walked $went; it read '$(Tell 'P2' $t2 $toldP2)'"
+Mark; Vote 'P2'; Paused 'P2 alone pauses' '0' 6; Vote 'P2'; Playing 'P2 goes on' 10
+Check 'P2 can pause and go on right after' ((Counted) -ge 2.95) (Since $n 'play goes on [\d.]+ s after')[0]
+P1-Returns; Both-Free
+# The same with P1 alone: nobody is left, so the world freezes as an empty session, and P1 finds it running.
+[void](Ask 'P2' 'route hold on'); Wait-Links 'part1=True .*part2=False' 'P2 left' 8; Start-Sleep 1
+[void](Leave-Opening 'P1'); $l = Links
+Check 'P1 alone leaves while its pause opens: the empty session freezes' ($l -match "connected=0 empty=True frozen=True $still .*shared=Play yes=0") (Since $n 'S11: play is frozen')[0]
+Mark; [void](Ask 'P1' 'route hold off'); Wait-World 'P1' 'Admitted' 'P1 comes back' 60; Playing 'the world runs again' 12; Free 'P1'
+Check 'P1 comes back to a running world' (!(Since $n 'stands still')) (Since $n 'S11: play resumes')[0]
+[void](Ask 'P2' 'route hold off'); Wait-World 'P2' 'Admitted' 'P2 comes in again' 60; Wait-Slots $bothIn 'both players'; Start-Sleep 2; Both-Free
 
 # ---- Both agreed, but a failed save, then an unknown menu, comes first ----
 Mark; Server 'link failsave on'; Vote 'P1'; Vote 'P2'; Wait-Links 'state=Main .*shared=Agreed yes=2 .*hold=the_server_could_not_save' 'both agreed; the failed save comes first' 8

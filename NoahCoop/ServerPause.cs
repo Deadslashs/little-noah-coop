@@ -17,7 +17,8 @@ namespace NoahCoop
     // Safety pauses come first: a failed save, a menu the server does not know or an unready server lets no pause begin and
     // no play go on, and stops a countdown. A server that only lost its Steam login is not one of them (S32): the links work.
     // v0.5.1-b step 17 (S43): P1 leaving, or losing its link, ends a request that has not become a pause yet, whoever asked and
-    // also when both had agreed. A pause that stands, or that the game is already opening, stays; so do the safety pauses.
+    // also when both had agreed or the game is just opening its menu for it: that menu is closed again as soon as it is open.
+    // A pause that stands stays; so do the safety pauses.
     internal enum PauseStep { Play, Asked, Agreed, Paused, Going }
 
     internal static partial class ServerSlots
@@ -82,9 +83,13 @@ namespace NoahCoop
         // S43. The new number makes every vote under way for the old request late, also P1's own when it is back.
         internal static void CancelPauseRequest()
         {
-            if (votePausing || SharedPause is not (PauseStep.Asked or PauseStep.Agreed)) return;
+            if (SharedPause is not (PauseStep.Asked or PauseStep.Agreed)) return;
+            bool opening = votePausing;
+            votePausing = false;
+            // With nobody left the menu stays: it is the empty session's freeze from now on, which ends when a player is back.
+            if (opening && ServerSlots.TakingPart > 0) { voteLifting = true; voteLiftSince = Time.realtimeSinceStartup; }
             ServerSlots.NewVote();
-            ToPause(PauseStep.Play, $"the request is cancelled, because P1 left before play was paused{(PauseHold.Length > 0 ? $". Still to be resolved: {PauseHold}" : "")}");
+            ToPause(PauseStep.Play, $"the request is cancelled, because P1 left {(opening ? "while the pause was still opening" : "before play was paused")}{(PauseHold.Length > 0 ? $". Still to be resolved: {PauseHold}" : "")}");
         }
 
         // Every frame, and at once after a vote: what the votes and the safety pauses come to now.

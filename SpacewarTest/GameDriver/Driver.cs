@@ -747,6 +747,17 @@ internal static class QaInput
         DriverLoop.Log("Bypassed opening "+__0.Type+" "+__0.Id);
         return false;
     }
+    // The launcher tests' games run in the background but believe they have the focus: a real controller, which the user may be
+    // playing another game with, must not reach them. Only what the test sends counts.
+    static readonly bool testOnly=!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NOAH_ROUTE_PORT"));
+    static float nextPads;
+    static void DropRealPads()
+    {
+        if(!testOnly || Time.realtimeSinceStartup<nextPads)return;
+        nextPads=Time.realtimeSinceStartup+1;
+        var pads=UnityEngine.InputSystem.Gamepad.all;
+        for(int i=0;i<pads.Count;i++)if(pads[i].enabled){DriverLoop.Log("A real controller is left out: "+pads[i].displayName);UnityEngine.InputSystem.InputSystem.DisableDevice(pads[i]);}
+    }
     static float until;
     static long previous, buttons;
     static Vector2 axis;
@@ -774,7 +785,8 @@ internal static class QaInput
     [HarmonyPostfix,HarmonyPatch(typeof(InputSystemGeneric.GenericControllerSupport),nameof(InputSystemGeneric.GenericControllerSupport.Update))]
     static void Apply(InputSystemGeneric.GenericControllerSupport __instance)
     {
-        if(DualSession.Active && !Application.isFocused){__instance.mButtonStates=0;__instance.mPressedButtons=0;__instance.mReleasedButtons=0;}
+        DropRealPads();
+        if(testOnly || DualSession.Active && !Application.isFocused){__instance.mButtonStates=0;__instance.mPressedButtons=0;__instance.mReleasedButtons=0;}
         if(Time.realtimeSinceStartup>=until && steps.Count>0 && __instance.Pointer==Game.Core.InputSystem.GetCurrent().GetController(0).Pointer)Press(steps.Dequeue());
         long active=Time.realtimeSinceStartup<until?buttons:0;
         if((active|previous)==0 || __instance.Pointer!=Game.Core.InputSystem.GetCurrent().GetController(0).Pointer)return;
@@ -786,7 +798,7 @@ internal static class QaInput
     [HarmonyPostfix,HarmonyPatch(typeof(InputSystemGeneric.GenericControllerSupport),nameof(InputSystemGeneric.GenericControllerSupport.GetPrimaryAxis))]
     static void Axis(InputSystemGeneric.GenericControllerSupport __instance,ref Vector2 __result)
     {
-        if(DualSession.Active && !Application.isFocused)__result=Vector2.zero;
+        if(testOnly || DualSession.Active && !Application.isFocused)__result=Vector2.zero;
         if(Time.realtimeSinceStartup<until && axis.sqrMagnitude>0 && __instance.Pointer==Game.Core.InputSystem.GetCurrent().GetController(0).Pointer)
             __result=axis;
     }

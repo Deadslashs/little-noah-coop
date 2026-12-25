@@ -22,6 +22,7 @@ using UnityEngine;
 //   link own <class>   opens one of the game's own menus, as for its player; link shut <class> closes it (step 16)
 //   link vote          a game: the shared pause's button; link key <name>: that key or button as the mod reads it
 //   link ballot <turn> <counter> <1|0>   a game: a vote sent past the game's own rules
+//   link leaves <ms>    a game: it leaves the server's world this long after both players have agreed to pause (step 17)
 //   link failsave on|off   the server: a room save counts as failed
 //   link status         a game: how it sees the link and whether it stands still; the server: every slot, the leader and the
 //                       number of players that keep the session from being empty
@@ -63,10 +64,18 @@ internal static class LinkAudit
         if (kept.Count < 2000) { var b = new byte[__1]; Array.Copy(__0, b, __1); kept.Add((b, __2)); }
         __result = true; return false;
     }
+    static int leaveAfter = -1; static long agreedAt;
+    static void LeaveInTime()
+    {
+        if (leaveAfter < 0 || (string)S("PauseVote", "step") != "agreed") { agreedAt = 0; return; }
+        if (agreedAt == 0) agreedAt = Environment.TickCount64;
+        if (Environment.TickCount64 - agreedAt < leaveAfter) return;
+        leaveAfter = -1; DriverLoop.Log($"link: leaves {Environment.TickCount64 - agreedAt} ms after both agreed"); RouteAudit.Handle("route hold on");
+    }
     static ulong target;
     static void ReceivePostfix(ref bool __result, ref uint __0, ref ulong __1)
     {
-        Expire();
+        Expire(); if (!__result) LeaveInTime();
         if (__result && noIn)
         {
             if (__0 > 3 && !(buffer[3] is 14 or 15 or 17)) { var b = new byte[__0]; Array.Copy(buffer, b, (int)__0); held.Add(b); target = __1; }
@@ -182,6 +191,7 @@ internal static class LinkAudit
                     try { AccessTools.Method(Mod("RouteLink"), "Transmit").Invoke(null, new object[] { asked, asked.Length, true }); } finally { passing = false; }
                     DriverLoop.Log("link: an old request to come in arrives"); break;
                 case "late": Late(); break;
+                case "leaves": leaveAfter = int.Parse(w[2]); DriverLoop.Log("link: will leave " + w[2] + " ms after both agree"); break;
                 case "command":
                     var word = (byte[])AccessTools.Method(Mod("RouteLink"), "Command").Invoke(null, new object[] { (byte)11, 77, 1, 24 });
                     AccessTools.Method(Mod("RouteLink"), "Transmit").Invoke(null, new object[] { word, 24, true }); DriverLoop.Log("link: start command sent past the game's own rules"); break;

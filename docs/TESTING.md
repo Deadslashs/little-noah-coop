@@ -1847,7 +1847,7 @@ Build `C4BFE5B2E90A` passes [all 38 checks](../SpacewarTest/Evidence/v0.5.1-b-pa
 
 **Result (2026-12-25, sandbox).** `Test-LauncherHosting.ps1 -Part Cancel` passed with [19 checks](../SpacewarTest/Evidence/v0.5.1-b-cancel/20261225-064937/steps.log). Build `NoahCoop.dll` `F6832FBB32E0`. Original saves unchanged; no Steam ID in any log.
 
-**The rule (S43).** When P1 leaves or its link is lost before play has paused, the request ends, whoever asked and also when both had agreed ([ServerPause.cs](../NoahCoop/ServerPause.cs)). P2 leads at once. The request's number changes, so votes still under way for it are late. A pause that stands, or that the game is already opening, stays.
+**The rule (S43).** When P1 leaves or its link is lost before play has paused, the request ends, whoever asked and also when both had agreed ([ServerPause.cs](../NoahCoop/ServerPause.cs)). P2 leads at once. The request's number changes, so votes still under way for it are late. A pause that stands stays.
 
 | P1 goes away while | Result |
 |---|---|
@@ -1864,7 +1864,13 @@ Build `C4BFE5B2E90A` passes [all 38 checks](../SpacewarTest/Evidence/v0.5.1-b-pa
 
 **Affected earlier tests.** On this build: [Pause](../SpacewarTest/Evidence/v0.5.1-b-pause/20261225-062837/steps.log) 38, [Link](../SpacewarTest/Evidence/v0.5.1-b-link/20261225-063528/steps.log) 37 and [Exit](../SpacewarTest/Evidence/v0.5.1-b-exit/20261225-064153/steps.log) 35. They cover the shared pause, a lost link and a closed game, which this step changes.
 
-**Not covered.** P1 leaving in the fraction of a second in which the game opens the pause. Queued Save & Quit and committed room transitions are v0.5.3-b. A start command the server has already accepted is not cancelled.
+**Not covered.** Queued Save & Quit and committed room transitions are v0.5.3-b. A start command the server has already accepted is not cancelled.
+
+**Correction (2026-12-25): the moment in which the pause opens.** The review of `a176d374` found that a request was no longer cancelled once the server had asked the game for its menu, about a quarter of a second before play stands still. Confirmed on that build: P1 left 0.16 s before, and [P2 was paused all the same](../SpacewarTest/Evidence/v0.5.1-b-cancel/20261225-065833/steps.log). The request now ends there too: the server closes the menu as soon as it is open.
+
+Build `AF64AC1A448A` passes [all 24 checks](../SpacewarTest/Evidence/v0.5.1-b-cancel/20261225-070049/steps.log), five of them new. P1's game really leaves within that moment, and the log's times prove it. Play is free 0.29 s later; P2 is told, plays on and can pause again at once. If P1 was alone, the world freezes as an empty session and runs again when P1 is back. [Pause](../SpacewarTest/Evidence/v0.5.1-b-pause/20261225-070459/steps.log) 38 and [Empty](../SpacewarTest/Evidence/v0.5.1-b-empty/20261225-072020/steps.log) 25 pass on this build. Link and Exit above ran on the build before.
+
+One run of Empty stopped because a real controller, in use on the test PC, reached the test games and opened the settings above the menu that holds a game still. They stay open until the player closes them, like any menu of their own; a probe with sent buttons showed the same. The test games now ignore real controllers.
 
 ### Second PC: first runs on another processor
 

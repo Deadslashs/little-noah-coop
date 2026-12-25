@@ -1,0 +1,250 @@
+{
+  "schemaVersion": 1,
+  "step": "17",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S12",
+    "S43",
+    "D5"
+  ],
+  "timestampUtc": "2026-12-25T07:04:37.3482868Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "AF64AC1A448A2B3696EB4BB9BC906C64E8C7D4426173C07714FBB8177E378A28",
+    "noahCoopShort": "AF64AC1A448A",
+    "testDriverSha256": "810610705DF1CCC8F220AC8E0A376254F0D4B837F19C36F8A08F618F8A67B20D",
+    "testDriverShort": "810610705DF1",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server",
+      "watchdog-5:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 40676,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-25T07:00:53.7011989Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 81552,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T07:01:26.5536537Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 129700,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T07:01:29.3526686Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 128816,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-070049\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-070049\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\619ca36e05e1492d9aa647a46d9b6eeb\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-070049\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-070049\\Watch\\server\"",
+        "startedUtc": "2026-12-25T07:04:09.1064675Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-5",
+        "role": "watchdog",
+        "pid": 65968,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-070049\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-25T07:04:28.2927970Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261225-070049 (LauncherHosting, step 17). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "P1 leaving ends a pause request that has not become a pause, and P2 leads. Votes under way for it do nothing later. A standing pause and the safety pauses stay."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "494815741DDD",
+      "noahCoop": "AF64AC1A448A",
+      "driver": "810610705DF1"
+    },
+    "checks": [
+      {
+        "check": "P1's link is lost: P2's request ends and P2 leads",
+        "passed": true,
+        "detail": "Links: P2 leads instead of P1; shared=Play"
+      },
+      {
+        "check": "P2 is told, and nothing else takes the line's place",
+        "passed": true,
+        "detail": "The host is away. Pause request cancelled. You lead for now."
+      },
+      {
+        "check": "P2's own late yes does not bring it back",
+        "passed": true,
+        "detail": "Shared pause: a vote of P2 does not count: it is late"
+      },
+      {
+        "check": "P1 is told too",
+        "passed": true,
+        "detail": "The pause request ended while your connection was lost."
+      },
+      {
+        "check": "nor does P1's yes, which arrives after its return",
+        "passed": true,
+        "detail": "link: late packets delivered: movement=63 others=17; Shared pause: a vote of P1 does not count: it is late"
+      },
+      {
+        "check": "a new request needs both again",
+        "passed": true,
+        "detail": "P1 asked; nothing P2 said before counts"
+      },
+      {
+        "check": "P1 leaves: its own request ends",
+        "passed": true,
+        "detail": "Shared pause: the request is cancelled, because P1 left before play was paused; P2 read 'The host is away. Pause request cancelled. You lead for now.'"
+      },
+      {
+        "check": "P2 can ask anew and pauses alone",
+        "passed": true,
+        "detail": "Shared pause: play stands still in /Town0001 (the game's system menu, its own pause)"
+      },
+      {
+        "check": "a pause that stands is not cancelled",
+        "passed": true,
+        "detail": "P2 decides alone and reads 'Paused. Press L1 + R1 + D-pad Right when you are ready.'"
+      },
+      {
+        "check": "P2 ends it alone",
+        "passed": true,
+        "detail": "3.00 s after P2 was ready"
+      },
+      {
+        "check": "P1 leaves while the pause opens: it ends as well",
+        "passed": true,
+        "detail": "Shared pause: the request is cancelled, because P1 left while the pause was still opening; shared=Play, play free 0.29 s after P1 left"
+      },
+      {
+        "check": "P2 plays on and is told",
+        "passed": true,
+        "detail": "P2 walked 2.87; it read 'The host is away. Pause request cancelled. You lead for now.'"
+      },
+      {
+        "check": "P2 can pause and go on right after",
+        "passed": true,
+        "detail": "Shared pause: play goes on 3.0 s after everyone was ready"
+      },
+      {
+        "check": "P1 alone leaves while its pause opens: the empty session freezes",
+        "passed": true,
+        "detail": "S11: play is frozen in /Town0001 (the game's system menu, its own pause) after 0.5 s"
+      },
+      {
+        "check": "P1 comes back to a running world",
+        "passed": true,
+        "detail": "S11: play resumes (the game's system menu is closed)"
+      },
+      {
+        "check": "P1 leaves: a pause both had agreed to ends too",
+        "passed": true,
+        "detail": "Shared pause: the request is cancelled, because P1 left before play was paused. Still to be resolved: the server could not save, and the host decides in the launcher"
+      },
+      {
+        "check": "the failed save still waits for the host",
+        "passed": true,
+        "detail": "Hosting slot server: paused - Waiting for P1: saving failed; retry or end at the last valid checkpoint"
+      },
+      {
+        "check": "once it is resolved play simply goes on",
+        "passed": true,
+        "detail": "no pause began"
+      },
+      {
+        "check": "an unknown menu is still left to the host",
+        "passed": true,
+        "detail": "the request ended, and nothing was pressed"
+      },
+      {
+        "check": "after it no pause begins either",
+        "passed": true,
+        "detail": "The unknown menu closed; resuming (SystemMenu id SystemMenu state Opened)"
+      },
+      {
+        "check": "P1's game closes: the request ends and P2 plays on",
+        "passed": true,
+        "detail": "P2 walked 2.38; it read 'The host is away. Pause request cancelled. You lead for now.'"
+      },
+      {
+        "check": "leading gives P2 none of P1's rights",
+        "passed": true,
+        "detail": "its start command is refused: NotHost"
+      },
+      {
+        "check": "P2 pauses and goes on alone in the run",
+        "passed": true,
+        "detail": "3.00 s"
+      },
+      {
+        "check": "no Steam ID reached a log",
+        "passed": true,
+        "detail": "server and game logs name slots only"
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "The failed save and the unknown menu were made by the test driver, as was the cut link. Queued Save & Quit and room transitions are v0.5.3-b."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-cancel-bepinex.log",
+      "01-cancel-driver-trace.log",
+      "01-cancel-watchdog-status.txt",
+      "01-cancel-watchdog.log",
+      "01-cancel-watchdog.txt",
+      "evidence.json",
+      "p1-hang.log",
+      "p1-mod.log",
+      "p1-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-cancel.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}
