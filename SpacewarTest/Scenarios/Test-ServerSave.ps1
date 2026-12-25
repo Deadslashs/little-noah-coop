@@ -2,7 +2,7 @@
 # profile, reaches town and the first regular dungeon (Floating Ruins), is stopped, then restarted
 # from its own save. Checks where it comes back and that P1's real save is unchanged.
 # Evidence is kept in SpacewarTest/Evidence/v0.5.0-b-save/<time>/. Testing only; see docs/TESTING.md.
-param([int]$SettleSeconds = 25)
+param([int]$SettleSeconds = 25, [string]$BuildDirectory)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $dir = Join-Path $root 'SpacewarTest\Dual\Host'
@@ -24,12 +24,14 @@ $before = Hashes $real
 $env:NOAH_SESSION = [guid]::NewGuid().ToString('N'); $env:NOAH_PORT = [string](Get-Random -Minimum 31000 -Maximum 46000)
 $env:NOAH_QA_INPUT = '1'; $env:NOAH_BRIDGE = '0'; $env:NOAH_GOD = '1'; $env:NOAH_DUAL = 'Host'; $env:NOAH_LOAD = '1'
 $env:SteamAppId = '1883260'; $env:SteamGameId = '1883260'
-Copy-Item "$root\SpacewarTest\GameDriver\bin\Release\net6.0\NoahTestDriver.dll" "$dir\BepInEx\plugins\NoahTestDriver\NoahTestDriver.dll" -Force
-Copy-Item "$root\BepInEx\plugins\NoahCoop\NoahCoop.dll" "$dir\BepInEx\plugins\NoahCoop\NoahCoop.dll" -Force
+$driver = if ($BuildDirectory) { Join-Path $BuildDirectory 'NoahTestDriver.dll' } else { "$root\SpacewarTest\GameDriver\bin\Release\net6.0\NoahTestDriver.dll" }
+$mod = if ($BuildDirectory) { Join-Path $BuildDirectory 'NoahCoop.dll' } else { "$root\BepInEx\plugins\NoahCoop\NoahCoop.dll" }
+Copy-Item $driver "$dir\BepInEx\plugins\NoahTestDriver\NoahTestDriver.dll" -Force
+Copy-Item $mod "$dir\BepInEx\plugins\NoahCoop\NoahCoop.dll" -Force
 $saves = New-Item -ItemType Directory -Force "$dir\TestSaves\$($env:NOAH_SESSION)"
 Copy-Item "$root\SpacewarTest\FreshSave\*.sav" $saves   # fresh profile: level 1, nothing unlocked
 $fresh = Hashes $saves
-Log "session $($env:NOAH_SESSION.Substring(0,8)); fresh profile copied; real save files: $(@($before).Count)"
+Log "session $($env:NOAH_SESSION.Substring(0,8)); fresh profile copied; real save files: $(@($before).Count); NoahCoop=$((Get-FileHash $mod).Hash.Substring(0,12)) TestDriver=$((Get-FileHash $driver).Hash.Substring(0,12))"
 
 function Start-Game($n) {
     if (Test-Path $phaseLog) { Move-Item $phaseLog "$evidence\phase-before-$n.log" -Force }

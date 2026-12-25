@@ -1,3 +1,5 @@
+# Historical: only -Case Combat still applies. Since step 09 the server restores its own checkpoints, not the save this
+# script puts in place; see "v0.5.1-b step 19" in docs/TESTING.md.
 # Step 02 (S25-27) probe connected to Step 03 shared server testing infrastructure.
 # Compares native Save & Quit (or Give Up) against the server's direct SaveGame call on an isolated
 # whole copy of P1's or the early save, reloads each without NoahServer-room.txt, and evaluates

@@ -407,13 +407,14 @@ try {
     # 5. Replay any committed live failure evidence under SpacewarTest/Evidence/v0.5.0-b-failures/
     $liveFailuresRoot = Join-Path $PSScriptRoot '..\Evidence\v0.5.0-b-failures'
     $replayedLive = 0; $failedLive = 0
-    $liveCases = @{}
+    $liveCases = @{}; $newest = @{}
     if (Test-Path -LiteralPath $liveFailuresRoot -PathType Container) {
         foreach ($caseFolder in @(Get-ChildItem -LiteralPath $liveFailuresRoot -Directory)) {
-            foreach ($runFolder in @(Get-ChildItem -LiteralPath $caseFolder.FullName -Directory)) {
+            foreach ($runFolder in @(Get-ChildItem -LiteralPath $caseFolder.FullName -Directory | Sort-Object Name)) {
                 $runEvidence = Join-Path $runFolder.FullName 'evidence.json'
                 if (Test-Path -LiteralPath $runEvidence -PathType Leaf) {
                     $run = Get-Content -LiteralPath $runEvidence -Raw | ConvertFrom-Json
+                    $newest[$caseFolder.Name] = [pscustomobject]@{ Run = $runFolder.Name; Outcome = $run.outcome }
                     if ($caseFolder.Name -eq 'UnknownPrompt' -and $runFolder.Name -eq '20261216-171613') {
                         # Original diagnostic opened the view during gameplay and missed the menu handler.
                         Assert-Rejected 'view opened in Main' 'did not reach the native Menu state' {
@@ -438,6 +439,8 @@ try {
     if ($RequireBaseline) {
         foreach ($name in 'SeedFailure','RefusedSave','InterruptedWrite','UnreadyProbe','UnknownPrompt','SteamDrop','StallWatchdog','DriverDisabled') {
             if (!$liveCases.ContainsKey($name)) { throw "Missing live baseline for $name" }
+            # An older pass does not make up for a newer failure.
+            if ($newest[$name].Outcome -eq 'FAIL') { throw "The newest run of $name failed: $($newest[$name].Run)" }
         }
     }
     Write-Output "Step 03 infrastructure checks passed: masking, dual-save diffing, 16 negative evidence mutations, 8 failure case evaluators, $replayedLive live records across $($liveCases.Count) cases, $failedLive records of failed attempts."

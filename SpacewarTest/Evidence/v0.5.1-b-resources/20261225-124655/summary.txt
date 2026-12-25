@@ -1,0 +1,14 @@
+Resource use of the test games, v0.5.1-b step 19. Read from samples.txt (one sample of every running copy each 5 s; time is local, UTC+3).
+
+Two-player tests: Lobby, Access, Slots, Start, Reserve, Move, Encounter, Link, Party, Steam, Empty, Pause, Cancel, Controls and the third run of Exit.
+Average cores = processor time used / time, for each process with at least 12 samples, from its third sample to its last.
+Server           1.38 cores (1.09 to 1.51), 22 processes, 5,027 s; peak working set 822 MB (Start); peak private 841 MB
+P1               0.52 cores (0.49 to 0.55), 16 processes, 4,902 s; peak working set 1642 MB (Party); peak private 2344 MB
+P2               0.54 cores (0.51 to 0.59), 15 processes, 4,488 s; peak working set 1414 MB (Encounter); peak private 2072 MB
+
+All tests: 5315 samples.
+Server           peak working set 846 MB (StageRun, 20:05:06)
+LauncherServer   peak working set 824 MB (Exit, 19:15:11)
+Host             peak working set 1663 MB (Exit, 19:16:42)
+Guest            peak working set 1414 MB (Encounter, 17:06:33)
+Not responding: 11 samples: 11 x Exit, Host, 19:16:42 to 19:17:32

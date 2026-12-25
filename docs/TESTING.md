@@ -1911,7 +1911,7 @@ As before this step, nobody who has left can come in while a failed save waits.
 
 ### v0.5.1-b step 19: the full regression suite
 
-**Result (2026-12-25, sandbox).** Every test of the server and of the two-player session passed on one build: `NoahCoop.dll` `1B56FC20C0CA`, `NoahTestDriver.dll` `7820EF3D3C1B`, `NoahCoopLauncher.exe` `EC87B46FF0E4`, from commit `7310c012`. Exit needed three runs (below). The original saves are unchanged after every run, the mod logged no error and no log holds a Steam ID.
+**Result (2026-12-25, sandbox).** All tests listed here passed on one build: `NoahCoop.dll` `1B56FC20C0CA`, `NoahTestDriver.dll` `7820EF3D3C1B`, `NoahCoopLauncher.exe` `EC87B46FF0E4`, from commit `7310c012`. Exit needed three runs (below). The original saves are unchanged after every run, the mod logged no error and no log holds a Steam ID.
 
 **Setup.** One PC, one test at a time. The launcher starts the server, then P1's and P2's games open. Both games share one Steam account, with stand-in accounts for the lobby. Each game has its own copy and profile.
 
@@ -1966,7 +1966,7 @@ As before this step, nobody who has left can come in while a failed save waits.
 
 The eight failure cases passed again: [SeedFailure](../SpacewarTest/Evidence/v0.5.0-b-failures/SeedFailure/20261225-161749/evidence.json), [RefusedSave](../SpacewarTest/Evidence/v0.5.0-b-failures/RefusedSave/20261225-162347/evidence.json), [InterruptedWrite](../SpacewarTest/Evidence/v0.5.0-b-failures/InterruptedWrite/20261225-162506/evidence.json), [UnreadyProbe](../SpacewarTest/Evidence/v0.5.0-b-failures/UnreadyProbe/20261225-162557/evidence.json), [UnknownPrompt](../SpacewarTest/Evidence/v0.5.0-b-failures/UnknownPrompt/20261225-162621/evidence.json), [StallWatchdog](../SpacewarTest/Evidence/v0.5.0-b-failures/StallWatchdog/20261225-162715/evidence.json), [DriverDisabled](../SpacewarTest/Evidence/v0.5.0-b-failures/DriverDisabled/20261225-162748/evidence.json), [SteamDrop](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261225-162831/evidence.json).
 
-Without a live game: the launcher's 30 unit checks, the package, the boss and Save & Quit recordings, the resource checker's self-test, the launcher's look and the replay of all recorded failures.
+Without a live game: the launcher's [30 unit checks](../SpacewarTest/Evidence/v0.5.0-b-launcher-units/20261225-154648/steps.log), the package, the boss and Save & Quit recordings, the resource checker's self-test, the launcher's look and the replay of all recorded failures.
 
 **Latency.** Both players walk at once. The figures are how far the picture of the other player is behind, and how far the server is behind.
 
@@ -1978,23 +1978,39 @@ Without a live game: the launcher's 30 unit checks, the package, the boss and Sa
 
 Nobody left the walked path by more than 0.05 units, and the delay went back to normal afterwards.
 
-**Resource use at native timing.** Measured on an i9-14900KF with 31.8 GB RAM. Samples every 5 s in 14 of the two-player tests:
+**Resource use at native timing.** Measured on an i9-14900KF with 31.8 GB RAM. One sample of each running copy every 5 s ([samples](../SpacewarTest/Evidence/v0.5.1-b-resources/20261225-124655/samples.txt), [summary and method](../SpacewarTest/Evidence/v0.5.1-b-resources/20261225-124655/summary.txt)). In 14 two-player tests and the third run of Exit:
 
 | Copy | Processor cores, average | Peak working set |
 |---|---|---|
-| Server, no graphics | 1.39 | 822 MB |
+| Server, no graphics | 1.38 | 822 MB |
 | P1's game | 0.52 | 1,642 MB |
-| P2's game | 0.53 | 1,414 MB |
+| P2's game | 0.54 | 1,414 MB |
 
-Alone, the server used 1.59 cores in town, 1.55 in a run and 1.45 with an empty session, with at most 1.1 s between heartbeats. That is close to v0.5.0-b (1.64, 1.57 and 1.55). Over all tests 5,107 samples were taken; the only ones that found a game not responding are 11 from the graphics driver failure below. Another game was open on the PC throughout. Frame times were not measured.
+Alone, the server used 1.59 cores in town, 1.55 in a run and 1.45 with an empty session, with at most 1.1 s between heartbeats. That is close to v0.5.0-b (1.64, 1.57 and 1.55). Over all tests the peaks were 846 MB for the server (full stage), 1,663 MB for P1 (the Exit run whose graphics driver failed) and 1,414 MB for P2. Of the 5,315 samples, the only ones that found a game not responding are 11 from the graphics driver failure below. Another game was open on the PC throughout. Frame times were not measured.
 
 **Failures and repeats.**
 
 - Exit, [first run](../SpacewarTest/Evidence/v0.5.1-b-exit/20261225-143229/steps.log): 34 of 35 checks. The server's own Steam connection broke for 8 s just as a stranger asked for P1's place, so the stranger was told "Checking" and not "Full". The server let nobody in, kept its Steam ID and was not restarted.
 - Exit, [second run](../SpacewarTest/Evidence/v0.5.1-b-exit/20261225-161155/steps.log): P1's game froze after 21 passed checks, together with three errors of the test PC's graphics driver.
 - Exit, [third run](../SpacewarTest/Evidence/v0.5.1-b-exit/20261225-171131/steps.log): all 35 checks.
-- `Test-ServerInfrastructure.ps1` stopped at recorded runs that had failed in v0.5.0-b. It now checks them, counts them as failed attempts and never uses them as a baseline. This is the only change of the step. The mod and the launcher are unchanged.
+- `Test-ServerInfrastructure.ps1` stopped at recorded runs that had failed in v0.5.0-b. It now checks them, counts them as failed attempts and never uses them as a baseline. The newest run of each case must still have passed. Apart from the two test fixes below nothing else changed in this step. The mod and the launcher are unchanged.
 - The full stage took 22 minutes, not 10. The test's bot looked for the last enemies of one room for 12 minutes; the server kept running normally.
+
+**Added after review (same day, same build).** Three older scripts had not been run and the record did not say so.
+
+- [`Test-ServerSave.ps1`](../SpacewarTest/Evidence/v0.5.0-b-save/20261225-180303/steps.log) passes. It can now be pointed at a build; before, it took the installed mod.
+- `Test-LobbyPanel.ps1` passes: a click on Join answers and all eight pictures are right. Its first run failed. The script ignored Windows display scaling, so its clicks missed, and a real controller in use on the PC reached the test game. Both are fixed in the script. The two-player tests already leave real controllers out; the older tests that start one copy directly do not.
+- `Test-SaveQuit.ps1` no longer fits the server. It is the step 02 investigation of 16 December and starts the server on an exchanged save after deleting `NoahServer-room.txt`. Since step 09 the server keeps its own checkpoints and goes back to those. Only [Combat](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261225-180912/steps.log) still passes. The others fail:
+
+| Case | Why it fails now |
+|---|---|
+| Room, [P1](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261225-180500/steps.log) and [early](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261225-180712/steps.log) save | The server's Noah is held in the middle of the room, so the test cannot move it |
+| [Hurt](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261225-181014/steps.log) | The server restores its own checkpoint, with full HP |
+| [Chest](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261225-181210/steps.log), [Enemies](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261225-181628/steps.log) | The server comes back in the right room from its own checkpoint; the test waits for a new one |
+| [Boss](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261225-182020/steps.log) | The server writes no checkpoint in an uncleared boss room; the test waits for one |
+| [Give Up](../SpacewarTest/Evidence/v0.5.0-b-savequit/20261225-182318/steps.log) | The test looks for an older form of a log line. The reload then went back to the server's own checkpoint, not to the results the test expects |
+
+The server's own Save & Quit and Give Up, with restarts, are covered by Stop and recovery, Stop Hosting and the launcher above. Whether a changed HP, a used potion or an opened chest survives the server's Save & Quit is not tested on this build. That belongs to restoring a stopped session in v0.5.3-b.
 
 **Not covered.**
 

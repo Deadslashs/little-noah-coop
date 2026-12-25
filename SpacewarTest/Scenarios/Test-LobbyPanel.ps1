@@ -19,7 +19,9 @@ Add-Type -Namespace NoahUi -Name Shot -MemberDefinition @"
 [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out Rect r);
 [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
 [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 "@
+[void][NoahUi.Shot]::SetProcessDPIAware()   # with display scaling the clicks and pictures would miss their place
 function Trace { @(Read-ServerLogLines -Path $trace) }
 function Wait-Trace([string]$pattern, [int]$seconds, [int]$after = 0) {
     $until = (Get-Date).AddSeconds($seconds)
@@ -58,7 +60,8 @@ try {
     $psi = New-Object System.Diagnostics.ProcessStartInfo((Join-Path $game 'LittleNoah.exe'), "-screen-fullscreen 0 -screen-width $Width -screen-height $Height")
     $psi.UseShellExecute = $false; $psi.WorkingDirectory = $game
     $variables = @{ NOAH_DUAL = 'Guest'; NOAH_SESSION = $session; NOAH_PORT = "$(Get-Random -Minimum 31000 -Maximum 46000)"; NOAH_WIDTH = "$Width"; NOAH_HEIGHT = "$Height"; NOAH_QA_INPUT = '1'
-        NOAH_BRIDGE = '0'; NOAH_NATIVE_LOBBY = '1'; NOAH_GOD = '1'; NOAH_LOAD = '1'; SteamAppId = '1883260'; SteamGameId = '1883260' }
+        NOAH_BRIDGE = '0'; NOAH_NATIVE_LOBBY = '1'; NOAH_ROUTE_PORT = "$(Get-Random -Minimum 31000 -Maximum 46000)"   # the port makes the test driver leave out real controllers
+        NOAH_GOD = '1'; NOAH_LOAD = '1'; SteamAppId = '1883260'; SteamGameId = '1883260' }
     foreach ($n in $variables.Keys) { $psi.EnvironmentVariables[$n] = $variables[$n] }
     $p = [Diagnostics.Process]::Start($psi)
     Wait-Trace "Save path verified=True .*$session" 120

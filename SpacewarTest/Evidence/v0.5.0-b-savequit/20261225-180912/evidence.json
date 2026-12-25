@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "step": "02",
+  "scenario": "SaveQuit-early-Combat",
+  "decisions": [
+    "S10",
+    "S25",
+    "S26",
+    "S27"
+  ],
+  "timestampUtc": "2026-12-25T18:10:08.5937353Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "1B56FC20C0CA21FF1691DC13869B82F22C776E9A04200507CB30AD38A7175D9C",
+    "noahCoopShort": "1B56FC20C0CA",
+    "testDriverSha256": "7820EF3D3C1B745FBE063B1E72D89B9858CB32928C3A8CC2F94040F816288BA4",
+    "testDriverShort": "7820EF3D3C1B",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_SAVE_AUDIT",
+      "-noah-save-audit"
+    ],
+    "startupOrder": [
+      "run1:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 136572,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-save-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-25T18:09:13.7304319Z",
+        "stoppedUtc": "2026-12-25T18:10:06.8497590Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 792.1,
+        "cpuSeconds": 85.3,
+        "respondingSamples": 85,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261225-180912 (SaveQuit-early-Combat, step 02). NoahCoop=1B56FC20C0CA TestDriver=7820EF3D3C1B",
+    "run1 server started without graphics, pid 136572",
+    "command: savestate",
+    "command: nextroom",
+    "command: savestate",
+    "command: nextroom",
+    "command: savestate",
+    "command: saveobjects before",
+    "command: savewhere",
+    "command: savemenu",
+    "command: savestate",
+    "command: savesuspend",
+    "command: savestate"
+  ],
+  "expectations": [
+    "Compare native Save & Quit / Give Up (UpdateSaveParam + SaveGame) against direct server SaveGame for case Combat and verify reload state."
+  ],
+  "observed": {
+    "save": "early",
+    "case": "Combat"
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}
