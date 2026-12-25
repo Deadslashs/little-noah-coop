@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "step": "12",
+  "scenario": "SteamServer",
+  "decisions": [
+    "S10",
+    "S32"
+  ],
+  "timestampUtc": "2026-12-25T13:14:40.1664188Z",
+  "verificationLevel": "sandbox",
+  "outcome": "PASS",
+  "build": {
+    "noahCoopSha256": "not-applicable",
+    "noahCoopShort": "not-applicable",
+    "testDriverSha256": "not-loaded",
+    "testDriverShort": "not-loaded",
+    "steamProbeSha256": "87574B41A7B1E3D60765803FA82847A79DE9792961F4930EF7FEB741A37CA975",
+    "steamProbeShort": "87574B41A7B1"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "standalone-probe",
+    "sourceSave": "none",
+    "testDriverLoaded": false,
+    "auditModes": [],
+    "startupOrder": [
+      "server-first-server:steam-probe",
+      "server-first-client:steam-probe",
+      "client-first-client:steam-probe",
+      "client-first-server:steam-probe"
+    ],
+    "processes": [
+      {
+        "tag": "server-first-server",
+        "role": "steam-probe",
+        "pid": 129260,
+        "arguments": "server \"<work>\\server-first\" 10",
+        "startedUtc": "2026-12-25T13:13:58.1646022Z",
+        "stoppedUtc": "2026-12-25T13:14:18.3280508Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "server-first-client",
+        "role": "steam-probe",
+        "pid": 57296,
+        "arguments": "client \"<work>\\server-first\" 0",
+        "startedUtc": "2026-12-25T13:14:01.1900004Z",
+        "stoppedUtc": "2026-12-25T13:14:18.3536851Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "client-first-client",
+        "role": "steam-probe",
+        "pid": 131740,
+        "arguments": "client \"<work>\\client-first\" 0",
+        "startedUtc": "2026-12-25T13:14:18.4002624Z",
+        "stoppedUtc": "2026-12-25T13:14:29.9010212Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "client-first-server",
+        "role": "steam-probe",
+        "pid": 133976,
+        "arguments": "server \"<work>\\client-first\" 10",
+        "startedUtc": "2026-12-25T13:14:21.4131204Z",
+        "stoppedUtc": "2026-12-25T13:14:40.0530021Z",
+        "exitCode": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261225-131357 (SteamServer, step 12). NoahCoop=not-applicable TestDriver=not-loaded",
+    "SteamServerTest.exe 87574B41A7B1",
+    "probe server-first-server: started in background, pid 129260",
+    "probe server-first-client: started in background, pid 57296",
+    "probe server-first-server: exit 0; 2026-12-25T13:14:18.0058821Z Done. / CWorkThreadPool::~CWorkThreadPool: work complete queue not empty, 1 items discarded.",
+    "probe server-first-client: exit 0; 2026-12-25T13:14:04.9911999Z PASS: messages went both ways. / 2026-12-25T13:14:08.0072125Z Done.",
+    "probe client-first-client: started in background, pid 131740",
+    "probe client-first-server: started in background, pid 133976",
+    "probe client-first-client: exit 0; 2026-12-25T13:14:26.8828848Z PASS: messages went both ways. / 2026-12-25T13:14:29.8905109Z Done.",
+    "probe client-first-server: exit 0; 2026-12-25T13:14:38.9560937Z Still signed in: True / 2026-12-25T13:14:39.8864371Z Done."
+  ],
+  "expectations": [
+    "Authenticate an anonymous game server (type 4) alongside P1 signed-in client (type 1) under App ID 1883260 in both startup orders.",
+    "Exchange P2P packets both ways and keep the server signed in after P1 client exits."
+  ],
+  "observed": {
+    "orders": [
+      {
+        "order": "server-first",
+        "serverExit": 0,
+        "clientExit": 0,
+        "serverAnonymous": true,
+        "clientSignedIn": true,
+        "bothWays": true,
+        "signedInChecksAfterP1Closed": 5
+      },
+      {
+        "order": "client-first",
+        "serverExit": 0,
+        "clientExit": 0,
+        "serverAnonymous": true,
+        "clientSignedIn": true,
+        "bothWays": true,
+        "signedInChecksAfterP1Closed": 5
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "Standalone Steam library probe; full game server login and in-process drop are covered by Test-HeadlessServer.ps1 and Test-ServerFailures.ps1."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "client-first-client.err",
+      "client-first-client.log",
+      "client-first-server.err",
+      "client-first-server.log",
+      "evidence.json",
+      "server-first-client.err",
+      "server-first-client.log",
+      "server-first-server.err",
+      "server-first-server.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

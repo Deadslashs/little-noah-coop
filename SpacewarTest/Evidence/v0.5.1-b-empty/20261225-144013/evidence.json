@@ -1,0 +1,306 @@
+{
+  "schemaVersion": 1,
+  "step": "15",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S11",
+    "S51"
+  ],
+  "timestampUtc": "2026-12-25T14:45:03.3152953Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "1B56FC20C0CA21FF1691DC13869B82F22C776E9A04200507CB30AD38A7175D9C",
+    "noahCoopShort": "1B56FC20C0CA",
+    "testDriverSha256": "7820EF3D3C1B745FBE063B1E72D89B9858CB32928C3A8CC2F94040F816288BA4",
+    "testDriverShort": "7820EF3D3C1B",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server",
+      "watchdog-5:watchdog",
+      "player-6:player",
+      "server-7:server",
+      "player-8:player",
+      "watchdog-9:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 128436,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-25T14:40:17.1205570Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 123712,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T14:40:50.0149727Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 135552,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T14:40:52.7163514Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 36304,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-144013\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-144013\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\555cde12d3464dcaa01d2342a70d253f\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-144013\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-144013\\Watch\\server\"",
+        "startedUtc": "2026-12-25T14:41:13.2979580Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-5",
+        "role": "watchdog",
+        "pid": 86716,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-144013\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-25T14:43:22.6180870Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-6",
+        "role": "player",
+        "pid": 133584,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T14:43:57.3374466Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-7",
+        "role": "server",
+        "pid": 135340,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-144013\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-144013\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\555cde12d3464dcaa01d2342a70d253f\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-144013\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout unlimited -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-144013\\Watch\\server\"",
+        "startedUtc": "2026-12-25T14:44:17.5414533Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-8",
+        "role": "player",
+        "pid": 132500,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T14:44:36.4301394Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-9",
+        "role": "watchdog",
+        "pid": 130720,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-144013\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-25T14:44:46.6353366Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261225-144013 (LauncherHosting, step 15). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "The empty session begins with the loss of the last connection. Time stops, the server stays reachable, and it saves and stops at the limit. A connected player who waits prevents it."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "EC87B46FF0E4",
+      "noahCoop": "1B56FC20C0CA",
+      "driver": "7820EF3D3C1B"
+    },
+    "checks": [
+      {
+        "check": "waiting for the first player is no empty session",
+        "passed": true,
+        "detail": "S11: a player connected; the empty-session timeout (15 min) applies from now on"
+      },
+      {
+        "check": "with both players the world runs and no time does",
+        "passed": true,
+        "detail": "link: server part1=True waiting1=False lost1=False kept1=True attached1=True part2=True waiting2=False lost2=False kept2=True attached2=True leader=1 connected=2 empty=False frozen=False state=Main dt=0.0015 runs=Battle+Player+Object+Chara+Effect+Map+Camera+HUD+Popup+Window ready=True left=none shared=Play yes=0 turn=724467805 hold= menus="
+      },
+      {
+        "check": "the time starts with the loss of the last link, while the links are still being tried",
+        "passed": true,
+        "detail": "the time began 0.00 s after the last link was lost, the world stood still after 0.8 s"
+      },
+      {
+        "check": "the world really stands still, and the server can still be reached",
+        "passed": true,
+        "detail": "link: server part1=False waiting1=False lost1=True kept1=True attached1=True part2=False waiting2=False lost2=True kept2=True attached2=True leader=0 connected=0 empty=True frozen=True state=Menu dt=0.0000 runs=Popup+Window ready=True left=899 shared=Play yes=0 turn=724467807 hold= menus=SystemMenu"
+      },
+      {
+        "check": "the launcher shows the empty session",
+        "passed": true,
+        "detail": "P2: connection lost, reconnecting. Your game lost its connection and is reconnecting."
+      },
+      {
+        "check": "and when it ends",
+        "passed": true,
+        "detail": "Hosting slot server: ready - Session empty: play frozen, waiting for players (stops cleanly in 15.0 min)"
+      },
+      {
+        "check": "both players back in time: the time is stopped and play goes on",
+        "passed": true,
+        "detail": "S11: a player is back after 7 s; the session is no longer empty"
+      },
+      {
+        "check": "both move in the world again",
+        "passed": true,
+        "detail": "P1 10.640,0.005,Right -> 8.173,0.005,Left; P2 10.640,0.005,Right -> 13.107,0.005,Right"
+      },
+      {
+        "check": "one lost player starts nothing",
+        "passed": true,
+        "detail": "Session: active; connected 1 (P2), taking part 1 (P2), places reserved 1 (P2)"
+      },
+      {
+        "check": "the time starts with the second loss, not the first",
+        "passed": true,
+        "detail": "the time began 0.00 s after the last link was lost, the world stood still after 1.0 s"
+      },
+      {
+        "check": "one player back is enough",
+        "passed": true,
+        "detail": "Session: active; connected 1 (P2), taking part 1 (P2), places reserved 1 (P2)"
+      },
+      {
+        "check": "a connected player who waits keeps the session from being empty",
+        "passed": true,
+        "detail": "Session: inactive; connected 1 (P2), taking part 0, places reserved 2 (P1 P2)"
+      },
+      {
+        "check": "connected, taking part and reserved are told apart",
+        "passed": true,
+        "detail": "nobody plays, one waits, both places are kept"
+      },
+      {
+        "check": "without the waiting player the time starts in the run too",
+        "passed": true,
+        "detail": "the time began 0.00 s after the last link was lost, the world stood still after 0.6 s; Session: empty; connected 0, taking part 0, places reserved 2 (P1 P2)"
+      },
+      {
+        "check": "giving the links up changes nothing",
+        "passed": true,
+        "detail": "890 s are left"
+      },
+      {
+        "check": "a player who comes back with a minute left stops the time",
+        "passed": true,
+        "detail": "49 s were left; S11: a player is back after 858 s; the session is no longer empty"
+      },
+      {
+        "check": "the time starts anew",
+        "passed": true,
+        "detail": "898 s are left"
+      },
+      {
+        "check": "at the limit the server saves and stops by itself",
+        "passed": true,
+        "detail": "Save & Quit: the game's save is verified and kept (checkpoint B generation 2). The run is suspended in stage 7448725296514162542 29556 map 3472661522058277985 469785063473 seed 673455124"
+      },
+      {
+        "check": "the launcher tells P1 why, and nothing restarts",
+        "passed": true,
+        "detail": "Hosting has ended: timeout: the empty session timed out; suspended with Save  Quit"
+      },
+      {
+        "check": "the saved session is there to resume",
+        "passed": true,
+        "detail": "This slot has a co-op session. |  | Where: stg_0101_n / ma_0101_A_sta | State: suspended in stg_0101_n / ma_0101_A_sta | Difficulty: 1 | Checkpoint time: 25 Dec 2026 17:43 | Players: none yet (players join from v0.5.1-b) | "
+      },
+      {
+        "check": "unlimited waiting does not end after 100 hours",
+        "passed": true,
+        "detail": "S11: the last player left; the session is empty. Freezing play; no timeout (unlimited)"
+      },
+      {
+        "check": "an unknown menu is left alone until the limit",
+        "passed": true,
+        "detail": "link: server part1=False waiting1=False lost1=False kept1=True attached1=False part2=False waiting2=False lost2=False kept2=True attached2=False leader=0 connected=0 empty=True frozen=False state=Menu dt=0.0000 runs=Popup+Window ready=False left=894 shared=Play yes=0 turn=724467991 hold=a_menu_on_the_server_waits_for_the_host menus=SystemMenu"
+      },
+      {
+        "check": "the limit also counts while that menu is open",
+        "passed": true,
+        "detail": "S11: the empty session timed out, but play did not become free for Save & Quit (play is not free (Menu)). Stopping at the last valid checkpoint, which the next start resumes from (the room's entrance in a run)"
+      },
+      {
+        "check": "the status says that play is frozen only once it is",
+        "passed": true,
+        "detail": "freezing said 5 times, frozen 13 times, never too early"
+      },
+      {
+        "check": "no Steam ID reached a log",
+        "passed": true,
+        "detail": "server and game logs name slots only"
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "The links were cut inside the games, and the driver made the empty session older instead of waiting out 15 minutes. Fights are v0.5.5-b."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-limit-bepinex.log",
+      "01-limit-driver-trace.log",
+      "01-limit-watchdog-status.txt",
+      "01-limit-watchdog.log",
+      "01-limit-watchdog.txt",
+      "02-menu-bepinex.log",
+      "02-menu-driver-trace.log",
+      "02-menu-watchdog-status.txt",
+      "02-menu-watchdog.log",
+      "02-menu-watchdog.txt",
+      "evidence.json",
+      "p1-first-hang.log",
+      "p1-first-mod.log",
+      "p1-first-trace.log",
+      "p1-second-hang.log",
+      "p1-second-mod.log",
+      "p1-second-trace.log",
+      "p1-third-hang.log",
+      "p1-third-mod.log",
+      "p1-third-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-limit.log",
+      "server-02-menu.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

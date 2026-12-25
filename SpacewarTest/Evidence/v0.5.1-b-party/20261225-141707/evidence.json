@@ -1,0 +1,648 @@
+{
+  "schemaVersion": 1,
+  "step": "10",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-25T14:24:27.3735555Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "1B56FC20C0CA21FF1691DC13869B82F22C776E9A04200507CB30AD38A7175D9C",
+    "noahCoopShort": "1B56FC20C0CA",
+    "testDriverSha256": "7820EF3D3C1B745FBE063B1E72D89B9858CB32928C3A8CC2F94040F816288BA4",
+    "testDriverShort": "7820EF3D3C1B",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "watchdog-4:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 77580,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-25T14:17:11.1180145Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 132980,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T14:17:45.1412295Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 127096,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T14:17:47.8308593Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-4",
+        "role": "watchdog",
+        "pid": 130712,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-141707\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-25T14:24:16.3750280Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261225-141707 (LauncherHosting, step 10). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Each player looks the same in the other game: skin, size, animations, Lilliputs, HP and effects, in both directions, in town and in the run's first room. The server's own Noah is in neither game."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "EC87B46FF0E4",
+      "noahCoop": "1B56FC20C0CA",
+      "driver": "7820EF3D3C1B"
+    },
+    "checks": [
+      {
+        "check": "on arrival: each looks the same in both games",
+        "passed": true,
+        "detail": "P1 ChrNoa0 HP 100/100 []; P2 ChrNoa0 HP 100/100 []"
+      },
+      {
+        "check": "P1 changed to Noa3, P2 to Zipper: each looks the same in both games",
+        "passed": true,
+        "detail": "P1 ChrNoa3 HP 100/100 []; P2 ChrZip1 HP 75/75 []"
+      },
+      {
+        "check": "the two wear different skins now",
+        "passed": true,
+        "detail": "ChrNoa3 and ChrZip1"
+      },
+      {
+        "check": "Zipper has one halo in each game",
+        "passed": true,
+        "detail": "P1's game: ring Pfb_ChrZip1_Rng0(Clone) owner=Pfb_ChrZip1(Clone) shown=True active=True default=1.00 lerp=15.00 scale=1.00 ringscale=1.00 final=1.00 at=0.16,0.61; P2's: ring Pfb_ChrZip1_Rng0(Clone) owner=Pfb_ChrZip1(Clone) shown=False active=True default=1.00 lerp=15.00 scale=1.00 ringscale=1.00 final=1.00 at=0.14,0.64"
+      },
+      {
+        "check": "the server knows both looks",
+        "passed": true,
+        "detail": "party: server p1=[skin02_with_no_Lilliputs] hp1=100/100 relayed1=38 refused1=[] p2=[skinz_with_no_Lilliputs] hp2=75/75 relayed2=38 refused2=[]"
+      },
+      {
+        "check": "town: P1's own character moves in P2's game as in its own",
+        "passed": true,
+        "detail": "240 frames, 0.0% unlike its own game, 5 clips [run stand jump fall landing], not shown: none"
+      },
+      {
+        "check": "town: P1's effects in P2's game",
+        "passed": true,
+        "detail": "3 sent, 3 shown at the same place; 0 attack effects had the same place, turn, size and mirroring (at most 0.00 apart); 0 made a second time by the shown animations, all switched off"
+      },
+      {
+        "check": "town: P2's own character moves in P1's game as in its own",
+        "passed": true,
+        "detail": "241 frames, 0.0% unlike its own game, 5 clips [run stand jump fall landing], not shown: none"
+      },
+      {
+        "check": "town: P2's effects in P1's game",
+        "passed": true,
+        "detail": "3 sent, 3 shown at the same place; 0 attack effects had the same place, turn, size and mirroring (at most 0.00 apart); 0 made a second time by the shown animations, all switched off"
+      },
+      {
+        "check": "P2 changed back to Noah: each looks the same in both games",
+        "passed": true,
+        "detail": "P1 ChrNoa3 HP 100/100 []; P2 ChrNoa0 HP 100/100 []"
+      },
+      {
+        "check": "Zipper's halo went with it",
+        "passed": true,
+        "detail": "no halo is left in either game"
+      },
+      {
+        "check": "P2 changed to Zipper again: each looks the same in both games",
+        "passed": true,
+        "detail": "P1 ChrNoa3 HP 100/100 []; P2 ChrZip1 HP 75/75 []"
+      },
+      {
+        "check": "forged looks are refused",
+        "passed": true,
+        "detail": "from P1 [look-for-no-player's-character:1,look-for-P2's-character:1,look-from-another-room:1,look-late:1,look-malformed:1,look-no-real-HP-or-height:1,look-no-such-skin:1], from P2 [look-for-no-player's-character:1,look-for-P1's-character:1,look-from-another-room:1,look-late:1,look-malformed:1,look-no-real-HP-or-height:1,look-no-such-skin:1]"
+      },
+      {
+        "check": "after the forged looks: each looks the same in both games",
+        "passed": true,
+        "detail": "P1 ChrNoa3 HP 100/100 []; P2 ChrZip1 HP 75/75 []"
+      },
+      {
+        "check": "in the run: each looks the same in both games",
+        "passed": true,
+        "detail": "P1 ChrNoa3 HP 100/100 []; P2 ChrZip1 HP 75/75 []; bars 1.00 and 1.00"
+      },
+      {
+        "check": "both are hurt: each looks the same in both games",
+        "passed": true,
+        "detail": "P1 ChrNoa3 HP 40/100 []; P2 ChrZip1 HP 15/75 []; bars 0.40 and 0.20"
+      },
+      {
+        "check": "the bars show the loss",
+        "passed": true,
+        "detail": "P1 40/100 as 0.40, P2 15/75 as 0.20"
+      },
+      {
+        "check": "with Lilliputs: each looks the same in both games",
+        "passed": true,
+        "detail": "P1 ChrNoa3 HP 40/100 [sm_ChrRat0,sm_ChrLut0,sm_ChrJan0]; P2 ChrZip1 HP 15/75 [sm_ChrTrp0,sm_ChrBlc0,sm_ChrDno0]; bars 0.40 and 0.20"
+      },
+      {
+        "check": "both have Lilliputs",
+        "passed": true,
+        "detail": "P1 [sm_ChrRat0,sm_ChrLut0,sm_ChrJan0], P2 [sm_ChrTrp0,sm_ChrBlc0,sm_ChrDno0]"
+      },
+      {
+        "check": "nobody vanished while a stone was taken",
+        "passed": true,
+        "detail": "P2 stayed on P1's screen throughout"
+      },
+      {
+        "check": "attack-p1: P1's own character moves in P2's game as in its own",
+        "passed": true,
+        "detail": "545 frames, 0.0% unlike its own game, 15 clips [ChrNoa0_Atk1A ChrNoa0_Atk1ALp ChrNoa0_Atk1B ChrNoa0_Atk0ALp ChrNoa0_Atk2C ChrNoa0_Atk2CLp stand run ChrNoa0_Atk1C ChrNoa0_Atk1CLp], not shown: none"
+      },
+      {
+        "check": "attack-p1: P1's Lilliput 1 moves in P2's game as in its own",
+        "passed": true,
+        "detail": "545 frames, 0.6% unlike its own game (first: stand at 1.08,0 Right), 4 clips [ChrRat0_Atk01 stand], not shown: none"
+      },
+      {
+        "check": "attack-p1: P1's Lilliput 2 moves in P2's game as in its own",
+        "passed": true,
+        "detail": "545 frames, 0.6% unlike its own game (first: stand at 1.28,0.01 Right), 4 clips [ChrLut0_Atk01 stand], not shown: none"
+      },
+      {
+        "check": "attack-p1: P1's Lilliput 3 moves in P2's game as in its own",
+        "passed": true,
+        "detail": "545 frames, 0.0% unlike its own game, 3 clips [ChrJan0_Atk01 stand], not shown: none"
+      },
+      {
+        "check": "attack-p1: P1's effects in P2's game",
+        "passed": true,
+        "detail": "29 sent, 29 shown at the same place; 10 attack effects had the same place, turn, size and mirroring (at most 0.02 apart); 10 made a second time by the shown animations, all switched off"
+      },
+      {
+        "check": "attack-p1: nothing is left on in P2's game",
+        "passed": true,
+        "detail": "0 kinds of effect on, all there before or on in the other game too"
+      },
+      {
+        "check": "with two more Lilliputs: each looks the same in both games",
+        "passed": true,
+        "detail": "P1 ChrNoa3 HP 40/100 [sm_ChrRat0,sm_ChrLut0,sm_ChrJan0]; P2 ChrZip1 HP 15/75 [sm_ChrTrp0,sm_ChrBlc0,sm_ChrDno0,sm_ChrTrp0,sm_ChrLio0]; bars 0.40 and 0.20"
+      },
+      {
+        "check": "the new Lilliputs are in both games",
+        "passed": true,
+        "detail": "P2 [sm_ChrTrp0,sm_ChrBlc0,sm_ChrDno0,sm_ChrTrp0,sm_ChrLio0]"
+      },
+      {
+        "check": "attack-p2: P2's own character moves in P1's game as in its own",
+        "passed": true,
+        "detail": "716 frames, 0.0% unlike its own game, 15 clips [ChrZip1_Atk1A ChrZip1_Atk0ALp ChrZip1_Atk1ALp stand run], not shown: none"
+      },
+      {
+        "check": "attack-p2: P2's Lilliput 1 moves in P1's game as in its own",
+        "passed": true,
+        "detail": "716 frames, 0.0% unlike its own game, 4 clips [ChrTrp0_Atk01 stand], not shown: none"
+      },
+      {
+        "check": "attack-p2: P2's Lilliput 2 moves in P1's game as in its own",
+        "passed": true,
+        "detail": "716 frames, 0.6% unlike its own game (first: stand at 1.28,0.01 Right), 8 clips [ChrBlc0_Atk01_Jump0 ChrBlc0_Atk01_StmpStr0 ChrBlc0_Atk01_StmpLnd0 stand], not shown: none"
+      },
+      {
+        "check": "attack-p2: P2's Lilliput 3 moves in P1's game as in its own",
+        "passed": true,
+        "detail": "716 frames, 0.4% unlike its own game (first: stand at 1.06,0.01 Right), 3 clips [ChrDno0_Atk01 stand], not shown: none"
+      },
+      {
+        "check": "attack-p2: P2's Lilliput 4 moves in P1's game as in its own",
+        "passed": true,
+        "detail": "716 frames, 0.0% unlike its own game, 3 clips [ChrTrp0_Atk01 stand], not shown: none"
+      },
+      {
+        "check": "attack-p2: P2's Lilliput 5 moves in P1's game as in its own",
+        "passed": true,
+        "detail": "716 frames, 0.0% unlike its own game, 0 clips [], not shown: none"
+      },
+      {
+        "check": "attack-p2: P2's effects in P1's game",
+        "passed": true,
+        "detail": "129 sent, 129 shown at the same place; 76 attack effects had the same place, turn, size and mirroring (at most 0.03 apart); 11 made a second time by the shown animations, all switched off"
+      },
+      {
+        "check": "attack-p2: what P2 throws flies the same way in P1's game",
+        "passed": true,
+        "detail": "32 thrown things flew, off their way by at most 0.01"
+      },
+      {
+        "check": "attack-p2: nothing is left on in P1's game",
+        "passed": true,
+        "detail": "0 kinds of effect on, all there before or on in the other game too"
+      },
+      {
+        "check": "attack-both: P1's own character moves in P2's game as in its own",
+        "passed": true,
+        "detail": "425 frames, 0.0% unlike its own game, 9 clips [stand run ChrNoa0_Atk1B ChrNoa0_Atk1BLp ChrNoa0_Atk0ALp jump fall landing], not shown: none"
+      },
+      {
+        "check": "attack-both: P1's Lilliput 1 moves in P2's game as in its own",
+        "passed": true,
+        "detail": "425 frames, 0.5% unlike its own game (first: run at 0.36,0 Right), 3 clips [ChrRat0_Atk01 fall landing], not shown: none"
+      },
+      {
+        "check": "attack-both: P1's Lilliput 2 moves in P2's game as in its own",
+        "passed": true,
+        "detail": "425 frames, 0.2% unlike its own game (first: stand at 1.01,0 Right), 2 clips [stand ChrLut0_Atk01], not shown: none"
+      },
+      {
+        "check": "attack-both: P1's Lilliput 3 moves in P2's game as in its own",
+        "passed": true,
+        "detail": "425 frames, 0.2% unlike its own game (first: stand at 0.73,0 Right), 1 clips [ChrJan0_Atk01], not shown: none"
+      },
+      {
+        "check": "attack-both: P1's effects in P2's game",
+        "passed": true,
+        "detail": "14 sent, 14 shown at the same place; 5 attack effects had the same place, turn, size and mirroring (at most 0.01 apart); 0 made a second time by the shown animations, all switched off"
+      },
+      {
+        "check": "attack-both: P2's own character moves in P1's game as in its own",
+        "passed": true,
+        "detail": "426 frames, 0.0% unlike its own game, 5 clips [run ChrZip1_Atk1A ChrZip1_Atk0ALp ChrZip1_Atk1ALp], not shown: none"
+      },
+      {
+        "check": "attack-both: P2's Lilliput 1 moves in P1's game as in its own",
+        "passed": true,
+        "detail": "426 frames, 0.0% unlike its own game, 5 clips [run ChrTrp0_Atk01 jump fall landing], not shown: none"
+      },
+      {
+        "check": "attack-both: P2's Lilliput 2 moves in P1's game as in its own",
+        "passed": true,
+        "detail": "426 frames, 0.5% unlike its own game (first: stand at -1.97,0.01 Left), 4 clips [stand ChrBlc0_Atk01_Jump0 ChrBlc0_Atk01_StmpStr0 ChrBlc0_Atk01_StmpLnd0], not shown: none"
+      },
+      {
+        "check": "attack-both: P2's Lilliput 3 moves in P1's game as in its own",
+        "passed": true,
+        "detail": "426 frames, 0.0% unlike its own game, 0 clips [], not shown: none"
+      },
+      {
+        "check": "attack-both: P2's effects in P1's game",
+        "passed": true,
+        "detail": "29 sent, 29 shown at the same place; 17 attack effects had the same place, turn, size and mirroring (at most 0.08 apart); 0 made a second time by the shown animations, all switched off"
+      },
+      {
+        "check": "attack-both: what P2 throws flies the same way in P1's game",
+        "passed": true,
+        "detail": "3 thrown things flew, off their way by at most 0.01"
+      },
+      {
+        "check": "attack-slow: P1's own character moves in P2's game as in its own",
+        "passed": true,
+        "detail": "545 frames, 0.0% unlike its own game, 15 clips [ChrNoa0_Atk1B ChrNoa0_Atk1BLp ChrNoa0_Atk1C ChrNoa0_Atk0ALp ChrNoa0_Atk2C ChrNoa0_Atk2CLp stand run ChrNoa0_Atk1CLp ChrNoa0_Atk2A ChrNoa0_Atk2ALp], not shown: none"
+      },
+      {
+        "check": "attack-slow: P1's Lilliput 1 moves in P2's game as in its own",
+        "passed": true,
+        "detail": "545 frames, 0.4% unlike its own game (first: stand at 2.03,0 Right), 3 clips [ChrRat0_Atk01 stand], not shown: none"
+      },
+      {
+        "check": "attack-slow: P1's Lilliput 2 moves in P2's game as in its own",
+        "passed": true,
+        "detail": "545 frames, 0.4% unlike its own game (first: stand at 2.22,0.01 Right), 4 clips [ChrLut0_Atk01 stand], not shown: none"
+      },
+      {
+        "check": "attack-slow: P1's Lilliput 3 moves in P2's game as in its own",
+        "passed": true,
+        "detail": "545 frames, 0.0% unlike its own game, 3 clips [ChrJan0_Atk01 stand], not shown: none"
+      },
+      {
+        "check": "attack-slow: P1's effects in P2's game",
+        "passed": true,
+        "detail": "27 sent, 24 shown at the same place; 0 attack effects had the same place, turn, size and mirroring (at most 0.00 apart); 10 made a second time by the shown animations, all switched off"
+      },
+      {
+        "check": "over a slow link no effect goes on for ever",
+        "passed": true,
+        "detail": "still going in P2's game: 0"
+      },
+      {
+        "check": "attack-slow: nothing is left on in P2's game",
+        "passed": true,
+        "detail": "0 kinds of effect on, all there before or on in the other game too"
+      },
+      {
+        "check": "two of the same Lilliput are in both games",
+        "passed": true,
+        "detail": "[sm_ChrLio0,sm_ChrLio0] as [sm_ChrLio0,sm_ChrLio0]"
+      },
+      {
+        "check": "the Lilliputs from sm_ChrRat0 to sm_ChrVgl0 are in both games",
+        "passed": true,
+        "detail": "[sm_ChrRat0,sm_ChrLut0,sm_ChrSlg0,sm_ChrBrw0,sm_ChrVgl0] as [sm_ChrRat0,sm_ChrLut0,sm_ChrSlg0,sm_ChrBrw0,sm_ChrVgl0]"
+      },
+      {
+        "check": "all-1: P2 looks the same in P1's game",
+        "passed": true,
+        "detail": "6 actors, 15 animations, 25 effects, 1 thrown things"
+      },
+      {
+        "check": "all-1: nothing is left on in P1's game",
+        "passed": true,
+        "detail": "0 kinds of effect on, all there before or on in the other game too"
+      },
+      {
+        "check": "the Lilliputs from sm_ChrGag0 to sm_ChrArc0 are in both games",
+        "passed": true,
+        "detail": "[sm_ChrGag0,sm_ChrMsl0,sm_ChrTrp0,sm_ChrDra0,sm_ChrArc0] as [sm_ChrGag0,sm_ChrMsl0,sm_ChrTrp0,sm_ChrDra0,sm_ChrArc0]"
+      },
+      {
+        "check": "all-2: P2 looks the same in P1's game",
+        "passed": true,
+        "detail": "6 actors, 13 animations, 49 effects, 11 thrown things"
+      },
+      {
+        "check": "all-2: nothing is left on in P1's game",
+        "passed": true,
+        "detail": "0 kinds of effect on, all there before or on in the other game too"
+      },
+      {
+        "check": "the Lilliputs from sm_ChrPng0 to sm_ChrBma0 are in both games",
+        "passed": true,
+        "detail": "[sm_ChrPng0,sm_ChrTrc0,sm_ChrBlc0,sm_ChrJan0,sm_ChrBma0] as [sm_ChrPng0,sm_ChrTrc0,sm_ChrBlc0,sm_ChrJan0,sm_ChrBma0]"
+      },
+      {
+        "check": "all-3: P2 looks the same in P1's game",
+        "passed": true,
+        "detail": "6 actors, 13 animations, 21 effects, 0 thrown things"
+      },
+      {
+        "check": "all-3: nothing is left on in P1's game",
+        "passed": true,
+        "detail": "0 kinds of effect on, all there before or on in the other game too"
+      },
+      {
+        "check": "the Lilliputs from sm_ChrCle0 to sm_ChrMal0 are in both games",
+        "passed": true,
+        "detail": "[sm_ChrCle0,sm_ChrLio0,sm_ChrHtm0,sm_ChrWin0,sm_ChrMal0] as [sm_ChrCle0,sm_ChrLio0,sm_ChrHtm0,sm_ChrWin0,sm_ChrMal0]"
+      },
+      {
+        "check": "all-4: P2 looks the same in P1's game",
+        "passed": true,
+        "detail": "6 actors, 19 animations, 32 effects, 2 thrown things"
+      },
+      {
+        "check": "all-4: nothing is left on in P1's game",
+        "passed": true,
+        "detail": "0 kinds of effect on, all there before or on in the other game too"
+      },
+      {
+        "check": "the Lilliputs from sm_ChrAng0 to sm_ChrChu0 are in both games",
+        "passed": true,
+        "detail": "[sm_ChrAng0,sm_ChrHld0,sm_ChrKma0,sm_ChrKib0,sm_ChrChu0] as [sm_ChrAng0,sm_ChrHld0,sm_ChrKma0,sm_ChrKib0,sm_ChrChu0]"
+      },
+      {
+        "check": "all-5: P2 looks the same in P1's game",
+        "passed": true,
+        "detail": "6 actors, 19 animations, 36 effects, 4 thrown things"
+      },
+      {
+        "check": "all-5: nothing is left on in P1's game",
+        "passed": true,
+        "detail": "0 kinds of effect on, all there before or on in the other game too"
+      },
+      {
+        "check": "the Lilliputs from sm_ChrRon0 to sm_ChrLtn0 are in both games",
+        "passed": true,
+        "detail": "[sm_ChrRon0,sm_ChrHpy0,sm_ChrWty0,sm_ChrFry0,sm_ChrLtn0] as [sm_ChrRon0,sm_ChrHpy0,sm_ChrWty0,sm_ChrFry0,sm_ChrLtn0]"
+      },
+      {
+        "check": "all-6: P2 looks the same in P1's game",
+        "passed": true,
+        "detail": "6 actors, 22 animations, 28 effects, 3 thrown things"
+      },
+      {
+        "check": "all-6: nothing is left on in P1's game",
+        "passed": true,
+        "detail": "0 kinds of effect on, all there before or on in the other game too"
+      },
+      {
+        "check": "the Lilliputs from sm_ChrDno0 to sm_ChrCsr0 are in both games",
+        "passed": true,
+        "detail": "[sm_ChrDno0,sm_ChrDgn0,sm_ChrDgn2,sm_ChrDgn4,sm_ChrCsr0] as [sm_ChrDno0,sm_ChrDgn0,sm_ChrDgn2,sm_ChrDgn4,sm_ChrCsr0]"
+      },
+      {
+        "check": "all-7: P2 looks the same in P1's game",
+        "passed": true,
+        "detail": "6 actors, 14 animations, 31 effects, 4 thrown things"
+      },
+      {
+        "check": "all-7: nothing is left on in P1's game",
+        "passed": true,
+        "detail": "0 kinds of effect on, all there before or on in the other game too"
+      },
+      {
+        "check": "the Lilliputs from sm_ChrTme0 to sm_ChrJck0 are in both games",
+        "passed": true,
+        "detail": "[sm_ChrTme0,sm_ChrPlt0,sm_ChrKng0,sm_ChrQen0,sm_ChrJck0] as [sm_ChrTme0,sm_ChrPlt0,sm_ChrKng0,sm_ChrQen0,sm_ChrJck0]"
+      },
+      {
+        "check": "all-8: P2 looks the same in P1's game",
+        "passed": true,
+        "detail": "6 actors, 11 animations, 30 effects, 3 thrown things"
+      },
+      {
+        "check": "all-8: nothing is left on in P1's game",
+        "passed": true,
+        "detail": "0 kinds of effect on, all there before or on in the other game too"
+      },
+      {
+        "check": "the Lilliputs from sm_ChrAce0 to sm_ChrGyr0 are in both games",
+        "passed": true,
+        "detail": "[sm_ChrAce0,sm_ChrGlv0,sm_ChrKid0,sm_ChrAml0,sm_ChrGyr0] as [sm_ChrAce0,sm_ChrGlv0,sm_ChrKid0,sm_ChrAml0,sm_ChrGyr0]"
+      },
+      {
+        "check": "all-9: P2 looks the same in P1's game",
+        "passed": true,
+        "detail": "6 actors, 11 animations, 46 effects, 5 thrown things"
+      },
+      {
+        "check": "all-9: nothing is left on in P1's game",
+        "passed": true,
+        "detail": "1 kinds of effect on, all there before or on in the other game too"
+      },
+      {
+        "check": "the Lilliputs from sm_ChrMrn0 to sm_ChrHnz0 are in both games",
+        "passed": true,
+        "detail": "[sm_ChrMrn0,sm_ChrHnz0] as [sm_ChrMrn0,sm_ChrHnz0]"
+      },
+      {
+        "check": "all-10: P2 looks the same in P1's game",
+        "passed": true,
+        "detail": "3 actors, 10 animations, 14 effects, 1 thrown things"
+      },
+      {
+        "check": "all-10: nothing is left on in P1's game",
+        "passed": true,
+        "detail": "0 kinds of effect on, all there before or on in the other game too"
+      },
+      {
+        "check": "healed again: each looks the same in both games",
+        "passed": true,
+        "detail": "P1 ChrNoa3 HP 100/100 [sm_ChrRat0,sm_ChrLut0,sm_ChrJan0]; P2 ChrZip1 HP 75/75 [sm_ChrMrn0,sm_ChrHnz0]; bars 1.00 and 1.00"
+      },
+      {
+        "check": "every effect sent was one the other game knows",
+        "passed": true,
+        "detail": "P1's game made 428 of 428, P2's 69 of 69"
+      },
+      {
+        "check": "the server's own Noah is in neither game",
+        "passed": true,
+        "detail": "the server has 3 with its own, each game only the two players"
+      },
+      {
+        "check": "the run stays out of both players' own saves",
+        "passed": true,
+        "detail": "unchanged since town: 53962A1FD655, 53962A1FD655"
+      },
+      {
+        "check": "back in town: each looks the same in both games",
+        "passed": true,
+        "detail": "P1 ChrNoa3 HP 100/100 []; P2 ChrZip1 HP 75/75 []"
+      },
+      {
+        "check": "the run's Lilliputs are gone",
+        "passed": true,
+        "detail": "nobody has Lilliputs in town"
+      },
+      {
+        "check": "a delayed effect from another room is dropped",
+        "passed": true,
+        "detail": "party: stale fault=none events=0->0 shown=0->0; looping=0"
+      },
+      {
+        "check": "P2's looping effect is shown in P1's game before disconnect",
+        "passed": true,
+        "detail": "party: loop on Pfb_Ef_ChrZip1_Barrier00; looping=1"
+      },
+      {
+        "check": "P2's halo left with P2",
+        "passed": true,
+        "detail": "nothing of P2 is left in P1's game"
+      },
+      {
+        "check": "P2's looping effect ended when P2 disconnected",
+        "passed": true,
+        "detail": "looping=0, Pfb_Ef_ChrZip1_Barrier00 still on: False"
+      },
+      {
+        "check": "after P2 came back: each looks the same in both games",
+        "passed": true,
+        "detail": "P1 ChrNoa3 HP 100/100 []; P2 ChrZip1 HP 75/75 []"
+      },
+      {
+        "check": "the server log names each look",
+        "passed": true,
+        "detail": "Players: P2 wears skinz with no Lilliputs, HP 75/75"
+      },
+      {
+        "check": "no complaint from the mod about looks or effects",
+        "passed": true,
+        "detail": "both game logs are clean"
+      },
+      {
+        "check": "no Steam ID reached a log",
+        "passed": true,
+        "detail": "server and game logs name slots only"
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC: the names above the heads came from the test driver, as did the slow link and the lost HP. Hits, damage and enemies are v0.5.2-b, encounters step 11."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-party-bepinex.log",
+      "01-party-driver-trace.log",
+      "01-party-watchdog-status.txt",
+      "01-party-watchdog.log",
+      "01-party-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "looks-all-1-P1.log",
+      "looks-all-1-P2.log",
+      "looks-all-10-P1.log",
+      "looks-all-10-P2.log",
+      "looks-all-2-P1.log",
+      "looks-all-2-P2.log",
+      "looks-all-3-P1.log",
+      "looks-all-3-P2.log",
+      "looks-all-4-P1.log",
+      "looks-all-4-P2.log",
+      "looks-all-5-P1.log",
+      "looks-all-5-P2.log",
+      "looks-all-6-P1.log",
+      "looks-all-6-P2.log",
+      "looks-all-7-P1.log",
+      "looks-all-7-P2.log",
+      "looks-all-8-P1.log",
+      "looks-all-8-P2.log",
+      "looks-all-9-P1.log",
+      "looks-all-9-P2.log",
+      "looks-attack-both-P1.log",
+      "looks-attack-both-P2.log",
+      "looks-attack-p1-P1.log",
+      "looks-attack-p1-P2.log",
+      "looks-attack-p2-P1.log",
+      "looks-attack-p2-P2.log",
+      "looks-attack-slow-P1.log",
+      "looks-attack-slow-P2.log",
+      "looks-town-P1.log",
+      "looks-town-P2.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-party.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

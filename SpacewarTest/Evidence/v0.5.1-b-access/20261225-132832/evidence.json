@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 1,
+  "step": "05",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S18",
+    "S33",
+    "S35",
+    "D8"
+  ],
+  "timestampUtc": "2026-12-25T13:34:31.4127559Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "1B56FC20C0CA21FF1691DC13869B82F22C776E9A04200507CB30AD38A7175D9C",
+    "noahCoopShort": "1B56FC20C0CA",
+    "testDriverSha256": "7820EF3D3C1B745FBE063B1E72D89B9858CB32928C3A8CC2F94040F816288BA4",
+    "testDriverShort": "7820EF3D3C1B",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "player-4:player",
+      "server-5:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 131992,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-25T13:28:36.2303203Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 32208,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T13:29:08.9973560Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 133064,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T13:29:17.9553352Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-4",
+        "role": "player",
+        "pid": 70348,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T13:29:38.5444274Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-5",
+        "role": "server",
+        "pid": 135148,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-132832\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-132832\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\2a9e5e5db0fb418f9db0df0ce3088187\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-132832\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-132832\\Watch\\server\"",
+        "startedUtc": "2026-12-25T13:31:49.0619149Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261225-132832 (LauncherHosting, step 05). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "A game that reached the server may join only with matching versions, an account Steam confirms, P1's friendship and invitation for a guest, and that player's own tutorial finished. Each is refused alone, with what to do."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "EC87B46FF0E4",
+      "noahCoop": "1B56FC20C0CA",
+      "driver": "7820EF3D3C1B"
+    },
+    "checks": [
+      {
+        "check": "P1 may join with a Steam account that Steam confirmed",
+        "passed": true,
+        "detail": "P1 needs neither friendship nor an invitation"
+      },
+      {
+        "check": "the server reads P1's real friends list",
+        "passed": true,
+        "detail": "a real friend is recognized, a stranger is not (no name or ID logged)"
+      },
+      {
+        "check": "mod versions play together only when listed",
+        "passed": true,
+        "detail": "mods same=Allowed unlisted=ModVersion host-lists-guest=Allowed guest-lists-host=Allowed"
+      },
+      {
+        "check": "a game without a mod version is never compatible",
+        "passed": true,
+        "detail": "unnamed mods guest=ModVersion host=ModVersion both=ModVersion blank-entries=ModVersion listed-anyway=ModVersion"
+      },
+      {
+        "check": "a guest whose own tutorial is unfinished is refused",
+        "passed": true,
+        "detail": "refused: Tutorial; not in the lobby; P2 was told why"
+      },
+      {
+        "check": "P2's game reads its own save as unfinished",
+        "passed": true,
+        "detail": "read natively in P2's game"
+      },
+      {
+        "check": "nothing finished the tutorial for P2",
+        "passed": true,
+        "detail": "P2's save is byte for byte the same"
+      },
+      {
+        "check": "a lobby ID alone lets nobody in",
+        "passed": true,
+        "detail": "refused: NotFriend; not in the lobby; P2 was told why"
+      },
+      {
+        "check": "an invitation without friendship is not enough",
+        "passed": true,
+        "detail": "refused: NotFriend; not in the lobby; P2 was told why"
+      },
+      {
+        "check": "friendship without an invitation is not enough",
+        "passed": true,
+        "detail": "refused: NotInvited; not in the lobby; P2 was told why"
+      },
+      {
+        "check": "an invited friend may join while already waiting",
+        "passed": true,
+        "detail": "allowed, in the lobby and attached"
+      },
+      {
+        "check": "P1's unfinished tutorial is P1's own refusal",
+        "passed": true,
+        "detail": "P1 refused, P2 still allowed"
+      },
+      {
+        "check": "an account Steam does not confirm is refused (bad ticket)",
+        "passed": true,
+        "detail": "friend, invited and tutorial finished, still refused"
+      },
+      {
+        "check": "a real ticket lets the same game back in (bad)",
+        "passed": true,
+        "detail": "allowed, in the lobby and attached"
+      },
+      {
+        "check": "an account Steam does not confirm is refused (none ticket)",
+        "passed": true,
+        "detail": "friend, invited and tutorial finished, still refused"
+      },
+      {
+        "check": "a real ticket lets the same game back in (none)",
+        "passed": true,
+        "detail": "allowed, in the lobby and attached"
+      },
+      {
+        "check": "an older protocol is refused with what to do",
+        "passed": true,
+        "detail": "Protocol: Your co-op mod is too old for this host. Update it"
+      },
+      {
+        "check": "a newer protocol is refused with what to do",
+        "passed": true,
+        "detail": "Protocol: The host's co-op mod is too old for yours. Ask the host to update it"
+      },
+      {
+        "check": "an older game is refused with what to do",
+        "passed": true,
+        "detail": "GameBuild: Your Little Noah is older than the host's. Update the game in Steam"
+      },
+      {
+        "check": "a newer game is refused with what to do",
+        "passed": true,
+        "detail": "GameBuild: The host's Little Noah is older than yours. Ask the host to update the game"
+      },
+      {
+        "check": "another build of the same game version is refused with what to do",
+        "passed": true,
+        "detail": "GameBuild: Both players should update Little Noah in Steam"
+      },
+      {
+        "check": "an older mod that is not listed is refused with what to do",
+        "passed": true,
+        "detail": "ModVersion: Your co-op mod is too old for this host. Update it"
+      },
+      {
+        "check": "a newer mod that is not listed is refused with what to do",
+        "passed": true,
+        "detail": "ModVersion: The host's co-op mod is too old for yours. Ask the host to update it"
+      },
+      {
+        "check": "an empty mod version is refused with what to do",
+        "passed": true,
+        "detail": "ModVersion: Both players need the same version. (yours unknown, host"
+      },
+      {
+        "check": "no mod version at all is refused with what to do",
+        "passed": true,
+        "detail": "ModVersion: Both players need the same version. (yours unknown, host"
+      },
+      {
+        "check": "a newer mod that lists the host's version may join",
+        "passed": true,
+        "detail": "allowed, in the lobby and attached"
+      },
+      {
+        "check": "the same versions may join again",
+        "passed": true,
+        "detail": "allowed, in the lobby and attached"
+      },
+      {
+        "check": "an invitation can be taken back",
+        "passed": true,
+        "detail": "P2 is detached"
+      },
+      {
+        "check": "and given again",
+        "passed": true,
+        "detail": "allowed, in the lobby and attached"
+      },
+      {
+        "check": "an invited friend needs no new invitation after a crash",
+        "passed": true,
+        "detail": "allowed, in the lobby and attached"
+      },
+      {
+        "check": "the kept invitation was what let P2 in",
+        "passed": true,
+        "detail": "without it the restarted server refuses P2"
+      },
+      {
+        "check": "a newer connection takes the confirmation from the earlier one",
+        "passed": true,
+        "detail": "access: sessions connections=3 stand-ins=0 confirmed=1 accounts=1"
+      },
+      {
+        "check": "the replaced player is told why",
+        "passed": true,
+        "detail": "P1's game says so"
+      },
+      {
+        "check": "the replaced connection cannot take it back by asking",
+        "passed": true,
+        "detail": "still replaced after 12 s"
+      },
+      {
+        "check": "it counts again once the newer one is gone",
+        "passed": true,
+        "detail": "after the server forgot the silent one, with Steam confirming it anew"
+      },
+      {
+        "check": "a replaced guest leaves and is told why",
+        "passed": true,
+        "detail": "P2 out, P1's newer connection in"
+      },
+      {
+        "check": "the checks changed no personal save",
+        "passed": true,
+        "detail": "P1's and P2's saves are byte for byte the same"
+      },
+      {
+        "check": "no Steam ID reached a log",
+        "passed": true,
+        "detail": "server and game logs name attachments only"
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account: P2 is judged as a stand-in player whose friendship the test sets, while Steam confirms the real account. Other versions and P1's unfinished tutorial are reported by the driver. The invitation has no screen before v0.5.6-b. Taking a slot is step 06."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-before-crash-bepinex.log",
+      "01-before-crash-driver-trace.log",
+      "01-before-crash-watchdog-status.txt",
+      "01-before-crash-watchdog.log",
+      "01-before-crash-watchdog.txt",
+      "02-access-bepinex.log",
+      "02-access-driver-trace.log",
+      "02-access-watchdog-status.txt",
+      "02-access-watchdog.log",
+      "02-access-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "p2-tutorial-hang.log",
+      "p2-tutorial-mod.log",
+      "p2-tutorial-trace.log",
+      "server-01-before-crash.log",
+      "server-02-access.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

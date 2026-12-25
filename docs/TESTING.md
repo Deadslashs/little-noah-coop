@@ -1163,7 +1163,7 @@ Also repeat the existing crash, reload, invalid checkpoint, rollback approval an
 - **Additional unaffected v0.5.0-b live regressions (valid across Step 15):**
   - Startup, introduction, start command, slots (`776B2876BDED`): `Test-StartupGuards.ps1` ([20261221-154019](../SpacewarTest/Evidence/v0.5.0-b-startup-guards/20261221-154019/steps.log), VERIFIED), `Test-ServerStartup.ps1` ([20261221-154218](../SpacewarTest/Evidence/v0.5.0-b-startup/20261221-154218/steps.log), VERIFIED), `Test-HostIntroduction.ps1` ([20261221-154548](../SpacewarTest/Evidence/v0.5.0-b-introduction/20261221-154548/steps.log), VERIFIED), `Test-StartCommand.ps1` ([20261221-155055](../SpacewarTest/Evidence/v0.5.0-b-start/20261221-155055/steps.log), VERIFIED), `Test-SlotSessions.ps1` ([20261221-155649](../SpacewarTest/Evidence/v0.5.0-b-slots/20261221-155649/steps.log), VERIFIED).
   - Story, boss trace, stop/recovery, watchdog, empty-session edges, Steam, lobby, launcher UI, continuous stage (`40BD6DC8C2A2` / `2622228A144E`): `Test-StoryPhase.ps1 -Save both` ([20261221-161406](../SpacewarTest/Evidence/v0.5.0-b-story/20261221-161406/steps.log), PASS), `Test-BossDefeat.ps1 -Save early -Boss stg_0103_nb_` ([20261221-162606](../SpacewarTest/Evidence/v0.5.0-b-boss/20261221-162606/steps.log), PASS), `Test-StopHosting.ps1` ([20261221-163952](../SpacewarTest/Evidence/v0.5.0-b-stop/20261221-163952/steps.log), VERIFIED), `Test-StopRecovery.ps1` ([20261221-164342](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261221-164342/steps.log), VERIFIED), `Test-Watchdog.ps1` ([20261221-165420](../SpacewarTest/Evidence/v0.5.0-b-watchdog/20261221-165420/steps.log), VERIFIED, longest heartbeat gap 1.3 s of 10 s), `Test-EmptyEdges.ps1` ([20261221-170719](../SpacewarTest/Evidence/v0.5.0-b-empty-edges/20261221-170719/steps.log), VERIFIED), `Test-SteamServer.ps1` ([20261221-172150](../SpacewarTest/Evidence/v0.5.0-b-steam/20261221-172150/steps.log), PASS), `Test-LobbyServer.ps1` ([20261221-172255](../SpacewarTest/Evidence/v0.5.0-b-lobby/20261221-172255/steps.log), PASS), `Test-Launcher.ps1` ([20261221-172433](../SpacewarTest/Evidence/v0.5.0-b-launcher/20261221-172433/steps.log), VERIFIED across all 11 phases), `Test-StageRun.ps1` ([20261221-173724](../SpacewarTest/Evidence/v0.5.0-b-stage/20261221-173724/steps.log), PASS).
-- **Historical evidence note:** `Test-ServerInfrastructure.ps1 -RequireBaseline` still flags the historical Step 03 diagnostic run `InterruptedWrite/20261217-042318` (preserved as history; see Step 03 above).
+- **Historical evidence note:** `Test-ServerInfrastructure.ps1 -RequireBaseline` flagged the historical Step 03 diagnostic run `InterruptedWrite/20261217-042318` (preserved as history; see Step 03 above) until v0.5.1-b step 19, which counts such runs as failed attempts.
 
 ### Step 16 resource usage (S28)
 
@@ -1908,6 +1908,100 @@ The first build of this correction let go of the pause every few seconds, becaus
 Affected earlier tests on this build: [Pause](../SpacewarTest/Evidence/v0.5.1-b-pause/20261225-113136/steps.log) 38, [Cancel](../SpacewarTest/Evidence/v0.5.1-b-cancel/20261225-104246/steps.log) 24, [Empty](../SpacewarTest/Evidence/v0.5.1-b-empty/20261225-110933/steps.log) 25, [Link](../SpacewarTest/Evidence/v0.5.1-b-link/20261225-111434/steps.log) 37, [checkpoints](../SpacewarTest/Evidence/v0.5.0-b-checkpoints/20261225-104638/steps.log) 27, [watchdog](../SpacewarTest/Evidence/v0.5.0-b-watchdog/20261225-105635/steps.log) 25 and [stop and recovery](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261225-112059/steps.log) 26. Pause and Cancel now expect the world to stand still while a failed save comes first. One run each of Controls and Pause was stopped by the test PC's graphics driver and repeated.
 
 As before this step, nobody who has left can come in while a failed save waits.
+
+### v0.5.1-b step 19: the full regression suite
+
+**Result (2026-12-25, sandbox).** Every test of the server and of the two-player session passed on one build: `NoahCoop.dll` `1B56FC20C0CA`, `NoahTestDriver.dll` `7820EF3D3C1B`, `NoahCoopLauncher.exe` `EC87B46FF0E4`, from commit `7310c012`. Exit needed three runs (below). The original saves are unchanged after every run, the mod logged no error and no log holds a Steam ID.
+
+**Setup.** One PC, one test at a time. The launcher starts the server, then P1's and P2's games open. Both games share one Steam account, with stand-in accounts for the lobby. Each game has its own copy and profile.
+
+**P1, P2 and the server together.** The pictures of both windows and the logs of all three were checked for each.
+
+| Test | Checks |
+|---|---|
+| [Three separate games](../SpacewarTest/Evidence/v0.5.1-b-setup/20261225-131446/steps.log) | 63 |
+| [Tutorial](../SpacewarTest/Evidence/v0.5.1-b-tutorial/20261225-131938/steps.log) | 12 |
+| [Hosting from the launcher](../SpacewarTest/Evidence/v0.5.1-b-hosting/20261225-132144/steps.log) | 17 |
+| [Lobby](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261225-132424/steps.log) | 23 |
+| [Who can join](../SpacewarTest/Evidence/v0.5.1-b-access/20261225-132832/steps.log) | 38 |
+| [Admission in town](../SpacewarTest/Evidence/v0.5.1-b-slots/20261225-133437/steps.log) | 33 |
+| [Starting a run](../SpacewarTest/Evidence/v0.5.1-b-start/20261225-134120/steps.log) | 22 |
+| [Reserved places](../SpacewarTest/Evidence/v0.5.1-b-reserve/20261225-135007/steps.log) | 26 |
+| [Movement, also over a slow link](../SpacewarTest/Evidence/v0.5.1-b-move/20261225-140030/steps.log) | 36 |
+| [Encounters off camera](../SpacewarTest/Evidence/v0.5.1-b-encounter/20261225-140516/steps.log) | 24 |
+| [Lost link](../SpacewarTest/Evidence/v0.5.1-b-link/20261225-141041/steps.log) | 37 |
+| [Both views of the party](../SpacewarTest/Evidence/v0.5.1-b-party/20261225-141707/steps.log) | 100 |
+| [Steam outage](../SpacewarTest/Evidence/v0.5.1-b-steam/20261225-142433/steps.log) | 22 |
+| [P1 leaves and returns, then P2 leaves](../SpacewarTest/Evidence/v0.5.1-b-exit/20261225-171131/steps.log) | 35 |
+| [Empty and inactive](../SpacewarTest/Evidence/v0.5.1-b-empty/20261225-144013/steps.log) | 25 |
+| [Shared pause](../SpacewarTest/Evidence/v0.5.1-b-pause/20261225-144509/steps.log) | 38 |
+| [Requests end when a player leaves](../SpacewarTest/Evidence/v0.5.1-b-cancel/20261225-145208/steps.log) | 24 |
+| [Host recovery controls](../SpacewarTest/Evidence/v0.5.1-b-controls/20261225-145556/steps.log) | 27 |
+
+**Server baseline.** A dash means that the test records one result, not a count.
+
+| Test | Checks |
+|---|---|
+| [Headless server](../SpacewarTest/Evidence/v0.5.0-b-server/20261225-124655/steps.log) | - |
+| [Startup](../SpacewarTest/Evidence/v0.5.0-b-startup/20261225-124828/steps.log) | 54 |
+| [Startup guards](../SpacewarTest/Evidence/v0.5.0-b-startup-guards/20261225-125146/steps.log) | 12 |
+| [Introduction](../SpacewarTest/Evidence/v0.5.0-b-introduction/20261225-125332/steps.log) | 44 |
+| [Slot sessions](../SpacewarTest/Evidence/v0.5.0-b-slots/20261225-125813/steps.log) | 68 |
+| [Start command](../SpacewarTest/Evidence/v0.5.0-b-start/20261225-130552/steps.log) | 31 |
+| [Readiness](../SpacewarTest/Evidence/v0.5.1-b-readiness/20261225-131136/steps.log) | 18 |
+| [Lobby service](../SpacewarTest/Evidence/v0.5.0-b-lobby/20261225-131306/steps.log) | - |
+| [Steam service](../SpacewarTest/Evidence/v0.5.0-b-steam/20261225-131357/steps.log) | - |
+| [Checkpoints](../SpacewarTest/Evidence/v0.5.0-b-checkpoints/20261225-150237/steps.log) | 27 |
+| [Watchdog](../SpacewarTest/Evidence/v0.5.0-b-watchdog/20261225-151215/steps.log) | 25 |
+| [Stop and recovery](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261225-152501/steps.log) | 26 |
+| [Stop Hosting](../SpacewarTest/Evidence/v0.5.0-b-stop/20261225-153528/steps.log) | 14 |
+| [Empty edges](../SpacewarTest/Evidence/v0.5.0-b-empty-edges/20261225-153903/steps.log) | 32 |
+| [Launcher](../SpacewarTest/Evidence/v0.5.0-b-launcher/20261225-155300/steps.log) | 59 |
+| [Second-stage restart](../SpacewarTest/Evidence/v0.5.0-b-stage2-restart/20261225-160557/steps.log) | 4 |
+| [Saves](../SpacewarTest/Evidence/v0.5.0-b-saves/20261225-160730/steps.log) | - |
+| [Story scenes](../SpacewarTest/Evidence/v0.5.0-b-story/20261225-163602/steps.log) | - |
+| [Boss defeat](../SpacewarTest/Evidence/v0.5.0-b-boss/20261225-164347/steps.log) | - |
+| [Three stages and the first boss](../SpacewarTest/Evidence/v0.5.0-b-stage/20261225-164713/steps.log) | - |
+| [Resource use](../SpacewarTest/Evidence/v0.5.0-b-resources/20261225-170915/steps.log) | - |
+
+The eight failure cases passed again: [SeedFailure](../SpacewarTest/Evidence/v0.5.0-b-failures/SeedFailure/20261225-161749/evidence.json), [RefusedSave](../SpacewarTest/Evidence/v0.5.0-b-failures/RefusedSave/20261225-162347/evidence.json), [InterruptedWrite](../SpacewarTest/Evidence/v0.5.0-b-failures/InterruptedWrite/20261225-162506/evidence.json), [UnreadyProbe](../SpacewarTest/Evidence/v0.5.0-b-failures/UnreadyProbe/20261225-162557/evidence.json), [UnknownPrompt](../SpacewarTest/Evidence/v0.5.0-b-failures/UnknownPrompt/20261225-162621/evidence.json), [StallWatchdog](../SpacewarTest/Evidence/v0.5.0-b-failures/StallWatchdog/20261225-162715/evidence.json), [DriverDisabled](../SpacewarTest/Evidence/v0.5.0-b-failures/DriverDisabled/20261225-162748/evidence.json), [SteamDrop](../SpacewarTest/Evidence/v0.5.0-b-failures/SteamDrop/20261225-162831/evidence.json).
+
+Without a live game: the launcher's 30 unit checks, the package, the boss and Save & Quit recordings, the resource checker's self-test, the launcher's look and the replay of all recorded failures.
+
+**Latency.** Both players walk at once. The figures are how far the picture of the other player is behind, and how far the server is behind.
+
+| Link, each way | Other player's game | Server |
+|---|---|---|
+| Same PC | 70-90 ms | 30 ms |
+| 100 ms, up to 40 ms uneven, 2% lost | 360 ms | 150-160 ms |
+| 250 ms, up to 150 ms uneven, 10% lost | 670-680 ms | 350 ms |
+
+Nobody left the walked path by more than 0.05 units, and the delay went back to normal afterwards.
+
+**Resource use at native timing.** Measured on an i9-14900KF with 31.8 GB RAM. Samples every 5 s in 14 of the two-player tests:
+
+| Copy | Processor cores, average | Peak working set |
+|---|---|---|
+| Server, no graphics | 1.39 | 822 MB |
+| P1's game | 0.52 | 1,642 MB |
+| P2's game | 0.53 | 1,414 MB |
+
+Alone, the server used 1.59 cores in town, 1.55 in a run and 1.45 with an empty session, with at most 1.1 s between heartbeats. That is close to v0.5.0-b (1.64, 1.57 and 1.55). Over all tests 5,107 samples were taken; the only ones that found a game not responding are 11 from the graphics driver failure below. Another game was open on the PC throughout. Frame times were not measured.
+
+**Failures and repeats.**
+
+- Exit, [first run](../SpacewarTest/Evidence/v0.5.1-b-exit/20261225-143229/steps.log): 34 of 35 checks. The server's own Steam connection broke for 8 s just as a stranger asked for P1's place, so the stranger was told "Checking" and not "Full". The server let nobody in, kept its Steam ID and was not restarted.
+- Exit, [second run](../SpacewarTest/Evidence/v0.5.1-b-exit/20261225-161155/steps.log): P1's game froze after 21 passed checks, together with three errors of the test PC's graphics driver.
+- Exit, [third run](../SpacewarTest/Evidence/v0.5.1-b-exit/20261225-171131/steps.log): all 35 checks.
+- `Test-ServerInfrastructure.ps1` stopped at recorded runs that had failed in v0.5.0-b. It now checks them, counts them as failed attempts and never uses them as a baseline. This is the only change of the step. The mod and the launcher are unchanged.
+- The full stage took 22 minutes, not 10. The test's bot looked for the last enemies of one room for 12 minutes; the server kept running normally.
+
+**Not covered.**
+
+- Two PCs. Both players' games, a real network and two Steam accounts are release checks for v0.5.6-b. Latency here is simulated.
+- Combat and loot between two players. The older two-game scripts (Spawns, RoomClear, Leave, Events, Effects, Pose, Fliers, Stages) test them without the server and belong to v0.5.2-b and later. They were not run.
+- The pause buttons were sent as key readings, not pressed on a controller.
+- The open points of steps 14 to 18 stand.
 
 ### Second PC: first runs on another processor
 

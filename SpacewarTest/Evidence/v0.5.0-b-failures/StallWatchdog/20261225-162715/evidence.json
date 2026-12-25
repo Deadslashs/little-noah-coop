@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "ServerFailure-StallWatchdog",
+  "decisions": [
+    "S10",
+    "S21"
+  ],
+  "timestampUtc": "2026-12-25T16:27:41.9444824Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "1B56FC20C0CA21FF1691DC13869B82F22C776E9A04200507CB30AD38A7175D9C",
+    "noahCoopShort": "1B56FC20C0CA",
+    "testDriverSha256": "7820EF3D3C1B745FBE063B1E72D89B9858CB32928C3A8CC2F94040F816288BA4",
+    "testDriverShort": "7820EF3D3C1B",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_FAILURE_AUDIT",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 113260,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-25T16:27:16.6814060Z",
+        "stoppedUtc": "2026-12-25T16:27:40.2475602Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 758.2,
+        "cpuSeconds": 18.14,
+        "respondingSamples": 41,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261225-162715 (ServerFailure-StallWatchdog, step 03). NoahCoop=1B56FC20C0CA TestDriver=7820EF3D3C1B",
+    "run1 server started without graphics, pid 113260",
+    "command: failstall 6500"
+  ],
+  "expectations": [
+    "Report zero false HANG entries during normal headless startup and loading.",
+    "Record a watchdog HANG entry in NoahCoop-hang.log when the Unity main thread stalls for >=5 seconds, then resume cleanly (S21)."
+  ],
+  "observed": {
+    "expectedWatchdogHangs": true,
+    "hangsBeforeInjection": 0,
+    "hangsAfterInjection": 1,
+    "lastHangEntry": "19:27:35 HANG: no frame for 5s after frame 13759. Main thread is in: game (entered after: PhaseProbe)"
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 1,
+    "files": [
+      "evidence.json",
+      "run1-hang.log",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

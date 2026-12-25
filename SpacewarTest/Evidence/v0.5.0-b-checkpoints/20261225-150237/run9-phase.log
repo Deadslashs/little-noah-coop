@@ -1,0 +1,25 @@
+# NoahCoop 0.5.2 phase probe, started 2026-12-25 18:07:39
+# time | role | event | details
+    0.00 | solo  | start      | state=ReturnTitle reserve=- scene=BootScene dungeon=- seed=0 stage=- map=- player=none remote=none
+    0.17 | solo  | flags      | supply:->off/unpaid/-
+    0.28 | solo  | flags      | scene:BootScene->LogoScene
+    6.23 | solo  | flags      | scene:LogoScene->TitleScene
+   12.39 | solo  | request    | Reserve(EnterDungeon) together=False
+   12.40 | solo  | flags      | supply:off/unpaid/-->off/unpaid/sl0101
+   12.48 | solo  | phase      | state:ReturnTitle->Main (pre=Enter next=Max) reserve:-->EnterDungeon started:False->True freeplay:False->True dungeon:-->d0001 stage:-->stg_0101_n GameManager=NEW player=20196C02D20(was none)
+   12.48 | solo  | phase      | state:Main->EnterDungeon (pre=Main next=Max) reserve:EnterDungeon->- loading:False->True freeplay:True->False
+   12.51 | solo  | flags      | loading:True->False
+   12.96 | solo  | request    | Reserve(EnterStage) together=False
+   12.96 | solo  | phase      | state:EnterDungeon->EnterStage (pre=EnterDungeon next=Max)
+   12.96 | solo  | request    | Reserve(MapJump) together=False
+   12.96 | solo  | flags      | reserve:-->MapJump loading:False->True
+   13.17 | solo  | phase      | state:EnterStage->MapJump (pre=EnterStage next=Max) reserve:MapJump->- loading:True->False
+   13.18 | solo  | room       | scene:TitleScene->Empty map:-->ma_0101_A_sta mapkey:-->6
+   13.21 | solo  | flags      | scene:Empty->01_01_Nea_A_Ent
+   13.33 | solo  | phase      | state:MapJump->Main (pre=MapJump next=Max) freeplay:False->True
+   15.40 | solo  | request    | Reserve(MapJump) together=False
+   15.40 | solo  | phase      | state:Main->MapJump (pre=Main next=Max) freeplay:True->False seed:0->265859842
+   15.90 | solo  | flags      | scene:01_01_Nea_A_Ent->Empty
+   15.90 | solo  | room       | map:ma_0101_A_sta->ma_0101_A_cry_3 mapkey:6->1
+   15.91 | solo  | flags      | scene:Empty->01_01_Nea_A_Treasure_01
+   16.03 | solo  | phase      | state:MapJump->Main (pre=MapJump next=Max) freeplay:False->True

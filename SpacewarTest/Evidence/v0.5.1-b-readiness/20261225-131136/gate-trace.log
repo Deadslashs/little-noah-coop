@@ -1,0 +1,129 @@
+2026-12-25T13:11:39.5086274Z FAILAUDIT enabled
+2026-12-25T13:11:39.5315988Z failgate: world on; failing=[saves,world,noah,steam,network] ready=False everReady=False declined=0 answered=0 status="starting" state= room=/ free=
+2026-12-25T13:11:40.6986106Z failreserve: trigger OpenMenu LogoMenu/ noah at  state= room=/ free=
+2026-12-25T13:11:47.7354139Z failreserve: trigger OpenMenu TitleMenu/ noah at  state= room=/ free=
+2026-12-25T13:11:48.2457604Z failreserve: trigger OpenMenu CommonWindow/ noah at  state= room=/ free=
+2026-12-25T13:11:48.2459126Z failreserve: trigger OpenMenu LoadMenu/ noah at  state= room=/ free=
+2026-12-25T13:11:49.6339071Z failreserve: MapJumpTarget noah at  state= room=/ free=
+2026-12-25T13:11:50.2589257Z failreserve: trigger AfterMapJump Town0001/ noah at (10.64, 0.02, 0.00) state=MapJump room=/Town0001 free=False
+2026-12-25T13:11:50.2611848Z failreserve: trigger EnterFree / noah at (10.64, 0.02, 0.00) state=Main room=/Town0001 free=True
+2026-12-25T13:11:51.2591121Z Command failgate status
+2026-12-25T13:11:51.2857159Z failgate: status; failing=[world] ready=False everReady=False declined=0 answered=0 status="starting: Validating the world" state=Main room=/Town0001 free=True
+2026-12-25T13:12:01.2808782Z Command failgate status
+2026-12-25T13:12:01.2810518Z failgate: status; failing=[world] ready=False everReady=False declined=26 answered=0 status="starting: Validating the world" state=Main room=/Town0001 free=True
+2026-12-25T13:12:01.8845010Z Command failgate noah on
+2026-12-25T13:12:01.8846554Z failgate: noah on; failing=[world] ready=False everReady=False declined=26 answered=0 status="starting: Validating the world" state=Main room=/Town0001 free=True
+2026-12-25T13:12:02.2875297Z Command failgate world off
+2026-12-25T13:12:02.2876886Z failgate: world off; failing=[world,noah] ready=False everReady=False declined=26 answered=0 status="starting: Validating the world" state=Main room=/Town0001 free=True
+2026-12-25T13:12:02.8840943Z Command failgate status
+2026-12-25T13:12:02.8842964Z failgate: status; failing=[noah] ready=False everReady=False declined=26 answered=0 status="starting: Keeping the server's Noah out of play" state=Main room=/Town0001 free=True
+2026-12-25T13:12:06.0932820Z Command failgate status
+2026-12-25T13:12:06.0934541Z failgate: status; failing=[noah] ready=False everReady=False declined=33 answered=0 status="starting: Keeping the server's Noah out of play" state=Main room=/Town0001 free=True
+2026-12-25T13:12:06.6950129Z Command failtutorial open unknown
+2026-12-25T13:12:06.7011524Z failtutorial: tables: tutorial 10 (first tutorial0010), window 41 (first m_tutorial0040); first TutorialWindow trigger opens m_tutorial0140
+2026-12-25T13:12:06.7018292Z failreserve: MenuTarget noah at (10.6, 0.0, 0.0) state=Main room=/Town0001 free=True
+2026-12-25T13:12:06.7019040Z failtutorial: reserved the tutorial menu with content tut_not_in_game (unknown) state=Main room=/Town0001 free=True
+2026-12-25T13:12:06.8743573Z failreserve: trigger OpenMenu TutorialMenu/ noah at (10.64, 0.02, 0.00) state=Menu room=/Town0001 free=False
+2026-12-25T13:12:08.3006573Z Command failgate noah off
+2026-12-25T13:12:08.3008076Z failgate: noah off; failing=[noah,menu] ready=False everReady=False declined=33 answered=0 status="paused: Waiting for P1: a menu the server does not know is open (TutorialMenu id TutorialMenu state Opened, tutorial tut_not_in_game)" state=Menu room=/Town0001 free=False
+2026-12-25T13:12:08.8990614Z Command failgate status
+2026-12-25T13:12:08.8992081Z failgate: status; failing=[menu] ready=False everReady=False declined=33 answered=0 status="paused: Waiting for P1: a menu the server does not know is open (TutorialMenu id TutorialMenu state Opened, tutorial tut_not_in_game)" state=Menu room=/Town0001 free=False
+2026-12-25T13:12:12.1085083Z Command failgate status
+2026-12-25T13:12:12.1086198Z failgate: status; failing=[menu] ready=False everReady=False declined=40 answered=0 status="paused: Waiting for P1: a menu the server does not know is open (TutorialMenu id TutorialMenu state Opened, tutorial tut_not_in_game)" state=Menu room=/Town0001 free=False
+2026-12-25T13:12:12.5097734Z Command failsteam network-off
+2026-12-25T13:12:12.5107943Z failsteam: network suppressed=True
+2026-12-25T13:12:13.1111260Z Command failtutorial close
+2026-12-25T13:12:13.1161022Z failtutorial: closed id=TutorialMenu -> state=Close state=Menu room=/Town0001 free=False
+2026-12-25T13:12:13.2813414Z failreserve: trigger AfterMenu TutorialMenu/tut_not_in_game noah at (10.64, 0.02, 0.00) state=Menu room=/Town0001 free=False
+2026-12-25T13:12:13.2828871Z failreserve: trigger EnterFree / noah at (10.64, 0.02, 0.00) state=Main room=/Town0001 free=True
+2026-12-25T13:12:13.7130098Z Command failgate status
+2026-12-25T13:12:13.7131199Z failgate: status; failing=[menu,network] ready=False everReady=False declined=40 answered=0 status="paused: Waiting for P1: a menu the server does not know is open (TutorialMenu id TutorialMenu state Close, tutorial tut_not_in_game)" state=Main room=/Town0001 free=True
+2026-12-25T13:12:14.5139922Z Command failgate status
+2026-12-25T13:12:14.5141043Z failgate: status; failing=[network] ready=False everReady=False declined=40 answered=0 status="starting: Waiting for Steam networking" state=Main room=/Town0001 free=True
+2026-12-25T13:12:17.3215696Z Command failgate status
+2026-12-25T13:12:17.3216841Z failgate: status; failing=[network] ready=False everReady=False declined=40 answered=0 status="starting: Waiting for Steam networking" state=Main room=/Town0001 free=True
+2026-12-25T13:12:17.9249348Z Command failsteam refuse 50
+2026-12-25T13:12:17.9259663Z failsteam: refusing the next 50 logon attempt(s)
+2026-12-25T13:12:18.3229431Z Command failsteam logoff
+2026-12-25T13:12:18.3234064Z failsteam: LogOff requested (wasLoggedOn=True, beforeId=(type 4, ...0299)) state=Main room=/Town0001 free=True
+2026-12-25T13:12:18.9249413Z Command failgate status
+2026-12-25T13:12:18.9250545Z failgate: status; failing=[steam,network] ready=False everReady=False declined=40 answered=0 status="starting: Logging in to Steam" state=Main room=/Town0001 free=True
+2026-12-25T13:12:19.5257468Z Command failsteam network-on
+2026-12-25T13:12:19.5258100Z failsteam: network suppressed=False
+2026-12-25T13:12:19.9272112Z Command failgate status
+2026-12-25T13:12:19.9273373Z failgate: status; failing=[steam] ready=False everReady=False declined=47 answered=0 status="starting: Logging in to Steam" state=Main room=/Town0001 free=True
+2026-12-25T13:12:22.7325690Z Command failgate status
+2026-12-25T13:12:22.7327104Z failgate: status; failing=[steam] ready=False everReady=False declined=54 answered=0 status="starting: Logging in to Steam" state=Main room=/Town0001 free=True
+2026-12-25T13:12:23.3362400Z Command failgate saves on
+2026-12-25T13:12:23.3364957Z failgate: saves on; failing=[saves,steam] ready=False everReady=False declined=54 answered=0 status="starting: Logging in to Steam" state=Main room=/Town0001 free=True
+2026-12-25T13:12:23.7375685Z Command failsteam refuse 0
+2026-12-25T13:12:23.7376392Z failsteam: refusing the next 0 logon attempt(s)
+2026-12-25T13:12:24.3353795Z Command failgate status
+2026-12-25T13:12:24.3356126Z failgate: status; failing=[saves,steam] ready=False everReady=False declined=54 answered=0 status="starting: Saves do not point to the isolated folder" state=Main room=/Town0001 free=True
+2026-12-25T13:12:25.3369033Z Command failgate status
+2026-12-25T13:12:25.3370143Z failgate: status; failing=[saves,steam] ready=False everReady=False declined=54 answered=0 status="starting: Saves do not point to the isolated folder" state=Main room=/Town0001 free=True
+2026-12-25T13:12:26.3385104Z Command failgate status
+2026-12-25T13:12:26.3386204Z failgate: status; failing=[saves,steam] ready=False everReady=False declined=54 answered=0 status="starting: Saves do not point to the isolated folder" state=Main room=/Town0001 free=True
+2026-12-25T13:12:27.1402859Z Command failgate status
+2026-12-25T13:12:27.1403963Z failgate: status; failing=[saves,steam] ready=False everReady=False declined=54 answered=0 status="starting: Saves do not point to the isolated folder" state=Main room=/Town0001 free=True
+2026-12-25T13:12:28.1425848Z Command failgate status
+2026-12-25T13:12:28.1426920Z failgate: status; failing=[saves,steam] ready=False everReady=False declined=54 answered=0 status="starting: Saves do not point to the isolated folder" state=Main room=/Town0001 free=True
+2026-12-25T13:12:29.1449069Z Command failgate status
+2026-12-25T13:12:29.1450265Z failgate: status; failing=[saves,steam] ready=False everReady=False declined=54 answered=0 status="starting: Saves do not point to the isolated folder" state=Main room=/Town0001 free=True
+2026-12-25T13:12:30.1471927Z Command failgate status
+2026-12-25T13:12:30.1473259Z failgate: status; failing=[saves] ready=False everReady=False declined=54 answered=0 status="starting: Saves do not point to the isolated folder" state=Main room=/Town0001 free=True
+2026-12-25T13:12:30.5480535Z Command failgate status
+2026-12-25T13:12:30.5481729Z failgate: status; failing=[saves] ready=False everReady=False declined=54 answered=0 status="starting: Saves do not point to the isolated folder" state=Main room=/Town0001 free=True
+2026-12-25T13:12:33.7548745Z Command failgate status
+2026-12-25T13:12:33.7549870Z failgate: status; failing=[saves] ready=False everReady=False declined=61 answered=0 status="starting: Saves do not point to the isolated folder" state=Main room=/Town0001 free=True
+2026-12-25T13:12:34.3562660Z Command failgate status
+2026-12-25T13:12:34.3564368Z failgate: status; failing=[saves] ready=False everReady=False declined=61 answered=0 status="starting: Saves do not point to the isolated folder" state=Main room=/Town0001 free=True
+2026-12-25T13:12:34.9607693Z Command failgate saves off
+2026-12-25T13:12:34.9608994Z failgate: saves off; failing=[] ready=False everReady=False declined=61 answered=0 status="starting: Saves do not point to the isolated folder" state=Main room=/Town0001 free=True
+2026-12-25T13:12:35.5585474Z Command failgate status
+2026-12-25T13:12:35.5586527Z failgate: status; failing=[] ready=True everReady=True declined=61 answered=0 status="ready: Ready for players" state=Main room=/Town0001 free=True
+2026-12-25T13:12:36.1613206Z Command failgate noah on
+2026-12-25T13:12:36.1616403Z failgate: noah on; failing=[] ready=True everReady=True declined=61 answered=1 status="ready: Ready for players" state=Main room=/Town0001 free=True
+2026-12-25T13:12:36.3612420Z Command failgate status
+2026-12-25T13:12:36.3615004Z failgate: status; failing=[] ready=True everReady=True declined=61 answered=1 status="ready: Ready for players" state=Main room=/Town0001 free=True
+2026-12-25T13:12:37.1637637Z Command failgate status
+2026-12-25T13:12:37.1638738Z failgate: status; failing=[noah] ready=False everReady=True declined=61 answered=1 status="unavailable: Keeping the server's Noah out of play" state=Main room=/Town0001 free=True
+2026-12-25T13:12:40.3824407Z Command failgate status
+2026-12-25T13:12:40.3825618Z failgate: status; failing=[noah] ready=False everReady=True declined=68 answered=1 status="unavailable: Keeping the server's Noah out of play" state=Main room=/Town0001 free=True
+2026-12-25T13:12:40.9831603Z Command failgate noah off
+2026-12-25T13:12:40.9833171Z failgate: noah off; failing=[noah] ready=False everReady=True declined=68 answered=1 status="unavailable: Keeping the server's Noah out of play" state=Main room=/Town0001 free=True
+2026-12-25T13:12:41.5847177Z Command failgate status
+2026-12-25T13:12:41.5848320Z failgate: status; failing=[] ready=True everReady=True declined=68 answered=1 status="ready: Ready for players" state=Main room=/Town0001 free=True
+2026-12-25T13:12:42.3884173Z Command failnoah status
+2026-12-25T13:12:42.4223729Z failnoah: status colliders on 0/2 bodies simulated 0/0 hp 100/100 dead=False gold=0 pos=(10.6, 0.0, 0.0) items 1/1 active doors 0 others alive 6 doorways 0 nearest door none pin=none clear=True keptOut=True ready=True counters [hits ignored 0, enemy turns skipped 74695, gold refused 0, pickups refused 0, put back at pin 0, coin and mana gathering refused 120980, gets refused 0] state=Main room=/Town0001 free=True
+2026-12-25T13:12:42.7869303Z Command failgate saves on
+2026-12-25T13:12:42.7870531Z failgate: saves on; failing=[saves] ready=True everReady=True declined=68 answered=2 status="ready: Ready for players" state=Main room=/Town0001 free=True
+2026-12-25T13:12:43.3879042Z Command failgate status
+2026-12-25T13:12:43.3880095Z failgate: status; failing=[saves] ready=False everReady=True declined=68 answered=2 status="unavailable: Saves do not point to the isolated folder" state=Main room=/Town0001 free=True
+2026-12-25T13:12:46.5961988Z Command failgate status
+2026-12-25T13:12:46.5963341Z failgate: status; failing=[saves] ready=False everReady=True declined=75 answered=2 status="unavailable: Saves do not point to the isolated folder" state=Main room=/Town0001 free=True
+2026-12-25T13:12:47.1981438Z Command failgate saves off
+2026-12-25T13:12:47.1982751Z failgate: saves off; failing=[] ready=False everReady=True declined=75 answered=2 status="unavailable: Saves do not point to the isolated folder" state=Main room=/Town0001 free=True
+2026-12-25T13:12:47.7990180Z Command failsteam network-off
+2026-12-25T13:12:47.7990766Z failsteam: network suppressed=True
+2026-12-25T13:12:48.1994452Z Command failgate status
+2026-12-25T13:12:48.1995942Z failgate: status; failing=[network] ready=False everReady=True declined=75 answered=2 status="unavailable: Waiting for Steam networking" state=Main room=/Town0001 free=True
+2026-12-25T13:12:51.4176549Z Command failgate status
+2026-12-25T13:12:51.4177657Z failgate: status; failing=[network] ready=False everReady=True declined=75 answered=2 status="unavailable: Waiting for Steam networking" state=Main room=/Town0001 free=True
+2026-12-25T13:12:52.0183523Z Command failsteam network-on
+2026-12-25T13:12:52.0184153Z failsteam: network suppressed=False
+2026-12-25T13:12:52.6208541Z Command failtutorial open unknown
+2026-12-25T13:12:52.6250249Z failtutorial: tables: tutorial 10 (first tutorial0010), window 41 (first m_tutorial0040); first TutorialWindow trigger opens m_tutorial0140
+2026-12-25T13:12:52.6254011Z failreserve: MenuTarget noah at (10.6, 0.0, 0.0) state=Main room=/Town0001 free=True
+2026-12-25T13:12:52.6254751Z failtutorial: reserved the tutorial menu with content tut_not_in_game (unknown) state=Main room=/Town0001 free=True
+2026-12-25T13:12:52.7969234Z failreserve: trigger OpenMenu TutorialMenu/ noah at (10.64, 0.02, 0.00) state=Menu room=/Town0001 free=False
+2026-12-25T13:12:53.0222157Z Command failgate status
+2026-12-25T13:12:53.0223334Z failgate: status; failing=[menu] ready=False everReady=True declined=75 answered=9 status="unavailable: Checking a blocking menu" state=Menu room=/Town0001 free=False
+2026-12-25T13:12:56.2325773Z Command failgate status
+2026-12-25T13:12:56.2327933Z failgate: status; failing=[menu] ready=False everReady=True declined=82 answered=9 status="paused: Waiting for P1: a menu the server does not know is open (TutorialMenu id TutorialMenu state Opened, tutorial tut_not_in_game)" state=Menu room=/Town0001 free=False
+2026-12-25T13:12:56.8347013Z Command failtutorial close
+2026-12-25T13:12:56.8385504Z failtutorial: closed id=TutorialMenu -> state=Close state=Menu room=/Town0001 free=False
+2026-12-25T13:12:57.0040364Z failreserve: trigger AfterMenu TutorialMenu/tut_not_in_game noah at (10.64, 0.02, 0.00) state=Menu room=/Town0001 free=False
+2026-12-25T13:12:57.0052911Z failreserve: trigger EnterFree / noah at (10.64, 0.02, 0.00) state=Main room=/Town0001 free=True
+2026-12-25T13:12:57.4357854Z Command failgate status
+2026-12-25T13:12:57.4359032Z failgate: status; failing=[] ready=True everReady=True declined=82 answered=9 status="ready: Ready for players" state=Main room=/Town0001 free=True

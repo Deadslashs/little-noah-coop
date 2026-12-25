@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "step": "16",
+  "scenario": "ResourceUsage",
+  "decisions": [
+    "S28"
+  ],
+  "timestampUtc": "2026-12-25T17:11:14.1590276Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "1B56FC20C0CA21FF1691DC13869B82F22C776E9A04200507CB30AD38A7175D9C",
+    "noahCoopShort": "1B56FC20C0CA",
+    "testDriverSha256": "7820EF3D3C1B745FBE063B1E72D89B9858CB32928C3A8CC2F94040F816288BA4",
+    "testDriverShort": "7820EF3D3C1B",
+    "steamProbeSha256": "87574B41A7B1E3D60765803FA82847A79DE9792961F4930EF7FEB741A37CA975",
+    "steamProbeShort": "87574B41A7B1"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "seeded-normal-hosting",
+    "sourceSave": "p1",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "res1:server",
+      "probe-town:steam-probe",
+      "probe-dungeon:steam-probe"
+    ],
+    "processes": [
+      {
+        "tag": "res1",
+        "role": "server",
+        "pid": 132824,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\res1-unity.log\" -noah-server \"<work>\\profile\" -noah-seed \"<work>\\p1-seed.sav\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-watch \"<work>\\watch\" -noah-empty-timeout 2",
+        "startedUtc": "2026-12-25T17:09:17.6108840Z",
+        "stoppedUtc": "2026-12-25T17:11:12.4378161Z",
+        "exitCode": -1,
+        "peakWorkingSetMB": 794.3,
+        "cpuSeconds": 173.61,
+        "respondingSamples": 133,
+        "unresponsiveSamples": 0
+      },
+      {
+        "tag": "probe-town",
+        "role": "steam-probe",
+        "pid": 131560,
+        "arguments": "probe \"<work>\\profile\\NoahServer-steam.txt\" 8000",
+        "startedUtc": "2026-12-25T17:10:03.5811301Z",
+        "stoppedUtc": "2026-12-25T17:10:07.9214170Z",
+        "exitCode": 0
+      },
+      {
+        "tag": "probe-dungeon",
+        "role": "steam-probe",
+        "pid": 133140,
+        "arguments": "probe \"<work>\\profile\\NoahServer-steam.txt\" 8000",
+        "startedUtc": "2026-12-25T17:10:48.9629072Z",
+        "stoppedUtc": "2026-12-25T17:10:49.1167572Z",
+        "exitCode": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261225-170915 (ResourceUsage, step 16). NoahCoop=1B56FC20C0CA TestDriver=7820EF3D3C1B",
+    "SteamServerTest.exe 87574B41A7B1",
+    "res1 server started without graphics, pid 132824",
+    "probe probe-town: exit 0; 2026-12-25T17:10:07.8997574Z PROBE status=ANSWERED server=type 4, ...3643 elapsedMs=4110 hellos=12 where=Town0001 / 2026-12-25T17:10:07.9000743Z Done.",
+    "command: nextroom",
+    "command: nextroom",
+    "command: nextroom",
+    "probe probe-dungeon: exit 0; 2026-12-25T17:10:49.1011302Z PROBE status=ANSWERED server=type 4, ...3643 elapsedMs=3 hellos=1 where=ma_0101_A_02_01 / 2026-12-25T17:10:49.1013698Z Done.",
+    "command: players 1",
+    "command: players 0"
+  ],
+  "expectations": [
+    "Measure CPU, memory, thread count, heartbeat intervals and Steam hello latency across idle town, active dungeon and S11 frozen empty states.",
+    "Confirm headless audio-disabled configuration (0 audio sessions, 0 Windows audio libraries) and unchanged original saves."
+  ],
+  "observed": {
+    "host": {
+      "cpu": "Intel(R) Core(TM) i9-14900KF",
+      "logicalProcessors": 28,
+      "totalRamGB": 31.8
+    },
+    "phases": [
+      {
+        "phase": "idle-town",
+        "wallSeconds": 31.0,
+        "cpuSeconds": 49.38,
+        "avgCores": 1.59,
+        "hostCpuPercent": 5.68,
+        "wsAvgMB": 725.8,
+        "wsPeakMB": 729.7,
+        "privateAvgMB": 757.5,
+        "privatePeakMB": 760.9,
+        "maxThreads": 109.0,
+        "responding": 30,
+        "unresponsive": 0,
+        "heartbeats": 30,
+        "maxBeatGapMs": 1089,
+        "tailBeatGapMs": 68,
+        "helloMs": 4110
+      },
+      {
+        "phase": "active-dungeon",
+        "wallSeconds": 30.93,
+        "cpuSeconds": 47.88,
+        "avgCores": 1.55,
+        "hostCpuPercent": 5.54,
+        "wsAvgMB": 780.0,
+        "wsPeakMB": 794.3,
+        "privateAvgMB": 803.4,
+        "privatePeakMB": 816.6,
+        "maxThreads": 79.0,
+        "responding": 30,
+        "unresponsive": 0,
+        "heartbeats": 30,
+        "maxBeatGapMs": 1078,
+        "tailBeatGapMs": 68,
+        "helloMs": 3
+      },
+      {
+        "phase": "frozen-empty",
+        "wallSeconds": 20.61,
+        "cpuSeconds": 29.83,
+        "avgCores": 1.45,
+        "hostCpuPercent": 5.18,
+        "wsAvgMB": 779.6,
+        "wsPeakMB": 779.8,
+        "privateAvgMB": 799.6,
+        "privatePeakMB": 801.4,
+        "maxThreads": 79.0,
+        "responding": 20,
+        "unresponsive": 0,
+        "heartbeats": 20,
+        "maxBeatGapMs": 1079,
+        "tailBeatGapMs": 68
+      }
+    ],
+    "unityAudioDisabled": true,
+    "audioSessions": [],
+    "audioLibrariesLoaded": []
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "probe-dungeon.err",
+      "probe-dungeon.log",
+      "probe-town.err",
+      "probe-town.log",
+      "res1-mod.log",
+      "res1-phase.log",
+      "res1-server.log",
+      "res1-trace.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

@@ -406,7 +406,7 @@ try {
 
     # 5. Replay any committed live failure evidence under SpacewarTest/Evidence/v0.5.0-b-failures/
     $liveFailuresRoot = Join-Path $PSScriptRoot '..\Evidence\v0.5.0-b-failures'
-    $replayedLive = 0
+    $replayedLive = 0; $failedLive = 0
     $liveCases = @{}
     if (Test-Path -LiteralPath $liveFailuresRoot -PathType Container) {
         foreach ($caseFolder in @(Get-ChildItem -LiteralPath $liveFailuresRoot -Directory)) {
@@ -414,16 +414,17 @@ try {
                 $runEvidence = Join-Path $runFolder.FullName 'evidence.json'
                 if (Test-Path -LiteralPath $runEvidence -PathType Leaf) {
                     $run = Get-Content -LiteralPath $runEvidence -Raw | ConvertFrom-Json
-                    if ($caseFolder.Name -eq 'SeedFailure' -and $run.step -eq '04' -and $run.outcome -eq 'FAIL') {
-                        # Failed Step 04 implementation attempts are records of the run, never baselines.
-                        [void](Assert-ServerEvidence -Evidence $runFolder.FullName)
-                        continue
-                    }
                     if ($caseFolder.Name -eq 'UnknownPrompt' -and $runFolder.Name -eq '20261216-171613') {
                         # Original diagnostic opened the view during gameplay and missed the menu handler.
                         Assert-Rejected 'view opened in Main' 'did not reach the native Menu state' {
                             Assert-ServerFailures -Evidence $runFolder.FullName -Case UnknownPrompt
                         }
+                        continue
+                    }
+                    if ($run.outcome -eq 'FAIL') {
+                        # A failed attempt is a record of that run, never a baseline: its record must still be sound.
+                        [void](Assert-ServerEvidence -Evidence $runFolder.FullName)
+                        $failedLive++
                         continue
                     }
                     [void](Assert-ServerFailures -Evidence $runFolder.FullName -Case $caseFolder.Name)
@@ -439,7 +440,7 @@ try {
             if (!$liveCases.ContainsKey($name)) { throw "Missing live baseline for $name" }
         }
     }
-    Write-Output "Step 03 infrastructure checks passed: masking, dual-save diffing, 16 negative evidence mutations, 8 failure case evaluators, $replayedLive live records across $($liveCases.Count) cases."
+    Write-Output "Step 03 infrastructure checks passed: masking, dual-save diffing, 16 negative evidence mutations, 8 failure case evaluators, $replayedLive live records across $($liveCases.Count) cases, $failedLive records of failed attempts."
 } finally {
     if (Test-Path -LiteralPath $tempRoot) {
         Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
