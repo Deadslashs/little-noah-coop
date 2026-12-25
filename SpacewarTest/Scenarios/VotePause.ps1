@@ -3,12 +3,15 @@
 #   town      a player's own menus hold nobody else; both have to ask for the pause and both have to end it; the countdown can
 #             be stopped; a player who leaves or comes in changes whose word is needed; both links fail during the pause
 #   safety    a failed save and a menu the server does not know come before the players' pause and before going on
+#   steam     the server loses only its Steam login (S32): votes, the pause and the countdown go on as long as the links work
 #   run       a lost voter and a player who waits have no vote and block nothing; one player alone decides alone;
 #             P1's Stop Hosting still works while everything is paused
+# -RunOnly leaves out town and safety.
 . "$PSScriptRoot\TwoGames.ps1"
 . "$PSScriptRoot\MoveTracks.ps1"
 . "$PSScriptRoot\LinkTools.ps1"
 . "$PSScriptRoot\PanelTools.ps1"
+. "$PSScriptRoot\SteamTools.ps1"
 function Link([string]$who, [string]$command = 'link status') { Ask $who $command '^link: ' }
 function Vote([string]$who) { [void](Link $who 'link vote') }
 function Server([string]$command) { [void](Driver $command 'link: ') }
@@ -55,6 +58,7 @@ function Own-Menu([string]$w, [string]$button, [string]$where) {
     else { for ($i = 0; $i -lt 8 -and (Link $w) -notmatch 'state=Main free=True'; $i++) { Send-Driver $w "seq $(if ($i % 2 -and (Field (Link $w) 'menus') -match 'Tutorial') { '0 0 120 A' } else { '0 0 120 B' }); 0 0 100"; Start-Sleep 2 } }
     Wait-Link $w 'state=Main free=True' 'its menu is closed' 10
 }
+if (!$RunOnly) {
 foreach ($b in 'Plus', 'SystemMenu') { foreach ($w in 'P1', 'P2') { Own-Menu $w $b 'town' } }
 
 # ---- Both ask ----
@@ -138,6 +142,37 @@ Check 'a menu the server does not know is left to the host' ($l -match 'state=Me
 Server 'link shut SystemMenu'; Paused 'once it is closed, the pause begins' '0' 12
 Check 'then the players'' pause begins' ((Since $n 'The unknown menu closed').Count -eq 1) (Since $n 'Shared pause: play stands still')[0]
 Vote 'P1'; Vote 'P2'; Playing 'both go on' 12; Both-Free
+}
+
+# ---- Steam goes away while the links work (S32): the pause is still the players' own ----
+$withSteam = $still, $runs
+function Steam-Is([bool]$there) { $script:still, $script:runs = $withSteam | ForEach-Object { if ($there) { $_ } else { $_ -replace 'ready=True', 'ready=False' } } }
+Mark; Vote 'P1'; Vote 'P2'; Paused 'both pause'; Vote 'P1'; Paused 'P1 is ready' '1'; $turn = Field $ls 'turn'
+Lose-Steam 'during the pause'; Steam-Is $false; Start-Sleep 3; $l = Links
+Check 'losing Steam changes neither the pause nor who is ready' ($l -match "part1=True .*part2=True .*$still .*shared=Paused yes=1 turn=$turn hold= ") "yes=$(Field $l 'yes') hold=$(Field $l 'hold')"
+$s = Wait-Status $main 'Steam login lost' 15 'the launcher names the outage'
+Vote 'P2'; if ($l -match 'yes=0') { Vote 'P1' }
+$went = try { Playing 'both go on without Steam' 10; $true } catch { $false }
+if (!$went) {
+    Check 'without Steam both go on from their pause' $false "still paused 10 s after both pressed; hold=$(Field (Links) 'hold')"
+    Return-Steam; Steam-Is $true; Start-Sleep 2; Vote 'P1'; Vote 'P2'; Playing 'both go on' 12
+    throw 'The players could go on only after Steam was back.'
+}
+$took = Counted
+Check 'without Steam both go on from their pause' ($took -ge 2.95 -and $took -lt 3.4 -and !(Since $from 'Steam: reconnected')) "$($took.ToString('F2')) s after both were ready; the launcher: $(($s -split "`r?`n")[0])"
+Both-Free; Mark
+Vote 'P1'; Wait-Links "$runs .*shared=Asked yes=1" 'P1 asks' 6; Vote 'P2'; Paused 'both agree without Steam'; Held 'P1'; Held 'P2'
+Vote 'P1'; Paused 'P1 is ready' '1'; Vote 'P2'; Wait-Links 'shared=Going' 'the countdown' 4; Vote 'P1'; Paused 'P1 stops the countdown' '1'
+Check 'without Steam players pause, and stop the countdown' ((Since $n 'stands still in').Count -eq 1 -and (Since $n 'the countdown stops; ready: P2').Count -eq 1 -and !(Since $from 'Steam: reconnected')) (Since $n 'stands still in')[0]
+$turn = Field $ls 'turn'; Return-Steam; Steam-Is $true; Paused 'Steam is back' '1' 15; Start-Sleep 2; $l = Links
+Check 'Steam coming back changes neither the pause nor who is ready' ($l -match "$still .*shared=Paused yes=1 turn=$turn hold= " -and !(Since $n 'play goes on \d')) $how
+# The login ends within the countdown.
+Mark; [void](Driver 'failsteam refuse 50' 'failsteam: '); Vote 'P1'; Wait-Links 'shared=Going' 'the countdown' 4; $script:from = @(ServerLog).Count
+[void](Driver 'failsteam logoff' 'failsteam: '); [void](Wait-Log 'play goes on [\d.]+ s after' 8 'play goes on' $n); $took = Counted
+$new = @(ServerLog | Select-Object -Skip $n); $lost = @($new -match 'Steam: game server lost its login'); $end = @($new -match 'play goes on [\d.]+ s after')
+Check 'losing Steam during the countdown does not stop it' ($lost.Count -eq 1 -and (When $lost[0]) -lt (When $end[0]) -and $took -ge 2.95 -and $took -lt 3.4 -and !(Since $n 'the countdown stops')) "Steam was lost $(((When $end[0]) - (When $lost[0])).TotalSeconds.ToString('F1')) s before play went on, $($took.ToString('F2')) s after both were ready"
+Return-Steam; Steam-Is $true; Playing 'the world runs, Steam is back' 15; Both-Free
+Check 'nobody lost a place to the outages' ((Links) -match 'part1=True .*part2=True .*connected=2' -and !(Since $n 'the link to P\d is lost')) (Links)
 
 # ---- A run ----
 Start-Run 'the run'; Start-Sleep 2

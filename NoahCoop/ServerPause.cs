@@ -15,7 +15,7 @@ namespace NoahCoop
     // nothing up, and one player alone decides alone. Every vote names the number of the vote it was given in, which changes
     // with each step taken and each change of who takes part, so a late or repeated one does nothing.
     // Safety pauses come first: a failed save, a menu the server does not know or an unready server lets no pause begin and
-    // no play go on, and stops a countdown.
+    // no play go on, and stops a countdown. A server that only lost its Steam login is not one of them (S32): the links work.
     internal enum PauseStep { Play, Asked, Agreed, Paused, Going }
 
     internal static partial class ServerSlots
@@ -84,7 +84,7 @@ namespace NoahCoop
             PauseHold = savePaused ? "the server could not save, and the host decides in the launcher"
                 : pausedMenu != null ? "a menu on the server waits for the host"
                 : stopStep != StopStep.None || liftSince != 0 ? "the host is ending the session"
-                : !Ready ? "the co-op server is not ready" : "";
+                : !Ready && !SteamAway ? "the co-op server is not ready" : "";
             int all = ServerSlots.TakingPart, yes = ServerSlots.PauseVotes;
             bool agreed = all > 0 && yes == all;
             if (SharedPause == PauseStep.Going)
