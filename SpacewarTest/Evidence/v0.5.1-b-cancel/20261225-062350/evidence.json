@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "step": "17",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S12",
+    "S43",
+    "D5"
+  ],
+  "timestampUtc": "2026-12-25T06:25:01.3698328Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "C4BFE5B2E90A230075E852A0C8592E3B0818C6450DEE1110AB862EB597C9EAF0",
+    "noahCoopShort": "C4BFE5B2E90A",
+    "testDriverSha256": "7A76C38212354D670EE1BEF9406D209B528E71E9787C860A179927E42997B856",
+    "testDriverShort": "7A76C3821235",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "watchdog-4:watchdog",
+      "server-5:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 32668,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\control-cancel\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-25T06:23:53.8854455Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 125304,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T06:24:24.2855153Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 59024,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T06:24:26.4351736Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-4",
+        "role": "watchdog",
+        "pid": 115928,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\control-cancel\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-062350\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-25T06:24:55.6939882Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-5",
+        "role": "server",
+        "pid": 128256,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-062350\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-062350\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\42f73f0c70844d7387d89033a87cc2f3\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-062350\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-062350\\Watch\\server\"",
+        "startedUtc": "2026-12-25T06:24:56.1216864Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261225-062350 (LauncherHosting, step 17). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "P1 leaving ends a pause request that has not become a pause, and P2 leads. Votes under way for it do nothing later. A standing pause and the safety pauses stay."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "2B103764BAA1",
+      "noahCoop": "C4BFE5B2E90A",
+      "driver": "7A76C3821235"
+    },
+    "checks": [
+      {
+        "check": "P1's link is lost: P2's request ends and P2 leads",
+        "passed": false,
+        "detail": "Links: P2 leads instead of P1; shared=Paused"
+      }
+    ]
+  },
+  "failures": [
+    "P1's link is lost: P2's request ends and P2 leads - Links: P2 leads instead of P1; shared=Paused",
+    "The request outlived P1."
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "The failed save and the unknown menu were made by the test driver, as was the cut link. Queued Save & Quit and room transitions are v0.5.3-b."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-failure-bepinex.log",
+      "01-failure-driver-trace.log",
+      "01-failure-watchdog-status.txt",
+      "01-failure-watchdog.log",
+      "01-failure-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-failure.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

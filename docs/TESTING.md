@@ -1843,6 +1843,29 @@ Build `NoahCoop.dll` `F73D4B312D5C`, driver `5B4A64674EC2`. [Empty](../SpacewarT
 
 Build `C4BFE5B2E90A` passes [all 38 checks](../SpacewarTest/Evidence/v0.5.1-b-pause/20261225-053627/steps.log), six of them new: losing Steam changes neither the pause nor who is ready; both go on, pause again and stop the countdown without Steam; Steam's return changes nothing either; a login lost within the countdown does not stop it; nobody lost a place. [Steam](../SpacewarTest/Evidence/v0.5.1-b-steam/20261225-054321/steps.log) passes with 22. The other tests above ran on the build before; this change only matters while Steam is away. The outage is the server's own logoff in town, as in step 13. Meanwhile the launcher shows the lost Steam login instead of the pause. One run ended before its first check because the test PC's graphics driver failed.
 
+### v0.5.1-b step 17: cancel pending requests on departure
+
+**Result (2026-12-25, sandbox).** `Test-LauncherHosting.ps1 -Part Cancel` passed with [19 checks](../SpacewarTest/Evidence/v0.5.1-b-cancel/20261225-064937/steps.log). Build `NoahCoop.dll` `F6832FBB32E0`. Original saves unchanged; no Steam ID in any log.
+
+**The rule (S43).** When P1 leaves or its link is lost before play has paused, the request ends, whoever asked and also when both had agreed ([ServerPause.cs](../NoahCoop/ServerPause.cs)). P2 leads at once. The request's number changes, so votes still under way for it are late. A pause that stands, or that the game is already opening, stays.
+
+| P1 goes away while | Result |
+|---|---|
+| P2 has asked; P1's yes is still under way (link lost) | Request ends, P2 leads and is told. Neither player's late yes brings it back, also after P1's return. A new request needs both again |
+| P1 has asked itself (leaves) | Request ends. P2 can ask anew and pauses alone |
+| the pause stands | It stays. P2 goes on alone, 3.0 s after it is ready |
+| both agreed and a failed save comes first | Request ends; the save still waits for the host. Once resolved, play goes on without a pause |
+| both agreed and an unknown menu comes first | Request ends; the menu is left to the host. No pause begins after it |
+| P2 has asked in a run (P1's game closes) | Request ends, P2 plays on, may pause alone and may not start a run |
+
+**On screen.** The first run passed, but its picture showed that the co-op world's general line replaced the message at once in town, as it had for the shared pause since step 16. That line now waits while the pause has something to say.
+
+**Control.** On the build before, `C4BFE5B2E90A`, [P2's request becomes a pause](../SpacewarTest/Evidence/v0.5.1-b-cancel/20261225-062350/steps.log) once P1's link is lost.
+
+**Affected earlier tests.** On this build: [Pause](../SpacewarTest/Evidence/v0.5.1-b-pause/20261225-062837/steps.log) 38, [Link](../SpacewarTest/Evidence/v0.5.1-b-link/20261225-063528/steps.log) 37 and [Exit](../SpacewarTest/Evidence/v0.5.1-b-exit/20261225-064153/steps.log) 35. They cover the shared pause, a lost link and a closed game, which this step changes.
+
+**Not covered.** P1 leaving in the fraction of a second in which the game opens the pause. Queued Save & Quit and committed room transitions are v0.5.3-b. A start command the server has already accepted is not cancelled.
+
 ### Second PC: first runs on another processor
 
 **Result (2026-12-22, sandbox).** Development now also runs on a second PC (i9-13900KF, 64 GB RAM). Windows on it has no logged processor error, but its processor was not stress-tested. The mod and driver sources are those of step 07's corrected build. This PC compiled them itself with .NET SDK 11, so the hashes differ: `NoahCoop.dll` `0AE70BE912E5`, driver `316D787080E4`. Both builds had no warnings. The saves come from the same `FreshSave`. Original saves unchanged in every test.

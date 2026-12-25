@@ -16,6 +16,8 @@ namespace NoahCoop
     // with each step taken and each change of who takes part, so a late or repeated one does nothing.
     // Safety pauses come first: a failed save, a menu the server does not know or an unready server lets no pause begin and
     // no play go on, and stops a countdown. A server that only lost its Steam login is not one of them (S32): the links work.
+    // v0.5.1-b step 17 (S43): P1 leaving, or losing its link, ends a request that has not become a pause yet, whoever asked and
+    // also when both had agreed. A pause that stands, or that the game is already opening, stays; so do the safety pauses.
     internal enum PauseStep { Play, Asked, Agreed, Paused, Going }
 
     internal static partial class ServerSlots
@@ -35,7 +37,9 @@ namespace NoahCoop
             string now = Numbers(s => s.Connected);
             foreach (var s in slots) if (!s.Connected) s.Vote = false;
             if (now == voters) return;
+            bool hostLeft = voters.Split(',').Contains("1") && !slots[0].Connected;
             voters = now; turn++;
+            if (hostLeft) ServerMode.CancelPauseRequest();
         }
 
         internal static void Vote(ulong from, byte[] packet)
@@ -74,6 +78,14 @@ namespace NoahCoop
         static string PauseText => votePausing ? "Shared pause: pausing play" : SharedPause == PauseStep.Going ? "Shared pause: play goes on in a moment" : $"Shared pause: waiting for the players to go on (ready: {ServerSlots.PauseVoters})";
 
         static void ToPause(PauseStep to, string why) { SharedPause = to; Say("Shared pause: " + why); }
+
+        // S43. The new number makes every vote under way for the old request late, also P1's own when it is back.
+        internal static void CancelPauseRequest()
+        {
+            if (votePausing || SharedPause is not (PauseStep.Asked or PauseStep.Agreed)) return;
+            ServerSlots.NewVote();
+            ToPause(PauseStep.Play, $"the request is cancelled, because P1 left before play was paused{(PauseHold.Length > 0 ? $". Still to be resolved: {PauseHold}" : "")}");
+        }
 
         // Every frame, and at once after a vote: what the votes and the safety pauses come to now.
         internal static void FollowVotes()

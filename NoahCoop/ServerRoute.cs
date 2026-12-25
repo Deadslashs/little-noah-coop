@@ -409,6 +409,7 @@ namespace NoahCoop
             }
             if (attached && (lobby != 0 || now < nextCreate))
             {
+                if (RouteLink.Admission == JoinCode.Admitted && PauseVote.Speaks) return;
                 if (RouteLink.Admission == JoinCode.Admitted)
                     Say(RouteLink.InRun ? "The co-op run has started."
                         : RouteLink.HostAway ? (RouteLink.GuestReady ? "You are ready. Only the host can start the run, and the host is away." : $"You are in the co-op world as P{RouteLink.Slot}. The host is away. Press F6 when ready.")   // step 14 (S13)

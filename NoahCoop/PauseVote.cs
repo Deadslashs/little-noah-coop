@@ -17,10 +17,14 @@ namespace NoahCoop
         static string step = "play", votes = "", hold = "", said;
         static int turn, wantTurn, tries, counted;
         static bool? want;
+        static bool wasCut;   // the link failed while a request was open
         static float next, stepAt, nextSay;
         internal static bool Stands => step is "paused" or "going";
         internal static string Status => $"{step} votes={votes} turn={turn}";
         static bool Mine => votes.Split(',').Contains(RouteLink.Slot.ToString());
+        // While the pause has something to say, the co-op world's general line waits (step 17): both share one place on screen.
+        static float sayUntil;
+        internal static bool Speaks => (step != "play" && Possible) || Time.realtimeSinceStartup < sayUntil;
         internal static bool Possible => RouteLink.Admission == JoinCode.Admitted && !RouteLink.Cut;
         internal static string Label => step == "going" ? "Stop" : Stands ? (Mine ? "Not ready" : "Go on") : Mine ? "Take back" : "Pause";
         static string Button => Gamepad.current != null ? "L1 + R1 + D-pad Right" : "F2";
@@ -45,8 +49,8 @@ namespace NoahCoop
             next = now + 2;
             return true;
         }
-        internal static void Drop() => want = null;
-        internal static void Forget() { want = null; step = "play"; votes = hold = ""; said = null; }
+        internal static void Drop() { want = null; wasCut |= step is "asked" or "agreed"; }
+        internal static void Forget() { want = null; wasCut = false; step = "play"; votes = hold = ""; said = null; }
 
         internal static void Told(Dictionary<string, string> told)
         {
@@ -54,12 +58,16 @@ namespace NoahCoop
             if (now.Length == 0) now = "play";
             votes = JoinTerms.Get(told, "votes"); hold = JoinTerms.Get(told, "hold");
             int.TryParse(JoinTerms.Get(told, "turn"), out turn);
+            bool cut = wasCut; wasCut = false;
             if (now == was) return;
             step = now; stepAt = Time.realtimeSinceStartup; counted = 0;
             Plugin.L.LogInfo($"[pause] {was} -> {now}; said yes: {(votes.Length > 0 ? "P" + votes.Replace(",", " P") : "nobody")}");
             if (now != "play") return;
-            said = null;
-            SteamLobby.Report(was is "paused" or "going" ? "Play goes on." : "The pause request was taken back.");
+            said = null; sayUntil = Time.realtimeSinceStartup + 6;
+            SteamLobby.Report(was is "paused" or "going" ? "Play goes on."
+                : cut ? "The pause request ended while your connection was lost."
+                : RouteLink.HostAway ? "The host is away. Pause request cancelled. You lead for now."   // S43
+                : "The pause request was taken back.");
         }
 
         static string Line(float now)
