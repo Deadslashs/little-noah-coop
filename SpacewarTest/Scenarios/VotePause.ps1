@@ -104,7 +104,7 @@ Held 'P1'; Held 'P2'; Vote 'P2'; Vote 'P1'; Playing 'both go on' 12; Both-Free
 
 # ---- Safety pauses come first ----
 Mark; $t1 = @(Said 'P1').Count; Server 'link failsave on'; Vote 'P1'; Vote 'P2'; Start-Sleep 4; $l = Links; $s = Status $main
-Check 'a failed save comes before the players'' pause' ($l -match 'state=Main .*shared=Agreed yes=2 .*hold=the_server_could_not_save' -and $s -match 'saving failed') "P1 read '$(Tell 'P1' $t1 'Play pauses as soon as it can\. First: ')'"
+Check 'a failed save comes before the players'' pause' ($l -match 'state=Menu dt=0\.0000 .*shared=Agreed yes=2 .*hold=the_server_could_not_save' -and $s -match 'saving failed') "P1 read '$(Tell 'P1' $t1 'Play pauses as soon as it can\. First: ')'"
 Server 'link failsave off'; Paused 'once it is resolved, the pause begins'
 Vote 'P1'; Paused 'P1 is ready' '1'; Vote 'P2'; Wait-Links 'shared=Going' 'the countdown' 4; Server 'link failsave on'; Wait-Links 'shared=Paused yes=0' 'the countdown stops' 4
 Vote 'P1'; Vote 'P2'; $turn = Field (Links) 'turn'; [void](Link 'P2' "link ballot $turn 1 1"); Start-Sleep 4

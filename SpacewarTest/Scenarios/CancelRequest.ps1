@@ -81,12 +81,12 @@ Check 'P1 comes back to a running world' (!(Since $n 'stands still')) (Since $n 
 [void](Ask 'P2' 'route hold off'); Wait-World 'P2' 'Admitted' 'P2 comes in again' 60; Wait-Slots $bothIn 'both players'; Start-Sleep 2; Both-Free
 
 # ---- Both agreed, but a failed save, then an unknown menu, comes first ----
-Mark; Server 'link failsave on'; Vote 'P1'; Vote 'P2'; Wait-Links 'state=Main .*shared=Agreed yes=2 .*hold=the_server_could_not_save' 'both agreed; the failed save comes first' 8
+Mark; Server 'link failsave on'; Vote 'P1'; Vote 'P2'; Wait-Links 'state=Menu dt=0\.0000 .*shared=Agreed yes=2 .*hold=the_server_could_not_save' 'both agreed; the failed save comes first' 8
 P1-Leaves; $l = Links; $s = Status $main
 Check 'P1 leaves: a pause both had agreed to ends too' ($l -match 'shared=Play yes=0' -and (Since $n $cancelled).Count -eq 1) (Since $n $cancelled)[0]
 Check 'the failed save still waits for the host' ($l -match 'ready=False .*hold=the_server_could_not_save' -and $s -match 'saving failed') (($s -split "`r?`n")[0])
 Server 'link failsave off'; Start-Sleep 5
-Check 'once it is resolved play simply goes on' ((Links) -match "$runs .*shared=Play yes=0" -and !(Since $n 'stands still')) 'no pause began'
+Check 'once it is resolved play simply goes on' ((Links) -match "$runs .*shared=Play yes=0" -and !(Since $n 'Shared pause: play stands still')) 'no pause began'
 P1-Returns
 Mark; Server 'link menu'; [void](Wait-Log 'Play is waiting in a menu the server does not know' 15 'the unknown menu' $n)
 Vote 'P1'; Vote 'P2'; Wait-Links 'shared=Agreed yes=2 .*hold=a_menu_on_the_server' 'both agreed; the menu comes first' 8

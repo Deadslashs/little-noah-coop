@@ -1,0 +1,24 @@
+{
+  "build": {
+    "launcher": "890F41189D09",
+    "noahCoop": "5145ED2AD14C",
+    "driver": "01D0CA2D6AA5"
+  },
+  "checks": [
+    {
+      "check": "Stop Hosting names the connected friend and asks",
+      "passed": true,
+      "detail": "Yes | No | Your friend is connected as P2. Stopping ends the session for your friend too.  Stop hosting anyway?"
+    },
+    {
+      "check": "No: hosting goes on for both",
+      "passed": true,
+      "detail": "same server, both still in, every file as it was"
+    },
+    {
+      "check": "a failed save: P1 is sent to the launcher, P2 reads that P1 decides",
+      "passed": true,
+      "detail": "P1: The server could not save. Choose in the launcher: Retry, or End at checkpoint. P2: The server could not save. The host decides what to do."
+    }
+  ]
+}

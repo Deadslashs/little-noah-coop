@@ -27,6 +27,8 @@ namespace NoahCoop
         static bool HostHere => RouteLink.Party.Split(',').Contains("1");
         internal static bool CanRetry => waits == "save" && !SteamLobby.LeadsHost && RouteLink.Place == 2 && RouteLink.Alive && !HostHere;
         internal static bool Speaks => Line != null;
+        // S07: play stands still for those who take part, from the failure until the save is there, also while it is tried again.
+        internal static bool Holds => waits is ("save" or "saving") && PauseVote.Possible;
 
         static string Line
         {

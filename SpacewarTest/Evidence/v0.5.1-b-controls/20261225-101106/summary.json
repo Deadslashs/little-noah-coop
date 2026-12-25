@@ -1,0 +1,69 @@
+{
+  "build": {
+    "launcher": "FD29467A93A7",
+    "noahCoop": "862D3C2DF222",
+    "driver": "01D0CA2D6AA5"
+  },
+  "checks": [
+    {
+      "check": "Stop Hosting names the connected friend and asks",
+      "passed": true,
+      "detail": "Yes | No | Your friend is connected as P2. Stopping ends the session for your friend too.  Stop hosting anyway?"
+    },
+    {
+      "check": "No: hosting goes on for both",
+      "passed": true,
+      "detail": "same server, both still in, every file as it was"
+    },
+    {
+      "check": "a failed save: P1 is sent to the launcher, P2 reads that P1 decides",
+      "passed": true,
+      "detail": "P1: The server could not save. Choose in the launcher: Retry, or End at checkpoint. P2: The server could not save. The host decides what to do."
+    },
+    {
+      "check": "S07: a failed save pauses the game for both",
+      "passed": false,
+      "detail": "the server's clocks stand; with the stick pushed P1 moved 1.234, P2 0.099"
+    },
+    {
+      "check": "with P1 there P2 cannot decide",
+      "passed": true,
+      "detail": "its request past the game's own rules is refused"
+    },
+    {
+      "check": "P1 away: P2 is offered to try again or leave",
+      "passed": true,
+      "detail": "The server could not save. F2 tries again, F5 leaves."
+    },
+    {
+      "check": "P2's game stays paused while the save is tried again",
+      "passed": true,
+      "detail": "8 looks during the retry, 0 not paused; then the world stood still again"
+    },
+    {
+      "check": "P2 has it tried again; still impossible, it says so",
+      "passed": true,
+      "detail": "P2 read 'The server is trying to save again...' then 'The server could not save. F2 tries again, F5 leaves.'; nothing was lost"
+    },
+    {
+      "check": "a request for the failure before does nothing",
+      "passed": true,
+      "detail": "Failed save: a request of P2 to try again does nothing: it is late"
+    },
+    {
+      "check": "once it is saved, play goes on",
+      "passed": true,
+      "detail": "the world and P2's game run again"
+    },
+    {
+      "check": "P2 has it tried again and it saves, without P1",
+      "passed": true,
+      "detail": "P2 read 'The server has saved again.'; Room checkpoint: stg_0101_n/ma_0101_A_sta saved to slot 1: True"
+    },
+    {
+      "check": "Give Up names the friend; No keeps the run",
+      "passed": true,
+      "detail": "Yes | No | Your friend is connected as P2. Stopping ends the session for your friend too.  Give Up the run in stg_0101_n/ma_0101_A_sta The game ends the run as a defeat: run items (Lilliputs and accessories) are lost, and hosting stops once the server is back in town  Give up this run?"
+    }
+  ]
+}

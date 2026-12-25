@@ -1894,10 +1894,20 @@ The damaged files are kept in every case, also after P1's Yes. Save & Quit, Give
 
 **Not covered, and open.**
 
-- **Play is not held while a failed save waits.** The server reports "paused", but with players present the world goes on; only new checkpoints stop. S07 says "pause". This is older than this step and was not changed here.
+- Play was not held while a failed save waited, although S07 says "pause". Corrected below.
 - P1 was away with its game open. If P1's game is closed while the server restarts, P2 cannot find the new server until P1's game is open again (step 14), so P2 is not told about a rollback until then.
 - While the server waits for the rollback it does not know who is connected, so Stop Hosting asks there without naming the friend.
 - The button combination was sent as key readings, not pressed on a controller.
+
+**Correction (2026-12-25): a failed save now pauses play (S07).** With players present the world went on while the server said "paused", so what they did was not covered by any save. Now the server's world and the games of those who take part stand still from the failure until the save is there ([ServerEmpty.cs](../NoahCoop/ServerEmpty.cs), [LinkHold.cs](../NoahCoop/LinkHold.cs)), through the game's own system menu as for the shared pause. The server lifts it for each new try, because a save needs play to be free; the players' games stay paused meanwhile. A player still on the way into the room arrives there first.
+
+Build `C50E7CCADF1A` passes [27 checks](../SpacewarTest/Evidence/v0.5.1-b-controls/20261225-103439/steps.log), five of them new. The game's clocks stand on the server and in both games, and pushing the stick moves nobody. P2's game stays paused while its retry fails, and goes on once the save is there. A link that is lost and comes back finds play still paused, and P2 can still ask for another try. On the build before, [the world does not stop](../SpacewarTest/Evidence/v0.5.1-b-controls/20261225-101458/steps.log).
+
+The first build of this correction let go of the pause every few seconds, because the server's answer to a waiting game was taken for the end of it. [The test found it](../SpacewarTest/Evidence/v0.5.1-b-controls/20261225-101106/steps.log): P1 could walk 1.2 units.
+
+Affected earlier tests on this build: [Pause](../SpacewarTest/Evidence/v0.5.1-b-pause/20261225-113136/steps.log) 38, [Cancel](../SpacewarTest/Evidence/v0.5.1-b-cancel/20261225-104246/steps.log) 24, [Empty](../SpacewarTest/Evidence/v0.5.1-b-empty/20261225-110933/steps.log) 25, [Link](../SpacewarTest/Evidence/v0.5.1-b-link/20261225-111434/steps.log) 37, [checkpoints](../SpacewarTest/Evidence/v0.5.0-b-checkpoints/20261225-104638/steps.log) 27, [watchdog](../SpacewarTest/Evidence/v0.5.0-b-watchdog/20261225-105635/steps.log) 25 and [stop and recovery](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261225-112059/steps.log) 26. Pause and Cancel now expect the world to stand still while a failed save comes first. One run each of Controls and Pause was stopped by the test PC's graphics driver and repeated.
+
+As before this step, nobody who has left can come in while a failed save waits.
 
 ### Second PC: first runs on another processor
 

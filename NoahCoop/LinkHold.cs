@@ -10,7 +10,8 @@ namespace NoahCoop
     // opened with MenuManager.Open, stands on the screen while the game runs on behind it. It opens as soon as play is free and again if it is closed, so nobody plays on in
     // a run that goes on elsewhere. Its Give Up still leaves that copy, the game's own way.
     // In the player's own town only the ten seconds of retrying are held.
-    // The shared pause (step 16, PauseVote) holds it the same way, in town too, once it is where the server's world is.
+    // The shared pause (step 16, PauseVote) and a failed save (step 18, HostDecision) hold it the same way, in town too, once it
+    // is where the server's world is.
     internal static class LinkHold
     {
         static bool on, opened;
@@ -37,14 +38,14 @@ namespace NoahCoop
 
         internal static void Tick()
         {
-            bool hold = on || PauseVote.Stands;
+            bool shared = PauseVote.Stands || HostDecision.Holds, hold = on || shared;
             if (!hold && !opened) return;
             float now = Time.realtimeSinceStartup;
             var gm = ProbeBehaviour.Manager;
             if (gm == null || gm.WasCollected || !gm.IsGameStarted() || gm.GetStageMng() is not { } stage) { opened = false; return; }
             try
             {
-                if (on && !RouteLink.Cut && !PlayerLink.InRunCopy(stage)) { End("it is in its own town"); hold = PauseVote.Stands; }
+                if (on && !RouteLink.Cut && !PlayerLink.InRunCopy(stage)) { End("it is in its own town"); hold = shared; }
                 if (!hold)
                 {
                     // Released while the menu is only on its way: it is closed once it stands open, not left to the player.

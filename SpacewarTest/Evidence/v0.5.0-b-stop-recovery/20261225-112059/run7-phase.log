@@ -1,0 +1,25 @@
+# NoahCoop 0.5.2 phase probe, started 2026-12-25 14:25:59
+# time | role | event | details
+    0.00 | solo  | start      | state=ReturnTitle reserve=- scene=BootScene dungeon=- seed=0 stage=- map=- player=none remote=none
+    0.19 | solo  | flags      | supply:->off/unpaid/-
+    0.31 | solo  | flags      | scene:BootScene->LogoScene
+    6.26 | solo  | flags      | scene:LogoScene->TitleScene
+    9.78 | solo  | request    | Reserve(EnterDungeon) together=False
+    9.79 | solo  | flags      | supply:off/unpaid/-->off/unpaid/sl0101
+    9.85 | solo  | phase      | state:ReturnTitle->Main (pre=Enter next=Max) reserve:-->EnterDungeon started:False->True freeplay:False->True dungeon:-->d0001 stage:-->stg_0101_n GameManager=NEW player=1F015F777E0(was none)
+    9.86 | solo  | phase      | state:Main->EnterDungeon (pre=Main next=Max) reserve:EnterDungeon->- loading:False->True freeplay:True->False
+    9.90 | solo  | flags      | loading:True->False
+   10.34 | solo  | request    | Reserve(EnterStage) together=False
+   10.34 | solo  | phase      | state:EnterDungeon->EnterStage (pre=EnterDungeon next=Max)
+   10.34 | solo  | request    | Reserve(MapJump) together=False
+   10.34 | solo  | flags      | reserve:-->MapJump loading:False->True
+   10.58 | solo  | phase      | state:EnterStage->MapJump (pre=EnterStage next=Max) reserve:MapJump->- loading:True->False
+   10.58 | solo  | room       | scene:TitleScene->Empty map:-->ma_0101_A_sta mapkey:-->5
+   10.61 | solo  | flags      | scene:Empty->01_01_Nea_A_Ent
+   10.75 | solo  | phase      | state:MapJump->Main (pre=MapJump next=Max) freeplay:False->True
+   12.80 | solo  | room       | seed:0->393714556
+   21.80 | solo  | request    | Reserve(Menu) together=False
+   21.80 | solo  | phase      | state:Main->Menu (pre=Main next=Max) freeplay:True->False
+   51.87 | solo  | phase      | state:Menu->Main (pre=Menu next=Max) freeplay:False->True
+   54.84 | solo  | phase      | state:Main->Max (pre=Max next=Max) started:True->False freeplay:True->False dungeon:d0001->- stage:stg_0101_n->- map:ma_0101_A_sta->- mapkey:5->- supply:off/unpaid/sl0101->off/unpaid/- player=none(was 1F015F777E0)
+   54.89 | solo  | flags      | scene:01_01_Nea_A_Ent->TitleScene

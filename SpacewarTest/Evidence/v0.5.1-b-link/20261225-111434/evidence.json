@@ -1,0 +1,297 @@
+{
+  "schemaVersion": 1,
+  "step": "12",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S51",
+    "D5"
+  ],
+  "timestampUtc": "2026-12-25T11:20:52.9828537Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "C50E7CCADF1A884BA1DCF6A3A817018C113ED87CFE05E6325A90991555C73EE7",
+    "noahCoopShort": "C50E7CCADF1A",
+    "testDriverSha256": "01D0CA2D6AA5FC5A30A4AFD839F68CDABEF78B93C2A6839E5314E3C1FC6C52C7",
+    "testDriverShort": "01D0CA2D6AA5",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 129376,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-25T11:14:38.2526247Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 129212,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T11:15:12.1640332Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 132976,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T11:15:14.4446091Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261225-111434 (LauncherHosting, step 12). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Only Host Co-op starts a local server and watchdog. Repeated clicks, a failed start and an occupied session never give a session a second server or change its checkpoints."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "BDFA09B8EDB3",
+      "noahCoop": "C50E7CCADF1A",
+      "driver": "01D0CA2D6AA5"
+    },
+    "checks": [
+      {
+        "check": "while nothing is wrong both take part and P1 leads",
+        "passed": true,
+        "detail": "Links: taking part P1 P2, waiting none, link lost none, places kept P1 P2, leader P1"
+      },
+      {
+        "check": "a link that never brings a pulse is lost after 3 s as well",
+        "passed": true,
+        "detail": "lost 3.0 s after P2 came in: Links: the link to P2 is lost (nothing heard for 3.0 s). It takes no part and earns nothing from now on; its place is kept, and the link may come back for 10 s"
+      },
+      {
+        "check": "P2's game notices it too",
+        "passed": true,
+        "detail": "it heard no pulse of the server either"
+      },
+      {
+        "check": "an old request does not bring a lost player back",
+        "passed": true,
+        "detail": "the link was still cut"
+      },
+      {
+        "check": "its own pulses do",
+        "passed": true,
+        "detail": "Links: the link to P2 is back after 6.3 s. The world is in town, so it takes part again"
+      },
+      {
+        "check": "a link that is back after the deadline is over, also when nobody could look in time",
+        "passed": true,
+        "detail": "Links: the link to P2 did not come back within 14.6 s and is closed"
+      },
+      {
+        "check": "in town P2 comes in again by itself when the link is back in time",
+        "passed": true,
+        "detail": "Links: the link to P2 is back after 4.5 s. The world is in town, so it takes part again; P2 read 'Connection to the co-op server lost. Trying again...', P1 read 'Your friend lost connection.'"
+      },
+      {
+        "check": "in town P1 comes in again by itself when the link is back in time",
+        "passed": true,
+        "detail": "Links: the link to P1 is back after 4.5 s. The world is in town, so it takes part again; P1 read 'Connection to the co-op server lost. Trying again...', P2 read 'The host lost connection. You lead for now.'"
+      },
+      {
+        "check": "the leader changed only while P1 was away",
+        "passed": true,
+        "detail": "Links: P1 leads; Links: P2 leads instead of P1; Links: P1 leads instead of P2"
+      },
+      {
+        "check": "both move again after their links came back",
+        "passed": true,
+        "detail": "P1 moved over 1.9; off its way at most 0.02 in P2's game and 0.02 on the server; 150 ms behind; faced Right>Left>Right in all three; P2 moved over 2.3; off its way at most 0.02 in P1's game and 0.02 on the server; 140 ms behind; faced Right>Left>Right in all three"
+      },
+      {
+        "check": "in town an expired link frees the place",
+        "passed": true,
+        "detail": "Links: the link to P2 did not come back within 10.0 s and is closed"
+      },
+      {
+        "check": "loading the run lost nobody's link",
+        "passed": true,
+        "detail": "both games drew no frame for a while"
+      },
+      {
+        "check": "a pause released before its menu is open does not stay",
+        "passed": true,
+        "detail": "its menu opened and closed: state:Main->Menu, state:Menu->Main"
+      },
+      {
+        "check": "a lost link ends participation at once",
+        "passed": true,
+        "detail": "noticed 2.6 s after the cut: Links: the link to P1 is lost (nothing heard for 3.0 s). It takes no part and earns nothing from now on; its place is kept, and the link may come back for 10 s"
+      },
+      {
+        "check": "an active P2 leads",
+        "passed": true,
+        "detail": "Links: P2 leads instead of P1"
+      },
+      {
+        "check": "P2 is warned and told that it leads",
+        "passed": true,
+        "detail": "The host lost connection. You lead for now."
+      },
+      {
+        "check": "the cut-off game is paused",
+        "passed": true,
+        "detail": "pushed the stick: moved 0, game time stands still; P1 read 'Connection to the co-op server lost. Trying again...'; its character is gone from the server"
+      },
+      {
+        "check": "a link that is back within 10 s leaves the player waiting",
+        "passed": true,
+        "detail": "Links: the link to P1 is back after 5.4 s. It waits: no control, leadership or credit until it can come in safely"
+      },
+      {
+        "check": "a waiting player has no control",
+        "passed": true,
+        "detail": "pushed the stick: moved 0; link: late packets delivered: movement=68 others=15, and forged and start commands: none accepted"
+      },
+      {
+        "check": "P2 plays on",
+        "passed": true,
+        "detail": "P2 at -4.385,0.025,Left, on the server at -4.385,0.005,Left"
+      },
+      {
+        "check": "the launcher tells P1 that its link is lost",
+        "passed": true,
+        "detail": "P2: not ready. Your game lost its connection and is reconnecting."
+      },
+      {
+        "check": "after 10 s the link is closed once and the place stays reserved",
+        "passed": true,
+        "detail": "Links: the link to P1 did not come back within 10.0 s and is closed"
+      },
+      {
+        "check": "nothing is repeated after that",
+        "passed": true,
+        "detail": "closed once, handed over once: Links: P2 leads instead of P1"
+      },
+      {
+        "check": "the cut-off game keeps trying and stays paused",
+        "passed": true,
+        "detail": "The co-op server is not answering. Waiting for it..."
+      },
+      {
+        "check": "the launcher knows that a cut-off game is open",
+        "passed": true,
+        "detail": "P2: not ready. Your game is open but not in the co-op world yet."
+      },
+      {
+        "check": "a later reconnection waits too, over a new link",
+        "passed": true,
+        "detail": "P1 reads 'The co-op server is back. The lobby leads to it again.'"
+      },
+      {
+        "check": "nobody leads while nobody takes part",
+        "passed": true,
+        "detail": "a waiting player keeps the session from being empty; Links: P2 leads no more; nobody takes part"
+      },
+      {
+        "check": "a link that works in one direction is lost, and P2 waits too",
+        "passed": true,
+        "detail": "Links: the link to P2 is back after 4.1 s. It waits: no control, leadership or credit until it can come in safely"
+      },
+      {
+        "check": "back in town both take part again and P1 leads",
+        "passed": true,
+        "detail": "Links: P1 leads"
+      },
+      {
+        "check": "P1 leads on when P2's link is lost",
+        "passed": true,
+        "detail": "P1 read 'Your friend lost connection.'"
+      },
+      {
+        "check": "the launcher says that P2's link is lost",
+        "passed": true,
+        "detail": "P2: connection lost, reconnecting"
+      },
+      {
+        "check": "Steam's word that a silent game is over skips the wait",
+        "passed": true,
+        "detail": "Slots: P2 is gone: Steam cancelled its game's ticket; the slot stays with that account during the run; players 1 of 2"
+      },
+      {
+        "check": "the launcher says that P2 waits",
+        "passed": true,
+        "detail": "P2: waiting for the world to return to town"
+      },
+      {
+        "check": "closing the game skips the wait",
+        "passed": true,
+        "detail": "Slots: P2 left; the slot stays with that account during the run; players 1 of 2"
+      },
+      {
+        "check": "a crash of P1's game skips the wait",
+        "passed": true,
+        "detail": "known 0.6 s after the crash: Slots: P1 is gone: its game has ended; the slot stays with that account during the run; players 0 of 2"
+      },
+      {
+        "check": "both places stay reserved",
+        "passed": true,
+        "detail": "nobody is connected: the session is empty now"
+      },
+      {
+        "check": "no Steam ID reached a log",
+        "passed": true,
+        "detail": "server and game logs name slots only"
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "The joined lobby does not exist; joining the server is steps 04-06."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-link-bepinex.log",
+      "01-link-driver-trace.log",
+      "01-link-watchdog-status.txt",
+      "01-link-watchdog.log",
+      "01-link-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-first-hang.log",
+      "p2-first-mod.log",
+      "p2-first-trace.log",
+      "server-01-link.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt",
+      "track-town-after-P1.log",
+      "track-town-after-P2.log",
+      "track-town-after-server.log"
+    ]
+  }
+}

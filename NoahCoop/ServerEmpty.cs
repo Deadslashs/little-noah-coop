@@ -92,7 +92,7 @@ namespace NoahCoop
         static bool LiftForStop(GameManager gm, float now)
         {
             if (!pauseOurs || stopStep != StopStep.None || !(File.Exists(SuspendFile) || File.Exists(GiveupFile))) { liftSince = 0; return false; }
-            if (liftSince == 0) { liftSince = now; emptyStep = (emptySince != 0 ? "Session empty" : "Shared pause") + ": P1 stops hosting"; Say(emptySince != 0 ? "S11: P1 asked to stop hosting; the empty session's pause is lifted for it" : "Shared pause: lifted for P1, who asked to stop hosting"); }
+            if (liftSince == 0) { liftSince = now; emptyStep = (emptySince != 0 ? "Session empty" : saveHeld ? "Failed save" : "Shared pause") + ": P1 stops hosting"; Say(saveHeld ? "Failed save: the pause is lifted for P1, who asked to stop hosting" : emptySince != 0 ? "S11: P1 asked to stop hosting; the empty session's pause is lifted for it" : "Shared pause: lifted for P1, who asked to stop hosting"); }
             if (!Unpause(gm) && now - liftSince < 10) return true;   // after 10 s the choice itself says why it cannot run
             liftSince = 0; freezeTries = now + 2;
             return false;
@@ -111,12 +111,14 @@ namespace NoahCoop
                     timeoutSince = 0; emptyStopping = false;
                     Say("S11: a player is back before the timeout's Save & Quit began; hosting continues");
                 }
+                if (SharedStands || voteLifting) { frozen = saveHeld = false; return false; }   // the players' own pause stands: they end it (S39)
+                if (savePaused || saveHeld) return SaveHolds(gm, m, now);
                 if (!pauseOurs) return false;
-                if (SharedStands || voteLifting) { frozen = false; return false; }   // the players' own pause stands: they end it (S39)
                 if (!Unpause(gm)) return true;   // nothing else looks at the menu while it closes
                 Say("S11: play resumes (the game's system menu is closed)");
                 return false;
             }
+            saveHeld = false;   // the empty session holds play from here on, also for a failed save
             if (timeoutSince != 0)
             {
                 // The freeze menu is closing: once play is free, Save & Quit runs exactly as P1's Stop Hosting does.
@@ -181,6 +183,40 @@ namespace NoahCoop
             emptyStep = "Session empty: its time is over, stopping cleanly";
             Unpause(gm);
             timeoutSince = now;
+            return true;
+        }
+
+        // S07 (v0.5.1-b step 18, correction): with players there, a failed save that waits for a decision holds play as well, through the
+        // same pause of the game. It is lifted for another try, which needs play free, and stays away once the save is there. The
+        // players' own games stand still the whole time (HostDecision.Holds). True while it holds play or is on its way in or out.
+        static bool saveHeld;
+        static float saveLift;
+        static bool SaveHolds(GameManager gm, SystemMenu m, float now)
+        {
+            if (!savePaused)
+            {
+                if (saveLift == 0) saveLift = now;
+                bool lifted = Unpause(gm);
+                // After three seconds something else holds play: it is judged like any other menu.
+                if (!lifted && (now - saveLift < 3 || (m != null && m.state == BaseMenu.State.Opened))) return true;
+                pauseOurs = frozen = saveHeld = false; saveLift = 0;
+                Say("Failed save: play is free again " + (saveRetrying ? "for another try" : "on the server"));
+                return false;
+            }
+            saveLift = 0; frozen = false;
+            if (pauseOurs)
+            {
+                saveHeld = true;   // also an empty session's freeze that a returning player finds
+                if (m != null && m.state == BaseMenu.State.Opened && gm.mState.state == GameStateType.Menu)
+                {
+                    if (!pauseSeen) Say($"Failed save: play stands still in {gm.GetStageMng()?.GetStageId()}/{gm.GetStageMng()?.GetCurrentMapId()} (the game's system menu, its own pause)");
+                    pauseSeen = true;
+                }
+                else if (now - pauseAsked > 2 && gm.mState.state == GameStateType.Main && !gm.GetStateTarget().IsReserve()) { pauseOurs = false; Say("Failed save: the pause is gone; asking for it again"); }
+                return true;
+            }
+            if (now < freezeTries || m == null || NotFree(gm) != null) return false;
+            Pause(gm, m, now); saveHeld = true;
             return true;
         }
 
