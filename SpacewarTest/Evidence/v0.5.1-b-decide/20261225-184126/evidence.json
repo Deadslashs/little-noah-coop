@@ -1,0 +1,248 @@
+{
+  "schemaVersion": 1,
+  "step": "20",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S01",
+    "S17",
+    "D7"
+  ],
+  "timestampUtc": "2026-12-25T18:46:23.5210508Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "1B56FC20C0CA21FF1691DC13869B82F22C776E9A04200507CB30AD38A7175D9C",
+    "noahCoopShort": "1B56FC20C0CA",
+    "testDriverSha256": "7820EF3D3C1B745FBE063B1E72D89B9858CB32928C3A8CC2F94040F816288BA4",
+    "testDriverShort": "7820EF3D3C1B",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 138480,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-25T18:41:29.8650943Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 134728,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T18:42:14.3780122Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 126660,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T18:42:16.7687342Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261225-184126 (LauncherHosting, step 20). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "With two players connected the server's own Noah is never hurt, collides with nothing, collects nothing and triggers nothing. A window the server knows is closed; one it does not know stops the world and both games until it is gone or P1 ends hosting."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "EC87B46FF0E4",
+      "noahCoop": "1B56FC20C0CA",
+      "driver": "7820EF3D3C1B"
+    },
+    "checks": [
+      {
+        "check": "two players are connected and the server is neither",
+        "passed": true,
+        "detail": "slots: status slot1=P1 in1=True character1=18C3021C540 slot2=A in2=True character2=18C3021C2A0 separate=2 noahs=3 server=18C2F3047E0 colliders=0 connected=2 ready=True where=Town0001"
+      },
+      {
+        "check": "unknown window in town: the server waits and says so",
+        "passed": true,
+        "detail": "The co-op server needs your decision. Look in the launcher. / The co-op server waits for the host's decision. L1 + R1 + D-pad Left leaves."
+      },
+      {
+        "check": "unknown window in town: the world stands still",
+        "passed": false,
+        "detail": "state=Menu dt=0.0037, nothing pressed"
+      },
+      {
+        "check": "unknown window in town: the players' games stand still too",
+        "passed": false,
+        "detail": "with the stick pushed they moved 2.566 and 2.566; waits=menu, waits=menu, state=Main, state=Main"
+      },
+      {
+        "check": "closed in town: both play on",
+        "passed": true,
+        "detail": "P1 walked 2.07, P2 2.07 on the server"
+      },
+      {
+        "check": "start room: it collides with nothing",
+        "passed": true,
+        "detail": "colliders on 0/2 bodies simulated 0/0"
+      },
+      {
+        "check": "start room: enemies and hits leave it alone",
+        "passed": true,
+        "detail": "hp 100/100, hits ignored 1, others alive 2"
+      },
+      {
+        "check": "start room: it collects nothing",
+        "passed": true,
+        "detail": "gold 0, items 0 before and 0 after; it was put onto 2 items and characters"
+      },
+      {
+        "check": "start room: it triggers nothing",
+        "passed": true,
+        "detail": "same room, same enemies, no state asked for"
+      },
+      {
+        "check": "the run's starting supply is not taken either",
+        "passed": false,
+        "detail": "gets refused 0"
+      },
+      {
+        "check": "fight room: it collides with nothing",
+        "passed": true,
+        "detail": "colliders on 0/2 bodies simulated 0/0"
+      },
+      {
+        "check": "fight room: enemies and hits leave it alone",
+        "passed": true,
+        "detail": "hp 100/100, hits ignored 2, others alive 6"
+      },
+      {
+        "check": "fight room: it collects nothing",
+        "passed": true,
+        "detail": "gold 0, items 2 before and 2 after; it was put onto 6 items and characters"
+      },
+      {
+        "check": "fight room: it triggers nothing",
+        "passed": true,
+        "detail": "same room, same enemies, no state asked for"
+      },
+      {
+        "check": "there were enemies to try it on",
+        "passed": true,
+        "detail": "6 alive"
+      },
+      {
+        "check": "both players play on meanwhile",
+        "passed": true,
+        "detail": "P1 walked 2.07, P2 2.07 on the server"
+      },
+      {
+        "check": "a window of the game's own is closed, nobody is asked",
+        "passed": true,
+        "detail": "Closing a verified prompt nobody is there to answer: TutorialMenu id TutorialMenu state Opened, tutorial m_tutorial0140 (ma_0101_C_03_01), try 1, page 1/0, loading False, exit flag False, menu Opened: exit flag"
+      },
+      {
+        "check": "unknown window in the run: the server waits and says so",
+        "passed": true,
+        "detail": "The co-op server needs your decision. Look in the launcher. / The co-op server waits for the host's decision. L1 + R1 + D-pad Left leaves."
+      },
+      {
+        "check": "unknown window in the run: the world stands still",
+        "passed": false,
+        "detail": "state=Menu dt=0.0036, nothing pressed"
+      },
+      {
+        "check": "unknown window in the run: the players' games stand still too",
+        "passed": false,
+        "detail": "with the stick pushed they moved 2.566 and 1.667; waits=menu, waits=menu, state=Main, state=Main"
+      },
+      {
+        "check": "closed in the run: both play on",
+        "passed": true,
+        "detail": "P1 walked 2.07, P2 2.07 on the server"
+      },
+      {
+        "check": "unknown window in the run again: the server waits and says so",
+        "passed": true,
+        "detail": "The co-op server needs your decision. Look in the launcher. / The co-op server waits for the host's decision. L1 + R1 + D-pad Left leaves."
+      },
+      {
+        "check": "unknown window in the run again: the world stands still",
+        "passed": false,
+        "detail": "state=Menu dt=0.0031, nothing pressed"
+      },
+      {
+        "check": "unknown window in the run again: the players' games stand still too",
+        "passed": false,
+        "detail": "with the stick pushed they moved 2.566 and 2.566; waits=menu, waits=menu, state=Main, state=Main"
+      },
+      {
+        "check": "P1 can end hosting there; the checkpoint stays",
+        "passed": true,
+        "detail": "P2 read 'The host has stopped hosting.'"
+      },
+      {
+        "check": "no Steam ID reached a log",
+        "passed": true,
+        "detail": "server and game logs name slots only"
+      }
+    ]
+  },
+  "failures": [
+    "unknown window in town: the world stands still - state=Menu dt=0.0037, nothing pressed",
+    "unknown window in town: the players' games stand still too - with the stick pushed they moved 2.566 and 2.566; waits=menu, waits=menu, state=Main, state=Main",
+    "the run's starting supply is not taken either - gets refused 0",
+    "unknown window in the run: the world stands still - state=Menu dt=0.0036, nothing pressed",
+    "unknown window in the run: the players' games stand still too - with the stick pushed they moved 2.566 and 1.667; waits=menu, waits=menu, state=Main, state=Main",
+    "unknown window in the run again: the world stands still - state=Menu dt=0.0031, nothing pressed",
+    "unknown window in the run again: the players' games stand still too - with the stick pushed they moved 2.566 and 2.566; waits=menu, waits=menu, state=Main, state=Main"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC. The test driver opened the windows and moved the server's Noah. Enemies choose no target at all before v0.5.2-b."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-decide-bepinex.log",
+      "01-decide-driver-trace.log",
+      "01-decide-watchdog-status.txt",
+      "01-decide-watchdog.log",
+      "01-decide-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-decide.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

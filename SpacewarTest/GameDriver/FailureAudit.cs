@@ -22,7 +22,8 @@ internal static class FailureAudit
 
     internal static bool Enabled { get; private set; }
     // v0.5.1-b step 06: the same commands in the launcher tests' own disposable server copy (RouteAudit checks that it is one).
-    internal static void EnableInLauncherCopy() => Enabled = true;
+    internal static void EnableInLauncherCopy() { Enabled = launcherCopy = true; }
+    static bool launcherCopy;
     static int refuseRemaining;
     static bool crashBetween;
     // Step 09: faults inside the server's own checkpoint writes (patched into NoahCoop when first armed).
@@ -514,6 +515,7 @@ internal static class FailureAudit
     static readonly System.Collections.Generic.List<(string what, Vector3 at)> noahTargets = new();
     static Vector3 noahHome; static bool haveHome;
 
+    static bool watching;
     static void NoahAudit(string sub)
     {
         var gm = DriverLoop.Gm;
@@ -617,6 +619,32 @@ internal static class FailureAudit
                 if (i < 0 || i >= noahTargets.Count) { DriverLoop.Log($"failnoah: no target {i}"); break; }
                 me.transform.position = noahTargets[i].at;
                 DriverLoop.Log($"failnoah: moved onto target {i} ({noahTargets[i].what}) at {noahTargets[i].at.ToString("F1")} {Where()}");
+                break;
+            }
+            case "watch":
+            {
+                // The state log of the failure audit, also for a server the launcher started.
+                if (launcherCopy && !watching)
+                {
+                    watching = true;
+                    var h = new Harmony("noah.test.reserve");
+                    h.Patch(AccessTools.Method(typeof(GameStateTarget), nameof(GameStateTarget.Reserve)), prefix: new HarmonyMethod(typeof(FailureAudit), nameof(LogReserve)));
+                    h.Patch(AccessTools.Method(typeof(GameTrigger), nameof(GameTrigger.RunTigger)), prefix: new HarmonyMethod(typeof(FailureAudit), nameof(LogRunTrigger)));
+                }
+                DriverLoop.Log("failnoah: watching what the game asks for"); break;
+            }
+            case "onto":
+            {
+                // Through the game's own warp, so the game itself holds the new position until the mod undoes it. A doorway is left out: the
+                // game moves whoever stands in one to the next room in the same frame.
+                int i = int.Parse(parts[1]);
+                if (i < 0 || i >= noahTargets.Count) { DriverLoop.Log($"failnoah: no target {i}"); break; }
+                var to = noahTargets[i].at; float door = float.MaxValue;
+                foreach (var p in UnityEngine.Object.FindObjectsOfType<FunctionPointBehavior>()) if (p != null && p.GetTargetId().ToString().StartsWith("door")) door = Math.Min(door, Math.Abs(to.x - p.transform.position.x));
+                foreach (var p in UnityEngine.Object.FindObjectsOfType<MapFunctionPointBehavior>()) if (p != null && p.GetTargetId().ToString().StartsWith("door")) door = Math.Min(door, Math.Abs(to.x - p.transform.position.x));
+                if (door < 1.5f) { DriverLoop.Log($"failnoah: onto target {i} left out, a doorway is {door:F1} away"); break; }
+                gm.GetPlayerCtrl().Warp(to, false);
+                DriverLoop.Log($"failnoah: onto target {i} ({noahTargets[i].what}) warped to {me.transform.position.ToString("F1")} {Where()}");
                 break;
             }
             case "nudge":

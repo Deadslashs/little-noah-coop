@@ -1,0 +1,174 @@
+{
+  "build": {
+    "launcher": "A8376B6984FE",
+    "noahCoop": "82B073115A06",
+    "driver": "82CAE9395F47"
+  },
+  "checks": [
+    {
+      "check": "P1 comes into slot 1 with a character",
+      "passed": true,
+      "detail": "slot 2 is free"
+    },
+    {
+      "check": "both games are in one ready world, each in its own slot",
+      "passed": true,
+      "detail": "P1 in slot 1, P2 in slot 2, one server"
+    },
+    {
+      "check": "each player has a character of their own",
+      "passed": true,
+      "detail": "two characters, neither is the server's Noah; they take part in nothing yet"
+    },
+    {
+      "check": "nobody comes in while only 'world' is not ready",
+      "passed": true,
+      "detail": "asked for 6 s: NotReady"
+    },
+    {
+      "check": "nobody comes in while only 'noah' is not ready",
+      "passed": true,
+      "detail": "asked for 6 s: NotReady"
+    },
+    {
+      "check": "nobody comes in while only 'menu' is not ready",
+      "passed": true,
+      "detail": "asked for 6 s: None"
+    },
+    {
+      "check": "nobody comes in while only 'saves' is not ready",
+      "passed": true,
+      "detail": "asked for 6 s: NotReady"
+    },
+    {
+      "check": "nobody comes in while only 'network' is not ready",
+      "passed": true,
+      "detail": "asked for 6 s: None"
+    },
+    {
+      "check": "nobody comes in while only 'steam' is not ready",
+      "passed": true,
+      "detail": "no answer without the server's Steam login"
+    },
+    {
+      "check": "P1's slot outlasts the server's Steam login",
+      "passed": true,
+      "detail": "losing Steam alone puts nobody out (S32)"
+    },
+    {
+      "check": "P1 keeps the slot and the character through a Steam outage",
+      "passed": true,
+      "detail": "its link worked all the time (step 13)"
+    },
+    {
+      "check": "a player who connects anew gets the same slot and one character, not a second one",
+      "passed": true,
+      "detail": "the slot was never free in between"
+    },
+    {
+      "check": "an account that is in gets no second slot",
+      "passed": true,
+      "detail": "P access=Checking; P world=Checking slot=0; P access=Allowed; P world=AlreadyIn slot=0; P ended"
+    },
+    {
+      "check": "an uninvited third player is refused",
+      "passed": true,
+      "detail": "B access=Checking; B world=Checking slot=0; B access=NotInvited; B world=NotInvited slot=0; B ended"
+    },
+    {
+      "check": "an invited third player finds the world full",
+      "passed": true,
+      "detail": "B access=Checking; B world=Checking slot=0; B access=Allowed; B world=Full slot=0; B ended"
+    },
+    {
+      "check": "the refused attempts changed neither player's character",
+      "passed": true,
+      "detail": "same two characters"
+    },
+    {
+      "check": "every answer reached the game it was for",
+      "passed": true,
+      "detail": "P1's game only ever heard of slot 1, P2's only of slot 2"
+    },
+    {
+      "check": "the server's own copy is no player",
+      "passed": true,
+      "detail": "two players in both games' lists and on the server; its Noah holds no slot"
+    },
+    {
+      "check": "a free slot goes to another invited friend",
+      "passed": true,
+      "detail": "B access=Checking; B world=Checking slot=0; B access=Allowed; B world=Admitted slot=2; B ended"
+    },
+    {
+      "check": "an occupied slot is not given away",
+      "passed": true,
+      "detail": "A was refused while B held it"
+    },
+    {
+      "check": "a silent player's slot in town becomes free",
+      "passed": true,
+      "detail": "this stand-in sends no pulse: lost after 3 s, closed 10 s later"
+    },
+    {
+      "check": "P2 waits until P1's tutorial is finished too",
+      "passed": true,
+      "detail": "S18, checked at the moment of coming in"
+    },
+    {
+      "check": "players can come back into an empty session",
+      "passed": true,
+      "detail": "frozen without players, going on with them"
+    },
+    {
+      "check": "both players keep their slots into a run",
+      "passed": true,
+      "detail": "their characters come in with their own games (step 09)"
+    },
+    {
+      "check": "nobody comes in during a run",
+      "passed": true,
+      "detail": "B access=Checking; B world=Checking slot=0; B access=Allowed; B world=InRun slot=0; B ended"
+    },
+    {
+      "check": "a slot stays with its player during a run",
+      "passed": true,
+      "detail": "neither given away nor re-entered"
+    },
+    {
+      "check": "a slot kept through the first run is its player's again in town",
+      "passed": true,
+      "detail": "P2 was waiting and came back in"
+    },
+    {
+      "check": "leaving on the first check after the start command keeps the slot, as the game is",
+      "passed": true,
+      "detail": "on every check up to the first room"
+    },
+    {
+      "check": "a third player gets nothing meanwhile, as the game is",
+      "passed": true,
+      "detail": "B access=Checking; B world=Checking slot=0; B access=Allowed; B world=InRun slot=0; B ended"
+    },
+    {
+      "check": "a slot kept through the second run is its player's again in town",
+      "passed": true,
+      "detail": "P2 was waiting and came back in"
+    },
+    {
+      "check": "leaving on the first check after the start command keeps the slot, with no dungeon ID yet",
+      "passed": true,
+      "detail": "on every check up to the first room"
+    },
+    {
+      "check": "a third player gets nothing meanwhile, with no dungeon ID yet",
+      "passed": true,
+      "detail": "B access=Checking; B world=Checking slot=0; B access=Allowed; B world=InRun slot=0; B ended"
+    },
+    {
+      "check": "no Steam ID reached a log",
+      "passed": true,
+      "detail": "server and game logs name attachments and slots only"
+    }
+  ]
+}

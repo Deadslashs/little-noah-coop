@@ -1,0 +1,90 @@
+2026-12-25T19:40:37.4335970Z Evidence 20261225-194036 (ReadinessGate, step 03). NoahCoop=82B073115A06 TestDriver=82CAE9395F47
+2026-12-25T19:40:37.9692317Z SteamServerTest.exe 79F1374977A2
+2026-12-25T19:40:38.0192990Z gate server started without graphics, pid 128148
+2026-12-25T19:40:51.2192781Z command: failgate status
+2026-12-25T19:41:01.0417355Z probe before-world: exit 0; 2026-12-25T19:41:01.0108287Z PROBE status=NO_ANSWER server=type 4, ...7323 elapsedMs=9000 hellos=25 / 2026-12-25T19:41:01.0112022Z Done.
+2026-12-25T19:41:01.0546916Z command: failgate status
+2026-12-25T19:41:01.6242197Z CHECK PASS: before ready: only 'world' failing keeps the server unready - state=starting step=Validating the world; hellos declined 25, answered 0
+2026-12-25T19:41:01.6354053Z command: failgate noah on
+2026-12-25T19:41:02.2026489Z command: failgate world off
+2026-12-25T19:41:02.7743033Z command: failgate status
+2026-12-25T19:41:06.0016699Z probe before-noah: exit 0; 2026-12-25T19:41:05.9783360Z PROBE status=NO_ANSWER server=type 4, ...7323 elapsedMs=2507 hellos=7 / 2026-12-25T19:41:05.9788934Z Done.
+2026-12-25T19:41:06.0119539Z command: failgate status
+2026-12-25T19:41:06.5920816Z CHECK PASS: before ready: only 'noah' failing keeps the server unready - state=starting step=Keeping the server's Noah out of play; hellos declined 7, answered 0
+2026-12-25T19:41:06.6032748Z command: failtutorial open unknown
+2026-12-25T19:41:08.2989037Z command: failgate noah off
+2026-12-25T19:41:08.8842389Z command: failgate status
+2026-12-25T19:41:12.1308188Z probe before-menu: exit 0; 2026-12-25T19:41:12.1066149Z PROBE status=NO_ANSWER server=type 4, ...7323 elapsedMs=2500 hellos=7 / 2026-12-25T19:41:12.1069642Z Done.
+2026-12-25T19:41:12.1414305Z command: failgate status
+2026-12-25T19:41:12.7206116Z CHECK PASS: before ready: only 'menu' failing keeps the server unready - state=paused step=Waiting for P1: a menu the server does not know is open (TutorialMenu id TutorialMenu state Opened, tutorial tut_not_in_game) players= host=absent guest=absent; hellos declined 7, answered 0
+2026-12-25T19:41:12.7328050Z command: failsteam network-off
+2026-12-25T19:41:13.3020697Z command: failtutorial close
+2026-12-25T19:41:13.8745624Z command: failgate status
+2026-12-25T19:41:17.1571808Z probe before-network: exit 0; 2026-12-25T19:41:17.1317332Z PROBE status=NO_ANSWER server=type 4, ...7323 elapsedMs=2530 hellos=7 / 2026-12-25T19:41:17.1323706Z Done.
+2026-12-25T19:41:17.1691359Z command: failgate status
+2026-12-25T19:41:17.7474576Z CHECK PASS: before ready: only 'network' failing keeps the server unready - state=starting step=Waiting for Steam networking players= host=absent guest=absent; hellos declined 0, answered 0
+2026-12-25T19:41:17.7609985Z command: failsteam refuse 50
+2026-12-25T19:41:18.3400449Z command: failsteam logoff
+2026-12-25T19:41:18.9208543Z command: failgate status
+2026-12-25T19:41:19.5056537Z command: failsteam network-on
+2026-12-25T19:41:20.0698103Z command: failgate status
+2026-12-25T19:41:23.3043417Z probe before-steam: exit 0; 2026-12-25T19:41:23.2804250Z PROBE status=NO_ANSWER server=type 4, ...7323 elapsedMs=2501 hellos=7 / 2026-12-25T19:41:23.2807382Z Done.
+2026-12-25T19:41:23.3166591Z command: failgate status
+2026-12-25T19:41:23.8926963Z CHECK PASS: before ready: only 'steam' failing keeps the server unready - state=starting step=Logging in to Steam players= host=absent guest=absent; hellos declined 7, answered 0
+2026-12-25T19:41:23.9075315Z command: failgate saves on
+2026-12-25T19:41:24.5009914Z command: failsteam refuse 0
+2026-12-25T19:41:25.0734220Z command: failgate status
+2026-12-25T19:41:26.0474958Z command: failgate status
+2026-12-25T19:41:27.0092892Z command: failgate status
+2026-12-25T19:41:27.9932216Z command: failgate status
+2026-12-25T19:41:28.9911924Z command: failgate status
+2026-12-25T19:41:29.9540717Z command: failgate status
+2026-12-25T19:41:30.5015044Z command: failgate status
+2026-12-25T19:41:33.6996102Z probe before-saves: exit 0; 2026-12-25T19:41:33.6776444Z PROBE status=NO_ANSWER server=type 4, ...7323 elapsedMs=2505 hellos=7 / 2026-12-25T19:41:33.6779956Z Done.
+2026-12-25T19:41:33.7086029Z command: failgate status
+2026-12-25T19:41:34.2577729Z CHECK PASS: before ready: only 'saves' failing keeps the server unready - state=starting step=Saves do not point to the isolated folder players= host=absent guest=absent; hellos declined 7, answered 0
+2026-12-25T19:41:34.2663187Z command: failgate status
+2026-12-25T19:41:34.8073932Z CHECK PASS: the server never reported ready while a condition was failing - ready lines 0
+2026-12-25T19:41:34.8184515Z command: failgate saves off
+2026-12-25T19:41:35.3816971Z command: failgate status
+2026-12-25T19:41:36.0828507Z probe answer-first-ready: exit 0; 2026-12-25T19:41:36.0649198Z PROBE status=ANSWERED server=type 4, ...7323 elapsedMs=3 hellos=1 where=Town0001 / 2026-12-25T19:41:36.0651945Z Done.
+2026-12-25T19:41:36.0912073Z CHECK PASS: with every condition met the server is ready and answers (first ready) - ready: Ready for players
+2026-12-25T19:41:36.0968526Z command: failgate noah on
+2026-12-25T19:41:36.1241811Z command: failgate status
+2026-12-25T19:41:37.0781213Z command: failgate status
+2026-12-25T19:41:40.2763667Z probe after-noah: exit 0; 2026-12-25T19:41:40.2573351Z PROBE status=NO_ANSWER server=type 4, ...7323 elapsedMs=2500 hellos=7 / 2026-12-25T19:41:40.2577399Z Done.
+2026-12-25T19:41:40.2843060Z command: failgate status
+2026-12-25T19:41:40.8314478Z CHECK PASS: after ready: only 'noah' failing keeps the server unready - state=unavailable step=Keeping the server's Noah out of play players= host=absent guest=absent; hellos declined 7, answered 0
+2026-12-25T19:41:40.8380718Z command: failgate noah off
+2026-12-25T19:41:41.3832210Z command: failgate status
+2026-12-25T19:41:42.1000008Z probe answer-after-the-server-Noah: exit 0; 2026-12-25T19:41:42.0804444Z PROBE status=ANSWERED server=type 4, ...7323 elapsedMs=20 hellos=1 where=Town0001 / 2026-12-25T19:41:42.0807587Z Done.
+2026-12-25T19:41:42.1128482Z CHECK PASS: with every condition met the server is ready and answers (after the server Noah) - ready: Ready for players
+2026-12-25T19:41:42.1201334Z command: failnoah status
+2026-12-25T19:41:42.6634742Z CHECK PASS: the server Noah is switched off again - colliders on 0/2
+2026-12-25T19:41:42.6728114Z command: failgate saves on
+2026-12-25T19:41:43.2202240Z command: failgate status
+2026-12-25T19:41:46.4348157Z probe after-saves: exit 0; 2026-12-25T19:41:46.4161068Z PROBE status=NO_ANSWER server=type 4, ...7323 elapsedMs=2506 hellos=7 / 2026-12-25T19:41:46.4164954Z Done.
+2026-12-25T19:41:46.4445944Z command: failgate status
+2026-12-25T19:41:46.9941021Z CHECK PASS: after ready: only 'saves' failing keeps the server unready - state=unavailable step=Saves do not point to the isolated folder players= host=absent guest=absent; hellos declined 7, answered 0
+2026-12-25T19:41:47.0020652Z command: failgate saves off
+2026-12-25T19:41:47.5516764Z command: failsteam network-off
+2026-12-25T19:41:48.0964646Z command: failgate status
+2026-12-25T19:41:51.2874538Z probe after-network: exit 0; 2026-12-25T19:41:51.2658820Z PROBE status=NO_ANSWER server=type 4, ...7323 elapsedMs=2505 hellos=7 / 2026-12-25T19:41:51.2662323Z Done.
+2026-12-25T19:41:51.2974274Z command: failgate status
+2026-12-25T19:41:51.8462339Z CHECK PASS: after ready: only 'network' failing keeps the server unready - state=unavailable step=Waiting for Steam networking players= host=absent guest=absent; hellos declined 0, answered 0
+2026-12-25T19:41:51.8539981Z command: failsteam network-on
+2026-12-25T19:41:52.4006364Z command: failtutorial open unknown
+2026-12-25T19:41:52.9504074Z command: failgate status
+2026-12-25T19:41:55.6270682Z probe after-menu: exit 0; 2026-12-25T19:41:55.6084915Z PROBE status=NO_ANSWER server=type 4, ...7323 elapsedMs=2513 hellos=7 / 2026-12-25T19:41:55.6088328Z Done.
+2026-12-25T19:41:55.6334319Z command: failgate status
+2026-12-25T19:41:56.1725263Z CHECK PASS: after ready: only 'menu' failing keeps the server unready - state=paused step=Waiting for P1: a menu the server does not know is open (TutorialMenu id TutorialMenu state Opened, tutorial tut_not_in_game) players= host=absent guest=absent; hellos declined 7, answered 0
+2026-12-25T19:41:56.1820556Z command: failtutorial close
+2026-12-25T19:41:56.7326108Z command: failgate status
+2026-12-25T19:41:57.4516373Z probe answer-after-every-condition: exit 0; 2026-12-25T19:41:57.4321724Z PROBE status=ANSWERED server=type 4, ...7323 elapsedMs=21 hellos=1 where=Town0001 / 2026-12-25T19:41:57.4324628Z Done.
+2026-12-25T19:41:57.4569308Z CHECK PASS: with every condition met the server is ready and answers (after every condition) - ready: Ready for players
+2026-12-25T19:41:57.4624684Z CHECK PASS: nothing was saved outside the isolated folder - files outside 0
+2026-12-25T19:41:57.4693123Z CHECK PASS: P1's save was only read - unchanged
+2026-12-25T19:41:57.4760409Z CHECK PASS: one server process throughout - pid 128148
+2026-12-25T19:41:58.5693467Z gate mod log errors: 0
+2026-12-25T19:42:00.0026157Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-25T19:42:00.1867455Z RESULT: VERIFIED

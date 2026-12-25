@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "step": "20",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S01",
+    "S17",
+    "D7"
+  ],
+  "timestampUtc": "2026-12-25T19:23:03.4174065Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "82B073115A06FA15BF3BFB609C845298438BEADA2BA39246CDF091C60215B816",
+    "noahCoopShort": "82B073115A06",
+    "testDriverSha256": "DC763EFD9EC5E1825977108BE6A21FDE042F29255BDEA5F5D85C69EC389AEE14",
+    "testDriverShort": "DC763EFD9EC5",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "watchdog-3:watchdog",
+      "server-4:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 136068,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-25T19:19:56.4287051Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 139804,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T19:20:30.2973971Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-3",
+        "role": "watchdog",
+        "pid": 41284,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-191952\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-25T19:22:57.5637119Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 121316,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-191952\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-191952\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\12d8f486c8bd4e0ab7275ed95ac1cc5f\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-191952\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-191952\\Watch\\server\"",
+        "startedUtc": "2026-12-25T19:22:58.0248834Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261225-191952 (LauncherHosting, step 20). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "With two players connected the server's own Noah is never hurt, collides with nothing, collects nothing and triggers nothing. A window the server knows is closed; one it does not know stops the world and both games until it is gone or P1 ends hosting."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "6593325279E4",
+      "noahCoop": "82B073115A06",
+      "driver": "DC763EFD9EC5"
+    },
+    "checks": []
+  },
+  "failures": [
+    "Timed out after 20s waiting for P1: reply to 'route status'"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC. The test driver opened the windows and moved the server's Noah. Enemies choose no target at all before v0.5.2-b."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-failure-bepinex.log",
+      "01-failure-driver-trace.log",
+      "01-failure-watchdog-status.txt",
+      "01-failure-watchdog.log",
+      "01-failure-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "server-01-failure.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

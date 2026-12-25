@@ -10,7 +10,7 @@ namespace NoahCoop
     // opened with MenuManager.Open, stands on the screen while the game runs on behind it. It opens as soon as play is free and again if it is closed, so nobody plays on in
     // a run that goes on elsewhere. Its Give Up still leaves that copy, the game's own way.
     // In the player's own town only the ten seconds of retrying are held.
-    // The shared pause (step 16, PauseVote) and a failed save (step 18, HostDecision) hold it the same way, in town too, once it
+    // The shared pause (step 16, PauseVote), a failed save and an unknown menu on the server (steps 18 and 20, HostDecision) hold it the same way, in town too, once it
     // is where the server's world is.
     internal static class LinkHold
     {

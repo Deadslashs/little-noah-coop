@@ -791,7 +791,7 @@ Same build: [Test-StopHosting](../SpacewarTest/Evidence/v0.5.0-b-stop/20261218-2
 **Not covered.**
 - **Direct-profile developer tests.** They do not set the existing-session flag, so the guard against loading town instead of the run is off. So is the save-parameter refresh before the first save after a reload. In [212252](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261218-212252/steps.log) a room save made right after a resume later loaded with no stage. Hosting always uses slot sessions, where both apply. Step 15's regression pass should run these recovery cases as slot sessions.
 - **Restarting after a Give Up.** A restart after an interrupted Give Up keeps hosting rather than stopping: a restart is P1's new start.
-- **A real defeat.** It remains v0.5.1-b.
+- **A real defeat.** It needs combat (v0.5.2-b) and is part of v0.5.3-b and v0.5.4-b.
 
 #### Second review: checkpoint time, the town save's origin and a late Save & Quit save
 
@@ -2018,6 +2018,63 @@ The server's own Save & Quit and Give Up, with restarts, are covered by Stop and
 - Combat and loot between two players. The older two-game scripts (Spawns, RoomClear, Leave, Events, Effects, Pose, Fliers, Stages) test them without the server and belong to v0.5.2-b and later. They were not run.
 - The pause buttons were sent as key readings, not pressed on a controller.
 - The open points of steps 14 to 18 stand.
+
+### v0.5.1-b step 20: can combat begin?
+
+**Result (2026-12-25, sandbox): yes, combat work may begin.** All six conditions of the [go/no-go rule](PERSISTENT-SESSION.md) for v0.5.2-b passed with evidence. One defect was found, corrected and retested first. **v0.5.1-b is Sandbox Verified and closed.** Nothing was tried on two PCs.
+
+**Builds.** The full suite of step 19 ran on `NoahCoop.dll` `1B56FC20C0CA`. The correction gives `NoahCoop.dll` `82B073115A06` and `NoahTestDriver.dll` `82CAE9395F47`. The launcher's source is unchanged. The new check and the eleven tests that the correction can affect ran again on this build. The other step 19 results stand: the correction does nothing unless a menu the server does not know is open.
+
+| Condition | Evidence |
+|---|---|
+| The server runs with nobody at the controls | [Headless server](../SpacewarTest/Evidence/v0.5.0-b-server/20261225-124655/steps.log), [Three stages and the first boss](../SpacewarTest/Evidence/v0.5.0-b-stage/20261225-164713/steps.log), [Watchdog](../SpacewarTest/Evidence/v0.5.0-b-watchdog/20261225-202322/steps.log) |
+| It waits by itself while P1 plays the tutorial | [Tutorial](../SpacewarTest/Evidence/v0.5.1-b-tutorial/20261225-131938/steps.log), [Introduction](../SpacewarTest/Evidence/v0.5.0-b-introduction/20261225-125332/steps.log) |
+| Known prompts are closed; unknown ones pause everyone | [Decide](../SpacewarTest/Evidence/v0.5.1-b-decide/20261225-193411/steps.log), [Startup](../SpacewarTest/Evidence/v0.5.0-b-startup/20261225-194206/steps.log), [UnknownPrompt](../SpacewarTest/Evidence/v0.5.0-b-failures/UnknownPrompt/20261225-193919/evidence.json) |
+| Its own Noah takes no part, also with two players there | [Decide](../SpacewarTest/Evidence/v0.5.1-b-decide/20261225-193411/steps.log), [Startup](../SpacewarTest/Evidence/v0.5.0-b-startup/20261225-194206/steps.log), [Encounters](../SpacewarTest/Evidence/v0.5.1-b-encounter/20261225-194540/steps.log) (its switches) |
+| Both players trigger encounters, also outside the server's camera | [Encounters](../SpacewarTest/Evidence/v0.5.1-b-encounter/20261225-194540/steps.log): each from 13.3 units away, out of the server's view |
+| Two players on one server that is never a player | [Admission](../SpacewarTest/Evidence/v0.5.1-b-slots/20261225-204342/steps.log), [Decide](../SpacewarTest/Evidence/v0.5.1-b-decide/20261225-193411/steps.log) |
+| Each keeps playing when the other's game closes | [Exit](../SpacewarTest/Evidence/v0.5.1-b-exit/20261225-171131/steps.log), both directions |
+
+**The defect: an unknown window did not pause play (S17).** The server reported itself paused and told both players, but its world ran on and both games could be played: with the stick pushed each player [walked 2.57 units](../SpacewarTest/Evidence/v0.5.1-b-decide/20261225-184126/steps.log). Earlier tests used the system menu, which stops time by itself. Whether a menu does is a setting in the game's data (`MenuData.bDisableTimeStop`), and the tutorial window does not. No enemy could act yet, so nobody could be hurt; from v0.5.2-b on that would have been possible.
+
+- **Correction.** While such a window is open the server stops the world's clocks with the game's own call (`TimeManager.Stop`, the one its menu state uses), and both games stand still as they do for a failed save.
+- **Found by a second review of the correction.** If the window closed after both players had left, the server went on waiting for it and let nobody in again. [Shown on the first correction](../SpacewarTest/Evidence/v0.5.1-b-decide/20261225-192640/steps.log), then corrected. The review also found checks of the new test that proved less than they said; they were rewritten.
+
+**The new check.** `Test-LauncherHosting.ps1 -Part Decide` passed [36 checks](../SpacewarTest/Evidence/v0.5.1-b-decide/20261225-193411/steps.log) with two players connected:
+
+- An unknown window, once in town and twice in a run: named, nothing pressed, world and both games still, both players told, play goes on once it is closed. P1 can end hosting there and the checkpoint stays.
+- The window closes while nobody is there: both players can come in again.
+- The server's Noah was hit, given gold and warped 10 times onto players, enemies and an item in three rooms. Each time it went back to its place. It has no colliders, took no gold, item or starting supply, and the game's own log of state changes shows nothing asked for.
+- A window of the game's own is closed and nobody has to do anything.
+
+**Run again on the final build.**
+
+| Test | Checks |
+|---|---|
+| [Decide (new)](../SpacewarTest/Evidence/v0.5.1-b-decide/20261225-193411/steps.log) | 36 |
+| [Admission in town](../SpacewarTest/Evidence/v0.5.1-b-slots/20261225-204342/steps.log) | 33 |
+| [Encounters off camera](../SpacewarTest/Evidence/v0.5.1-b-encounter/20261225-194540/steps.log) | 24 |
+| [Shared pause](../SpacewarTest/Evidence/v0.5.1-b-pause/20261225-195500/steps.log) | 38 |
+| [Requests end when a player leaves](../SpacewarTest/Evidence/v0.5.1-b-cancel/20261225-195102/steps.log) | 24 |
+| [Empty and inactive](../SpacewarTest/Evidence/v0.5.1-b-empty/20261225-201136/steps.log) | 25 |
+| [Host recovery controls](../SpacewarTest/Evidence/v0.5.1-b-controls/20261225-201647/steps.log) | 27 |
+| [Readiness](../SpacewarTest/Evidence/v0.5.1-b-readiness/20261225-194036/steps.log) | 18 |
+| [Startup](../SpacewarTest/Evidence/v0.5.0-b-startup/20261225-194206/steps.log) | 54 |
+| [Watchdog](../SpacewarTest/Evidence/v0.5.0-b-watchdog/20261225-202322/steps.log) | 25 |
+| [UnknownPrompt](../SpacewarTest/Evidence/v0.5.0-b-failures/UnknownPrompt/20261225-193919/evidence.json) | - |
+| [UnreadyProbe](../SpacewarTest/Evidence/v0.5.0-b-failures/UnreadyProbe/20261225-194012/evidence.json) | - |
+
+The original saves stayed unchanged in every run, the mod logged no error and no log holds a Steam ID.
+
+**Failures and repeats.** [Two runs](../SpacewarTest/Evidence/v0.5.1-b-decide/20261225-191952/steps.log) of the new check [stopped](../SpacewarTest/Evidence/v0.5.1-b-decide/20261225-192312/steps.log) before the first check: P1's game froze in the same seconds as errors of the test PC's graphics driver, with no mod code running. Other failed runs came from an early version of the correction and from faults in the new test. Admission in town needed three runs: [one](../SpacewarTest/Evidence/v0.5.1-b-slots/20261225-200202/steps.log) froze the same way, and in [another](../SpacewarTest/Evidence/v0.5.1-b-slots/20261225-203632/steps.log) one check of 33 failed. P2 had already been told that the server waits for the host and so did not ask to come in; the check knew only the answer to such a request. Nobody came in. The check now accepts both.
+
+**What this does not say.**
+
+- **"Never targeted" holds because no enemy on the server acts yet.** Whom an enemy chooses can only be tested once enemies act. That has to be among the first checks of v0.5.2-b.
+- An unknown window is recognized after about 1.5 s; until then the world runs. That matters once enemies act (v0.5.2-b).
+- No unknown window that ends in a room change or loading was tried.
+- All on one PC and one Steam account. Two PCs, a second account and a real change of lobby owner are release checks (v0.5.6-b).
+- A real defeat, combat, loot, stories and restored sessions stay in v0.5.2-b to v0.5.5-b. The open points of steps 14 to 19 stand.
 
 ### Second PC: first runs on another processor
 

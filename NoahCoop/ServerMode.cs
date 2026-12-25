@@ -197,11 +197,14 @@ namespace NoahCoop
                 ServerNoah.Tick(now);
 
                 if (quitting && stopStep == StopStep.None) return;   // Step 10: an intentional stop is under way; nothing else acts
+                // S17: an unknown menu that is gone no longer holds anything, whoever acts next. The empty session below keeps play from here on.
+                if (pausedMenu != null && gm.mState.state != GameStateType.Menu) { ClosePrompts(gm, now); HoldClocks(); }
                 LateTick(now);   // Step 14 review: a late write of a retried checkpoint (S36), also while frozen (S11)
                 if (StopChoices(gm, now)) return;   // Step 10: the server's own Stop Hosting flow owns the menus
                 if (EmptySession(gm, now)) return;   // Step 13 (S11): an empty session holds play frozen
                 if (SharedPauseHolds(gm, now)) return;   // v0.5.1-b step 16 (S38): so do players who paused together
                 ClosePrompts(gm, now);
+                HoldClocks();
                 if (pausedMenu != null) return;   // S17: nothing else acts while an unknown menu holds play
                 EnterDungeon(gm, now);
                 TownRecord(gm, now);

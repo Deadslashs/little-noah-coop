@@ -235,6 +235,17 @@ namespace NoahCoop
             return false;
         }
 
+        // S17 (v0.5.1-b step 20): whether a menu stops time is a setting of that menu in the game's data (MenuData.bDisableTimeStop); under
+        // the tutorial window the server's world ran on. So while an unknown menu is open the server stops the game's clocks itself,
+        // with the call the menu state uses. The windows' own clocks go on, so the menu can still close.
+        static Game.Core.Handle<TimeTag> menuClocks;   // compared with "is null" only: the game's own == reads both sides
+        static void HoldClocks()
+        {
+            if ((pausedMenu is not null) == (menuClocks is not null) || TimeManager.GetCurrent() is not { } clocks) return;
+            if (menuClocks is null) { menuClocks = clocks.Stop(TimeGroup.Window, 0); Say("Unknown menu: the world's clocks stand still"); }
+            else { clocks.SlowEnd(menuClocks, true); menuClocks = null; Say("Unknown menu: the world's clocks go on"); }
+        }
+
         static void ClosePrompts(GameManager gm, float now)
         {
             if (!gm.IsGameStarted() || gm.mState.state != GameStateType.Menu)

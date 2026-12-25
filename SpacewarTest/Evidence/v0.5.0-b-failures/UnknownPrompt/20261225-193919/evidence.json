@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "step": "03",
+  "scenario": "ServerFailure-UnknownPrompt",
+  "decisions": [
+    "S10",
+    "S17"
+  ],
+  "timestampUtc": "2026-12-25T19:40:06.8792949Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "82B073115A06FA15BF3BFB609C845298438BEADA2BA39246CDF091C60215B816",
+    "noahCoopShort": "82B073115A06",
+    "testDriverSha256": "82CAE9395F4764D037A87F9E23F3BAC46AE660EA3467221EDCC6BECFBC555C8A",
+    "testDriverShort": "82CAE9395F47",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "whole-isolated",
+    "sourceSave": "early",
+    "testDriverLoaded": true,
+    "auditModes": [
+      "NOAH_FAILURE_AUDIT",
+      "-noah-failure-audit"
+    ],
+    "startupOrder": [
+      "run1:server"
+    ],
+    "processes": [
+      {
+        "tag": "run1",
+        "role": "server",
+        "pid": 137592,
+        "arguments": "-batchmode -nographics -logFile \"<work>\\run1-unity.log\" -noah-server \"<work>\\p1\" -noah-test-reference -noah-failure-audit -noah-dev-autostart",
+        "startedUtc": "2026-12-25T19:39:20.5606382Z",
+        "stoppedUtc": "2026-12-25T19:40:05.3580938Z",
+        "exitCode": 0,
+        "peakWorkingSetMB": 806.8,
+        "cpuSeconds": 53.55,
+        "respondingSamples": 68,
+        "unresponsiveSamples": 0
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261225-193919 (ServerFailure-UnknownPrompt, step 03). NoahCoop=82B073115A06 TestDriver=82CAE9395F47",
+    "run1 server started without graphics, pid 137592",
+    "command: failmenu unknown",
+    "command: failmenu status",
+    "command: faildialog open UNVERIFIED_TEST_PROMPT",
+    "command: faildialog close",
+    "command: failmenu close",
+    "command: failmenu unknown"
+  ],
+  "expectations": [
+    "Pause safely on an unknown blocking menu and log the menu class/ID rather than only the room (S17).",
+    "Verify prompt identity and handler before clicking DialogMenu; never auto-click an unverified prompt (S17).",
+    "Step 13 review: while an unknown menu holds play, P1's End stops hosting without saving; the next start resumes from the last valid checkpoint."
+  ],
+  "observed": {
+    "unknownMenuLogLine": "2026-12-25T19:39:53.2683329Z Status paused: Waiting for P1: a menu the server does not know is open (DialogMenu id CautionAccDialog state Opened, title \"タイトル\", message \"UNVERIFIED_TEST_PROMPT\", handler none; SystemMenu id SystemMenu state Opened)",
+    "unknownMenuIdentifiesClass": true,
+    "dialogAutoClickLogLine": null,
+    "unverifiedDialogAutoClicked": false,
+    "pausedStatusFile": "state=paused\r\nstep=Waiting for P1: a menu the server does not know is open (DialogMenu id CautionAccDialog state Opened, title \"タイトル\", message \"UNVERIFIED_TEST_PROMPT\", handler none; SystemMenu id SystemMenu state Opened)\r\nplayers=\r\nhost=absent\r\nguest=absent\r\nsince=2026-12-25T19:39:53.2681406Z\r\n",
+    "resumedLogLine": "2026-12-25T19:40:00.2632589Z The unknown menu closed; resuming (SystemMenu id SystemMenu state Opened)",
+    "resumedStatusFile": "state=ready\r\nstep=Ready for players\r\nplayers=\r\nhost=absent\r\nguest=absent\r\nsince=2026-12-25T19:40:00.2697191Z\r\n",
+    "endDuringPauseLogLine": "2026-12-25T19:40:03.9151294Z P1 ended hosting while an unknown menu held play (SystemMenu id SystemMenu state Opened). The server quits without saving; the next start resumes from the last valid checkpoint",
+    "endDuringPauseExit": "pid=137592\r\nkind=stopped\r\nwhy=P1 ended hosting while recovery waited\r\nat=2026-12-25T19:40:03.9158808Z\r\n",
+    "endDuringPauseSlotUnchanged": true
+  },
+  "failures": [],
+  "coverageGaps": [],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "run1-mod.log",
+      "run1-phase.log",
+      "run1-server.log",
+      "run1-trace.log",
+      "steps.log",
+      "summary.txt"
+    ]
+  }
+}

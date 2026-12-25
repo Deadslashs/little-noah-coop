@@ -1,0 +1,238 @@
+{
+  "schemaVersion": 1,
+  "step": "11",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-25T19:50:56.3261299Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "82B073115A06FA15BF3BFB609C845298438BEADA2BA39246CDF091C60215B816",
+    "noahCoopShort": "82B073115A06",
+    "testDriverSha256": "82CAE9395F4764D037A87F9E23F3BAC46AE660EA3467221EDCC6BECFBC555C8A",
+    "testDriverShort": "82CAE9395F47",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "watchdog-4:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 140172,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-25T19:45:44.1559032Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 133320,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T19:46:17.0351501Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 138036,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T19:46:19.8740795Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-4",
+        "role": "watchdog",
+        "pid": 82720,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-194540\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-25T19:50:46.6270913Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261225-194540 (LauncherHosting, step 11). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Native encounter boundaries are validated on the server by reporting player, room and position. Near and distant triggers activate once for P1 and P2 matching native activation; duplicates, invalid locations and idle server Noah triggers are rejected."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "A8376B6984FE",
+      "noahCoop": "82B073115A06",
+      "driver": "82CAE9395F47"
+    },
+    "checks": [
+      {
+        "check": "regular fight room spawns Init wave natively on entry",
+        "passed": true,
+        "detail": "waves=2, server enemies=4, P1 enemies=4, P1 outOfCam=1"
+      },
+      {
+        "check": "P1 MH_Switch (near (in server camera)) starts inactive",
+        "passed": true,
+        "detail": "switch=po_mns_02 dist=0.45 inCam=True wave=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/6"
+      },
+      {
+        "check": "idle server Noah cannot activate MH_Switch",
+        "passed": true,
+        "detail": "idleBlocked 0->1, wav_mns=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/6"
+      },
+      {
+        "check": "invalid MH_Switch requests from P1 are rejected",
+        "passed": true,
+        "detail": "refused1=[encounter-for-no-player's-character:1,encounter-for-P2's-character:1,encounter-from-another-room:1,encounter-no-real-position:1,encounter-outside-trigger-boundary:1,encounter-player-position-outside-trigger:1,encounter-unknown-encounter-trigger:1]"
+      },
+      {
+        "check": "after a report the server's game turned down, its idle Noah still cannot activate MH_Switch",
+        "passed": true,
+        "detail": "encounter: idle po_mns_02 actionOk=False bActivate=False blocked=2"
+      },
+      {
+        "check": "P1 activates MH_Switch (near (in server camera), po_mns_02): matches native activation",
+        "passed": true,
+        "detail": "server=wave id=wav_mns cond=None run=True pop=False end=False enemies=0/6; P1=wave id=wav_mns cond=None run=True pop=True end=False enemies=6/6"
+      },
+      {
+        "check": "P1's report is repeated until the server has MH_Switch on (first refused)",
+        "passed": true,
+        "detail": "[Info   :  NoahCoop] [encounters] the server has po_mns_02 on, after 10 report(s)"
+      },
+      {
+        "check": "duplicate MH_Switch activation from P1 is rejected",
+        "passed": true,
+        "detail": "refused1=[encounter-duplicate:1,encounter-for-no-player's-character:1,encounter-for-P2's-character:1,encounter-from-another-room:1,encounter-native-action-refused:8,encounter-no-real-position:1,encounter-outside-trigger-boundary:1,encounter-player-position-outside-trigger:1,encounter-unknown-encounter-trigger:1]"
+      },
+      {
+        "check": "clients follow across stage transition with matching mapKey",
+        "passed": true,
+        "detail": "stage=stg_0102_n room=room stage=stg_0102_n key=0 map=ma_0102_C_01_01 content=None mh=False mhs=False clear=False"
+      },
+      {
+        "check": "P1 MH_Switch_S (distant (beyond server camera)) starts inactive",
+        "passed": true,
+        "detail": "switch=po_mns_07 dist=13.32 inCam=False wave=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/5"
+      },
+      {
+        "check": "idle server Noah cannot activate MH_Switch_S",
+        "passed": true,
+        "detail": "idleBlocked 2->3, wav_mns=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/5"
+      },
+      {
+        "check": "invalid MH_Switch_S requests from P1 are rejected",
+        "passed": true,
+        "detail": "refused1=[encounter-duplicate:1,encounter-for-no-player's-character:2,encounter-for-P2's-character:2,encounter-from-another-room:2,encounter-invalid-element:1,encounter-native-action-refused:8,encounter-no-real-position:2,encounter-outside-trigger-boundary:2,encounter-player-position-outside-trigger:2,encounter-unknown-encounter-trigger:2]"
+      },
+      {
+        "check": "P1 activates MH_Switch_S (distant (beyond server camera), po_mns_07) via MonsterHouseMenu: matches native activation",
+        "passed": true,
+        "detail": "server elem=Ice wave id=wav_mns cond=None run=True pop=False end=False enemies=0/5; P1 elem=Ice wave id=wav_mns cond=None run=True pop=True end=False enemies=5/5"
+      },
+      {
+        "check": "P1's report is repeated until the server has MH_Switch_S on (first lost 2)",
+        "passed": true,
+        "detail": "[Info   :  NoahCoop] [encounters] the server has po_mns_07 on, after 5 report(s)"
+      },
+      {
+        "check": "duplicate MH_Switch_S activation from P1 is rejected",
+        "passed": true,
+        "detail": "refused1=[encounter-duplicate:2,encounter-for-no-player's-character:2,encounter-for-P2's-character:2,encounter-from-another-room:2,encounter-invalid-element:1,encounter-native-action-refused:8,encounter-no-real-position:2,encounter-outside-trigger-boundary:2,encounter-player-position-outside-trigger:2,encounter-unknown-encounter-trigger:2]"
+      },
+      {
+        "check": "P2 MH_Switch (distant (beyond server camera)) starts inactive",
+        "passed": true,
+        "detail": "switch=po_mns_02 dist=13.32 inCam=False wave=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/5"
+      },
+      {
+        "check": "P2 activates MH_Switch (distant (beyond server camera), po_mns_02): matches native activation",
+        "passed": true,
+        "detail": "server=wave id=wav_mns cond=None run=True pop=False end=False enemies=0/5; P2=wave id=wav_mns cond=None run=True pop=True end=False enemies=5/5"
+      },
+      {
+        "check": "duplicate MH_Switch activation from P2 is rejected",
+        "passed": true,
+        "detail": "refused2=[encounter-duplicate:1]"
+      },
+      {
+        "check": "P2 MH_Switch_S (near (in server camera)) starts inactive",
+        "passed": true,
+        "detail": "switch=po_mns_07 dist=0.45 inCam=True wave=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/6"
+      },
+      {
+        "check": "P2 activates MH_Switch_S (near (in server camera), po_mns_07) via MonsterHouseMenu: matches native activation",
+        "passed": true,
+        "detail": "server elem=Fire wave id=wav_mns cond=None run=True pop=False end=False enemies=0/6; P2 elem=Fire wave id=wav_mns cond=None run=True pop=False end=False enemies=0/6"
+      },
+      {
+        "check": "duplicate MH_Switch_S activation from P2 is rejected",
+        "passed": true,
+        "detail": "refused2=[encounter-duplicate:2]"
+      },
+      {
+        "check": "MonsterHouseMenu handled without unknown-menu server pause",
+        "passed": true,
+        "detail": "unknown menu pauses=0"
+      },
+      {
+        "check": "the run stays out of both players' own saves",
+        "passed": true,
+        "detail": "unchanged since town: 53962A1FD655, 53962A1FD655"
+      },
+      {
+        "check": "no Steam ID reached a log",
+        "passed": true,
+        "detail": "server and game logs name slots only"
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC. Room selection used the test driver to reach rooms with InFuncPoint waves. Enemy replication and combat belong to v0.5.2-b."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-encounter-bepinex.log",
+      "01-encounter-driver-trace.log",
+      "01-encounter-watchdog-status.txt",
+      "01-encounter-watchdog.log",
+      "01-encounter-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-encounter.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

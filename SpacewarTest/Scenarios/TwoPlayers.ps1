@@ -35,11 +35,13 @@ foreach ($c in @(
     [void](Driver $c[1] '(failgate|failtutorial|failsteam): ')
     [void](Wait-ServerCondition -Context $ctx -Description "only '$($c[0])' fails" -Seconds 20 -Condition { [void](Driver 'failgate status' 'failgate: '); $script:gate = @(Read-ServerLogLines -Path $serverTrace | Where-Object { $_ -match 'failgate: ' })[-1]; if ($gate -match "failing=\[$($c[0])\] ready=False") { return $true }; return $null })
     $n = @(ServerLog).Count
+    $waits = [bool]($c[0] -eq 'menu' -and (Ask 'P2' 'link status' '^link: ') -match 'waits=menu ')
     [void](Ask 'P2' 'route hold off')
     Start-Sleep 6   # it asks every second
     $sl = Slots; $st = Ask 'P2' 'route status'
-    # Without networking no request arrives and no answer leaves.
+    # Without networking no request arrives and no answer leaves. A game that was told before that the server waits for the host does not even ask (step 18).
     $told = if ($c[0] -eq 'network') { (Field $st 'world') -eq 'None' } else { (Field $st 'world') -eq 'NotReady' -and [bool](@(ServerLog | Select-Object -Skip $n) -match 'stays out: NotReady') }
+    if ($c[0] -eq 'menu' -and !$told) { $told = (Field $st 'world') -eq 'None' -and ($waits -or (Ask 'P2' 'link status' '^link: ') -match 'waits=menu ') }
     Check "nobody comes in while only '$($c[0])' is not ready" ($sl -match 'slot2=nobody in2=False character2=none' -and (Field $st 'slot') -eq '0' -and $told) "asked for 6 s: $(Field $st 'world')"
     [void](Driver $c[2] '(failgate|failtutorial|failsteam): ')
     Wait-World 'P2' 'Admitted' "once '$($c[0])' is ready" 40
