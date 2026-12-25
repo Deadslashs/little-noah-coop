@@ -52,7 +52,7 @@ namespace NoahCoop
                     else if (now - askedAt > 2 && gm.mState.state == GameStateType.Main && !gm.GetStateTarget().IsReserve()) opened = false;   // it never came, or is closed already
                     return;
                 }
-                if (on && now >= nextSay) { nextSay = now + 10; SteamLobby.Remind(text); }
+                if (on && now >= nextSay && !HostDecision.Speaks) { nextSay = now + 10; SteamLobby.Remind(text); }
                 if (now < nextLook || gm.IsLoading() || gm.mState.state != GameStateType.Main || !gm.IsFreePlay() || gm.IsEventState() || gm.GetStateTarget().IsReserve()) return;
                 nextLook = now + .1f;
                 if (!on && (RouteLink.InRun ? !PlayerLink.InServerRoom : stage.GetDungeonId().IsValid())) return;   // on its way to the others first

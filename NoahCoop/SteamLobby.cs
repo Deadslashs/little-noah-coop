@@ -221,7 +221,7 @@ namespace NoahCoop
             MenuArt.DrawOr(MenuArt.Note, Area(60, note, 840, 88), scale);
             MenuArt.Text(Area(84, note, 792, 88), status, (status.Length > 66 ? 21 : 24) * scale, MenuArt.Ink);
             // The shared pause (step 16) has its own button here, beside the key: the game's normal menu stays the player's own.
-            bool canPause = lobby != 0 && PauseVote.Possible;
+            bool canPause = lobby != 0 && (PauseVote.Possible || HostDecision.CanRetry);
             if (canPause && MenuArt.Press(Area(130, 432, 342, 78), PauseVote.Label, Icon("a", "batu"), "F2", scale, true)) PauseVote.Press();
             if (MenuArt.Press(canPause ? Area(488, 432, 342, 78) : Area(309, 432, 342, 78), "Close", Icon("b", "maru"), "Esc", scale, false)) ClosePanel();
         }
@@ -303,7 +303,7 @@ namespace NoahCoop
             {
                 if (pad.buttonEast.wasPressedThisFrame) ClosePanel();
                 else if (lobby != 0 && pad.buttonNorth.wasPressedThisFrame) CopyId();
-                else if (lobby != 0 && PauseVote.Possible && pad.buttonSouth.wasPressedThisFrame) PauseVote.Press();
+                else if (lobby != 0 && (PauseVote.Possible || HostDecision.CanRetry) && pad.buttonSouth.wasPressedThisFrame) PauseVote.Press();
                 else if (CanReady && pad.buttonWest.wasPressedThisFrame) RouteLink.SetReady(!RouteLink.GuestReady);
                 else if (joinPanel && lobby == 0 && call == 0)
                 {

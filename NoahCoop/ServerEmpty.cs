@@ -126,6 +126,15 @@ namespace NoahCoop
             }
             if (emptyStopping) return stopStep != StopStep.None;
             float left = emptyTimeout == 0 ? float.PositiveInfinity : emptyTimeout - (now - emptySince);
+            // v0.5.1-b step 18: a failed save that is tried again needs play free. The freeze comes back once it is saved or has failed again.
+            if (saveRetrying && left > 0)
+            {
+                emptyStep = "Session empty: trying the failed save again";
+                bool ours = pauseOurs;
+                if (!Unpause(gm)) return true;
+                if (ours) Say("S11: the freeze is lifted for the failed save");
+                return false;
+            }
             bool stands = false;
             if (pauseOurs)
             {
@@ -144,7 +153,8 @@ namespace NoahCoop
             if (!pauseOurs)
             {
                 bool late = left <= 0 && !savePaused && !runEnding && !awaitingRoom;
-                if (NotNow(gm, false) != null || m == null || RoomCheckpointDue(gm))
+                // A failed save that waits for P1 does not keep the world running (step 18).
+                if ((savePaused ? NotFree(gm) : NotNow(gm, false)) != null || m == null || RoomCheckpointDue(gm))
                 {
                     // A scene or a load first, or the new room's checkpoint (Step 13 review: a few seconds). The time runs all the
                     // same: a menu the server does not know can keep play from ever being free (step 15).
@@ -158,7 +168,7 @@ namespace NoahCoop
                     return true;
                 }
             }
-            if (left > 0) return true;
+            if (left > 0 || savePaused) return true;   // a failed save is P1's to decide, not the clock's (S07, S15)
             // Timeout: keep the recovery data and stop cleanly. Save & Quit goes through the same steps as P1's
             // Stop Hosting, from a freshly opened menu, so the game's own menu decides whether it is offered here
             // (town and cleared rooms: yes; an uncleared fight: no, S26). The menu the freeze opened earlier is closed
@@ -179,7 +189,9 @@ namespace NoahCoop
         static bool RoomCheckpointDue(GameManager gm)
         {
             var stage = gm.GetStageMng();
-            if (stage == null || !stage.GetDungeonId().IsValid() || !haveSavedRoom || awaitingRoom || savePaused) return false;
+            if (stage == null || !stage.GetDungeonId().IsValid() || awaitingRoom || savePaused) return false;
+            // The run's first room has no checkpoint yet: due while its save is being tried (v0.5.1-b step 18).
+            if (!haveSavedRoom) return saveAttempts > 0;
             // A new stage's uncleared fight room is not checkpointed until cleared (Step 14): not due, so no wait.
             if (stage.GetStageId() != savedStage && stage.IsNotClearContent()) return false;
             return stage.GetCurrentMapKey() != savedRoom || stage.GetStageId() != savedStage;

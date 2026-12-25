@@ -182,6 +182,9 @@ namespace NoahCoop
                 if (hostAccess > JoinCode.Checking && hostAccess != JoinCode.NoSave) Report(RouteLink.Explain());
             }
             bool answers = hosted && hostedId != 0 && hostedId == RouteLink.Target && RouteLink.Answering(now);
+            // Step 18: a server that waits for P1's decision says so itself. The lobby leads P2 to it, so P2 hears why; a new lobby waits for a ready one.
+            bool held = hosted && hostedId != 0 && hostedId == RouteLink.Target && HostDecision.Held(now);
+            if (lobby != 0) answers |= held;
             if (lobby == 0)
             {
                 if (!answers || leftByPlayer || now < nextCreate) return;
@@ -224,6 +227,7 @@ namespace NoahCoop
                 RouteLog(want == 0 ? "the lobby names no server now" : $"the lobby names the server {Short(want)}; it reads back True");
             }
             faultSaid = null;
+            if (held) { announced = 0; return; }
             if (want == 0) { announced = 0; Say(hostedId == 0 && RouteLink.Alive ? SteamAwayText : "The co-op server is not answering. Waiting for it..."); }
             else if (announced != want)
             {
@@ -232,6 +236,7 @@ namespace NoahCoop
                 everAttached = true;
             }
             // Then what is new in the world itself: a refusal, or the guest coming and going.
+            if (HostDecision.Speaks) return;
             string party = RouteLink.Admission == JoinCode.Admitted ? RouteLink.Party : RouteLink.Admission.ToString();
             bool admitted = RouteLink.Admission == JoinCode.Admitted, ready = RouteLink.GuestReady, inRun = RouteLink.InRun;
             if (party != hostParty)
@@ -248,6 +253,7 @@ namespace NoahCoop
         }
         const string SteamAwayText = "The co-op server lost Steam. You can play on. Nobody can join until Steam is back.";
         // What P1's game tells the server, so that P2 can follow to a new lobby.
+        internal static bool LeadsHost => joinTarget == 0;   // P1's game
         internal static ulong LedLobby => serverLobby && joinTarget == 0 ? lobby : 0;
         static string hostParty;
         static bool hostReady, hostInRun;
@@ -385,6 +391,8 @@ namespace NoahCoop
                 RouteLog($"the lobby names the server {Short(server)}; asking it");
                 RouteLink.Aim(server, now);
             }
+            // Step 18 (S44): it waits for the host's decision and says so (HostDecision). However long that takes, P2 may wait.
+            if (!alive && !trying && HostDecision.Held(now)) { Lost("the server waits for the host's decision"); joinStarted = now; return; }
             if (!alive && !trying && !RouteLink.Answering(now))
             {
                 Lost("the server stopped answering");
@@ -409,7 +417,7 @@ namespace NoahCoop
             }
             if (attached && (lobby != 0 || now < nextCreate))
             {
-                if (RouteLink.Admission == JoinCode.Admitted && PauseVote.Speaks) return;
+                if (HostDecision.Speaks || RouteLink.Admission == JoinCode.Admitted && PauseVote.Speaks) return;
                 if (RouteLink.Admission == JoinCode.Admitted)
                     Say(RouteLink.InRun ? "The co-op run has started."
                         : RouteLink.HostAway ? (RouteLink.GuestReady ? "You are ready. Only the host can start the run, and the host is away." : $"You are in the co-op world as P{RouteLink.Slot}. The host is away. Press F6 when ready.")   // step 14 (S13)
@@ -474,6 +482,7 @@ namespace NoahCoop
         static int place, tries;
         static float cutAt;
         static string otherWas;
+        internal static int Place => place;
         internal static bool Cut { get; private set; }
         internal static bool Alive => Target != 0 && place != 0 && !Cut && LinkPulse.Of(place) is { Heard: true, Down: false };
         // This game has a place in the server's world and its link works, or may still come back.
@@ -552,7 +561,7 @@ namespace NoahCoop
         static bool Transmit(byte[] b, int size, bool reliable) => SteamAPI_ISteamNetworking_SendP2PPacket(net, Target, b, (uint)size, reliable ? 2 : 0, Channel);
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         static void Moved(byte[] b, int size) => PlayerLink.Receive(b, size);
-        static void Out() { Admission = JoinCode.None; Slot = 0; Party = ""; GuestReady = InRun = false; wantReady = null; startId = 0; wait = 0; HostLobby = 0; PauseVote.Forget(); }
+        static void Out() { Admission = JoinCode.None; Slot = 0; Party = ""; GuestReady = InRun = false; wantReady = null; startId = 0; wait = 0; HostLobby = 0; PauseVote.Forget(); HostDecision.Forget(); }
         // Step 07: whether P2 says it is ready, the number of runs the server has started and whether one is on.
         internal static bool GuestReady { get; private set; }
         internal static bool InRun { get; private set; }
@@ -577,6 +586,7 @@ namespace NoahCoop
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         static void SendCommands(float now)
         {
+            if (HostDecision.Due(now, out int fault)) Transmit(Command(22, ++count, fault, 24), 24, true);
             if (Admission != JoinCode.Admitted) return;
             if (wantReady is { } ready)
             {
@@ -726,8 +736,18 @@ namespace NoahCoop
                     if (code != Admission || buffer[13] != Slot || party != Party)
                         Plugin.L.LogInfo($"[route] the server's world: {code}{(buffer[13] > 0 ? $", this game is P{buffer[13]}" : "")}; players in it: {(party.Length > 0 ? party : "none")}");
                     Admission = code; Slot = buffer[13]; Party = party;
+                    HostDecision.Told(told);
                     if (code == JoinCode.Admitted) { News(told, party, inRun); PauseVote.Told(told); if (!Cut) LinkHold.End("it takes part again"); } else { otherWas = null; PauseVote.Forget(); }
                     if (code == JoinCode.Reserved && LinkHold.Holding && !Cut) LinkHold.Say(ExplainAdmission());
+                    continue;
+                }
+                if (from == Target && size > 12 && buffer[0] == 78 && buffer[1] == 83 && buffer[2] == 1 && buffer[3] == 23 && buffer.AsSpan(4, 8).SequenceEqual(hello.AsSpan(4, 8)))
+                {
+                    string word = System.Text.Encoding.UTF8.GetString(buffer, 12, (int)size - 12);
+                    if (word != "ended") { HostDecision.Heard(word, now); continue; }
+                    Plugin.L.LogInfo("[route] the server says that hosting has ended");
+                    LinkHold.End("hosting has ended"); Out(); Unlink();
+                    SteamLobby.Report("The host has stopped hosting.");
                     continue;
                 }
                 if (from != Target || size < 20 || buffer[0] != 78 || buffer[1] != 83 || buffer[2] != 1) continue;
@@ -737,7 +757,7 @@ namespace NoahCoop
                     for (int k = 4; k < 12; k++) mine &= buffer[k] == hello[k];
                     if (!mine) continue;
                     if (answeredAt == 0) Plugin.L.LogInfo($"[route] the server answered after {now - aimedAt:F1} s and {count} hello(s)");
-                    answeredAt = now;
+                    answeredAt = now; HostDecision.Answered();
                     Where = System.Text.Encoding.UTF8.GetString(buffer, 20, (int)size - 20);
                 }
                 else if (buffer[3] == 3 && size == 20)

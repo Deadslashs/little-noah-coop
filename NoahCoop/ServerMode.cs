@@ -167,6 +167,7 @@ namespace NoahCoop
             ServerSteam.Answer();
             { var g1 = ProbeBehaviour.Manager; ScreenStartCommand(g1 == null || g1.WasCollected ? null : g1); }
             FollowVotes();
+            SayWaits();
             if (profileVerified && !SavesIsolated) return;   // v0.5.1-b step 03: never act, or save, outside the isolated folder
             if (SuspendChoices()) return;   // Step 10: an unverified Save & Quit waits for P1 at the title
             if (CheckpointChoices()) return;   // Step 09: nothing loads while startup recovery waits for P1
@@ -574,7 +575,7 @@ namespace NoahCoop
             var key = stage.GetCurrentMapKey();
             if (haveSavedRoom && key == savedRoom && stage.GetStageId() == savedStage)
             {
-                awaitingRoom = false;
+                awaitingRoom = saveRetrying = false;
                 return;
             }
             if (awaitingRoom && haveSavedRoom) return; // native jump to the saved room is still pending

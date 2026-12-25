@@ -105,6 +105,14 @@ function Answer-Box([string]$title, [string]$button, [int]$seconds = 20) {
     return $text
 }
 
+# While P2 is connected, stopping needs one more Yes (v0.5.1-b step 18). Without that question nothing is pressed.
+function Stop-Anyway {
+    for ($i = 0; $i -lt 8; $i++) {
+        foreach ($w in Get-Windows $launcher.Id) { try { if ($w.Current.ClassName -eq '#32770' -and $w.Current.Name -eq 'Stop Hosting') { [void](Answer-Box 'Stop Hosting' 'Yes'); return } } catch { } }
+        Start-Sleep -Milliseconds 250
+    }
+}
+
 # ---- Processes and files ----
 # Every launcher, watchdog and server process seen, in the order first seen, for the evidence record (the launcher
 # starts them, so the shared helpers never do).

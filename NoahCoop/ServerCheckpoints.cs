@@ -287,7 +287,7 @@ namespace NoahCoop
             lastCommittedLine = pendingLine;
             WriteSession(IsTownLine(pendingLine) ? "town" : "run", pendingLine, data, kept, lastCheckpointAt);
             int attempts = saveAttempts;
-            saveAttempts = 0; saveRetryAt = 0;
+            saveAttempts = 0; saveRetryAt = 0; saveRetrying = false;
             Say($"Room checkpoint: {pendingName} saved to slot {slotIndex + 1}: True; verified {bytes.Length} bytes, {kept}" +
                 (attempts > 1 ? $", after {attempts} attempts" : "") + $"; {ServerNoah.Summary}");
             if (attempts > 1 || lateRefs.Count > 0) OpenLateWatch(data, hash, attempts, Time.realtimeSinceStartup);
@@ -362,7 +362,7 @@ namespace NoahCoop
                 Say($"Room checkpoint failed in {pendingName} (attempt {saveAttempts} of 4): {reason}. Retrying in 2 seconds; the room record and the last valid checkpoint ({last}) are kept");
                 return;
             }
-            savePaused = true;
+            savePaused = true; saveRetrying = false; SaveFault++;
             Say($"Room checkpoint failed in {pendingName} 4 times: {reason}. Paused at the last valid checkpoint ({last}). " +
                 "P1 can retry (NoahServer.retry) or end hosting at that checkpoint (NoahServer.end)");
         }
@@ -397,6 +397,7 @@ namespace NoahCoop
                         : $"P1 ended hosting while an unknown menu held play ({pausedMenu}). The server quits without saving; the next start resumes from the last valid checkpoint");
                     SetStatus("stopped", "Ended by P1 at the last valid checkpoint");
                     MarkExit("stopped", "P1 ended hosting while recovery waited");
+                    quitting = true;   // on purpose, so the players are told that hosting has ended (step 18)
                     Application.Quit();
                     return true;
                 }
@@ -404,10 +405,7 @@ namespace NoahCoop
             }
             if (savePaused && blocked == false && File.Exists(RetryFile) && TakeFile(RetryFile))
             {
-                savePaused = false;
-                saveAttempts = 0;
-                saveRetryAt = 0;
-                Say("P1 asked to retry the room checkpoint");
+                RetrySave("P1");
             }
             if (holdReason == null) return false;
             if (File.Exists(RetryFile) && TakeFile(RetryFile))
@@ -419,7 +417,7 @@ namespace NoahCoop
                 holdReason = null;
                 try { RecoverCheckpoints(); }
                 catch (Exception e) { holdReason = "Checkpoint recovery failed: " + Plain(e); Say(holdReason + ". Everything is kept; still waiting for P1"); }
-                if (holdReason == null) { awaitingRoom = expectExisting && RecordedRunRoom(); Say("Checkpoint recovery succeeded after P1's retry"); }
+                if (holdReason == null) { hostDecided = true; awaitingRoom = expectExisting && RecordedRunRoom(); Say("Checkpoint recovery succeeded after P1's retry"); }
                 return holdReason != null;
             }
             if (stageBackupWaiting != null && File.Exists(RollbackFile))
@@ -439,6 +437,7 @@ namespace NoahCoop
                 {
                     Restore(backup, "P1 approved restoring the stage backup (major rollback, S44)");
                     try { File.Delete(RollbackRequest); } catch { }
+                    hostDecided = true;
                     awaitingRoom = expectExisting && RecordedRunRoom();
                 }
                 catch (Exception e) { holdReason = "Restoring the stage backup failed: " + Plain(e); Say(holdReason); }

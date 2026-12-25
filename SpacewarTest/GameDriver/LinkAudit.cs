@@ -22,6 +22,7 @@ using UnityEngine;
 //   link own <class>   opens one of the game's own menus, as for its player; link shut <class> closes it (step 16)
 //   link vote          a game: the shared pause's button; link key <name>: that key or button as the mod reads it
 //   link ballot <turn> <counter> <1|0>   a game: a vote sent past the game's own rules
+//   link retry <n>     a game: asks past its own rules for failed save number n to be tried again (step 18)
 //   link leaves <ms>    a game: it leaves the server's world this long after both players have agreed to pause (step 17)
 //   link failsave on|off   the server: a room save counts as failed
 //   link status         a game: how it sees the link and whether it stands still; the server: every slot, the leader and the
@@ -128,7 +129,7 @@ internal static class LinkAudit
         SystemMenu menu = null;
         foreach (var m in Resources.FindObjectsOfTypeAll<SystemMenu>()) if (m != null && m.gameObject.scene.IsValid() && m.state == BaseMenu.State.Opened) menu = m;
         var me = DriverLoop.Gm?.GetPlayerCtrl()?.Character; var at = me == null ? Vector3.zero : me.transform.position;
-        DriverLoop.Log(FormattableString.Invariant($"link: game cut={P("RouteLink", "Cut")} world={P("RouteLink", "Admission")} slot={P("RouteLink", "Slot")} holding={P("LinkHold", "Holding")} paused={menu != null} own={at.x:F3},{at.y:F3} state={DriverLoop.Gm?.mState.state} free={DriverLoop.Gm?.IsFreePlay()} dt={TimeManager.GetCurrent().UpdateTimeData.GetDeltaTime(TimeCategory.Player):F4} scale={Time.timeScale:F2} focus={Application.isFocused} menus={Menus()} pause={(HasPause ? P("PauseVote", "Status") : "play")}"));
+        DriverLoop.Log(FormattableString.Invariant($"link: game waits={(Type.GetType("NoahCoop.HostDecision, NoahCoop") == null ? "unknown" : P("HostDecision", "Status"))} cut={P("RouteLink", "Cut")} world={P("RouteLink", "Admission")} slot={P("RouteLink", "Slot")} holding={P("LinkHold", "Holding")} paused={menu != null} own={at.x:F3},{at.y:F3} state={DriverLoop.Gm?.mState.state} free={DriverLoop.Gm?.IsFreePlay()} dt={TimeManager.GetCurrent().UpdateTimeData.GetDeltaTime(TimeCategory.Player):F4} scale={Time.timeScale:F2} focus={Application.isFocused} menus={Menus()} pause={(HasPause ? P("PauseVote", "Status") : "play")}"));
     }
 
     internal static bool Handle(string cmd)
@@ -185,6 +186,9 @@ internal static class LinkAudit
                     var last = AccessTools.Field(Mod("RouteLink"), "count"); long id = (long)last.GetValue(null) + long.Parse(w[3]); if (id > (long)last.GetValue(null)) last.SetValue(null, id);
                     var vote = (byte[])AccessTools.Method(Mod("RouteLink"), "Command").Invoke(null, new object[] { (byte)21, id, int.Parse(w[2]), 25 }); vote[24] = byte.Parse(w[4]);
                     AccessTools.Method(Mod("RouteLink"), "Transmit").Invoke(null, new object[] { vote, 25, true }); DriverLoop.Log("link: sent a vote past the game's own rules"); break;
+                case "retry":
+                    var again = (byte[])AccessTools.Method(Mod("RouteLink"), "Command").Invoke(null, new object[] { (byte)22, 77L, int.Parse(w[2]), 24 });
+                    AccessTools.Method(Mod("RouteLink"), "Transmit").Invoke(null, new object[] { again, 24, true }); DriverLoop.Log("link: sent a retry past the game's own rules"); break;
                 case "mute": mute = true; DriverLoop.Log("link: pulses are lost"); break;
                 case "ask":
                     passing = true;

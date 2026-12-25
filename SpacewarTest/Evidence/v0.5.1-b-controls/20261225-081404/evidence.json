@@ -1,0 +1,294 @@
+{
+  "schemaVersion": 1,
+  "step": "18",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S15",
+    "S24",
+    "S44"
+  ],
+  "timestampUtc": "2026-12-25T08:19:54.1498260Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "E09DF0FBF44289A1F28D5D51FD663FB04DC1B435E9D2128F27E22D5C8474DD78",
+    "noahCoopShort": "E09DF0FBF442",
+    "testDriverSha256": "88CF465B61BEDC2E57BF72878A9542769620C423536B376944E1BE7C9F9EEFB8",
+    "testDriverShort": "88CF465B61BE",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server",
+      "server-5:server",
+      "server-6:server",
+      "server-7:server",
+      "server-8:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 108252,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-25T08:14:08.3019181Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 45736,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T08:14:42.2144863Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 130200,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-25T08:14:45.0907652Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 120316,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\e596d6fa8c0e4b37ab68bffb89595709\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\Watch\\server\"",
+        "startedUtc": "2026-12-25T08:15:06.1920073Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-5",
+        "role": "server",
+        "pid": 44324,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\e596d6fa8c0e4b37ab68bffb89595709\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\Watch\\server\"",
+        "startedUtc": "2026-12-25T08:17:04.0138368Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-6",
+        "role": "server",
+        "pid": 123136,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\e596d6fa8c0e4b37ab68bffb89595709\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\Watch\\server\"",
+        "startedUtc": "2026-12-25T08:17:35.6354312Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-7",
+        "role": "server",
+        "pid": 117936,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\e596d6fa8c0e4b37ab68bffb89595709\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\Watch\\server\"",
+        "startedUtc": "2026-12-25T08:18:22.2660233Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-8",
+        "role": "server",
+        "pid": 125368,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\e596d6fa8c0e4b37ab68bffb89595709\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261225-081404\\Watch\\server\"",
+        "startedUtc": "2026-12-25T08:19:27.9971517Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261225-081404 (LauncherHosting, step 18). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Stopping, a rollback and recovery data stay P1's decision in the launcher. P2 is told what the server waits for, may retry a failed room save only while P1 takes no part, and may always wait or leave."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "2DC34AB7930E",
+      "noahCoop": "E09DF0FBF442",
+      "driver": "88CF465B61BE"
+    },
+    "checks": [
+      {
+        "check": "Stop Hosting names the connected friend and asks",
+        "passed": true,
+        "detail": "Yes | No | Your friend is connected as P2. Stopping ends the session for your friend too.  Stop hosting anyway?"
+      },
+      {
+        "check": "No: hosting goes on for both",
+        "passed": true,
+        "detail": "same server, both still in, every file as it was"
+      },
+      {
+        "check": "a failed save: P1 is sent to the launcher, P2 reads that P1 decides",
+        "passed": true,
+        "detail": "P1: The server could not save. Choose in the launcher: Retry, or End at checkpoint. P2: The server could not save. The host decides what to do."
+      },
+      {
+        "check": "with P1 there P2 cannot decide",
+        "passed": true,
+        "detail": "its request past the game's own rules is refused"
+      },
+      {
+        "check": "P1 away: P2 is offered to try again or leave",
+        "passed": true,
+        "detail": "The server could not save. L1 + R1 + D-pad: Right tries again, Left leaves."
+      },
+      {
+        "check": "P2 has it tried again; still impossible, it says so",
+        "passed": true,
+        "detail": "P2 read 'The server is trying to save again...' then 'The server could not save. L1 + R1 + D-pad: Right tries again, Left leaves.'; nothing was lost"
+      },
+      {
+        "check": "a request for the failure before does nothing",
+        "passed": true,
+        "detail": "Failed save: a request of P2 to try again does nothing: it is late"
+      },
+      {
+        "check": "P2 has it tried again and it saves, without P1",
+        "passed": true,
+        "detail": "P2 read 'The server has saved again.'; Room checkpoint: stg_0101_n/ma_0101_A_sta saved to slot 1: True"
+      },
+      {
+        "check": "Give Up names the friend; No keeps the run",
+        "passed": true,
+        "detail": "Yes | No | Your friend is connected as P2. Stopping ends the session for your friend too.  Give Up the run in stg_0101_n/ma_0101_A_sta The game ends the run as a defeat: run items (Lilliputs and accessories) are lost, and hosting stops once the server is back in town  Give up this run?"
+      },
+      {
+        "check": "End at checkpoint names the friend; No goes on waiting",
+        "passed": true,
+        "detail": "Yes | No | Your friend is connected as P2. Stopping ends the session for your friend too.  End hosting at the last valid checkpoint? The next start resumes from it."
+      },
+      {
+        "check": "P2 leaves; the save goes on waiting for P1",
+        "passed": true,
+        "detail": "P2 read 'Left lobby.'"
+      },
+      {
+        "check": "P1's Retry in the launcher saves, also in an empty session",
+        "passed": true,
+        "detail": "Room checkpoint: stg_0101_n/ma_0101_C_03_01 saved to slot 1: True; verified 19515 bytes, checkpoint B generation 2; hits ignored 0, enemy turns skipped 72035, gold refused 0, pickups refused 0, put back at pin 0, coin and mana gathering refused 127616, gets refused 0; then frozen again"
+      },
+      {
+        "check": "P2 may ask while it waits to come in, too",
+        "passed": true,
+        "detail": "P2 asked to retry the room checkpoint; waits=nothing"
+      },
+      {
+        "check": "both room checkpoints fail: P2 is told why nothing goes on",
+        "passed": true,
+        "detail": "The last room saves are damaged. The host decides. L1 + R1 + D-pad Left leaves."
+      },
+      {
+        "check": "P1 is told too, and the launcher offers the decision",
+        "passed": true,
+        "detail": "The last room saves are damaged. Choose in the launcher how to go on."
+      },
+      {
+        "check": "nothing P2 sends decides it",
+        "passed": true,
+        "detail": "Failed save: a request to try again does nothing: it comes from a game without a place"
+      },
+      {
+        "check": "P1 looks and says No: it goes on waiting",
+        "passed": true,
+        "detail": "Yes | No | Restore the stage backup: stage generation 1, room stage 7448725296514162542 29556 map 3472661522058277985 469785063473 seed 1065340501 | Reason: both room checkpoints are unusable (A: its save does not match its manifest; B: its save does not match its manifest) |  | Approve this rollback?"
+      },
+      {
+        "check": "another restart asks anew and keeps every file",
+        "passed": true,
+        "detail": "a new request; P2 was told again"
+      },
+      {
+        "check": "only P1's Yes goes back; the damaged files are kept",
+        "passed": true,
+        "detail": "P2 read 'The host has decided. The co-op world is loading again...'; damaged saves still there: 3"
+      },
+      {
+        "check": "P2 may leave; that approves nothing either",
+        "passed": true,
+        "detail": "P2 read 'Left lobby.'; every file as it was"
+      },
+      {
+        "check": "P1 ends hosting there: P2 is told and every file stays",
+        "passed": true,
+        "detail": "P2 read 'The host has stopped hosting.'"
+      },
+      {
+        "check": "no Steam ID reached a log",
+        "passed": true,
+        "detail": "server and game logs name slots only"
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC. P1 took no part with its game still open: while it is closed, a restarted server's new ID reaches nobody. The checkpoints were damaged on disk by the test."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-save-bepinex.log",
+      "01-save-driver-trace.log",
+      "01-save-watchdog-status.txt",
+      "01-save-watchdog.log",
+      "01-save-watchdog.txt",
+      "02-rollback-bepinex.log",
+      "02-rollback-driver-trace.log",
+      "02-rollback-watchdog-status.txt",
+      "02-rollback-watchdog.log",
+      "02-rollback-watchdog.txt",
+      "03-approved-bepinex.log",
+      "03-approved-driver-trace.log",
+      "03-approved-watchdog-status.txt",
+      "03-approved-watchdog.log",
+      "03-approved-watchdog.txt",
+      "04-approved2-bepinex.log",
+      "04-approved2-driver-trace.log",
+      "04-approved2-watchdog-status.txt",
+      "04-approved2-watchdog.log",
+      "04-approved2-watchdog.txt",
+      "05-controls-bepinex.log",
+      "05-controls-driver-trace.log",
+      "05-controls-watchdog-status.txt",
+      "05-controls-watchdog.log",
+      "05-controls-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-save.log",
+      "server-02-rollback.log",
+      "server-03-approved.log",
+      "server-04-approved2.log",
+      "server-05-controls.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

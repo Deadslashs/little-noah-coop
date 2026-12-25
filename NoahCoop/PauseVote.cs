@@ -25,13 +25,15 @@ namespace NoahCoop
         // While the pause has something to say, the co-op world's general line waits (step 17): both share one place on screen.
         static float sayUntil;
         internal static bool Speaks => (step != "play" && Possible) || Time.realtimeSinceStartup < sayUntil;
+        internal static bool Asking => step != "play";
         internal static bool Possible => RouteLink.Admission == JoinCode.Admitted && !RouteLink.Cut;
-        internal static string Label => step == "going" ? "Stop" : Stands ? (Mine ? "Not ready" : "Go on") : Mine ? "Take back" : "Pause";
+        internal static string Label => HostDecision.CanRetry ? "Try again" : step == "going" ? "Stop" : Stands ? (Mine ? "Not ready" : "Go on") : Mine ? "Take back" : "Pause";
         static string Button => Gamepad.current != null ? "L1 + R1 + D-pad Right" : "F2";
 
         internal static void Press()
         {
             if (RouteLink.Target == 0) return;   // no co-op world on a server
+            if (HostDecision.CanRetry) { HostDecision.Retry(); return; }   // step 18
             if (!Possible) { SteamLobby.Report("Only players who take part can pause the co-op world."); return; }
             if (want != null) return;   // the last press is still unanswered
             if (Stands && hold.Length > 0) { SteamLobby.Report($"Play cannot go on yet: {hold}."); return; }
@@ -90,7 +92,7 @@ namespace NoahCoop
         // Every frame: what the player is told, again every ten seconds while it matters.
         internal static void Tick()
         {
-            if (step == "play" || !Possible) return;
+            if (step == "play" || !Possible || HostDecision.CanRetry) return;
             float now = Time.realtimeSinceStartup;
             if (step == "going")
             {

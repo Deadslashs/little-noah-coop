@@ -13,6 +13,10 @@ function Said-After([string]$who, [int]$from, [string]$text, [string]$what) {
     [void](Wait-ServerCondition -Context $ctx -Description "$who is told: $what" -Seconds 15 -Condition { $script:line = @(Said $who | Select-Object -Skip $from) -match $text; if (@($line).Count) { return $true }; return $null })
     return ([string]@($line)[0]) -replace '^.*\[online\] ', ''
 }
+function Tell-Long([string]$who, [int]$from, [string]$text, [int]$seconds) {
+    [void](Wait-ServerCondition -Context $ctx -Description "$who is told: $text" -Seconds $seconds -Condition { $script:line = @(Said $who | Select-Object -Skip $from) -match $text; if (@($line).Count) { return $true }; return $null })
+    return ([string]@($line)[0]) -replace '^.*\[online\] ', ''
+}
 # Its player pushes the stick: nothing may happen in a game that stands still.
 function Pushed([string]$who) {
     $a = Spot ((Field (Link $who) 'own') + ',x'); Send-Driver $who 'seq -1 0 700; 0 0 200; 1 0 300; 0 0 100'; Start-Sleep 2

@@ -78,7 +78,7 @@ internal sealed class HostUi
         end.Click += (s, e) =>
         {
             var chosen = last;
-            if (Ask("End hosting at the last valid checkpoint? The next start resumes from it.", "End at checkpoint"))
+            if (Ask(Friend(chosen) + "End hosting at the last valid checkpoint? The next start resumes from it.", "End at checkpoint"))
                 Send(chosen, "NoahServer.end", "", "End sent to the server.");
         };
         approve.Click += (s, e) => Approve();
@@ -444,7 +444,7 @@ internal sealed class HostUi
         {
             if (chosen.Profile == null) return;
             string held = chosen.Step ?? server;
-            if (Ask("The server is waiting for your choice: " + held + ".\r\n\r\nEnd hosting at the last valid checkpoint? Everything saved is kept, nothing is approved, and the next start resumes from it. " +
+            if (Ask(Friend(chosen) + "The server is waiting for your choice: " + held + ".\r\n\r\nEnd hosting at the last valid checkpoint? Everything saved is kept, nothing is approved, and the next start resumes from it. " +
                     "(Retry, or a rollback approval, stays available instead.)", "Stop Hosting"))
             {
                 var now = HostCoop.Read(config, watchdog);
@@ -472,6 +472,8 @@ internal sealed class HostUi
         }
         if (choice == "suspend")
         {
+            string friend = Friend(HostCoop.Read(config, watchdog));
+            if (friend != "" && !Ask(friend + "Stop hosting anyway?", "Stop Hosting")) { mod.Text = "Nothing was stopped; hosting continues."; return; }
             string before = chosen.StopRefused;
             if (Send(chosen, "NoahServer.suspend", "", "Save & Quit sent to the server.")) await ShowRefusal("Save & Quit", before);
             return;
@@ -494,13 +496,21 @@ internal sealed class HostUi
             MessageBox.Show(form, "The server did not accept Give Up here. " + (r.Length > 1 ? string.Join(" ", r, 1, r.Length - 1) : "It gave no answer (no run in progress, or play is not free). Nothing changed."), "Give Up");
             return;
         }
-        if (Ask(string.Join("\r\n", lines, 1, lines.Length - 1) + "\r\n\r\nGive up this run?", "Confirm Give Up"))
+        if (Ask(Friend(last) + string.Join("\r\n", lines, 1, lines.Length - 1) + "\r\n\r\nGive up this run?", "Confirm Give Up"))
         {
             string before = last.StopRefused;
             if (Send(chosen, "NoahServer.giveup", lines[0], "Give Up confirmed.")) await ShowRefusal("Give Up", before);
         }
         else
             Send(chosen, "NoahServer.cancel", "", "Give Up cancelled; the run continues.");
+    }
+
+    // v0.5.1-b step 18 (S24): every way to stop is confirmed with this in the question while P2's game is connected. The
+    // answer is No unless P1 chooses Yes.
+    static string Friend(HostCoop.Snapshot s)
+    {
+        if (s == null || s.Guest == null || s.Guest == "absent") return "";
+        return "Your friend is connected as P2" + (s.Guest == "waiting" ? " and waits to come in" : s.Guest == "lost" ? " (reconnecting at the moment)" : "") + ". Stopping ends the session for your friend too.\r\n\r\n";
     }
 
     // ---- The tray (S24) ----

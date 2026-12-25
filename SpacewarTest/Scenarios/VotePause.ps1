@@ -165,7 +165,7 @@ Save-Picture (Window 'P1') 'paused-run-P1'
 # ---- P1 stops hosting during the pause ----
 $before = @(ServerLog).Count
 Press (Wait-Id $main 'StopHosting') 'Stop Hosting'
-Press (Find-Id (Wait-Window $launcher.Id 'Stop Hosting' 10) 'SaveQuit') 'Save & Quit'
+Press (Find-Id (Wait-Window $launcher.Id 'Stop Hosting' 10) 'SaveQuit') 'Save & Quit'; Stop-Anyway
 Wait-Ended 'the server to stop' 120
 $l = @(ServerLog | Select-Object -Skip $before | ForEach-Object { $_ -replace '^\S+ ', '' })
 Check 'P1 can stop hosting during the pause' ($l -match 'Shared pause: lifted for P1' -and $l -match 'verified and kept|last valid checkpoint') (@($l -match 'verified and kept|last valid checkpoint')[0])

@@ -278,6 +278,7 @@ namespace NoahCoop
                 if (len == 25 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 10) { ServerSlots.SetReady(from, packet); continue; }
                 if (len == 24 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 11) { ServerSlots.Start(from, packet); continue; }
                 if (len == 25 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 21) { ServerSlots.Vote(from, packet); continue; }   // the shared pause (step 16)
+                if (len == 24 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 22) { ServerSlots.RetrySave(from, packet); continue; }   // a failed save (step 18)
                 // A request for access counts only on a ready server, like a hello (S09).
                 if (len > 20 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 5 && (!(ServerMode.Ready || ServerMode.SteamAway && ServerAccess.Knows(from, packet)) || ServerAccess.Handle(from, packet, (int)len))) continue;
                 if (!ours || packet[3] != 1)
@@ -292,6 +293,8 @@ namespace NoahCoop
                     declined++;
                     if (declinedPlayers.Add(from))
                         ServerMode.Log($"Steam: hello from a player ({Mask(from)}) declined: the server is not ready ({ServerMode.StatusStep})");
+                    // Step 18 (S44): it lets nobody in, but says what it waits for. One word, nothing about the session.
+                    if (LoggedOn && ServerMode.Waits is { Length: > 0 } word) { waiting[BitConverter.ToUInt64(packet, 4)] = (from, UnityEngine.Time.realtimeSinceStartup); SayWaits(from, packet, 4, word); }
                     continue;
                 }
                 SteamAPI_ISteamNetworking_AcceptP2PSessionWithUser(net, from);
@@ -306,6 +309,15 @@ namespace NoahCoop
                 if (players.Add(from))
                     ServerMode.Log($"Steam: hello from a player ({Mask(from)}) through the server's own Steam ID; answered with the current map {ServerMode.Where}: {sent}");
             }
+        }
+
+        static readonly System.Collections.Generic.Dictionary<ulong, (ulong Player, float At)> waiting = new();   // attachments told so lately
+        static void SayWaits(ulong to, byte[] attachment, int at, string word)
+        {
+            var text = System.Text.Encoding.UTF8.GetBytes(word);
+            var b = new byte[12 + text.Length];
+            b[0] = 78; b[1] = 83; b[2] = 1; b[3] = 23; Array.Copy(attachment, at, b, 4, 8); text.CopyTo(b, 12);
+            Send(to, b);
         }
 
         static void Probe(ulong to)
@@ -365,7 +377,10 @@ namespace NoahCoop
         internal static void Stop()
         {
             if (!Up) return;
+            if (ServerMode.HostingEnds)
+                foreach (var w in waiting) if (UnityEngine.Time.realtimeSinceStartup - w.Value.At <= 15) SayWaits(w.Value.Player, BitConverter.GetBytes(w.Key), 0, "ended");
             LinkPulse.Stop(ServerMode.HostingEnds);
+            if (ServerMode.HostingEnds && waiting.Count > 0) System.Threading.Thread.Sleep(100);
             Up = false;
             try { File.Delete(Path.Combine(ServerMode.Profile, "NoahServer-steam.txt")); } catch { }
             try { SteamGameServer_Shutdown(); } catch { }

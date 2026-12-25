@@ -128,6 +128,11 @@ namespace NoahCoop
             if (runEnding) return "the run is already ending";
             if (saveInFlight || savePaused) return "a room checkpoint is being saved";
             if (awaitingRoom) return "the server is still returning to its recorded room";
+            return NotFree(gm);
+        }
+
+        static string NotFree(GameManager gm)
+        {
             if (gm.IsLoading() || !gm.IsGameStarted() || gm.mState.state != GameStateType.Main || !gm.IsFreePlay() || gm.IsEventState() || gm.GetStateTarget().IsReserve())
                 return $"play is not free ({gm.mState.state}{(gm.IsEventState() ? ", a scene is playing" : "")}{(gm.IsLoading() ? ", loading" : "")})";
             return null;

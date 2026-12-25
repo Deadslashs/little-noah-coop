@@ -1,0 +1,129 @@
+{
+  "build": {
+    "launcher": "2DC34AB7930E",
+    "noahCoop": "E09DF0FBF442",
+    "driver": "88CF465B61BE"
+  },
+  "checks": [
+    {
+      "check": "P1's link is lost: P2's request ends and P2 leads",
+      "passed": true,
+      "detail": "Links: P2 leads instead of P1; shared=Play"
+    },
+    {
+      "check": "P2 is told, and nothing else takes the line's place",
+      "passed": true,
+      "detail": "The host is away. Pause request cancelled. You lead for now."
+    },
+    {
+      "check": "P2's own late yes does not bring it back",
+      "passed": true,
+      "detail": "Shared pause: a vote of P2 does not count: it is late"
+    },
+    {
+      "check": "P1 is told too",
+      "passed": true,
+      "detail": "The pause request ended while your connection was lost."
+    },
+    {
+      "check": "nor does P1's yes, which arrives after its return",
+      "passed": true,
+      "detail": "link: late packets delivered: movement=63 others=17; Shared pause: a vote of P1 does not count: it is late"
+    },
+    {
+      "check": "a new request needs both again",
+      "passed": true,
+      "detail": "P1 asked; nothing P2 said before counts"
+    },
+    {
+      "check": "P1 leaves: its own request ends",
+      "passed": true,
+      "detail": "Shared pause: the request is cancelled, because P1 left before play was paused; P2 read 'The host is away. Pause request cancelled. You lead for now.'"
+    },
+    {
+      "check": "P2 can ask anew and pauses alone",
+      "passed": true,
+      "detail": "Shared pause: play stands still in /Town0001 (the game's system menu, its own pause)"
+    },
+    {
+      "check": "a pause that stands is not cancelled",
+      "passed": true,
+      "detail": "P2 decides alone and reads 'Paused. Press L1 + R1 + D-pad Right when you are ready.'"
+    },
+    {
+      "check": "P2 ends it alone",
+      "passed": true,
+      "detail": "3.00 s after P2 was ready"
+    },
+    {
+      "check": "P1 leaves while the pause opens: it ends as well",
+      "passed": true,
+      "detail": "Shared pause: the request is cancelled, because P1 left while the pause was still opening; shared=Play, play free 0.27 s after P1 left"
+    },
+    {
+      "check": "P2 plays on and is told",
+      "passed": true,
+      "detail": "P2 walked 2.87; it read 'The host is away. Pause request cancelled. You lead for now.'"
+    },
+    {
+      "check": "P2 can pause and go on right after",
+      "passed": true,
+      "detail": "Shared pause: play goes on 3.0 s after everyone was ready"
+    },
+    {
+      "check": "P1 alone leaves while its pause opens: the empty session freezes",
+      "passed": true,
+      "detail": "S11: play is frozen in /Town0001 (the game's system menu, its own pause) after 0.5 s"
+    },
+    {
+      "check": "P1 comes back to a running world",
+      "passed": true,
+      "detail": "S11: play resumes (the game's system menu is closed)"
+    },
+    {
+      "check": "P1 leaves: a pause both had agreed to ends too",
+      "passed": true,
+      "detail": "Shared pause: the request is cancelled, because P1 left before play was paused. Still to be resolved: the server could not save, and the host decides in the launcher"
+    },
+    {
+      "check": "the failed save still waits for the host",
+      "passed": true,
+      "detail": "Hosting slot server: paused - Waiting for P1: saving failed; retry or end at the last valid checkpoint"
+    },
+    {
+      "check": "once it is resolved play simply goes on",
+      "passed": true,
+      "detail": "no pause began"
+    },
+    {
+      "check": "an unknown menu is still left to the host",
+      "passed": true,
+      "detail": "the request ended, and nothing was pressed"
+    },
+    {
+      "check": "after it no pause begins either",
+      "passed": true,
+      "detail": "The unknown menu closed; resuming (SystemMenu id SystemMenu state Opened)"
+    },
+    {
+      "check": "P1's game closes: the request ends and P2 plays on",
+      "passed": true,
+      "detail": "P2 walked 2.38; it read 'The host is away. Pause request cancelled. You lead for now.'"
+    },
+    {
+      "check": "leading gives P2 none of P1's rights",
+      "passed": true,
+      "detail": "its start command is refused: NotHost"
+    },
+    {
+      "check": "P2 pauses and goes on alone in the run",
+      "passed": true,
+      "detail": "3.00 s"
+    },
+    {
+      "check": "no Steam ID reached a log",
+      "passed": true,
+      "detail": "server and game logs name slots only"
+    }
+  ]
+}

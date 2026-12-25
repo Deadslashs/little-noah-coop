@@ -1872,6 +1872,33 @@ Build `AF64AC1A448A` passes [all 24 checks](../SpacewarTest/Evidence/v0.5.1-b-ca
 
 One run of Empty stopped because a real controller, in use on the test PC, reached the test games and opened the settings above the menu that holds a game still. They stay open until the player closes them, like any menu of their own; a probe with sent buttons showed the same. The test games now ignore real controllers.
 
+### v0.5.1-b step 18: protect host recovery controls
+
+**Result (2026-12-25, sandbox).** `Test-LauncherHosting.ps1 -Part Controls` passed with [22 checks](../SpacewarTest/Evidence/v0.5.1-b-controls/20261225-081404/steps.log). Build `NoahCoop.dll` `E09DF0FBF442`. Original saves unchanged; no Steam ID in any log.
+
+**The rule (S15, S24, S44).** The server tells both games what waits for a decision ([HostDecision.cs](../NoahCoop/HostDecision.cs)). P2's game can send one thing only: try the failed save again, and only while P1 is not taking part. It names the failure it answers, so a late request does nothing. Everything else is decided in the launcher on P1's PC.
+
+| What waits | P2 | P1, in the launcher |
+|---|---|---|
+| A save failed four times, P1 taking part | Is told that the host decides; its request is refused | Retry, or End at checkpoint |
+| The same, P1 away | May try again or leave | The same |
+| Both room checkpoints damaged after a restart | Is told; may wait or leave. Nothing it sends decides | Go back to the stage backup, look again, or stop. No waits on, and another restart asks anew |
+
+The damaged files are kept in every case, also after P1's Yes. Save & Quit, Give Up and End at checkpoint name the connected friend and ask first; No changes nothing.
+
+**Found and fixed.** With both players gone while a failed save waited, the empty world was not frozen (S11). Once it was, P1's Retry could not save, because a save needs play to be free. The freeze is now lifted for the retry and comes back. An empty session does not time out while a failed save waits: that is P1's decision. P2's rollback message ran into the area's name on screen and was shortened.
+
+**Control.** On the build before, `AF64AC1A448A`, [hosting stopped without a question](../SpacewarTest/Evidence/v0.5.1-b-controls/20261225-074226/steps.log) while the friend was connected.
+
+**Affected earlier tests.** On this build: [Empty](../SpacewarTest/Evidence/v0.5.1-b-empty/20261225-082134/steps.log) 25, [Pause](../SpacewarTest/Evidence/v0.5.1-b-pause/20261225-083943/steps.log) 38, [Cancel](../SpacewarTest/Evidence/v0.5.1-b-cancel/20261225-084647/steps.log) 24, [Exit](../SpacewarTest/Evidence/v0.5.1-b-exit/20261225-085828/steps.log) 35, [Link](../SpacewarTest/Evidence/v0.5.1-b-link/20261225-090607/steps.log) 37, [Steam](../SpacewarTest/Evidence/v0.5.1-b-steam/20261225-091224/steps.log) 22, [Lobby](../SpacewarTest/Evidence/v0.5.1-b-lobby/20261225-092014/steps.log) 23, [Stop Hosting](../SpacewarTest/Evidence/v0.5.0-b-stop/20261225-092418/steps.log) 14, [stop and recovery](../SpacewarTest/Evidence/v0.5.0-b-stop-recovery/20261225-092811/steps.log) 26, [empty edges](../SpacewarTest/Evidence/v0.5.0-b-empty-edges/20261225-095149/steps.log) 32 and [the launcher](../SpacewarTest/Evidence/v0.5.0-b-launcher/20261225-093839/steps.log) 59, and the launcher's 30 unit checks. They cover saving, freezing, stopping and what the players are told, which this step changes. Two needed a repeat. A first run of Exit lost its Steam connection. A first run of [empty edges](../SpacewarTest/Evidence/v0.5.0-b-empty-edges/20261225-082631/steps.log) failed as it had once in step 15: a save the game asks for on arriving in town reached the slot 4.9 s late, only with the server's next request. The server noticed, retried and saved correctly. The cause of such a late save is still unknown.
+
+**Not covered, and open.**
+
+- **Play is not held while a failed save waits.** The server reports "paused", but with players present the world goes on; only new checkpoints stop. S07 says "pause". This is older than this step and was not changed here.
+- P1 was away with its game open. If P1's game is closed while the server restarts, P2 cannot find the new server until P1's game is open again (step 14), so P2 is not told about a rollback until then.
+- While the server waits for the rollback it does not know who is connected, so Stop Hosting asks there without naming the friend.
+- The button combination was sent as key readings, not pressed on a controller.
+
 ### Second PC: first runs on another processor
 
 **Result (2026-12-22, sandbox).** Development now also runs on a second PC (i9-13900KF, 64 GB RAM). Windows on it has no logged processor error, but its processor was not stress-tested. The mod and driver sources are those of step 07's corrected build. This PC compiled them itself with .NET SDK 11, so the hashes differ: `NoahCoop.dll` `0AE70BE912E5`, driver `316D787080E4`. Both builds had no warnings. The saves come from the same `FreshSave`. Original saves unchanged in every test.
