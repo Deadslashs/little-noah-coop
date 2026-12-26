@@ -1,11 +1,13 @@
 # v0.5.2-b step 01: the co-op fight of a sandbox run beside a solo fight, written to comparison.json in the run's folder.
 #   Compare-Combat.ps1 -Sandbox <sandbox evidence folder> [-Baseline <baseline evidence folder>]
-# Without -Baseline: the newest solo baseline whose fight passes. The solo fight has its own verdict (fight-verdict.json):
+# Without -Baseline: the newest solo baseline whose fight passes. A -Baseline that is empty, or no folder with a record,
+# stops with an error; the message returned names the run used and how it was chosen. The solo fight has its own verdict (fight-verdict.json):
 # the co-op fight's rules applied to the record up to the first exit after the clear. It is not the run's outcome: the run's
 # developer commands are reported beside it, and are "not verified" while any check of theirs has failed. Each side's room, dungeon seed, builds and
 # entry are written with the counts. Unless seed, room and builds all match it is labelled descriptive: then no difference
 # may be put down to co-op.
-param([string]$Sandbox, [string]$Baseline)
+# The script-level names are prefixed: a file that dot-sources this one keeps its own -Sandbox and -Baseline.
+param([Alias('Sandbox')][string]$CompareSandbox, [Alias('Baseline')][string]$CompareBaseline)
 
 . (Join-Path $PSScriptRoot 'Assert-CombatFight.ps1')
 
@@ -54,7 +56,11 @@ function Get-FightStats([string[]]$lines, [string]$room) {
 
 function Compare-Combat([Parameter(Mandatory)][string]$Sandbox, [string]$Baseline) {
     $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-    if (!$Baseline) { $Baseline = Find-Baseline $root }
+    $requested = $PSBoundParameters.ContainsKey('Baseline')
+    if ($requested) {
+        if (!$Baseline -or !(Test-Path -LiteralPath (Join-Path $Baseline 'combat.log'))) { throw "The requested solo baseline '$Baseline' is empty or holds no combat.log" }
+        $Baseline = (Resolve-Path -LiteralPath $Baseline).Path
+    } else { $Baseline = Find-Baseline $root }
     function Side([string[]]$lines, [string]$room, $build, [string]$entry) {
         $first = @($lines | Where-Object { $_.Contains(" at=$room ") })
         $seed = @($lines | ForEach-Object { if ($_ -match " event=(header|room) .* seed=(\S+) .* room=$([regex]::Escape($room))( |$)") { $Matches[2] } })[-1]
@@ -77,7 +83,10 @@ function Compare-Combat([Parameter(Mandatory)][string]$Sandbox, [string]$Baselin
         if ($out[$w].builds.noahCoop -ne $out.solo.builds.noahCoop -or $out[$w].builds.driver -ne $out.solo.builds.driver) { "$w builds differ from solo" } })
     $out.label = if ($differ.Count) { "descriptive only, differences are not to be put down to co-op: $(@($differ | Select-Object -Unique) -join '; ')" } else { 'same seed, room and builds; the way in differs (see entry) and both players are played by the bot' }
     [IO.File]::WriteAllText((Join-Path $Sandbox 'comparison.json'), ($out | ConvertTo-Json -Depth 6))
-    return $out.label
+    return "baseline $($out.baselineRun) ($(if ($requested) { 'requested' } else { 'newest passing, none requested' })): $($out.label)"
 }
 
-if ($Sandbox) { Compare-Combat -Sandbox $Sandbox -Baseline $Baseline }
+if ($CompareSandbox) {
+    $asked = @{}; if ($PSBoundParameters.ContainsKey('CompareBaseline')) { $asked.Baseline = $CompareBaseline }
+    Compare-Combat -Sandbox $CompareSandbox @asked
+}

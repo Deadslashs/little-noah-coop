@@ -2273,6 +2273,68 @@ With each of the first three changes switched off, 5, 27 and 4 controls fail. A 
 
 **Not verified.** Two PCs. Comparison during a live fight (step 04). Enemies spawned by events. Whether the older hosting mode ever produces the `WorldSync` case.
 
+### v0.5.2-b step 03: whom an enemy targets
+
+**Question (S09, S52, D9).** Whom an enemy on the dedicated server targets today, whether each player can attract one, and what the server's Noah and a player's own Noah set off. Test driver only; NoahCoop is unchanged, and nothing here builds D9. A picture of where the players, enemy and server Noah stood is kept on this PC (`SpacewarTest\Evidence\v0.5.2-b-step03\whom-the-enemy-chose.png`); the repository keeps only logs and summaries.
+
+**Native logic** (read in this build, image base 0x180000000). `EnemyController.UpdateEnemyThink` (0x1802fcd00) gives every enemy this machine's own player character through `AiCompornent.SetTarget` (0x1804fe8c0) at every think. `AiCompornent.UpdateAi` (0x1804feb20) notices only that target, through `SearchBattleCharaCollider.IsDiscoveryTarget` (0x1803517e0) and `SearchCollision.GetSearchTargets` (0x180445180). It throws if the target is null. An attack also needs this machine's camera on the enemy (`AiCompornent.IsInCamera`).
+
+**Today, without help** ([143456](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-143456)). The target was the server's Noah. Players 1.06 and 0.66 away were never noticed or attacked. With the server Noah's colliders on, the enemy attacked it at 6.8 and 12.4 s; its HP stayed 100. NoahCoop normally prevents this by switching its colliders off and skipping the think.
+
+**With test-only help.** The help: the stand-ins' colliders moved to the layers an enemy searches, the driver choosing the target in place of the game, a placeholder target until the choice, an assignment by hand, the server's Noah moved and its colliders switched on.
+
+| Part | Run | Observed |
+|---|---|---|
+| P1 walks in and is noticed | [153312](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-153312) | noticed at 4.96 after walking 2.32, then chosen |
+| P2 walks in and is noticed | [153312](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-153312) | noticed at 5.06 after walking 3.19, then chosen |
+| Server's Noah nearer and in front, left out of the candidates | [153312](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-153312) | P1 chosen; attack starts at P1 at 21.7 and 27.3 s |
+| Server's Noah let in (control) | [153312](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-153312) | chosen; 5 attack starts at it, 0 to 22.2 s |
+| Target assigned by hand, camera on the enemy | [143456](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-143456) | 3 attack starts at P1 (6.6, 12.1, 20.1 s) and 3 at P2 (6.5, 12.1, 20 s); none without the camera |
+
+**Limits.** Attraction and attack are shown together for P1 only. For P2 an attack is shown only with the target assigned by hand. No attack start reached a stand-in, and no hit on one has been seen (the server's Noah was hit 7 times in 153312; 23,115 hit lists were read for each stand-in). The step that drops them is not determined and stays open for the step that builds hits. Neither player's HP or game recorded a hit during the server's steps. Distances are recomputed from the recorded positions; the camera flag is the game's own answer and cannot be recomputed.
+
+**Not accepted.** [150353](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-150353) supports the attraction result but is not counted: its rule was changed after the record had been seen, and P1 walked only 0.30 before the notice. 153312 ran on rules fixed beforehand; its quiet-period patrol (2.67 to 4.2 at 0.30/s) matches the untouched patrol in [142332](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-142332). The attraction and control records of 143456 are invalid: the help handed the enemy a null target and the server logged 23,962 exceptions. Its native and hand-assigned periods are free of them. Its 22 MB game log is kept cut to the first and last errors, with their count and line numbers.
+
+**A new enemy.** For about 1 s after it appears, an enemy sees from x -3, not from where it is placed, and can notice a player there. P1's own game does the same for an enemy spawned by the test; no naturally spawned enemy is on record.
+
+**What the server's Noah and P1's own set off.** "Refused" means the call was made and the world did not change; "never fired" means no call at all.
+
+| Object | Server's Noah | P1's Noah (control) | Run |
+|---|---|---|---|
+| Supply | get requested, refused | took it | [145153](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-145153) |
+| Coins | add-gold called, refused | gained gold | [152849](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-152849) |
+| Switch, contact only | never fired | | [152849](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-152849) |
+| Switch, forced interact | called, refused | ran the event | [152849](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-152849) |
+| Doorway, P1 walking | | call and request, room change refused | [155119](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-155119) |
+| Doorway, server pinned, warped 1 short of the zone | never fired; pin corrected it | | [155119](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-155119) |
+| Doorway, server unpinned, into the zone | call, request, room changed | | [155119](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-155119) |
+
+P1's switch control was a test move and a forced interact, not play, and the switch room was reached by a test-only map jump. `Assert-Trigger.ps1` passes these records and refuses altered copies. Its doorway rules were fixed before 155119; the others were written after their runs had been read.
+
+Each record is judged for the parts it proves: `Assert-Aggro.ps1 -Record <file> -Parts attract,noah` for 153312 (23 altered copies refused) and `-Parts native,assign` for 143456 (11 refused). 143456's attraction part and 150353 are refused. The final review found that 143456 no longer passed, because lines of its discarded part were judged too; the checker now judges only the parts asked for.
+
+**Finding: the pin does not stop a doorway.** In [154021](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-154021), kept as failed under the rule it ran with ("a pinned Noah warped into the zone never fires"), the pinned Noah warped onto `door_3` requested the jump in the same frame and the server changed room. The pin corrects a position only afterwards. 155119's "1 short" result shows where the boundary lies, not that anything protects a Noah inside it.
+
+**Can it happen in normal hosting? Possible, never seen.**
+- What places the server's Noah: the game's room entry (dungeon start and checkpoint resume), its scenes and events (the pin is off then), and NoahCoop's own warp back to the pin, which keeps 1 unit clear of every doorway. The mod's other warps do not run on the dedicated server, and the server does not follow players between rooms today.
+- Room entry: of 7,502 recorded pinnings, 37 had entered within a doorway's x range, all in `ma_0101_C_02_01` at -10.5,4.5 during sandbox runs, and no room change followed. The closest of the others was 0.8 away.
+- Pin corrections: of 70 distinct ones, the only two from within a doorway's x range were test moves to `door_0`'s x (-12.0, from the room's upper level down to y 0), which changed no room. So the jump is shown for `door_3`, and earlier for `door_1` and `door_0` of other rooms, not for every door.
+- Full-stage records (the five passing runs of v0.5.0-b Step 14): all 19 or 21 `MapJump` reservations in each are accounted for by the town load, the dungeon start, three stage entries and the doorways the test walked the server's Noah through (14 or 16). None is left over. That audit plays the Noah unpinned, so these say nothing about the pin. Other old records were not traced room change by room change.
+- An accidental trigger would move the players too: in 155119, when the unpinned server Noah went through `door_3`, P1's game followed into the next room at once.
+- Smallest guard, not built: on the dedicated server, refuse a `MapJump` or `NextStage` reservation that NoahCoop did not ask for itself, where `RunStart` already refuses them for players. It must still allow the game's scripted moves, which have to be listed first. It belongs to the step that lets the server move between rooms.
+
+**For steps 05 and 08.** The server must choose each enemy's target at every think, never pass null (use a placeholder), ignore the Init period, meet the camera condition or replace it, make stand-ins visible to enemy searches, give them hits and HP (open), add the nearest-plus-threat rule and leave downed players out.
+
+**Other.** The graphics driver dropped three times during these runs (16:28, 17:05 and 17:46; [game freezes](#game-freezes-graphics-driver-errors)); a lost run counts neither way. [145942](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-145942) ran nothing and was wrongly marked VERIFIED, because two dot-sourced scripts shared the variable name `$parts`; a run now fails unless every requested part completes, each case has its own scope, and `Test-SandboxDry.ps1` checks cases e and f offline. The same clash had made `Compare-Combat -Baseline` ignore the baseline asked for; since this changes a step 01 tool: it now uses it or fails, and the log names the baseline. The headless server ran at about 580 frames a second on 1.6 cores, with no frame limit set by NoahCoop; no link to the driver errors was found.
+
+**Reruns after the cases moved into their own scopes.**
+
+- b passed (27 checks) in [155718](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-155718), the `-Cases bcd` run. c failed there and the run is kept as failed: both Noahs died in the developer-command part before their enemies were held. The margin was always thin (the passing runs [120311](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-120311) and [073035](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-073035) left the players at 10 and 21, and at 1 and 2 HP); this time the first fight took them to 60 and 72.
+- The players' enemies are now held as soon as the server freeze has been judged, and c records both players' HP before the judged fight and at the hold, failing as "players too hurt to judge the fight". The server's clock check and its negative control read only the server's process and enemies, so they do not depend on the players' enemies running.
+- c passed in [160745](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-160745) (HP 71 and 70 before the fight, 3 and 3 at the hold: passed with almost no margin).
+- d failed in 160745: run after c, it asked for the fight room c had already cleared (`ma_0101_C_02_01`), and no enemy appeared in P1's game. d has passed only when run alone ([123839](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-123839), [132911](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-132911)). Run alone it passed again after the move, in [161401](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-161401): run it alone.
+- Case a has not run since the move.
+
 ### Second PC: first runs on another processor
 
 **Result (2026-12-22, sandbox).** Development now also runs on a second PC (i9-13900KF, 64 GB RAM). Windows on it has no logged processor error, but its processor was not stress-tested. The mod and driver sources are those of step 07's corrected build. This PC compiled them itself with .NET SDK 11, so the hashes differ: `NoahCoop.dll` `0AE70BE912E5`, driver `316D787080E4`. Both builds had no warnings. The saves come from the same `FreshSave`. Original saves unchanged in every test.

@@ -67,6 +67,9 @@ internal static class CombatAudit
         if (log == null) return;
         log.WriteLine($"utc={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()} frame={Time.frameCount} seq={++seq} role={Role} event={name} {body}".TrimEnd());
     }
+    // For AggroAudit (step 03): a line of this record, and an enemy's name in it.
+    internal static void Note(string name, string body) => Here(name, body);
+    internal static string Ref(BattleCharaData c) => Id(c);
     static void Here(string name, string body) { if (log == null) return; Follow(); Emit(name, $"at={Room()} {body}"); if (name is "spawn" or "death" or "removed") changed = true; }
     static bool changed; static int changes;
 
@@ -531,6 +534,8 @@ internal static class CombatAudit
             case "enemytable": EnemyTable(filter); return;
             case "items": Items(filter); return;
             case "passives": Passives(filter); return;
+            case "aggro": AggroAudit.Command(w, cmd); return;
+            case "trace": case "noah": TraceAudit.Command(w, cmd); return;
             case "freeze" when w.Length == 3 && w[2] is "on" or "off": Freeze(w[2] == "on", cmd); return;
         }
         if (!InRoom(out var why)) { Refuse(why); return; }
@@ -919,6 +924,7 @@ internal static class CombatAudit
         ClearTick();
         ArrivalTick();
         Poll();
+        TraceAudit.Tick();
     }
 
     // After "dev room": once play is free in the new room again, Noah has to be on camera there. The goal room's first

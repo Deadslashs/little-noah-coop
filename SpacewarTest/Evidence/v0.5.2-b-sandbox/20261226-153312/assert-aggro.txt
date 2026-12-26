@@ -1,0 +1,37 @@
+FACT hits: server's Noah 7, P1 stand-in 0, P2 stand-in 0; hit lists read: noah:23115,P1:23115,P2:23115
+FACT attract-P1: quiet 12 s, patrol x 2.9..4, walking at 0.3 per second; P1 started 8.55 and P2 12.6 from it; P1 walked 2.32; noticed at distance 4.96 with the enemy at x 2.73
+FACT attract-P2: quiet 12.1 s, patrol x 2.99..4.2, walking at 0.3 per second; P2 started 9.33 and P1 12.75 from it; P2 walked 3.19; noticed at distance 5.06 with the enemy at x 2.92
+FACT noah-excluded quiet: patrol x 2.67..4, walking at 0.3 per second
+FACT excluded: P1 chosen at distance 4.94 with the server's Noah in front, noticed, at 0.23
+FACT noah-excluded attacks: 2 attack starts: 21.7 s at P1, 27.3 s at P1
+FACT letIn: let in as a candidate, the server's Noah is chosen at distance 1.5, P1 at 8.75
+FACT noah-let-in attacks: 5 attack starts: 0 s at noah, 5.5 s at noah, 11 s at noah, 16.6 s at noah, 22.2 s at noah
+FACT players P1: no hit or HP loss during the server steps (177 s); 3 hits before them, in its own game
+FACT players P2: no hit or HP loss during the server steps (177 s); 1 hits before them, in its own game
+FACT init attract-P1: 2 Init lines over 967 ms at x -3 then 4, noticed there: P1; first line after Init at x 4
+FACT init attract-P2: 2 Init lines over 990 ms at x -3 then 4, noticed there: P2; first line after Init at x 4
+FACT init noah-excluded: 2 Init lines over 992 ms at x -3 then 4, noticed there: noah,P1; first line after Init at x 4
+FACT init noah-let-in: 2 Init lines over 996 ms at x -3 then 4, noticed there: noah,P1; first line after Init at x 4
+CONTROL refused - a field removed from one line: fields: aggro line 165 lacks a field or an actor
+CONTROL refused - two lines in the wrong order: order: sequence 168 is followed by 170
+CONTROL refused - a line missing: order: sequence 170 is followed by 172
+CONTROL refused - the target changed after the notice: attract-P1: target: it changed after the notice
+CONTROL refused - a notice before the approach: attract-P1: before: a player was noticed before the approach
+CONTROL refused - the other player noticed first: attract-P2: first: the player noticed first is not P2 alone
+CONTROL refused - the player did not move: attract-P1: moved: P1 moved only 0 toward the enemy before the notice
+CONTROL refused - the server Noah chosen though left out: noah-excluded: the server's Noah was the target
+CONTROL refused - nothing happened: silent: the record has no aggro line
+CONTROL refused - steps that noticed nobody: attract-P1: silent: nobody was noticed after the approach
+CONTROL refused - a notice during Init counted as attraction: attract-P1: init: a notice during Init was counted as attraction
+CONTROL refused - the only notice is during Init: attract-P1: silent: nobody was noticed after the approach
+CONTROL refused - stand-in hit lists not read: hits: the stand-ins' hit lists were not read (-)
+CONTROL refused - let-in choosing P1: noah-let-in: the control did not choose the server's Noah first (P1)
+CONTROL refused - the approaching player held: attract-P1: held: with nothing chosen the enemy must hold P2, the player who does not walk up
+CONTROL refused - the held player noticed: attract-P1: held-noticed: the held player was noticed before the choice
+CONTROL refused - an attack before anything is chosen: attract-P2: held-attacked: an attack started before anything was chosen
+CONTROL refused - the patrol leaving its range: attract-P1: patrol: the enemy went from 2.9 to 5.2 in the quiet period, outside 2.3..4.7
+CONTROL refused - the approaching player starting near: attract-P1: start: P1 was only 6 from the enemy when the quiet period began
+CONTROL refused - the server Noah behind the enemy at the choice: noah-excluded: choice: the server's Noah was behind the enemy
+CONTROL refused - a label naming another enemy: attract-P1: held: with nothing chosen the enemy must hold P2, the player who does not walk up
+CONTROL refused - a distance that does not fit its positions: distance: line 263 says P2 1, its positions say otherwise
+CONTROL refused - a player hit during a server step: players: P1 was hurt during a server step (hit, sequence 1)

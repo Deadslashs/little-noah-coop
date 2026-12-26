@@ -1,0 +1,45 @@
+FACT native: 94 lines, target the server's Noah on every one; nearest P1 1.06, P2 0.66
+FACT control: 2 attack starts: 6.8 s at noah, 12.4 s at noah; the server's Noah's HP 100 throughout
+FACT hits: server's Noah 7, P1 stand-in 0, P2 stand-in 0; hit lists read: noah:21222,P1:21222,P2:21222
+FACT assignNoCamera: 37 lines, P1 noticed, camera never on the enemy, no attack
+FACT assign-P1-camera: 3 attack starts: 6.6 s at P1, 12.1 s at P1, 20.1 s at P1
+FACT assign-P2-camera: 3 attack starts: 6.5 s at P2, 12.1 s at P2, 20 s at P2
+FACT attract-P1: quiet 10.1 s, enemy x 4..4; P1 walked 3.51; noticed at distance 5.04 with the enemy at x 4; P2 at 12.62
+FACT attract-P2: quiet 10.1 s, enemy x 4..4; P2 walked 4.3; noticed at distance 5.05 with the enemy at x 4; P1 at 12.75
+FACT noah-excluded attacks: 2 attack starts: 18.5 s at P1, 24.1 s at P1
+FACT excluded: P1 chosen at distance 5.07 with the server's Noah noticed at 1.5 (2 lines)
+FACT noah-let-in attacks: 6 attack starts: 0 s at noah, 5.5 s at noah, 11.1 s at noah, 16.6 s at noah, 22.2 s at noah, 27.7 s at noah
+FACT letIn: let in as a candidate, the server's Noah is chosen at distance 1.5, P1 at 8.62
+FACT players P1: no hit or HP loss during the server steps (445 s); 5 hits before them, in its own game
+FACT players P2: no hit or HP loss during the server steps (445 s); 0 hits before them, in its own game
+FACT init native: 1 Init lines over 968 ms at x -3, noticed there: nobody; first line after Init at x -1.51
+FACT init native-noah-collides: 1 Init lines over 995 ms at x -3, noticed there: nobody; first line after Init at x -1.51
+FACT init assign-P1: 1 Init lines over 993 ms at x -3, noticed there: nobody; first line after Init at x -1.51
+FACT init assign-P1-camera: 1 Init lines over 995 ms at x -3, noticed there: nobody; first line after Init at x -1.51
+FACT init assign-P2-camera: 1 Init lines over 996 ms at x -3, noticed there: nobody; first line after Init at x -1.51
+FACT init attract-P1: 2 Init lines over 1005 ms at x -3 then 4, noticed there: P1; first line after Init at x 4
+FACT init attract-P2: 2 Init lines over 993 ms at x -3 then 4, noticed there: P2; first line after Init at x 4
+FACT init noah-excluded: 2 Init lines over 995 ms at x -3 then 4, noticed there: noah,P1; first line after Init at x 4
+FACT init noah-let-in: 2 Init lines over 995 ms at x -3 then 4, noticed there: noah,P1; first line after Init at x 4
+CONTROL refused - a field removed from one line: fields: aggro line 730 lacks a field or an actor
+CONTROL refused - two lines in the wrong order: order: sequence 733 is followed by 735
+CONTROL refused - a line missing: order: sequence 735 is followed by 737
+CONTROL refused - the target changed after the notice: attract-P1: target: it changed after the notice
+CONTROL refused - a notice before the approach: attract-P1: before: a player was noticed before the approach
+CONTROL refused - the other player noticed first: attract-P2: first: the player noticed first is not P2 alone
+CONTROL refused - the player did not move: attract-P1: moved: P1 moved only 0 before the notice
+CONTROL refused - the server Noah chosen though left out: noah-excluded: the server's Noah was the target
+CONTROL refused - nothing happened: silent: the record has no aggro line
+CONTROL refused - steps that noticed nobody: attract-P1: silent: nobody was noticed after the approach
+CONTROL refused - a notice during Init counted as attraction: attract-P1: init: a notice during Init was counted as attraction
+CONTROL refused - the only notice is during Init: attract-P1: silent: nobody was noticed after the approach
+CONTROL refused - native given a player: native: a target other than the server's Noah
+CONTROL refused - native with a notice: native: someone was noticed
+CONTROL refused - no hit on the server Noah: hits: the control, a hit on the server's Noah, is not in the record
+CONTROL refused - stand-in hit lists not read: hits: the stand-ins' hit lists were not read (-)
+CONTROL refused - assigned step with the wrong target: assign-P1-camera: a target other than P1
+CONTROL refused - an attack without the camera: assign-P2-camera: an attack started without the camera or not aimed at P2
+CONTROL refused - let-in choosing P1: noah-let-in: the control did not choose the server's Noah first (P1)
+CONTROL refused - a label naming another enemy: attract-P1: no approach label for its enemy
+CONTROL refused - a distance that does not fit its positions: distance: line 817 says P2 1, its positions say otherwise
+CONTROL refused - a player hit during a server step: players: P1 was hurt during a server step (hit, sequence 1)

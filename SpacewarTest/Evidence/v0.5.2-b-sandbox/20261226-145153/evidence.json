@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-26T14:56:25.2301648Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "A40B62091F9A30BF4FD62D023CE18254DD0708C393608EE800E7066B2FF3478D",
+    "noahCoopShort": "A40B62091F9A",
+    "testDriverSha256": "727681AE1DDA153A4FFF3E60291C55B94F1EF54D2D66EC9B91732B6EAD69A8BB",
+    "testDriverShort": "727681AE1DDA",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 9492,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-26T14:51:54.7077542Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 49620,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T14:52:28.9650462Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 18376,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T14:52:31.3938197Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 49540,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261226-145153\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261226-145153\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\cbfc3663671c4f93858e208006a5ca49\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261226-145153\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261226-145153\\Watch\\server\"",
+        "startedUtc": "2026-12-26T14:53:10.4152425Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261226-145153 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Developer commands do nothing in normal hosting or without the opt-in file; opted in, one server and two games record a co-op fight, with everything forced marked in each record."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "17526492B7B2",
+      "noahCoop": "A40B62091F9A",
+      "driver": "727681AE1DDA"
+    },
+    "saves": {
+      "before": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "53962A1FD655",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      }
+    },
+    "copies": {
+      "P1": {
+        "NoahCoop.dll": "A40B62091F9A",
+        "NoahTestDriver.dll": "727681AE1DDA"
+      },
+      "P2": {
+        "NoahCoop.dll": "A40B62091F9A",
+        "NoahTestDriver.dll": "727681AE1DDA"
+      },
+      "server": {
+        "NoahCoop.dll": "A40B62091F9A",
+        "NoahTestDriver.dll": "727681AE1DDA"
+      }
+    },
+    "triggers": {
+      "room": "stg_0101_n/ma_0101_C_02_01/0",
+      "door": "door_0 -12.0±0.5",
+      "serverAfterDoor": "stg_0101_n/ma_0101_C_02_01/0"
+    },
+    "findings": [],
+    "checks": [
+      {
+        "check": "the forced seed is used exactly once and its patch removed",
+        "passed": true,
+        "detail": "seed: the run's seed is forced to 796719460 (drawn 326475095, use 1); seed: the patch is removed after 1 use"
+      },
+      {
+        "check": "f: P1 takes the starting supply on foot (control)",
+        "passed": true,
+        "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+      },
+      {
+        "check": "f: P1 follows into the fight room",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "f: P2 follows into the fight room",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "f: the pin's log names a doorway",
+        "passed": true,
+        "detail": "2026-12-26T14:53:45.0220246Z Server Noah pinned in the middle of ma_0101_C_02_01 at 0.0,4.5 (entered at -10.5,4.5; walls -13.5..13.5, middle 0.0, 7 doorways [door_0 -12.0±0.5 (width -1.0, side offset 0.0), door_1 12.0±0.5 (width -1.0, side offset 0.0), door_3 11.0±0.5 (width -1.0, side offset 0.0), point door_0 -12.0±0.5 (width 1.0, side offset 0.0), point door_1 12.0±0.5 (width 1.0, side offset 0.0), point door_3 11.0±0.5 (width 1.0, side offset 0.0), point door_2 -10.5±0.5 (width 1.0, side offset 0.0)], clearance 10.0)"
+      },
+      {
+        "check": "f: the stage has a Monster House room",
+        "passed": false,
+        "detail": ""
+      }
+    ]
+  },
+  "failures": [
+    "f: the stage has a Monster House room - "
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, P2 let in by the server driver's stand-in, so without the driver on the server only P1 is in the world. A forced action is marked in the other processes by the test script, not by the mod."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-sandbox-bepinex.log",
+      "01-sandbox-driver-trace.log",
+      "01-sandbox-watchdog-status.txt",
+      "01-sandbox-watchdog.log",
+      "01-sandbox-watchdog.txt",
+      "combat-last-P1.log",
+      "combat-last-P2.log",
+      "combat-last-server.log",
+      "combat-trigger-P1.log",
+      "combat-trigger-P2.log",
+      "combat-trigger-server.log",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "sandbox-p2-hang.log",
+      "sandbox-p2-mod.log",
+      "sandbox-p2-trace.log",
+      "saves.json",
+      "server-01-sandbox.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

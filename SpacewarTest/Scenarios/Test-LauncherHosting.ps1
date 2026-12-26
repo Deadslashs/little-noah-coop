@@ -35,6 +35,7 @@ param([string]$BuildDirectory, [ValidateSet('Hosting', 'Tutorial', 'Lobby', 'Acc
 # Test windows stay off the user's screen: run through Run-Hidden.ps1. NOAH_WINDOWS_ON_SCREEN=1 only when the user agreed.
 if (!$env:NOAH_HIDDEN_DESKTOP -and $env:NOAH_WINDOWS_ON_SCREEN -ne '1') { throw 'Start this through Run-Hidden.ps1 (no window on the screen), or set NOAH_WINDOWS_ON_SCREEN=1 when the user agreed to windows' }
 $ErrorActionPreference = 'Stop'
+$baselineAsked = $PSBoundParameters.ContainsKey('Baseline')
 . "$PSScriptRoot\LauncherBuild.ps1"
 $testBuild = Resolve-LauncherTestBuild -BuildDirectory $BuildDirectory
 $BuildDirectory = $testBuild.Directory
@@ -273,9 +274,11 @@ try {
     Check 'the server never wrote P1''s save' ((Get-FileHash "$saves\SaveData00.sav").Hash -eq $own) 'unchanged since P1''s game closed'
     }
     Close-Window $main; [void]$launcher.WaitForExit(10000)
+    if ($Part -eq 'Sandbox') { foreach ($missing in @(Test-NoahRunCompletion $request @($observed.completed))) { [void]$failures.Add($missing); Step "FAILED: $missing" } }
     $outcome = if ($failures.Count) { 'FAIL' } else { 'VERIFIED' }
 } catch {
     [void]$failures.Add($_.Exception.Message); Step "FAILED: $($_.Exception.Message) $(($_.ScriptStackTrace -split "`n")[0])"
+    if ($_.Exception.Message -match 'GUARD: LOST RUN') { Step 'LOST (graphics driver): this run is neither a pass nor a fail' }
     try { if ($launcher -and !$launcher.HasExited) { Step ("windows: " + (@(Get-Windows $launcher.Id | ForEach-Object { $_.Current.Name + $(if ($_.Current.ClassName -eq '#32770') { ' [' + (@($_.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Text } | ForEach-Object { $_.Current.Name -replace '\s+', ' ' }) -join ' ') + ']' }) }) -join ' / ')) } } catch { }
     try { Keep-ServerLog 'failure' } catch { }
 } finally {

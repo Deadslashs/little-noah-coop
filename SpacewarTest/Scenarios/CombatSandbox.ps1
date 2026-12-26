@@ -22,6 +22,26 @@
 . "$PSScriptRoot\Compare-Combat.ps1"
 . "$PSScriptRoot\HandoverTools.ps1"
 . "$PSScriptRoot\RunGuard.ps1"
+. "$PSScriptRoot\Assert-Logs.ps1"
+. "$PSScriptRoot\Assert-Run.ps1"
+$request = Get-NoahRunRequest $Cases $env:NOAH_AGGRO_PARTS $env:NOAH_TRIGGER_PARTS
+$observed.requested = $request.Items; $observed.completed = [Collections.Generic.List[string]]::new()
+if ($request.Problems.Count) { throw "$($request.Problems -join '; ')" }
+# Each case's body runs as a function: what it sets stays inside it. What cases do share, and only this: $caseFlow.Stop
+# (end the part after this case), $script:p2 (P2's process, which the end of the part must close) and the objects the
+# run is recorded in ($checks, $failures, $observed, $findings, $ctx).
+$caseFlow = @{ Stop = $false }
+# A case that recorded no check of its own has left no result.
+function Complete-Case([string]$case, [int]$since) { if ($checks.Count -gt $since) { $observed.completed.Add($case) } }
+# Counted over everything each game has logged so far; the counts are kept with the evidence.
+function Check-Logs([string]$case) {
+    $observed["logs $case"] = [ordered]@{}
+    foreach ($pair in @(@('P1', $testRoot), @('P2', $guestRoot), @('server', $serverCopy))) {
+        $r = Test-NoahLog $pair[0] (Join-Path $pair[1] 'BepInEx\LogOutput.log') $null
+        $observed["logs $case"][$pair[0]] = [ordered]@{ lines = $r.Lines; errors = $r.Errors; exceptions = $r.Exceptions }
+        Check "$case`: no unhandled exception or error in $($pair[0])'s log" $r.Ok "$($r.Lines) lines, $($r.Errors) errors, $($r.Exceptions) exception lines $(if (!$r.Ok) { $r.First })"
+    }
+}
 . "$PSScriptRoot\EnemyReplication.ps1"
 $global:NoahGuardHangs = @($testRoot, $guestRoot, $serverCopy | ForEach-Object { Join-Path $_ 'BepInEx\NoahCoop-hang.log' })
 
@@ -70,6 +90,18 @@ function Mark([string[]]$who, [string]$kind = 'all') { foreach ($w in $who) { [v
 function Clear-Drivers {
     foreach ($w in $all) { foreach ($f in 'combat.log', 'combat-dev.txt', 'command.txt') { $p = Join-Path $drivers[$w] $f; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force } } }
 }
+# Both players' HP at a point of case c: a dead Noah would otherwise show as a later, unexplained failure. Nothing heals.
+function Test-Fit([string]$when) {
+    # Read from each game's own record (no command, so no added time in the room): the last HP it has for its Noah.
+    $hp = [ordered]@{}
+    foreach ($w in 'P1', 'P2') {
+        $last = @(Record $w ' event=spawn .* side=player type=Player .* hp=\d+/| event=hit .* side=player .* hpAfter=\d+')[-1]
+        $hp[$w] = [regex]::Match("$last", ' (?:hp|hpAfter)=(\d+)').Groups[1].Value
+    }
+    $observed.health[$when] = $hp
+    $fit = @($hp.Values | Where-Object { $_ -ne '' -and [int]$_ -gt 0 }).Count -eq 2
+    Check "c: both players are alive $when" $fit "HP: P1 $($hp.P1), P2 $($hp.P2)$(if (!$fit) { ' - players too hurt to judge the fight' })"
+}
 function Keep-Records([string]$tag) {
     foreach ($w in $all) { $p = Join-Path $drivers[$w] 'combat.log'; if (Test-Path -LiteralPath $p) { Copy-Item -LiteralPath $p -Destination (Join-Path $ctx.EvidenceDir "combat-$tag-$w.log") -Force } }
 }
@@ -109,6 +141,7 @@ function Save-Hashes {
 }
 $devCommands = 'status', 'rooms', 'give gold 100', 'room fight', 'spawn ChrRat0_E 1', 'freeze on', 'clear'
 $observed.saves = [ordered]@{}
+$observed.health = [ordered]@{}
 
 # Ordinary window input to a game with no driver: each key goes to a window only while that window is in front, so that
 # nothing is ever typed into anything else. Keys: names of virtual keys, comma separated, "wait" for 3 s, "shot" for pictures.
@@ -141,7 +174,8 @@ function Press-Driverless([string]$keys) {
 try {
     Clear-Drivers
     # ---- a: normal hosting, no driver in the server ----
-    if ($Cases -match 'a') {
+    function Invoke-CaseA {
+        $caseMark = $checks.Count
         Step '==== case a1: normal hosting, no test driver in any of the three ===='
         dotnet build (Join-Path $root 'SpacewarTest\SaveGuard\NoahSaveGuard.csproj') -c Release "-p:GameDir=$root" | Out-Host
         if ($LASTEXITCODE) { throw 'Save guard build failed' }
@@ -168,7 +202,7 @@ try {
         $psi = New-Object System.Diagnostics.ProcessStartInfo($guestExe, '-screen-fullscreen 0 -screen-width 640 -screen-height 360')
         $psi.UseShellExecute = $false; $psi.WorkingDirectory = $guestRoot
         foreach ($v in @{ NOAH_DUAL = 'Guest'; NOAH_SESSION = $session; NOAH_NATIVE_LOBBY = '1'; SteamAppId = '1883260'; SteamGameId = '1883260' }.GetEnumerator()) { $psi.EnvironmentVariables[$v.Key] = $v.Value }
-        $p2 = [Diagnostics.Process]::Start($psi); [void]$ctx.ActiveProcesses.Add($p2); [void](Remember @(Get-CimInstance Win32_Process -Filter "ProcessId=$($p2.Id)") 'player')
+        $script:p2 = [Diagnostics.Process]::Start($psi); [void]$ctx.ActiveProcesses.Add($p2); [void](Remember @(Get-CimInstance Win32_Process -Filter "ProcessId=$($p2.Id)") 'player')
         Step "P2's game opened without the driver, pid $($p2.Id)"
         Wait-Guarded 'P2' $guestLogs['mod.log'] $guestSaves
         Start-Sleep 40
@@ -242,14 +276,18 @@ try {
         Close-P2 'a'
         Close-Game 'a'
         Stop-Hosting 'a'
-        if ($Cases -notmatch '[bc]') { return }
+        if ($Cases -notmatch '[bc]') { $caseFlow.Stop = $true; return }
         Close-Window $main; [void]$launcher.WaitForExit(10000)
         # The next case hosts a new session on fresh copies of the early save.
         Remove-Item -LiteralPath (Join-Path $data 'Sessions') -Recurse -Force
         foreach ($d in $saves, $guestSaves) { foreach ($f in 'SaveData00.sav', 'SystemSave.sav') { Copy-Item (Join-Path $ctx.EarlySaves $f) $d -Force } }
+        Complete-Case 'a' $caseMark
     }
+    if ($Cases -match 'a') { Invoke-CaseA; if ($caseFlow.Stop) { return } }
 
-    if ($Cases -match '[bcd]') {
+    if ($Cases -match 'a') { Check-Logs 'a' }
+
+    if ($Cases -match '[bcdef]') {
         Host-Both
         $observed.copies = [ordered]@{}
         foreach ($pair in @(@('P1', $testRoot), @('P2', $guestRoot), @('server', $serverCopy))) {
@@ -270,7 +308,8 @@ try {
     }
 
     # ---- b: the driver present, no opt-in file ----
-    if ($Cases -match 'b') {
+    function Invoke-CaseB {
+        $caseMark = $checks.Count
         Step '==== case b: the driver in all three, no combat-dev.txt ===='
         foreach ($w in $all) { [void](Tell $w 'combat track on' '^dev: combat: tracking on') }
         $before = @{}; foreach ($w in $all) { $before[$w] = State $w }
@@ -281,10 +320,27 @@ try {
         Keep-Records 'b'
         foreach ($w in $all) { $forced = @(Record $w ' event=forced '); Check "b: nothing forced in $w's record" (!$forced.Count -and (Record $w ' event=header ').Count -eq 1) "$($forced.Count) forced lines" }
         $observed.saves['b'] = Save-Hashes
+        Complete-Case 'b' $caseMark
+    }
+    if ($Cases -match 'b') { Invoke-CaseB; if ($caseFlow.Stop) { return } }
+
+    function Invoke-CaseE([string]$AskedParts, [string]$AskedEnemy, [string]$AskedRoom, [Collections.Generic.List[string]]$Result) { . "$PSScriptRoot\AggroSandbox.ps1" }
+    if ($Cases -match 'e') {
+        $caseResult = [Collections.Generic.List[string]]::new()
+        Invoke-CaseE -AskedParts $env:NOAH_AGGRO_PARTS -AskedEnemy $env:NOAH_AGGRO_ENEMY -AskedRoom $env:NOAH_SANDBOX_ROOM -Result $caseResult
+        $observed.completed.AddRange($caseResult); Check-Logs 'e'
+    }
+
+    function Invoke-CaseF([string]$AskedParts, [Collections.Generic.List[string]]$Result) { . "$PSScriptRoot\TriggerSandbox.ps1" }
+    if ($Cases -match 'f') {
+        $caseResult = [Collections.Generic.List[string]]::new()
+        Invoke-CaseF -AskedParts $env:NOAH_TRIGGER_PARTS -Result $caseResult
+        $observed.completed.AddRange($caseResult); Check-Logs 'f'
     }
 
     # ---- c: opted in ----
-    if ($Cases -match 'c') {
+    function Invoke-CaseC {
+        $caseMark = $checks.Count
         Step '==== case c: opted in ===='
         Clear-Drivers
         foreach ($w in $all) { [void](Tell $w 'combat track on' '^dev: combat: tracking on') }
@@ -329,10 +385,11 @@ try {
         foreach ($w in 'P1', 'P2') { Wait-Play $w }
         Start-Sleep 2
         [void](Capture-Sandbox 'fight-start')
+        Test-Fit 'before the judged fight'
 
         if ($env:NOAH_SANDBOX_HANDOVER) {
             . "$PSScriptRoot\Handover.ps1"
-            $observed.findings = $findings; Close-P2 'sandbox'; Stop-Hosting 'sandbox'; return
+            $observed.findings = $findings; Close-P2 'sandbox'; Stop-Hosting 'sandbox'; $caseFlow.Stop = $true; return
         }
 
         foreach ($w in 'P1', 'P2') { Send-Driver $w 'clear 180 stay' }
@@ -378,7 +435,7 @@ try {
         if ($env:NOAH_SANDBOX_FIGHT_ONLY) {
             # The players' clears do not clear the server's own room, and the game refuses Save & Quit in an uncleared fight (S26).
             $r = Dev 'server' 'clear' 120; Check 'c: dev clear on the server before stopping' ($r -match '^dev: done clear') $r
-            $observed.findings = $findings; Close-P2 'sandbox'; Stop-Hosting 'sandbox'; return }
+            $observed.findings = $findings; Close-P2 'sandbox'; Stop-Hosting 'sandbox'; $caseFlow.Stop = $true; return }
 
         # ---- Developer commands, marked in all three records ----
         foreach ($w in 'P1', 'P2') { try { Wait-Play $w 40 } catch { } }
@@ -413,14 +470,15 @@ try {
         $later = @{}; foreach ($w in $all) { $later[$w] = Clock $w }
         Check 'c: freeze stops the server''s enemy clock and animations' (Test-Still @($held.server, $later.server)) "$($held.server) / $($later.server)"
         foreach ($w in 'P1', 'P2') { $x = Read-Clock $held[$w]; $y = Read-Clock $later[$w]; Finding "server freeze: $w's enemy clock $(if ($y.Game -eq $x.Game) { 'stood still too' } else { "went on, $([Math]::Round($y.Game - $x.Game, 1)) s in $([Math]::Round($y.Real - $x.Real, 1)) s" })" }
-        $r = Dev 'server' 'freeze off'; Check 'c: dev freeze off' ($r -match '^dev: done') $r
-        Start-Sleep -Milliseconds 500
-        $after = Pair 'server'
-        Check 'c: the server''s clock and enemy animations run again after the freeze' (Test-Running $after) "$($after[0]) / $($after[1])"
         # Each game has enemies of its own, which the server's commands do not reach and which kill an idle player within
         # seconds: they are held still at once and then cleared, each forced in its own game and marked in the others.
         Mark $all
         foreach ($w in 'P1', 'P2') { $r = Dev $w 'freeze on'; Check "c: $w holds its own enemies" ($r -match '^dev: done') $r }
+        Test-Fit 'when their enemies are held'
+        $r = Dev 'server' 'freeze off'; Check 'c: dev freeze off' ($r -match '^dev: done') $r
+        Start-Sleep -Milliseconds 500
+        $after = Pair 'server'
+        Check 'c: the server''s clock and enemy animations run again after the freeze' (Test-Running $after) "$($after[0]) / $($after[1])"
         foreach ($w in 'P2', 'P1') {
             $state = Value (Tell $w 'status' '^diag ') 'state'
             if ($state -ne 'Main') { try { Wait-Play $w 20 } catch { Check "c: $w is in free play before its dev clear" $false "state $state" } }
@@ -490,10 +548,14 @@ try {
         Mod-Errors 'c'
 
         # ---- Against the solo fight ----
-        Step "comparison: $(Compare-Combat -Sandbox $ctx.EvidenceDir -Baseline $Baseline)"
+        $asked = @{}; if ($baselineAsked) { $asked.Baseline = $Baseline }
+        Step "comparison: $(Compare-Combat -Sandbox $ctx.EvidenceDir @asked)"
+        Complete-Case 'c' $caseMark
     }
+    if ($Cases -match 'c') { Invoke-CaseC; if ($caseFlow.Stop) { return } }
     # ---- d: the server's enemy list beside both players' (step 02) ----
-    if ($Cases -match 'd') {
+    function Invoke-CaseD {
+        $caseMark = $checks.Count
         Step '==== case d: three enemy lists in one known room ===='
         Clear-Drivers
         foreach ($w in $all) { [void](Tell $w 'combat track on' '^dev: combat: tracking on'); Set-Content -LiteralPath (Join-Path $drivers[$w] 'combat-dev.txt') '' }
@@ -506,16 +568,16 @@ try {
         foreach ($w in 'P1', 'P2') { $came = Follows $w $room 90; Check "d: $w follows into the known room" $came "$room; it is in $(Room $w)" }
         foreach ($w in $all) { [void](Wait-ServerCondition -Context $ctx -Description "$w has the room's enemies" -Seconds 30 -Condition { if (@(Record $w " event=spawn at=$([regex]::Escape($room)) .*side=enemy ").Count) { $true } else { Start-Sleep 1; $null } }) }
         Start-Sleep 3
-        $observed.lists = [ordered]@{ room = $room }; $kept = [ordered]@{ asked = [ordered]@{}; comparisons = [ordered]@{} }
+        $observed.lists = [ordered]@{ room = $room }; $list = @{ asked = 0; seen = [ordered]@{} }; $kept = [ordered]@{ asked = [ordered]@{}; comparisons = [ordered]@{} }
         function Lists([string]$label, [string]$expect) {
-            $script:asked = 0; $script:seen = [ordered]@{}
+            $list.asked = 0; $list.seen = [ordered]@{}
             $result = Resolve-EnemyComparison -Take {
                 param($n)
-                $id = "$label-$n"; $script:asked = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+                $id = "$label-$n"; $list.asked = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
                 foreach ($w in $all) { [void](Tell $w "combat census $id" "^combat: census $([regex]::Escape($id)) written") }
                 $records = [ordered]@{ server = @(Record 'server'); P1 = @(Record 'P1'); P2 = @(Record 'P2') }
-                $r = Compare-EnemyThree -Records $records -Sample $id -Expect $expect -After $script:seen -NotBefore $script:asked
-                $script:seen = $r.Frames; $kept.asked[$id] = $script:asked; $kept.comparisons[$id] = $r
+                $r = Compare-EnemyThree -Records $records -Sample $id -Expect $expect -After $list.seen -NotBefore $list.asked
+                $list.seen = $r.Frames; $kept.asked[$id] = $list.asked; $kept.comparisons[$id] = $r
                 Step "d: lists $id -> $($r.Verdict) living $(($r.Living.Keys | ForEach-Object { "$_=$($r.Living[$_])" }) -join ' ') $(@($r.Rejections + $r.Differences | Select-Object -First 3) -join '; ')"
                 Start-Sleep 1
                 return $r
@@ -558,10 +620,13 @@ try {
         }
         Check 'd: a second wave reused an enemy object in this run' ($any -gt 0) "$any reused across the three"
         Mod-Errors 'd'
+        Complete-Case 'd' $caseMark
     }
+    if ($Cases -match 'd') { Invoke-CaseD; if ($caseFlow.Stop) { return } }
     $observed.findings = $findings
     [IO.File]::WriteAllText((Join-Path $ctx.EvidenceDir 'saves.json'), (Format-ServerEvidenceText -Context $ctx -Text ($observed.saves | ConvertTo-Json -Depth 5)))
-    if ($Cases -match '[bcd]') {
+    if ($Cases -match '[bcd]') { Check-Logs 'the sandbox cases' }
+    if ($Cases -match '[bcdef]') {
         Close-P2 'sandbox'
         Stop-Hosting 'sandbox'
     }

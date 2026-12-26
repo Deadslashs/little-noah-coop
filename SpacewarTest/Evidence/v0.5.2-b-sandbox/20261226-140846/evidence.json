@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-26T14:18:13.9475467Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "A40B62091F9A30BF4FD62D023CE18254DD0708C393608EE800E7066B2FF3478D",
+    "noahCoopShort": "A40B62091F9A",
+    "testDriverSha256": "5D4DCB23E44E91C88F274CA24113EFDEBA79285920672BA4855EDFADE4EF25A5",
+    "testDriverShort": "5D4DCB23E44E",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 3588,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-26T14:08:48.7648249Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 53888,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T14:09:22.7549956Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 18668,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T14:09:25.2144271Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 21140,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261226-140846\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261226-140846\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\b3bce9ec35e64cb196198feb30ec435c\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261226-140846\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261226-140846\\Watch\\server\"",
+        "startedUtc": "2026-12-26T14:10:05.1641922Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261226-140846 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Developer commands do nothing in normal hosting or without the opt-in file; opted in, one server and two games record a co-op fight, with everything forced marked in each record."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "17526492B7B2",
+      "noahCoop": "A40B62091F9A",
+      "driver": "5D4DCB23E44E"
+    },
+    "saves": {
+      "before": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "53962A1FD655",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      }
+    },
+    "copies": {
+      "P1": {
+        "NoahCoop.dll": "A40B62091F9A",
+        "NoahTestDriver.dll": "5D4DCB23E44E"
+      },
+      "P2": {
+        "NoahCoop.dll": "A40B62091F9A",
+        "NoahTestDriver.dll": "5D4DCB23E44E"
+      },
+      "server": {
+        "NoahCoop.dll": "A40B62091F9A",
+        "NoahTestDriver.dll": "5D4DCB23E44E"
+      }
+    },
+    "aggro": {
+      "room": "stg_0101_n/ma_0101_C_02_01/0",
+      "setup": {
+        "enemy": "ChrRat0_E:AI_Rat0_01",
+        "noah": "0.01,4.53",
+        "enemyAt": "-1.49,0.02",
+        "far": 9.01,
+        "P1": "6.17,0.02",
+        "P2": "6.17,0.02"
+      }
+    },
+    "findings": [],
+    "checks": [
+      {
+        "check": "the forced seed is used exactly once and its patch removed",
+        "passed": true,
+        "detail": "seed: the run's seed is forced to 796719460 (drawn 128444162, use 1); seed: the patch is removed after 1 use"
+      },
+      {
+        "check": "e: the server moves to a fight room",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "e: P1 follows into the room",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "e: P2 follows into the room",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "e: dev clear in P2",
+        "passed": true,
+        "detail": "dev: done clear 9 enemies"
+      },
+      {
+        "check": "e: dev clear in P1",
+        "passed": true,
+        "detail": "dev: done clear 9 enemies"
+      },
+      {
+        "check": "e: dev clear in server",
+        "passed": true,
+        "detail": "dev: done clear 9 enemies"
+      },
+      {
+        "check": "e: aggro log on in P1",
+        "passed": true,
+        "detail": "dev: done aggro think=0 mode=native actors=- collide=-"
+      },
+      {
+        "check": "e: dev spawn in P1",
+        "passed": true,
+        "detail": "dev: done spawn h=28.1 name=Pfb_ChrRat0_E hp=20 at=10.57,0.00 state=Poped after 0 frames"
+      },
+      {
+        "check": "e: dev clear in P1",
+        "passed": true,
+        "detail": "dev: done clear 1 enemies"
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, P2 let in by the server driver's stand-in, so without the driver on the server only P1 is in the world. A forced action is marked in the other processes by the test script, not by the mod."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-sandbox-bepinex.log",
+      "01-sandbox-driver-trace.log",
+      "01-sandbox-watchdog-status.txt",
+      "01-sandbox-watchdog.log",
+      "01-sandbox-watchdog.txt",
+      "capture-aggro-assign-P1-camera.json",
+      "capture-aggro-assign-P1.json",
+      "capture-aggro-assign-P2-camera.json",
+      "capture-aggro-assign-P2.json",
+      "capture-aggro-candidates-P1.json",
+      "capture-aggro-candidates-P2.json",
+      "capture-aggro-native-noah.json",
+      "capture-aggro-native-P1.json",
+      "capture-aggro-native-P2.json",
+      "capture-aggro-noah-excluded.json",
+      "capture-aggro-noah-let-in.json",
+      "capture-aggro-own-P1.json",
+      "combat-aggro-P1.log",
+      "combat-aggro-P2.log",
+      "combat-aggro-server.log",
+      "combat-last-P1.log",
+      "combat-last-P2.log",
+      "combat-last-server.log",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "sandbox-p2-hang.log",
+      "sandbox-p2-mod.log",
+      "sandbox-p2-trace.log",
+      "saves.json",
+      "server-01-sandbox.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

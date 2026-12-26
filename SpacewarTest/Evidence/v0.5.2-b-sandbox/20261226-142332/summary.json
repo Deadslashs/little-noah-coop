@@ -1,0 +1,101 @@
+{
+  "build": {
+    "launcher": "17526492B7B2",
+    "noahCoop": "A40B62091F9A",
+    "driver": "8551A92222A5"
+  },
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "8551A92222A5"
+    },
+    "P2": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "8551A92222A5"
+    },
+    "server": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "8551A92222A5"
+    }
+  },
+  "aggro": {
+    "room": "stg_0101_n/ma_0101_C_02_01/0",
+    "setup": {
+      "spot": 4.0,
+      "wait": -5.0,
+      "back": -9.0,
+      "enemy": "ChrRat0_E:AI_Rat0_01",
+      "noah": "0.01,4.53",
+      "enemyAt": "-1.49,0.02",
+      "far": 9.01,
+      "P1": "4.6,0.02",
+      "P2": "4.6,0.02"
+    }
+  },
+  "findings": [],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 1034006044, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "e: the server moves to a fight room",
+      "passed": true,
+      "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+    },
+    {
+      "check": "e: P1 follows into the room",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "e: P2 follows into the room",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "e: dev clear in P2",
+      "passed": true,
+      "detail": "dev: done clear 9 enemies"
+    },
+    {
+      "check": "e: dev clear in P1",
+      "passed": true,
+      "detail": "dev: done clear 9 enemies"
+    },
+    {
+      "check": "e: dev clear in server",
+      "passed": true,
+      "detail": "dev: done clear 9 enemies"
+    },
+    {
+      "check": "e: aggro log on in P1",
+      "passed": true,
+      "detail": "dev: done aggro think=0 mode=native actors=- collide=-"
+    },
+    {
+      "check": "e: dev spawn in P1",
+      "passed": true,
+      "detail": "dev: done spawn h=28.1 name=Pfb_ChrRat0_E hp=20 at=10.73,0.00 state=Poped after 0 frames"
+    },
+    {
+      "check": "e: dev clear in P1",
+      "passed": true,
+      "detail": "dev: done clear 1 enemies"
+    }
+  ]
+}

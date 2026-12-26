@@ -1,0 +1,130 @@
+{
+  "build": {
+    "launcher": "17526492B7B2",
+    "noahCoop": "A40B62091F9A",
+    "driver": "55ED8060A705"
+  },
+  "requested": [
+    "f:door"
+  ],
+  "completed": [
+    "f:door"
+  ],
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "55ED8060A705"
+    },
+    "P2": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "55ED8060A705"
+    },
+    "server": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "55ED8060A705"
+    }
+  },
+  "triggerParts": "door",
+  "triggers": {
+    "room": "stg_0101_n/ma_0101_C_02_01/0",
+    "door": "door_3 at 11,0.02",
+    "p1Walk": "walk: did not get through door_3; at 10.4,0.6",
+    "pinCorrections": [
+      "Server Noah put back at its pin from 9.50,0.01 (1 times)",
+      "Server Noah put back at its pin from 9.50,0.01 (2 times)",
+      "Server Noah put back at its pin from 9.50,0.02 (3 times)"
+    ],
+    "serverAfterDoor": "stg_0101_n/ma_0101_alc_smn/2"
+  },
+  "triggerFacts": {
+    "door": "P1 walking: call, request, no room change (refused); server pinned, 1 short of the zone: nothing, pin correction (never fired); server unpinned, in the zone: call, request, room change (done)"
+  },
+  "logs f": {
+    "P1": {
+      "lines": 204,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "P2": {
+      "lines": 225,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "server": {
+      "lines": 251,
+      "errors": 0,
+      "exceptions": 0
+    }
+  },
+  "findings": [],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 598215204, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "f: P1 follows into the fight room",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "f: P2 follows into the fight room",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "f: door: P2's room has no enemies left",
+      "passed": true,
+      "detail": "dev: done clear 9 enemies"
+    },
+    {
+      "check": "f: door: P1's room has no enemies left",
+      "passed": true,
+      "detail": "dev: done clear 9 enemies"
+    },
+    {
+      "check": "f: door: server's room has no enemies left",
+      "passed": true,
+      "detail": "dev: done clear 9 enemies"
+    },
+    {
+      "check": "f: P1's walk names its doorway, door_3",
+      "passed": true,
+      "detail": "walk: did not get through door_3; at 10.4,0.6"
+    },
+    {
+      "check": "f: the record passes Assert-Trigger",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "f: no unhandled exception or error in P1's log",
+      "passed": true,
+      "detail": "204 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "f: no unhandled exception or error in P2's log",
+      "passed": true,
+      "detail": "225 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "f: no unhandled exception or error in server's log",
+      "passed": true,
+      "detail": "251 lines, 0 errors, 0 exception lines "
+    }
+  ]
+}

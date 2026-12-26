@@ -1,0 +1,72 @@
+{
+  "build": {
+    "launcher": "17526492B7B2",
+    "noahCoop": "A40B62091F9A",
+    "driver": "727681AE1DDA"
+  },
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "727681AE1DDA"
+    },
+    "P2": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "727681AE1DDA"
+    },
+    "server": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "727681AE1DDA"
+    }
+  },
+  "triggers": {
+    "room": "stg_0101_n/ma_0101_C_02_01/0",
+    "door": "door_0 -12.0±0.5",
+    "serverAfterDoor": "stg_0101_n/ma_0101_C_02_01/0"
+  },
+  "findings": [],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 326475095, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "f: P1 takes the starting supply on foot (control)",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "f: P1 follows into the fight room",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "f: P2 follows into the fight room",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "f: the pin's log names a doorway",
+      "passed": true,
+      "detail": "2026-12-26T14:53:45.0220246Z Server Noah pinned in the middle of ma_0101_C_02_01 at 0.0,4.5 (entered at -10.5,4.5; walls -13.5..13.5, middle 0.0, 7 doorways [door_0 -12.0±0.5 (width -1.0, side offset 0.0), door_1 12.0±0.5 (width -1.0, side offset 0.0), door_3 11.0±0.5 (width -1.0, side offset 0.0), point door_0 -12.0±0.5 (width 1.0, side offset 0.0), point door_1 12.0±0.5 (width 1.0, side offset 0.0), point door_3 11.0±0.5 (width 1.0, side offset 0.0), point door_2 -10.5±0.5 (width 1.0, side offset 0.0)], clearance 10.0)"
+    },
+    {
+      "check": "f: the stage has a Monster House room",
+      "passed": false,
+      "detail": ""
+    }
+  ]
+}

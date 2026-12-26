@@ -1,0 +1,83 @@
+{
+  "build": {
+    "launcher": "17526492B7B2",
+    "noahCoop": "A40B62091F9A",
+    "driver": "A0BACF0237AA"
+  },
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "A0BACF0237AA"
+    },
+    "P2": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "A0BACF0237AA"
+    },
+    "server": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "A0BACF0237AA"
+    }
+  },
+  "aggro": {
+    "room": "stg_0101_n/ma_0101_C_02_01/0",
+    "setup": {
+      "enemy": "ChrRat0_E:AI_Rat0_01",
+      "noah": "-0,4.53",
+      "enemyAt": "-1.5,0.02",
+      "far": 9.0,
+      "P1": "4.61,0.02",
+      "P2": "4.61,0.02"
+    }
+  },
+  "findings": [],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 372660524, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "e: the server moves to a fight room",
+      "passed": true,
+      "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+    },
+    {
+      "check": "e: P1 follows into the room",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "e: P2 follows into the room",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "e: dev clear in P2",
+      "passed": true,
+      "detail": "dev: done clear 9 enemies"
+    },
+    {
+      "check": "e: dev clear in P1",
+      "passed": true,
+      "detail": "dev: done clear 9 enemies"
+    },
+    {
+      "check": "e: dev clear in server",
+      "passed": true,
+      "detail": "dev: done clear 9 enemies"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+FACT door: P1 walking: call, request, no room change (refused); server pinned, 1 short of the zone: nothing, pin correction (never fired); server unpinned, in the zone: call, request, room change (done)
+CONTROL refused - door: missing call: door: done: the unpinned control is not call, request and room change
+CONTROL refused - door: refused turned into done: door: refused: P1's walk is not call and request without a room change
+CONTROL refused - door: fired when it should never have: door: never: a warp short of the zone called, requested or changed room
+CONTROL refused - door: control missing: door: done: the unpinned control is not call, request and room change
+CONTROL refused - door: pin correction missing: door: correction: no pin correction from the spot short of the zone, on the floor
+CONTROL refused - door: the correction from off the floor: door: correction: no pin correction from the spot short of the zone, on the floor
+CONTROL refused - lines out of order: order: server: sequence 98 is followed by 100
