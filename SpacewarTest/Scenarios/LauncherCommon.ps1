@@ -27,6 +27,7 @@ function Get-Windows([int]$procId) {
 function Wait-Window([int]$procId, [string]$name, [int]$seconds = 20) {
     $deadline = (Get-Date).AddSeconds($seconds)
     while ((Get-Date) -lt $deadline) {
+        if ($global:NoahGuard) { & $global:NoahGuard }
         foreach ($w in Get-Windows $procId) { try { if ($w.Current.Name -like $name) { return $w } } catch { } }
         Start-Sleep -Milliseconds 300
     }
@@ -74,6 +75,7 @@ function Press-Link($element, [string]$what) {
 function Wait-Id($parent, [string]$id, [int]$seconds = 20) {
     $deadline = (Get-Date).AddSeconds($seconds)
     while ((Get-Date) -lt $deadline) {
+        if ($global:NoahGuard) { & $global:NoahGuard }
         $e = Find-Id $parent $id
         if ($e -and !$e.Current.IsOffscreen) { return $e }
         Start-Sleep -Milliseconds 300
@@ -91,6 +93,7 @@ function Status($main) { $e = Find-Id $main 'HostStatus'; if ($e) { return $e.Cu
 function Wait-Status($main, [string]$pattern, [int]$seconds, [string]$what) {
     $deadline = (Get-Date).AddSeconds($seconds)
     while ((Get-Date) -lt $deadline) {
+        if ($global:NoahGuard) { & $global:NoahGuard }
         $s = Status $main
         if ($s -match $pattern) { Step "status: $($s -replace "`r?`n", ' | ')"; return $s }
         Start-Sleep -Milliseconds 500

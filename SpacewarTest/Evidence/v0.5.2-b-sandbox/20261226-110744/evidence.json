@@ -1,0 +1,437 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-26T11:15:08.2867648Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "A40B62091F9A30BF4FD62D023CE18254DD0708C393608EE800E7066B2FF3478D",
+    "noahCoopShort": "A40B62091F9A",
+    "testDriverSha256": "6DEC71F268A3F43684C5423E82448AD8DA365F917D52FE9B42109B5C16D7A9F6",
+    "testDriverShort": "6DEC71F268A3",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "launcher-4:launcher",
+      "player-5:player",
+      "player-6:player",
+      "watchdog-7:watchdog",
+      "launcher-8:launcher",
+      "player-9:player",
+      "player-10:player",
+      "watchdog-11:watchdog",
+      "server-12:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 4124,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-26T11:07:48.0443117Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 5212,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T11:08:14.2952839Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 49028,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T11:09:01.6735734Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "launcher-4",
+        "role": "launcher",
+        "pid": 49376,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-26T11:09:33.7722168Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-5",
+        "role": "player",
+        "pid": 2640,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T11:10:04.6356563Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-6",
+        "role": "player",
+        "pid": 46316,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T11:10:18.0953091Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-7",
+        "role": "watchdog",
+        "pid": 34644,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261226-110744\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-26T11:11:15.6167376Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "launcher-8",
+        "role": "launcher",
+        "pid": 50320,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-26T11:11:17.7332979Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-9",
+        "role": "player",
+        "pid": 31468,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T11:11:50.1219782Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-10",
+        "role": "player",
+        "pid": 5260,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T11:11:52.4652660Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-11",
+        "role": "watchdog",
+        "pid": 47268,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261226-110744\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-26T11:14:41.6869760Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-12",
+        "role": "server",
+        "pid": 49040,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261226-110744\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261226-110744\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\e233c2e96fe646e09fa3218e4e0e55fc\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261226-110744\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261226-110744\\Watch\\server\"",
+        "startedUtc": "2026-12-26T11:14:41.8397898Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261226-110744 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Developer commands do nothing in normal hosting or without the opt-in file; opted in, one server and two games record a co-op fight, with everything forced marked in each record."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "17526492B7B2",
+      "noahCoop": "A40B62091F9A",
+      "driver": "6DEC71F268A3"
+    },
+    "saves": {
+      "a1": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "53962A1FD655",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      },
+      "a": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "4984FCBBCCFF",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      },
+      "before": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "53962A1FD655",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      }
+    },
+    "driverless": {
+      "launcher": "Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online | P2: not here",
+      "P1": {
+        "file": "driverless-P1.png",
+        "sha256": "9A9CD5444613",
+        "colours": 11431
+      },
+      "P2": {
+        "file": "driverless-P2.png",
+        "sha256": "4D612EF803CF",
+        "colours": 11422
+      }
+    },
+    "copies": {
+      "P1": {
+        "NoahCoop.dll": "A40B62091F9A",
+        "NoahTestDriver.dll": "6DEC71F268A3"
+      },
+      "P2": {
+        "NoahCoop.dll": "A40B62091F9A",
+        "NoahTestDriver.dll": "6DEC71F268A3"
+      },
+      "server": {
+        "NoahCoop.dll": "A40B62091F9A",
+        "NoahTestDriver.dll": "6DEC71F268A3"
+      }
+    },
+    "checks": [
+      {
+        "check": "a1: P1 reads no command file",
+        "passed": true,
+        "detail": "the file still holds 'dev clear'; no trace, no record"
+      },
+      {
+        "check": "a1: P2 reads no command file",
+        "passed": true,
+        "detail": "the file still holds 'dev clear'; no trace, no record"
+      },
+      {
+        "check": "a1: server reads no command file",
+        "passed": true,
+        "detail": "the file still holds 'dev clear'; no trace, no record"
+      },
+      {
+        "check": "a1: P1 never loads the test driver",
+        "passed": true,
+        "detail": "plugins loaded: [NoahSaveGuard 1.0.0] [NoahCoop 0.5.2]"
+      },
+      {
+        "check": "a1: P2 never loads the test driver",
+        "passed": true,
+        "detail": "plugins loaded: [NoahSaveGuard 1.0.0] [NoahCoop 0.5.2]"
+      },
+      {
+        "check": "a1: server never loads the test driver",
+        "passed": true,
+        "detail": "plugins loaded: [NoahCoop 0.5.2]"
+      },
+      {
+        "check": "a1: the server says nothing about the commands",
+        "passed": true,
+        "detail": "0 lines"
+      },
+      {
+        "check": "a1: what the server keeps of the session is unchanged",
+        "passed": true,
+        "detail": "SaveData00.sav=53962A1FD655 SystemSave.sav=6253ABDB6BAA session.txt=61B0B7D1D97F SaveData00.sav=53962A1FD655 SystemSave.sav=6253ABDB6BAA"
+      },
+      {
+        "check": "a1: every save is unchanged",
+        "passed": true,
+        "detail": "{\"P1\":\"53962A1FD655\",\"P2\":\"53962A1FD655\",\"server-slot\":\"53962A1FD655\",\"originals\":[\"real/SaveData00.sav 275694B5A99A\",\"real/SystemSave.sav B5932BDE23EA\",\"early/SaveData00.sav 53962A1FD655\",\"early/SystemSave.sav 6253ABDB6BAA\"]}"
+      },
+      {
+        "check": "a: the launcher-hosted server has no test driver",
+        "passed": true,
+        "detail": "no driver plugin in the server copy"
+      },
+      {
+        "check": "b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev status'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev status)"
+      },
+      {
+        "check": "b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev rooms'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev rooms)"
+      },
+      {
+        "check": "b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev give gold 100'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev give gold 100)"
+      },
+      {
+        "check": "b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev room fight'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev room fight)"
+      },
+      {
+        "check": "b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev spawn ChrRat0_E 1'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)"
+      },
+      {
+        "check": "b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev freeze on'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev freeze on)"
+      },
+      {
+        "check": "b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev clear'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev clear)"
+      },
+      {
+        "check": "b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev status'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev status)"
+      },
+      {
+        "check": "b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev rooms'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev rooms)"
+      },
+      {
+        "check": "b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev give gold 100'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev give gold 100)"
+      },
+      {
+        "check": "b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev room fight'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev room fight)"
+      },
+      {
+        "check": "b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev spawn ChrRat0_E 1'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)"
+      },
+      {
+        "check": "b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev freeze on'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev freeze on)"
+      },
+      {
+        "check": "b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev clear'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev clear)"
+      },
+      {
+        "check": "a: nothing in the server reads the command file",
+        "passed": true,
+        "detail": "the file still holds 'dev clear'; no trace, no record"
+      },
+      {
+        "check": "a: the server says nothing about the commands",
+        "passed": true,
+        "detail": "0 lines"
+      },
+      {
+        "check": "a: session unchanged",
+        "passed": true,
+        "detail": "before: session.txt=6D612B00230C SaveData00.sav=4984FCBBCCFF A.sav=4984FCBBCCFF A.txt=A69F409423A0 stage.sav=4984FCBBCCFF stage.txt=E77204EB9A69 / after: session.txt=6D612B00230C SaveData00.sav=4984FCBBCCFF A.sav=4984FCBBCCFF A.txt=A69F409423A0 stage.sav=4984FCBBCCFF stage.txt=E77204EB9A69"
+      },
+      {
+        "check": "a: world unchanged",
+        "passed": true,
+        "detail": "before: 3ea285fa4144499c8db123c7fe9cccdf 2026-12-26T11:09:46.0883212Z state=run where=stg_0101_n / ma_0101_A_sta save=4984FCBBCCFF / after: 3ea285fa4144499c8db123c7fe9cccdf 2026-12-26T11:09:46.0883212Z state=run where=stg_0101_n / ma_0101_A_sta save=4984FCBBCCFF"
+      },
+      {
+        "check": "b: P1 unchanged",
+        "passed": true,
+        "detail": "before: combat: state status role=P1 dungeon=d0001 seed=413807602 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status / after: combat: state status role=P1 dungeon=d0001 seed=413807602 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status"
+      },
+      {
+        "check": "b: P2 unchanged",
+        "passed": true,
+        "detail": "before: combat: state status role=solo dungeon=- room=town cleared=- enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status / after: combat: state status role=solo dungeon=- room=town cleared=- enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status"
+      },
+      {
+        "check": "a: nothing is recorded in any process",
+        "passed": true,
+        "detail": "no combat.log"
+      }
+    ]
+  },
+  "failures": [
+    "Timed out after 120s waiting for P1 is in the run's room and sees the other"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, P2 let in by the server driver's stand-in, so without the driver on the server only P1 is in the world. A forced action is marked in the other processes by the test script, not by the mod."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-a1-bepinex.log",
+      "01-a1-watchdog-status.txt",
+      "01-a1-watchdog.log",
+      "01-a1-watchdog.txt",
+      "02-a-bepinex.log",
+      "02-a-watchdog-status.txt",
+      "02-a-watchdog.log",
+      "02-a-watchdog.txt",
+      "03-failure-bepinex.log",
+      "03-failure-driver-trace.log",
+      "03-failure-watchdog-status.txt",
+      "03-failure-watchdog.log",
+      "03-failure-watchdog.txt",
+      "a-game-hang.log",
+      "a-game-mod.log",
+      "a-game-trace.log",
+      "a-p2-hang.log",
+      "a-p2-mod.log",
+      "a-p2-trace.log",
+      "a1-game-hang.log",
+      "a1-game-mod.log",
+      "a1-p1-mod.log",
+      "a1-p2-mod.log",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-a1.log",
+      "server-02-a.log",
+      "server-03-failure.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

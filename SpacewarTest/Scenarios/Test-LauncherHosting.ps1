@@ -31,7 +31,7 @@
 #   -Part Sandbox (v0.5.2-b step 01): the combat sandbox, one server and two games: developer commands ignored in normal hosting and
 #             without opt-in, then a co-op fight recorded in all three processes (CombatSandbox.ps1). -Cases runs single cases (a, b, c)
 #   -Part Decide (v0.5.1-b step 20; S01, S17, D7): with two players there, the server's Noah takes no part and an unknown window stops everyone (DecideCombat.ps1)
-param([string]$BuildDirectory, [ValidateSet('Hosting', 'Tutorial', 'Lobby', 'Access', 'Slots', 'Start', 'Reserve', 'Move', 'Party', 'Encounter', 'Link', 'Steam', 'Exit', 'Empty', 'Pause', 'Cancel', 'Controls', 'Decide', 'Sandbox', 'ExitHold')][string]$Part = 'Hosting', [switch]$RunOnly, [string]$Cases = 'abc')
+param([string]$BuildDirectory, [ValidateSet('Hosting', 'Tutorial', 'Lobby', 'Access', 'Slots', 'Start', 'Reserve', 'Move', 'Party', 'Encounter', 'Link', 'Steam', 'Exit', 'Empty', 'Pause', 'Cancel', 'Controls', 'Decide', 'Sandbox', 'ExitHold')][string]$Part = 'Hosting', [switch]$RunOnly, [string]$Cases = 'abc', [string]$Baseline)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\LauncherBuild.ps1"
 $testBuild = Resolve-LauncherTestBuild -BuildDirectory $BuildDirectory
@@ -277,6 +277,7 @@ try {
     try { if ($launcher -and !$launcher.HasExited) { Step ("windows: " + (@(Get-Windows $launcher.Id | ForEach-Object { $_.Current.Name + $(if ($_.Current.ClassName -eq '#32770') { ' [' + (@($_.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Text } | ForEach-Object { $_.Current.Name -replace '\s+', ' ' }) -join ' ') + ']' }) }) -join ' / ')) } } catch { }
     try { Keep-ServerLog 'failure' } catch { }
 } finally {
+    $global:NoahGuard = $null
     if ($lock) { $lock.Dispose() }
     foreach ($p in @(Watchdogs) + @(Servers)) { try { Stop-Process -Id $p.ProcessId -Force } catch { } }
     if ($p2) {
@@ -284,6 +285,7 @@ try {
         foreach ($n in $guestLogs.Keys) { if (Test-Path -LiteralPath $guestLogs[$n]) { Copy-Item -LiteralPath $guestLogs[$n] -Destination (Join-Path $ctx.EvidenceDir "p2-game-$n") } }
     }
     try { Close-Game 'last' } catch { $ctx.CleanupErrors++ }
+    if (Get-Command Restore-Handover -ErrorAction SilentlyContinue) { try { Start-Sleep 2; Restore-Handover } catch { Step "cleanup: $($_.Exception.Message)"; $ctx.CleanupErrors++ } }
     if ($launcher -and !$launcher.HasExited) { try { $launcher.Kill() } catch { } }
     Start-Sleep 2
     try {

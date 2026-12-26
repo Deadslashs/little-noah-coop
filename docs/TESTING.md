@@ -2078,9 +2078,9 @@ The original saves stayed unchanged in every run, the mod logged no error and no
 
 ### v0.5.2-b step 01: the combat sandbox
 
-**Result (2026-12-26, sandbox): the acceptance run is verified; its targeted regressions are unfinished (below).** One isolated server and two games run a recorded co-op fight, developer commands set it up, and normal hosting ignores them. A solo fight is on record to compare with. Co-op combat itself is unchanged: steps 02 to 24 own the differences below.
+**Result (2026-12-26, sandbox): complete, after being reopened for an outside review.** The step's own requirements are met. The strict co-op fight and the server freeze check have now passed, and a solo fight on the same seed, room and builds is compared with it. Three things are **not verified**: `dev give potion`, opening a boss room with `dev room boss`, and driverless games joining. The evidence comes from several runs, not from one full run of the stricter test. One isolated server and two games run a recorded co-op fight, developer commands set it up, and a server without the driver ignores them. Co-op combat itself is unchanged: steps 02 to 24 own the differences below.
 
-**Builds.** Sandbox: `NoahCoop.dll` `A40B62091F9A`, `NoahTestDriver.dll` `6641EDA9D463`, `NoahCoopLauncher.exe` `17526492B7B2`, the same plugins in all three copies. Solo baseline (before the exit change): `NoahCoop.dll` `D5C20444F050`, driver `5CA0249E8492`. Source: uncommitted changes on `76d0381d`.
+**Builds.** `NoahCoop.dll` `A40B62091F9A` in all the runs below. The runs from 115456 on use `NoahTestDriver.dll` `F4A7A848BF31`; 073035 used driver `6641EDA9D463` and launcher `17526492B7B2`.
 
 **Run it.**
 
@@ -2088,6 +2088,15 @@ The original saves stayed unchanged in every run, the mod logged no error and no
 pwsh -NoProfile -File SpacewarTest\Scenarios\Test-CombatBaseline.ps1              # the solo fight
 pwsh -NoProfile -File SpacewarTest\Scenarios\Test-LauncherHosting.ps1 -Part Sandbox   # one server, two games; -Cases a, b or c for one case
 ```
+
+**Review findings (2026-12-26) and what changed.**
+
+| Finding | Change |
+| --- | --- |
+| A stall, the 180 s limit, a player not following, not back in free play or a dead player were findings, so an unfinished fight could pass | They are failed checks. [Assert-CombatFight.ps1](../SpacewarTest/Scenarios/Assert-CombatFight.ps1) also requires, per player and in the fight room, enemies spawned, a natural death for every one (reused objects included), one natural `ClearContent` and no forced line in the fight, and across the players at least one enemy attack or damaging hit on Noah. Offline it passes 073035, fails 071829 (P2: 4 of 8 enemies without a death, no clear) and refuses seven altered copies of 073035 |
+| Freeze on the server was "proven" by enemy positions, but the server's enemies never move. That part of 073035 proves nothing | The run reads the server's game clock and enemy animation time before, during and after, and checks that the test fails without the freeze command. Passed in [111705](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-111705/steps.log), [115456](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-115456/steps.log) and [120311](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-120311/steps.log) |
+| Solo and co-op were compared with a fixed solo path | [Compare-Combat.ps1](../SpacewarTest/Scenarios/Compare-Combat.ps1) takes the newest solo run whose fight passes and writes room, seed, builds and entry of both sides. Unless seed, room and builds match, it labels the comparison descriptive. 073035 against 062522 is descriptive only: do not put its differences down to co-op. The comparison below matches |
+| `dev room boss` never ran, `dev give potion` was only refused | Both ran solo and neither is verified (below) |
 
 **Developer commands** (test driver only, written to a copy's `command.txt`; [CombatAudit.cs](../SpacewarTest/GameDriver/CombatAudit.cs)):
 
@@ -2100,7 +2109,9 @@ pwsh -NoProfile -File SpacewarTest\Scenarios\Test-LauncherHosting.ps1 -Part Sand
 | `dev room <key, map ID, fight or boss>` | Changes room |
 | `dev spawn <charaId[:aiSetId]> [count] [x y]` | Spawns a named enemy |
 | `dev freeze on` / `off`, `dev clear` | Holds the room still; clears it |
-| `dev give item, accessory, crystal, passive, potion, key, mana or gold <id or amount> [n]` | Grants |
+| `dev give item, accessory, crystal, passive, potion, potionmax, key, mana or gold <id or amount> [n]` | Grants |
+| `seed <n>` (server) | The next hosted run starts with this seed (only the server's one draw of it is replaced) |
+| `window <w> <h>`, `handover on` / `off` | Sizes a test window; gives a game to the user (bot, menu and walking help stop, real input reaches it) |
 
 **Opt-in.** Every `dev` command is refused unless an empty file `combat-dev.txt` lies beside `command.txt` at that moment (`SpacewarTest\GameDriver` of that copy). `combat ...` commands only record and need no opt-in. None of this exists without the test driver, which is only in the test copies.
 
@@ -2119,33 +2130,55 @@ pwsh -NoProfile -File SpacewarTest\Scenarios\Test-LauncherHosting.ps1 -Part Sand
 
 **Forced actions.** A command writes a numbered `forced` line naming what it touches. Deaths, clears, drops and exits read `natural` or name those numbers. A process that was not commanded is marked by the test script (`combat mark`), not by the mod. The validator ([Assert-CombatTrace.ps1](../SpacewarTest/Scenarios/Assert-CombatTrace.ps1)) refuses altered records. The sandbox fails on a natural death or clear after a forced line, or a natural drop or gold change in a room a forced line names; exits are not judged.
 
-**Solo and co-op** ([baseline 062522](../SpacewarTest/Evidence/v0.5.2-b-baseline/20261226-062522/steps.log), [sandbox 073035](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-073035/steps.log), [counts](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-073035/comparison.json); fight room `ma_0101_C_02_01`):
+**Hands-on check (2026-12-26, run [114111](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-114111/steps.log), [notes](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-114111/handover-notes.txt)).** A person as P1 and the bot as P2, in the stall room `ma_0101_C_03_01` on seed 632533828, each cleared both waves in their own game (all 8 enemies; P2 about 20 s after the start, P1 about 3 min). The person said jumping and climbing felt normal. The stall did not recur. **Conclusion: most likely the bot's climbing; not reproduced in co-op; not proven.** The run is not the strict co-op fight: the freeze that held the room until the start, and the dev room command, leave deaths and clears marked `forced`. It reads FAIL for two checks of the script, which could not bring P1's window forward and so saw no key arrive; the same check run by hand passed (D moved P1 and not P2).
+
+**Handover rule.** `dev freeze on` stops Noah as well as the enemies: before asking a person to play, say that nothing responds until "go", or release Noah first. Start it with `NOAH_SANDBOX_HANDOVER=<folder>` (create `<folder>\go`, then `done`); `NOAH_SANDBOX_ROOM` and `NOAH_SANDBOX_SEED` choose the room.
+
+**Known limits of the test bot: poor climbing, and no way to drop down from a ledge.** In the stall room `ma_0101_C_03_01` its second jump often does not take: solo run [092428](../SpacewarTest/Evidence/v0.5.2-b-climb/20261226-092428/trace.log) had 21 failed climbs and cleared; [110336](../SpacewarTest/Evidence/v0.5.2-b-climb/20261226-110336/trace.log), with an attempted fix (walking out from under a ledge), had 30 and did not clear. That fix and a later change of jump timing were removed: the bot's movement is the committed one, with jump logging added. Co-op run [093123](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-093123/steps.log) did not stall.
+
+**Strict co-op fight: passed** ([120311](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-120311/steps.log), 55 checks, fight room `ma_0101_C_02_01`, seed 796719460). Each player: 9 enemies (2 of them reused objects), 9 natural deaths, one natural `ClearContent`, nothing forced in the fight, no death; 14 enemy attacks and hits on players. Seven altered copies of the records are refused. The server freeze check and its negative control passed in the same run. **The seed and room were chosen because the bot can clear them.** No controller was connected to the games in this run.
+
+**The failed attempts before it.** [115456](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-115456/steps.log) (seed 632533828, room `ma_0101_A_02_01`) failed: P1 killed 2 of 4 enemies, then the bot stayed on a ledge above the others until the 40 s stall limit; P2 cleared its 4. Four later checks also failed: both games refused their own `dev freeze on` because a menu was open (open finding below). [120100](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-120100/steps.log) never reached the fight: P2's game crashed while starting (below).
+
+**Developer commands: not verified as a whole** (solo, [121235](../SpacewarTest/Evidence/v0.5.2-b-baseline/20261226-121235/steps.log)).
+
+- Gold, mana, key, item, accessory, crystal and passive grants had their effect.
+- **Potion: not verified.** The test save has no potion slot, so `dev give potion 1` is refused: `no more potions can be carried (0/0)`. `dev give potionmax 1` calls the belt's `SetPotionMax(1, true)`; the command answered `done`, with `potions=0/0` before and after and `changed=False`. Why the call changed nothing is not known.
+- **Boss room: opening one is not verified.** This stage lists no boss room and `dev room boss` answers `refused: no boss room here`, which is the right answer there. Roadmap step 13 (summoning a boss) has to prove that a boss room opens. The script now checks the refusal this way; that branch has not run. The run that recorded it counts the refusal as a failed check.
+
+**Solo and co-op** (same seed, room and builds; solo [121235](../SpacewarTest/Evidence/v0.5.2-b-baseline/20261226-121235/steps.log), co-op [120311](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-120311/steps.log), [counts](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-120311/comparison.json)). Both players are played by the bot, and the way into the room differs. The solo fight has [its own verdict](../SpacewarTest/Evidence/v0.5.2-b-baseline/20261226-121235/fight-verdict.json): it passes the co-op fight's rules up to the exit. **The solo run as a whole is FAIL**: no enemy hit landed on Noah (its "hits go both ways" check), and the potion and boss checks above.
 
 | | Solo | P1 | P2 | Server |
 | --- | --- | --- | --- | --- |
 | Enemy spawns | 9 | 9 | 9 | 5 |
 | Enemies taking a target | 9 | 9 | 9 | 0 |
-| Enemy attacks | 1 | 4 | 4 | 0 |
-| Damaging hits on enemies | 23 | 20 | 21 | 0 |
-| Damaging hits on Noah | 1 | 4 | 4 | 0 |
-| Reactions | 17 | 18 | 19 | 0 |
+| Enemy attacks | 2 | 4 | 5 | 0 |
+| Damaging hits on enemies | 20 | 20 | 21 | 0 |
+| Damaging hits on Noah | 0 | 3 | 2 | 0 |
+| Reactions | 16 | 19 | 13 | 0 |
 | Natural deaths | 9 | 9 | 9 | 0 |
-| Drops | 12 | 10 | 13 | 0 |
+| Drops | 12 | 10 | 11 | 0 |
 | Enemy objects reused | 2 | 2 | 2 | 0 |
 | Room clear | 1 | 1 | 1 | 0 |
-| Way on | Left through the door | Refused | Not tried | - |
 
-- Each game has its own enemies, hits, drops and clear. The server's enemies only idle.
-- Freezing the server leaves both games' enemies moving. An enemy spawned on the server appears in neither game.
-- A door on foot is refused in a hosted run ("The way on is not open yet.", `RunStart.cs`). This is the server-mode refusal, by design today, not the older gather rule; both players at the door would not open it. The sandbox therefore reaches its fight room by a marked developer command.
+- Each game has its own enemies, hits, drops and clear. The server's enemies only idle. One fight each is too little to read anything into the differences in attacks and hits.
+- Freezing the server leaves both games' clocks running. An enemy spawned on the server appears in neither game.
+- A door on foot is refused in a hosted run ("The way on is not open yet.", `RunStart.cs`), by design today; both players at the door would not open it. Recorded on the same mod build in [the exit hold run](../SpacewarTest/Evidence/v0.5.2-b-exithold/20261226-065942/steps.log) (14 of 14) and [073035](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-073035/steps.log); the sandbox now walks to the door only with `NOAH_SANDBOX_WALKS=1`.
+- After both players clear the room, the server's copy stays uncleared and refuses Save & Quit (see [the design note](PERSISTENT-SESSION.md)).
 
-**Normal hosting.** With no driver in any copy, the command files stay unread, no `combat.log` appears, the logs show no driver and saves are unchanged. **The two driverless games only reached the title screen:** nothing presses Start, so they never joined the server's world. A hosted run with no driver in the server also ignores the commands. With the driver and no `combat-dev.txt`, all three refuse every `dev` command and their state is unchanged.
+**Normal hosting.** With no driver in any copy, the command files stay unread, no `combat.log` appears, the logs show no driver and saves are unchanged (cases a and b, 31 checks, [110744](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-110744/steps.log); the run was later lost to graphics driver errors, and the changes since then do not touch those cases). A hosted run with no driver in the server ignores the commands. With the driver and no `combat-dev.txt`, all three refuse every `dev` command and their state is unchanged.
 
-**Saves.** P1's and P2's test saves stayed `53962A1FD655`; the server writes only its own session's copy. The original saves are unchanged.
+**Driverless joining: not verified.** One attempt ([121638](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-121638/stopped.txt)): with Enter and Space sent to each window, both driverless games left the title screen and stayed on the Load screen, so neither joined the server's world. The user stopped it because the windows took over the screen.
 
-**Open finding: a fight stalled** ([071829](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-071829/steps.log)). In co-op, neither game recorded a hit for 40 s; P1's room was clear while the test still waited for the fight to end. Not investigated. The later final run did not stall.
+**Saves.** P1's and P2's test saves are copies; the server writes only its own session's copy. The original saves are unchanged after every run.
 
-**Failed runs, all kept.**
+**Stall findings.** [071829](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-071829/steps.log): in co-op, neither game recorded a hit for 40 s and the old test passed it on. Its cause is taken to be the bot; climbing was not reproduced in co-op and this is not proven. 115456 is a second, different co-op stall of the bot (no drop down).
+
+**Open finding: a menu opened by itself** ([115456](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-115456/last-game-mod.log), [P2](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-115456/sandbox-p2-mod.log), 2026-12-26). Just after the server's `dev room` moved both players to `ma_0101_C_03_01` (11:58:12.9 UTC), each game played the room's entry event (`Main` to `Event` and back, about 1 s), and the next frames requested `Reserve(Menu)` and went to `Menu`: P1 for about 40 s (until about 11:58:55, times estimated from the log's clock), P2 for about 26 s. The test had sent no menu command then. Cause unknown; not seen in the other runs looked at.
+
+**Open finding: two game crashes at one place.** `LittleNoah.exe` crashed in `UnityPlayer.dll` (0xc0000005) at offsets `0xed3d12` (P1, 12:00:07 UTC, as 115456 closed it) and `0xed3d16` (P2, 12:01:48 UTC, during start, within a second of the driver switching off two connected controllers). No graphics driver error was logged. A link with the controllers is possible and unproven; there are no symbols. NoahCoop never switches a controller off; the test driver does. The memory dumps stay on the PC.
+
+**Failed and lost runs, all kept.**
 
 | Run | Cause |
 | --- | --- |
@@ -2155,6 +2188,14 @@ pwsh -NoProfile -File SpacewarTest\Scenarios\Test-LauncherHosting.ps1 -Part Sand
 | [071149](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-071149/steps.log) | Test: the picture of P2 caught its console window |
 | [071829](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-071829/steps.log) | Test: P2 was killed while idle among enemies; each game's enemies are now held before they are cleared |
 | Solo baseline runs before 062522 | Built the recorder and test. Seven were lost to graphics driver errors and 062222 failed on corpses seen as alive; see [notes](../SpacewarTest/Evidence/v0.5.2-b-baseline/notes.txt) |
+| [093123](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-093123/steps.log) | Fight checks passed (both 8 of 8, one natural clear); the server did not stop cleanly: the script left it in an uncleared room, which refuses Save & Quit, and it was killed |
+| [110336](../SpacewarTest/Evidence/v0.5.2-b-climb/20261226-110336/steps.log) | Bot: 30 failed climbs, not cleared |
+| [110744](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-110744/steps.log) | Cases a and b passed; lost in case c to graphics driver errors (nvlddmkm 153, 11:12 UTC) |
+| [111705](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-111705/steps.log) | Test: the named room was not in the run's stage, so it arrived already cleared |
+| [112317](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-112317/steps.log) | Test: hands-on room not offered by that run's stage |
+| [112603](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-112603/lost-run.txt) | Lost: P1 froze with graphics driver errors (11:26 UTC); restored by hand and checked |
+| [115456](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-115456/steps.log), [120100](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-120100/steps.log) | Above |
+| [120801](../SpacewarTest/Evidence/v0.5.2-b-baseline/20261226-120801/steps.log) | Test: waited for a boss room after the refusal and ended without saving its record |
 
 **Targeted regressions: passed (2026-12-26).** On the sandbox builds above, which include the held exit. From 074148 to 075304 the graphics driver was the one installed that morning; from 081354 on it was NVIDIA 621.14 (32.0.16.2114), installed about 11:10 local, **with the PC not restarted** by the user's choice although the installer asked for it. No nvlddmkm event was logged after that install through the last run. Stamps are UTC. Not the full suite:
 
@@ -2173,7 +2214,7 @@ pwsh -NoProfile -File SpacewarTest\Scenarios\Test-LauncherHosting.ps1 -Part Sand
 **Not verified.**
 
 - P2 is let in by the server driver's stand-in, on one Steam account and one PC. Not tried on two PCs.
-- `dev room boss` was never run, and `dev give potion` was only refused (none can be carried on the test save).
+- `dev give potion`, opening a boss room, and driverless games joining.
 - The server's enemies never acted, so nothing is known about server-side targeting or hits.
 - A reused enemy object in the older hosting mode may keep its earlier enemy ID: see [the design note](PERSISTENT-SESSION.md).
 

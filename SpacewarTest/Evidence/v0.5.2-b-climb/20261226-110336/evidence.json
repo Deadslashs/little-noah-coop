@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "CombatBaseline-solo",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-26T11:06:37.8214189Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "A40B62091F9A30BF4FD62D023CE18254DD0708C393608EE800E7066B2FF3478D",
+    "noahCoopShort": "A40B62091F9A",
+    "testDriverSha256": "E1D5289D39A974ED596753AD720ADD64C5A92B0A0B1B0DE4338D052467BA57E2",
+    "testDriverShort": "E1D5289D39A9",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "solo:player"
+    ],
+    "processes": [
+      {
+        "tag": "solo",
+        "role": "player",
+        "pid": 15804,
+        "arguments": "-screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T11:03:37.0879203Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261226-110336 (CombatBaseline-solo, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "A solo fight is recorded from natural spawns to a natural clear and a door exit, and every developer command has its effect and marks what it forces."
+  ],
+  "observed": {
+    "build": {
+      "noahCoop": "A40B62091F9A",
+      "driver": "E1D5289D39A9"
+    },
+    "picture-climb-end": "2C9321F1372C",
+    "checks": [
+      {
+        "check": "the bot clears both waves of the platform room",
+        "passed": false,
+        "detail": "seed 632533828; 3 deaths of 4 enemies in 123 s; 30 failed climbs"
+      }
+    ]
+  },
+  "failures": [
+    "the bot clears both waves of the platform room - seed 632533828; 3 deaths of 4 enemies in 123 s; 30 failed climbs"
+  ],
+  "coverageGaps": [
+    "The run is entered and the fight room reached by test commands, both marked forced.",
+    "Noah is played by the driver's bot through the game's controller."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "combat.log",
+      "evidence.json",
+      "mod.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt",
+      "trace.log"
+    ]
+  }
+}

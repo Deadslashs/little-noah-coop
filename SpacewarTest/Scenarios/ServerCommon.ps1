@@ -471,6 +471,7 @@ function Wait-ServerCondition {
             Update-ServerProcessMetrics -ProcessRecord $ProcessRecord
         }
         if ($OnPoll) { & $OnPoll }
+        if ($global:NoahGuard) { & $global:NoahGuard }
         $value = & $Condition
         if ($value) { return $value }
         if ($proc -and $proc.HasExited) {

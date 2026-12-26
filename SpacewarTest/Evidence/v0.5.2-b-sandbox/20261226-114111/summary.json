@@ -1,0 +1,106 @@
+{
+  "build": {
+    "launcher": "17526492B7B2",
+    "noahCoop": "A40B62091F9A",
+    "driver": "F4A7A848BF31"
+  },
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "F4A7A848BF31"
+    },
+    "P2": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "F4A7A848BF31"
+    },
+    "server": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "F4A7A848BF31"
+    }
+  },
+  "fight": {
+    "entry": "developer command on the server",
+    "room": "stg_0101_n/ma_0101_C_03_01/0",
+    "addresses": [
+      "dungeon=d0001 seed=632533828 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_03_01 key=0 room=stg_0101_n/ma_0101_C_03_01/0"
+    ]
+  },
+  "handover": {
+    "room": "stg_0101_n/ma_0101_C_03_01/0",
+    "size": "1264x711",
+    "began": "2026-12-26T11:48:19.6615039Z",
+    "ended": "2026-12-26T11:53:56.5456338Z",
+    "clears": ""
+  },
+  "findings": [],
+  "checks": [
+    {
+      "check": "c: P1 takes the starting Lilliputs on foot",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "c: P2 takes the starting Lilliputs on foot",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "c: the run's stage has a fight room for the test",
+      "passed": true,
+      "detail": "asked: ma_0101_C_03_01; offered: ma_0101_C_03_01, ma_0101_C_05_01, ma_0101_A_02_01"
+    },
+    {
+      "check": "c: the server moves to a fight room",
+      "passed": true,
+      "detail": "dev: done room key=0 map=ma_0101_C_03_01"
+    },
+    {
+      "check": "c: P1 follows into the fight room",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_03_01/0; it is in stg_0101_n/ma_0101_C_03_01/0"
+    },
+    {
+      "check": "c: P2 follows into the fight room",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_03_01/0; it is in stg_0101_n/ma_0101_C_03_01/0"
+    },
+    {
+      "check": "c: all three are in one fight room by its full address",
+      "passed": true,
+      "detail": "dungeon=d0001 seed=632533828 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_03_01 key=0 room=stg_0101_n/ma_0101_C_03_01/0"
+    },
+    {
+      "check": "handover: P1 has the keyboard focus",
+      "passed": false,
+      "detail": "foreground window"
+    },
+    {
+      "check": "handover: ordinary key input moves P1",
+      "passed": false,
+      "detail": "3.07,0.02 -> 3.07,0.02"
+    },
+    {
+      "check": "handover: the same input leaves P2 where it was",
+      "passed": true,
+      "detail": "1.50,0.02 -> 1.50,0.02"
+    },
+    {
+      "check": "handover: dev clear on the server before stopping",
+      "passed": true,
+      "detail": "dev: done clear 8 enemies"
+    }
+  ]
+}

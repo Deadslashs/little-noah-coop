@@ -1,0 +1,646 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-26T12:07:30.6815402Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "A40B62091F9A30BF4FD62D023CE18254DD0708C393608EE800E7066B2FF3478D",
+    "noahCoopShort": "A40B62091F9A",
+    "testDriverSha256": "F4A7A848BF319B8D6DBC19E7954C49F023CE8BF27400AEC02D246370CCA63A4F",
+    "testDriverShort": "F4A7A848BF31",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 55216,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-26T12:03:13.9531299Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 59900,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T12:03:51.0604968Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 32684,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T12:03:52.9160021Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 3448,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261226-120311\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261226-120311\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\d7533225ec364cfd83d3e8c6dd62313c\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261226-120311\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261226-120311\\Watch\\server\"",
+        "startedUtc": "2026-12-26T12:04:33.8114467Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261226-120311 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Developer commands do nothing in normal hosting or without the opt-in file; opted in, one server and two games record a co-op fight, with everything forced marked in each record."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "17526492B7B2",
+      "noahCoop": "A40B62091F9A",
+      "driver": "F4A7A848BF31"
+    },
+    "saves": {
+      "before": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "53962A1FD655",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      },
+      "after": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "A464A3E6AF06",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      }
+    },
+    "copies": {
+      "P1": {
+        "NoahCoop.dll": "A40B62091F9A",
+        "NoahTestDriver.dll": "F4A7A848BF31"
+      },
+      "P2": {
+        "NoahCoop.dll": "A40B62091F9A",
+        "NoahTestDriver.dll": "F4A7A848BF31"
+      },
+      "server": {
+        "NoahCoop.dll": "A40B62091F9A",
+        "NoahTestDriver.dll": "F4A7A848BF31"
+      }
+    },
+    "fight": {
+      "entry": "developer command on the server",
+      "room": "stg_0101_n/ma_0101_C_02_01/0",
+      "addresses": [
+        "dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0"
+      ],
+      "end": "both games call the room clear",
+      "controls": {
+        "a death removed": {
+          "refused": true,
+          "why": "P1: 1 of 9 enemies have no natural death: 22.1"
+        },
+        "the clear removed": {
+          "refused": true,
+          "why": "P1: 0 natural ClearContent clears of stg_0101_n/ma_0101_C_02_01/0, one is needed"
+        },
+        "the clear forced": {
+          "refused": true,
+          "why": "P1: 0 natural ClearContent clears of stg_0101_n/ma_0101_C_02_01/0, one is needed"
+        },
+        "an enemy left alive": {
+          "refused": true,
+          "why": "P1: 1 of 10 enemies have no natural death: 99.1"
+        },
+        "a forced line inside the fight": {
+          "refused": true,
+          "why": "P1: 1 forced lines after the fight began"
+        },
+        "the player dies": {
+          "refused": true,
+          "why": "P1 died"
+        },
+        "P2's record cut short": {
+          "refused": true,
+          "why": "P2: the record is cut short"
+        }
+      }
+    },
+    "records": {
+      "fight-P1": {
+        "failures": [],
+        "count": {
+          "spawns": 25,
+          "reusedLives": 2,
+          "forcedExits": 1,
+          "naturalKills": 9,
+          "naturalClears": 1,
+          "forcedDrops": 0,
+          "enemyAttacks": 4,
+          "enemyOtherActions": 0,
+          "reactions": 19,
+          "naturalDrops": 10,
+          "targets": 9,
+          "forcedClears": 0,
+          "hitsOnEnemies": 20,
+          "removed": 0,
+          "naturalExits": 0,
+          "events": 224,
+          "hitsOnPlayers": 3,
+          "forcedKills": 0,
+          "hurt": 2,
+          "heals": 0
+        }
+      },
+      "fight-P2": {
+        "failures": [],
+        "count": {
+          "spawns": 25,
+          "reusedLives": 2,
+          "forcedExits": 1,
+          "naturalKills": 9,
+          "naturalClears": 1,
+          "forcedDrops": 0,
+          "enemyAttacks": 5,
+          "enemyOtherActions": 0,
+          "reactions": 13,
+          "naturalDrops": 11,
+          "targets": 9,
+          "forcedClears": 0,
+          "hitsOnEnemies": 21,
+          "removed": 0,
+          "naturalExits": 0,
+          "events": 210,
+          "hitsOnPlayers": 2,
+          "forcedKills": 0,
+          "hurt": 1,
+          "heals": 0
+        }
+      },
+      "fight-server": {
+        "failures": [],
+        "count": {
+          "spawns": 7,
+          "reusedLives": 0,
+          "forcedExits": 1,
+          "naturalKills": 0,
+          "naturalClears": 0,
+          "forcedDrops": 0,
+          "enemyAttacks": 0,
+          "enemyOtherActions": 0,
+          "reactions": 0,
+          "naturalDrops": 0,
+          "targets": 0,
+          "forcedClears": 0,
+          "hitsOnEnemies": 0,
+          "removed": 0,
+          "naturalExits": 0,
+          "events": 72,
+          "hitsOnPlayers": 0,
+          "forcedKills": 0,
+          "hurt": 0,
+          "heals": 0
+        }
+      },
+      "dev-P1": {
+        "failures": [],
+        "count": {
+          "spawns": 21,
+          "reusedLives": 2,
+          "forcedExits": 1,
+          "naturalKills": 0,
+          "naturalClears": 0,
+          "forcedDrops": 3,
+          "enemyAttacks": 6,
+          "enemyOtherActions": 0,
+          "reactions": 5,
+          "naturalDrops": 0,
+          "targets": 5,
+          "forcedClears": 1,
+          "hitsOnEnemies": 0,
+          "removed": 1,
+          "naturalExits": 0,
+          "events": 162,
+          "hitsOnPlayers": 5,
+          "forcedKills": 4,
+          "hurt": 5,
+          "heals": 0
+        }
+      },
+      "dev-P2": {
+        "failures": [],
+        "count": {
+          "spawns": 21,
+          "reusedLives": 2,
+          "forcedExits": 1,
+          "naturalKills": 0,
+          "naturalClears": 0,
+          "forcedDrops": 4,
+          "enemyAttacks": 7,
+          "enemyOtherActions": 1,
+          "reactions": 5,
+          "naturalDrops": 0,
+          "targets": 5,
+          "forcedClears": 1,
+          "hitsOnEnemies": 0,
+          "removed": 1,
+          "naturalExits": 0,
+          "events": 157,
+          "hitsOnPlayers": 5,
+          "forcedKills": 4,
+          "hurt": 5,
+          "heals": 0
+        }
+      },
+      "dev-server": {
+        "failures": [],
+        "count": {
+          "spawns": 13,
+          "reusedLives": 2,
+          "forcedExits": 1,
+          "naturalKills": 0,
+          "naturalClears": 0,
+          "forcedDrops": 6,
+          "enemyAttacks": 0,
+          "enemyOtherActions": 3,
+          "reactions": 0,
+          "naturalDrops": 0,
+          "targets": 0,
+          "forcedClears": 1,
+          "hitsOnEnemies": 0,
+          "removed": 5,
+          "naturalExits": 0,
+          "events": 115,
+          "hitsOnPlayers": 0,
+          "forcedKills": 6,
+          "hurt": 0,
+          "heals": 0
+        }
+      }
+    },
+    "findings": [
+      "server freeze: P1's enemy clock went on, 4.5 s in 4.7 s",
+      "server freeze: P2's enemy clock went on, 4.6 s in 4.8 s",
+      "server dev spawn: P1's record has 0 such enemy",
+      "server dev spawn: P2's record has 0 such enemy",
+      "give gold 100 in P1: gold P1 230 -> 330, P2 230 -> 230, server 0 -> 0"
+    ],
+    "checks": [
+      {
+        "check": "c: P1 takes the starting Lilliputs on foot",
+        "passed": true,
+        "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+      },
+      {
+        "check": "c: P2 takes the starting Lilliputs on foot",
+        "passed": true,
+        "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+      },
+      {
+        "check": "c: the run's stage has a fight room for the test",
+        "passed": true,
+        "detail": "asked: ma_0101_C_02_01, ma_0101_A_02_01, ma_0101_A_03_01, ma_0101_C_02_01, ma_0101_A_02_01; offered: ma_0101_C_02_01, ma_0101_A_02_01, ma_0101_C_03_01"
+      },
+      {
+        "check": "c: the server moves to a fight room",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "c: P1 follows into the fight room",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "c: P2 follows into the fight room",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "c: all three are in one fight room by its full address",
+        "passed": true,
+        "detail": "dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "c: both games clear the fight within the time, without a stall",
+        "passed": true,
+        "detail": "both games call the room clear"
+      },
+      {
+        "check": "c: P1 is in free play after the fight",
+        "passed": true,
+        "detail": "diag dt=0.0166674 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False"
+      },
+      {
+        "check": "c: P2 is in free play after the fight",
+        "passed": true,
+        "detail": "diag dt=0.0166798 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False"
+      },
+      {
+        "check": "c: the fight is complete in both players' records",
+        "passed": true,
+        "detail": "{\"P1\":{\"spawns\":9,\"naturalDeaths\":9,\"naturalClears\":1,\"forcedAfterStart\":0},\"P2\":{\"spawns\":9,\"naturalDeaths\":9,\"naturalClears\":1,\"forcedAfterStart\":0}}, 14 enemy attacks and hits on players"
+      },
+      {
+        "check": "c: an altered fight record is refused: a death removed",
+        "passed": true,
+        "detail": "P1: 1 of 9 enemies have no natural death: 22.1"
+      },
+      {
+        "check": "c: an altered fight record is refused: the clear removed",
+        "passed": true,
+        "detail": "P1: 0 natural ClearContent clears of stg_0101_n/ma_0101_C_02_01/0, one is needed"
+      },
+      {
+        "check": "c: an altered fight record is refused: the clear forced",
+        "passed": true,
+        "detail": "P1: 0 natural ClearContent clears of stg_0101_n/ma_0101_C_02_01/0, one is needed"
+      },
+      {
+        "check": "c: an altered fight record is refused: an enemy left alive",
+        "passed": true,
+        "detail": "P1: 1 of 10 enemies have no natural death: 99.1"
+      },
+      {
+        "check": "c: an altered fight record is refused: a forced line inside the fight",
+        "passed": true,
+        "detail": "P1: 1 forced lines after the fight began"
+      },
+      {
+        "check": "c: an altered fight record is refused: the player dies",
+        "passed": true,
+        "detail": "P1 died"
+      },
+      {
+        "check": "c: an altered fight record is refused: P2's record cut short",
+        "passed": true,
+        "detail": "P2: the record is cut short"
+      },
+      {
+        "check": "c: P1 never dies",
+        "passed": true,
+        "detail": "the game's state log"
+      },
+      {
+        "check": "c: P2 never dies",
+        "passed": true,
+        "detail": "the game's state log"
+      },
+      {
+        "check": "c: dev room on the server",
+        "passed": true,
+        "detail": "dev: done room key=1 map=ma_0101_A_02_01"
+      },
+      {
+        "check": "c: P1 follows the server's dev room",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_A_02_01/1; it is in stg_0101_n/ma_0101_A_02_01/1"
+      },
+      {
+        "check": "c: P2 follows the server's dev room",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_A_02_01/1; it is in stg_0101_n/ma_0101_A_02_01/1"
+      },
+      {
+        "check": "c: the server's clock and enemy animations run before the freeze",
+        "passed": true,
+        "detail": "frame=73036 real=155.343 game=152.940 scales=Battle:1.00,Player:1.00,Object:1.00,Chara:1.00,Effect:1.00,Map:1.00,Camera:1.00,HUD:1.00,Popup:1.00,Window:1.00 enemies=26.1|idling01|0.9116|0.00,0.01;18.1#2|stand|59.0420|1.50,2.31;17.1#2|stand|59.0420|-1.50,2.31;20.1|stand|9.1651|2.50,0.01;23.1|stand|9.1651|-2.50,0.01 / frame=73848 real=157.825 game=155.428 scales=Battle:1.00,Player:1.00,Object:1.00,Chara:1.00,Effect:1.00,Map:1.00,Camera:1.00,HUD:1.00,Popup:1.00,Window:1.00 enemies=26.1|idling01|3.3989|0.00,0.01;18.1#2|stand|61.5294|1.50,2.31;17.1#2|stand|61.5294|-1.50,2.31;20.1|stand|11.6525|2.50,0.01;23.1|stand|11.6525|-2.50,0.01"
+      },
+      {
+        "check": "c: the freeze check fails when nothing is frozen (negative control)",
+        "passed": true,
+        "detail": "the same test on the two readings before the command"
+      },
+      {
+        "check": "c: dev freeze on the server",
+        "passed": true,
+        "detail": "dev: done freeze on"
+      },
+      {
+        "check": "c: freeze stops the server's enemy clock and animations",
+        "passed": true,
+        "detail": "frame=74809 real=160.660 game=156.032 scales=Battle:0.00,Player:0.00,Object:0.00,Chara:0.00,Effect:0.00,Map:0.00,Camera:0.00,HUD:0.00,Popup:1.00,Window:1.00 enemies=26.1|idling01|4.0056|0.00,0.01;18.1#2|stand|62.1361|1.50,2.31;17.1#2|stand|62.1361|-1.50,2.31;20.1|stand|12.2591|2.50,0.01;23.1|stand|12.2591|-2.50,0.01 / frame=76422 real=165.350 game=156.032 scales=Battle:0.00,Player:0.00,Object:0.00,Chara:0.00,Effect:0.00,Map:0.00,Camera:0.00,HUD:0.00,Popup:1.00,Window:1.00 enemies=26.1|idling01|4.0056|0.00,0.01;18.1#2|stand|62.1361|1.50,2.31;17.1#2|stand|62.1361|-1.50,2.31;20.1|stand|12.2591|2.50,0.01;23.1|stand|12.2591|-2.50,0.01"
+      },
+      {
+        "check": "c: dev freeze off",
+        "passed": true,
+        "detail": "dev: done freeze off"
+      },
+      {
+        "check": "c: the server's clock and enemy animations run again after the freeze",
+        "passed": true,
+        "detail": "frame=76936 real=166.956 game=157.036 scales=Battle:1.00,Player:1.00,Object:1.00,Chara:1.00,Effect:1.00,Map:1.00,Camera:1.00,HUD:1.00,Popup:1.00,Window:1.00 enemies=26.1|idling01|5.0074|0.00,0.01;18.1#2|stand|63.1379|1.50,2.31;17.1#2|stand|63.1379|-1.50,2.31;20.1|stand|13.2610|2.50,0.01;23.1|stand|13.2610|-2.50,0.01 / frame=77814 real=169.405 game=159.483 scales=Battle:1.00,Player:1.00,Object:1.00,Chara:1.00,Effect:1.00,Map:1.00,Camera:1.00,HUD:1.00,Popup:1.00,Window:1.00 enemies=26.1|idling01|7.4542|0.00,0.01;18.1#2|stand|65.5846|1.50,2.31;17.1#2|stand|65.5846|-1.50,2.31;20.1|stand|15.7077|2.50,0.01;23.1|stand|15.7077|-2.50,0.01"
+      },
+      {
+        "check": "c: P1 holds its own enemies",
+        "passed": true,
+        "detail": "dev: done freeze on"
+      },
+      {
+        "check": "c: P2 holds its own enemies",
+        "passed": true,
+        "detail": "dev: done freeze on"
+      },
+      {
+        "check": "c: dev clear in P2",
+        "passed": true,
+        "detail": "dev: done clear 4 enemies"
+      },
+      {
+        "check": "c: dev clear in P1",
+        "passed": true,
+        "detail": "dev: done clear 4 enemies"
+      },
+      {
+        "check": "c: P1 lets its enemies go again",
+        "passed": true,
+        "detail": "dev: done freeze off"
+      },
+      {
+        "check": "c: P2 lets its enemies go again",
+        "passed": true,
+        "detail": "dev: done freeze off"
+      },
+      {
+        "check": "c: dev spawn on the server",
+        "passed": true,
+        "detail": "dev: done spawn h=30.1 name=Pfb_ChrThi0_E hp=200 at=3.00,0.52 state=Poped after 0 frames"
+      },
+      {
+        "check": "c: dev clear on the server",
+        "passed": true,
+        "detail": "dev: done clear 6 enemies"
+      },
+      {
+        "check": "c: dev give gold 100 in P1",
+        "passed": true,
+        "detail": "dev: done give gold 100 x1 before [gold=230 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0] after [gold=330 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0] changed=True"
+      },
+      {
+        "check": "c: dev give item mat0001 in P1",
+        "passed": true,
+        "detail": "dev: done give item mat0001 x1 before [gold=330 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0] after [gold=330 keys=0 potions=0/0 items=1:1 mana=0 accessories=0 crystals=0] changed=True"
+      },
+      {
+        "check": "c: dev give passive ps_cr_001 in P1",
+        "passed": true,
+        "detail": "dev: done give passive ps_cr_001 passiveId=ps_icr0001 held=True count=0->3"
+      },
+      {
+        "check": "c: the server's own Noah is given no gold (the server's rule)",
+        "passed": true,
+        "detail": "dev: refused: the server's Noah takes no gold"
+      },
+      {
+        "check": "c: P1 refuses again once the opt-in file is gone",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev give gold 1)"
+      },
+      {
+        "check": "c: P2 refuses again once the opt-in file is gone",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev give gold 1)"
+      },
+      {
+        "check": "c: server refuses again once the opt-in file is gone",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev give gold 1)"
+      },
+      {
+        "check": "c: P1's fight record is whole and marks what was forced",
+        "passed": true,
+        "detail": "{\"spawns\":25,\"reusedLives\":2,\"forcedExits\":1,\"naturalKills\":9,\"naturalClears\":1,\"forcedDrops\":0,\"enemyAttacks\":4,\"enemyOtherActions\":0,\"reactions\":19,\"naturalDrops\":10,\"targets\":9,\"forcedClears\":0,\"hitsOnEnemies\":20,\"removed\":0,\"naturalExits\":0,\"events\":224,\"hitsOnPlayers\":3,\"forcedKills\":0,\"hurt\":2,\"heals\":0}"
+      },
+      {
+        "check": "c: P2's fight record is whole and marks what was forced",
+        "passed": true,
+        "detail": "{\"spawns\":25,\"reusedLives\":2,\"forcedExits\":1,\"naturalKills\":9,\"naturalClears\":1,\"forcedDrops\":0,\"enemyAttacks\":5,\"enemyOtherActions\":0,\"reactions\":13,\"naturalDrops\":11,\"targets\":9,\"forcedClears\":0,\"hitsOnEnemies\":21,\"removed\":0,\"naturalExits\":0,\"events\":210,\"hitsOnPlayers\":2,\"forcedKills\":0,\"hurt\":1,\"heals\":0}"
+      },
+      {
+        "check": "c: server's fight record is whole and marks what was forced",
+        "passed": true,
+        "detail": "{\"spawns\":7,\"reusedLives\":0,\"forcedExits\":1,\"naturalKills\":0,\"naturalClears\":0,\"forcedDrops\":0,\"enemyAttacks\":0,\"enemyOtherActions\":0,\"reactions\":0,\"naturalDrops\":0,\"targets\":0,\"forcedClears\":0,\"hitsOnEnemies\":0,\"removed\":0,\"naturalExits\":0,\"events\":72,\"hitsOnPlayers\":0,\"forcedKills\":0,\"hurt\":0,\"heals\":0}"
+      },
+      {
+        "check": "c: P1's dev record is whole and marks what was forced",
+        "passed": true,
+        "detail": "{\"spawns\":21,\"reusedLives\":2,\"forcedExits\":1,\"naturalKills\":0,\"naturalClears\":0,\"forcedDrops\":3,\"enemyAttacks\":6,\"enemyOtherActions\":0,\"reactions\":5,\"naturalDrops\":0,\"targets\":5,\"forcedClears\":1,\"hitsOnEnemies\":0,\"removed\":1,\"naturalExits\":0,\"events\":162,\"hitsOnPlayers\":5,\"forcedKills\":4,\"hurt\":5,\"heals\":0}"
+      },
+      {
+        "check": "c: P2's dev record is whole and marks what was forced",
+        "passed": true,
+        "detail": "{\"spawns\":21,\"reusedLives\":2,\"forcedExits\":1,\"naturalKills\":0,\"naturalClears\":0,\"forcedDrops\":4,\"enemyAttacks\":7,\"enemyOtherActions\":1,\"reactions\":5,\"naturalDrops\":0,\"targets\":5,\"forcedClears\":1,\"hitsOnEnemies\":0,\"removed\":1,\"naturalExits\":0,\"events\":157,\"hitsOnPlayers\":5,\"forcedKills\":4,\"hurt\":5,\"heals\":0}"
+      },
+      {
+        "check": "c: server's dev record is whole and marks what was forced",
+        "passed": true,
+        "detail": "{\"spawns\":13,\"reusedLives\":2,\"forcedExits\":1,\"naturalKills\":0,\"naturalClears\":0,\"forcedDrops\":6,\"enemyAttacks\":0,\"enemyOtherActions\":3,\"reactions\":0,\"naturalDrops\":0,\"targets\":0,\"forcedClears\":1,\"hitsOnEnemies\":0,\"removed\":5,\"naturalExits\":0,\"events\":115,\"hitsOnPlayers\":0,\"forcedKills\":6,\"hurt\":0,\"heals\":0}"
+      },
+      {
+        "check": "c: nothing in P1's record counts as natural once something was forced",
+        "passed": true,
+        "detail": "15 forced lines, 0 natural"
+      },
+      {
+        "check": "c: nothing in P2's record counts as natural once something was forced",
+        "passed": true,
+        "detail": "15 forced lines, 0 natural"
+      },
+      {
+        "check": "c: nothing in server's record counts as natural once something was forced",
+        "passed": true,
+        "detail": "14 forced lines, 0 natural"
+      },
+      {
+        "check": "c: P1 has not died by the end",
+        "passed": true,
+        "detail": "the game's state log"
+      },
+      {
+        "check": "c: P2 has not died by the end",
+        "passed": true,
+        "detail": "the game's state log"
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, P2 let in by the server driver's stand-in, so without the driver on the server only P1 is in the world. A forced action is marked in the other processes by the test script, not by the mod."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-sandbox-bepinex.log",
+      "01-sandbox-driver-trace.log",
+      "01-sandbox-watchdog-status.txt",
+      "01-sandbox-watchdog.log",
+      "01-sandbox-watchdog.txt",
+      "capture-after-fight.json",
+      "capture-dev-clear.json",
+      "capture-end.json",
+      "capture-fight-start.json",
+      "capture-fight.json",
+      "capture-start.json",
+      "combat-dev-P1.log",
+      "combat-dev-P2.log",
+      "combat-dev-server.log",
+      "combat-fight-P1.log",
+      "combat-fight-P2.log",
+      "combat-fight-server.log",
+      "combat-last-P1.log",
+      "combat-last-P2.log",
+      "combat-last-server.log",
+      "comparison.json",
+      "evidence.json",
+      "fight.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "sandbox-p2-hang.log",
+      "sandbox-p2-mod.log",
+      "sandbox-p2-trace.log",
+      "saves.json",
+      "server-01-sandbox.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

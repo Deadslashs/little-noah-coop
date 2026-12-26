@@ -3,14 +3,16 @@
 # with the game's own attacks until the game calls it clear, then leaves through a door on foot. Getting into the run
 # (tryentry) and into the fight room (dev room) is forced and marked; the fight and the way out use the pad only.
 # After that, in another room, every developer command once: its effect, and that what it kills or clears says forced.
+# -Seed gives the solo fight the dungeon seed of the co-op run it is compared with.
+# -Part Climb (with -Seed) is the bot alone against the two waves on the platforms of ma_0101_C_03_01.
 # -Part Camera looks only at where each door of each room puts Noah and the camera (no fight, not the accepted record).
-param([string]$BuildDirectory, [ValidateSet('All', 'Camera', 'Arrive')][string]$Part = 'All')
+param([string]$BuildDirectory, [ValidateSet('All', 'Camera', 'Arrive', 'Climb')][string]$Part = 'All', [int]$Seed = 4242, [string]$Room = 'ma_0101_C_02_01')
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\ServerCommon.ps1"
 . "$PSScriptRoot\CombatTools.ps1"
 . "$PSScriptRoot\Assert-CombatTrace.ps1"
 
-$ctx = New-ServerTestContext -Step '01' -Scenario 'CombatBaseline-solo' -EvidenceCategory 'v0.5.2-b-baseline' -Decisions @('D7') -WorkPrefix 'combat' -SkipServerCopy
+$ctx = New-ServerTestContext -Step '01' -Scenario 'CombatBaseline-solo' -EvidenceCategory $(if ($Part -eq 'Climb') { 'v0.5.2-b-climb' } else { 'v0.5.2-b-baseline' }) -Decisions @('D7') -WorkPrefix 'combat' -SkipServerCopy
 $root = $ctx.Root
 $game = Join-Path $root 'SpacewarTest\Dual\Host'
 $driver = Join-Path $game 'SpacewarTest\GameDriver'
@@ -99,10 +101,22 @@ try {
 
     # ---- Into the run and a fight room ----
     Send 'combat track on'; Start-Sleep 1
-    [void](Ask 'tryentry' '^tryentry: ')
+    [void](Ask "tryentry $Seed" '^tryentry: ')
     [void](Wait-For 'the run' 90 { if ((Here) -match '^stg_') { $true }; Start-Sleep 1 })
     Wait-Free
-    if ($Part -eq 'Camera') {
+    if ($Part -eq 'Climb') {
+        foreach ($walk in @('1') * 6 + @('-1') * 12 + @('1') * 6) { if (@(Traced '^Native local equipment \[ ').Count) { break }; Send "seq $walk 0 400; 0 0 200"; Start-Sleep 1; Wait-Free }
+        Set-Content -LiteralPath $optIn ''; [void](Dev 'room ma_0101_C_03_01'); Remove-Item -LiteralPath $optIn
+        [void](Wait-For 'the room' 60 { if ((Here) -match 'ma_0101_C_03_01') { $true }; Start-Sleep 1 })
+        $fight = Here; Wait-Free
+        Send 'clear 120 stay'; $began = Get-Date; $done = $false
+        while (((Get-Date) - $began).TotalSeconds -lt 120 -and !$done) { if ((Hp) -eq 0) { Step 'Noah died'; break }; $done = [bool]@(Record " event=clear at=$([regex]::Escape($fight)) ").Count; Start-Sleep 1 }
+        Send 'clear 0'; Start-Sleep 2; try { Picture 'climb-end' } catch { Step "no picture: $($_.Exception.Message)" }
+        $there = " at=$([regex]::Escape($fight)) "
+        Check 'the bot clears both waves of the platform room' $done "seed $Seed; $(@(Record "$there.*event=death|event=death$there").Count) deaths of $(@(Record " event=spawn$there.*side=enemy ").Count) enemies in $([int]((Get-Date) - $began).TotalSeconds) s; $(@(Traced '^bot: climb failed').Count) failed climbs"
+        Send 'combat track off'; Start-Sleep 1
+        $outcome = if ($failures.Count) { 'FAIL' } else { 'VERIFIED' }
+    } elseif ($Part -eq 'Camera') {
         Set-Content -LiteralPath $optIn ''; [void](Dev 'rooms')
         foreach ($line in @(Traced '^dev: room key=')) {
             $key = Value $line 'key'
@@ -137,9 +151,10 @@ try {
     Check 'the run''s starting Lilliputs are taken on foot' ([bool](& $supplied)) "$(@(Traced '^Native local equipment')[-1])"
     [void](Ask 'dev give gold 100' '^dev: refused')   # no opt-in file yet
     Set-Content -LiteralPath $optIn ''; [void](Dev 'rooms'); $start = Here
-    [void](Dev 'room fight'); Remove-Item -LiteralPath $optIn
+    [void](Dev "room $Room"); Remove-Item -LiteralPath $optIn
     [void](Wait-For 'the fight room' 60 { if ((Here) -ne $start) { $true }; Start-Sleep 1 })
     $fight = Here; Step "fight room $fight"
+    $observed.fight = [ordered]@{ room = $fight; seed = $Seed; entry = 'one copy alone; tryentry and dev room, both marked forced'; build = $observed.build }
     $noah = Value (@(Record ' event=spawn .* side=player ')[-1]) 'h'
     [void](Wait-For 'an enemy' 30 { if (@(Record " event=spawn at=$([regex]::Escape($fight)) .*side=enemy ").Count) { $true } })
     # Noah arrives just inside a door, where walking in would put him.
@@ -232,12 +247,28 @@ try {
     $ids = @(Traced '^dev: item id=')
     function Pick([string]$type) { $l = @($ids | Where-Object { $_ -match " type=$type " })[0]; if ($l) { [regex]::Match($l, 'id=(\S+)').Groups[1].Value } }
     $passive = [regex]::Match(@(Traced '^dev: passive id=')[0], 'id=(\S+)').Groups[1].Value
-    foreach ($give in 'gold 100', 'mana 50', 'potion 1', 'key 1', "item $(Pick 'Material')", "accessory $(Pick 'Accessory')", "crystal $(Pick 'Crystal')", "passive $passive") {
+    # The early save has no potion slot: first refused, then a slot through the belt's own setter, then given.
+    foreach ($give in 'gold 100', 'mana 50', 'potion 1', 'potionmax 1', 'potion 1', 'key 1', "item $(Pick 'Material')", "accessory $(Pick 'Accessory')", "crystal $(Pick 'Crystal')", "passive $passive") {
         $reply = Dev "give $give"
         # A full potion belt (none unlocked in the early save) is a refusal by the game's own rule.
         if ($give -like 'potion*' -and $reply -match '^dev: refused: no more potions') { Check 'no potion is given past what can be carried' $true $reply; continue }
         Check "give $give" ($reply -match '^dev: done give' -and ($reply -match 'changed=True' -or $reply -match 'held=True')) $reply
         Wait-Free
+    }
+    Check 'a potion is given once a slot is there' (@(Traced '^dev: done give potion 1 ').Count -ge 1) "$(@(Traced '^dev: done give potion 1 ')[-1])"
+    $from = Here
+    $boss = Dev 'room boss'
+    # A stage with no boss room refuses the command, and that is what it should do: opening a boss room is then not verified
+    # (roadmap step 13, summoning a boss, has to prove it).
+    [void](Dev 'rooms')
+    if ($boss -match '^dev: refused: no boss room here') { Check 'dev room boss is refused where the stage has no boss room' (!@(Traced '^dev: room key=.* content=\S*Boss').Count) $boss }
+    else { Check 'dev room boss is accepted' ($boss -match '^dev: done room') $boss }
+    if ($boss -match '^dev: done room') {
+        [void](Wait-For 'the boss room' 90 { if ((Here) -ne $from) { $true }; Start-Sleep 1 })
+        $room = Here; Wait-Free 120; Start-Sleep 3
+        Check 'the boss room has its boss' (@(Record " event=spawn at=$([regex]::Escape($room)) .*side=enemy .* boss=1 ").Count -ge 1) "$room; $(@(Record " event=spawn at=$([regex]::Escape($room)) .*side=enemy ")[0])"
+        In-View 'in the boss room'
+        Picture 'dev-boss'
     }
     [void](Dev 'status')
     Remove-Item -LiteralPath $optIn

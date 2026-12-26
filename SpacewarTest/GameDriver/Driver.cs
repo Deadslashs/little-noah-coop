@@ -70,11 +70,14 @@ public partial class DriverLoop : MonoBehaviour
     string lastAnim, otherAnim; int pickupCount; bool dumped; float poll, nextSample;int lastCapture=-1;
     internal static bool intro;
     float deadline,stable,nextLayout;
+    // Hands-on checks: the user plays this game. Its bot, menu and walking help stop and real input reaches it again;
+    // only the recording stays. "window <w> <h>" sizes a test window.
+    internal static bool handed; static int layoutWidth, layoutHeight;
     void SetLayout(float now){
         if(!DualSession.Active || now<nextLayout)return;
         nextLayout=now+1.5f;
-        int width=int.Parse(Environment.GetEnvironmentVariable("NOAH_WIDTH"));
-        int height=int.Parse(Environment.GetEnvironmentVariable("NOAH_HEIGHT"));
+        int width=layoutWidth>0?layoutWidth:int.Parse(Environment.GetEnvironmentVariable("NOAH_WIDTH"));
+        int height=layoutHeight>0?layoutHeight:int.Parse(Environment.GetEnvironmentVariable("NOAH_HEIGHT"));
         if(Screen.fullScreen || Screen.width!=width || Screen.height!=height){
             Log("QA resolution "+Screen.width+"x"+Screen.height+" "+Screen.fullScreenMode+" -> "+width+"x"+height);
             Screen.SetResolution(width,height,FullScreenMode.Windowed,0);
@@ -159,6 +162,7 @@ public partial class DriverLoop : MonoBehaviour
     static readonly System.Collections.Generic.Dictionary<int,float> skipUntil=new();
     // Jumping: press A for a full jump, let go, press again near the top for the double jump,
     // then wait to land. The QA pad only sends a new press after A has been up for a few frames.
+    static float airSince, airTop; static Vector3 airFrom, lastGround; static int jumpNotes;
     static int jumpPhase, climbTries; static float jumpPhaseUntil, detourUntil, detourDir=1, dropDir=1, belowSince, nextBelowNote;
     static long JumpButtons(float now,bool want,bool onGround){
         long a=1L<<(int)ButtonTypes.A;
@@ -241,6 +245,11 @@ public partial class DriverLoop : MonoBehaviour
         if(dir!=0 && onGround && Mathf.Abs(me.transform.position.x-lastX)<0.02f){ if(stuckSince==0)stuckSince=now; stuck=now-stuckSince>0.3f; } else stuckSince=0;
         lastX=me.transform.position.x;
         int phaseBefore=jumpPhase;
+        // Each jump as it went: where it left the ground, how high it got and how long it was in the air.
+        float y=me.transform.position.y;
+        if(!onGround){ if(airSince==0){ airSince=now; airFrom=lastGround; airTop=y; } airTop=Mathf.Max(airTop,y); }
+        else { if(airSince!=0){ if(clearing && jumpNotes++<200) DriverLoop.Log(FormattableString.Invariant($"bot: jump from {airFrom.x:F2},{airFrom.y:F2} top {airTop:F2} air {now-airSince:F2} s landed {me.transform.position.x:F2},{y:F2}; target y {other.transform.position.y:F2}"));
+            airSince=0; } lastGround=me.transform.position; }
         long buttons=JumpButtons(now,(above||stuck) && now>=detourUntil,onGround);
         if(phaseBefore==4 && jumpPhase==0){
             if(above || stuck){ if(++climbTries>=2){ climbTries=0; detourDir=-Mathf.Sign(d.x==0?1:d.x); detourUntil=now+0.9f; DriverLoop.Log("bot: climb failed, taking a run-up"); } }
@@ -251,16 +260,19 @@ public partial class DriverLoop : MonoBehaviour
         if(now>=nextSwing && (jumpPhase==0 || airSwing)){ buttons|=1L<<(int)ButtonTypes.X; nextSwing=now+0.35f; }
         QaInput.Hold(new Vector2(dir,0),buttons);
     }
+    float perfNext, frameSum, frameMax; int frames, frameSlow;
     void Update(){
         var now=Time.realtimeSinceStartup;
+        // Frame times every 5 s, so that a run can be read against the load on the PC.
+        frames++; float frame=Time.unscaledDeltaTime*1000f; frameSum+=frame; if(frame>frameMax)frameMax=frame; if(frame>100f)frameSlow++;
+        if(now>=perfNext){ if(perfNext>0) Log(FormattableString.Invariant($"perf: frames={frames} avg_ms={frameSum/frames:F1} max_ms={frameMax:F0} over_100ms={frameSlow}")); perfNext=now+5f; frames=0; frameSum=0; frameMax=0; frameSlow=0; }
         if (StoryAudit.Enabled) StoryAudit.Sample(Gm);
         if (StoryAudit.BossEnabled && Gm!=null && !Gm.WasCollected) StoryAudit.SampleBoss(Gm);
         try { PartyAudit.Tick(); } catch (Exception e) { Log("party tick: " + e.Message); }
         try { CombatAudit.Tick(); } catch (Exception e) { Log("combat tick: " + e.Message); }
-        StageTick(now);
-        WalkTick(now);
+        if(!handed){ StageTick(now); WalkTick(now); }
         try { ExitAudit.Tick(); } catch (Exception e) { Log("exit tick: " + e.Message); }
-        FollowTick(now);
+        if(!handed) FollowTick(now);
         if(skinLoad!=null){
             try{
                 if(!skinLoad.IsLoading()){ skinLoad.RegistSkin(); GameUtility.ReserveChangeSkin(skinTarget); Log("skin: loaded; changing to "+skinTarget); skinLoad=null; }
@@ -326,6 +338,11 @@ public partial class DriverLoop : MonoBehaviour
         if(ExitAudit.Handle(cmd))return;
         if(StageCommand(cmd))return;
         if(WalkCommand(cmd))return;
+        if(cmd.StartsWith("seed ")){ForcedSeed.Set(int.Parse(cmd.Substring(5)));return;}
+        if(cmd.StartsWith("window ")){var wa=cmd.Split(' ');layoutWidth=int.Parse(wa[1]);layoutHeight=int.Parse(wa[2]);nextLayout=0;Log("window: "+layoutWidth+"x"+layoutHeight);return;}
+        if(cmd is "handover on" or "handover off"){
+            handed=cmd=="handover on"; followUntil=0; clearing=false; target=null; intro=false; QaInput.HandOver(handed);
+            CombatAudit.Handle("combat "+cmd); Log("handover: "+(handed?"the user has this game":"the test has this game")); return; }
         if(cmd.StartsWith("pad ")){QaInput.Press(cmd);return;}
         if(cmd.StartsWith("seq ")){followUntil=0;QaInput.Sequence(cmd.Substring(4));return;}
         if(cmd.StartsWith("clear ")){var ca=cmd.Split(' ');clearing=true;clearStay=ca.Length>2&&ca[2]=="stay";clearAssist=ca.Length>2&&ca[2]=="assist";target=null;followUntil=Time.realtimeSinceStartup+float.Parse(ca[1],System.Globalization.CultureInfo.InvariantCulture);stuckSince=0;Log("clear: for "+cmd.Substring(6)+"s");return;}
@@ -350,11 +367,13 @@ public partial class DriverLoop : MonoBehaviour
             }){IsBackground=true,Name="stackwatch control"}.Start();
             Log("stackwatch: control thread waits for an address"); return;
         }
-        if(cmd=="tryentry"){
+        if(cmd=="tryentry" || cmd.StartsWith("tryentry ")){
             // QA only (step 08): test automation asks the game to start the story dungeon from town, through the same
             // native call the server uses. Normal hosting must refuse it; developer tests allow it.
             var before=Gm?.GetStageMng()?.GetDungeonId().ToString();
-            GameUtility.ReserveDungeon(new GR.IntKey128("d0001"), 4242);
+            // "tryentry <seed>": the same run as another recorded one (the solo fight compared with a co-op run).
+            int seed=cmd.Length>9 && int.TryParse(cmd.Substring(9),out var wanted)?wanted:4242;
+            GameUtility.ReserveDungeon(new GR.IntKey128("d0001"), seed);
             Log($"tryentry: asked for d0001 from {before}; reserved={Gm?.GetStateTarget()?.IsReserve()}"); return;
         }
         if(cmd.StartsWith("endrun ")){
@@ -738,6 +757,20 @@ public partial class DriverLoop : MonoBehaviour
 
 
 
+// Server only, on a test's command: the seed the hosted run starts with, so that a test can get a stage that has a given
+// room. ServerMode draws it with UnityEngine.Random.Range(1, 0x3fffffff); only that draw is replaced.
+internal static class ForcedSeed
+{
+    static int seed; static bool patched;
+    internal static void Set(int wanted){
+        seed=wanted;
+        if(!patched){ patched=true; new Harmony("local.noah.testdriver.seed").Patch(AccessTools.Method(typeof(UnityEngine.Random),nameof(UnityEngine.Random.Range),new[]{typeof(int),typeof(int)}),
+            postfix:new HarmonyMethod(typeof(ForcedSeed),nameof(Drawn))); }
+        DriverLoop.Log("seed: the next run starts with "+seed);
+    }
+    static void Drawn(int __0,int __1,ref int __result){ if(seed>0 && __0==1 && __1==0x3fffffff){ __result=seed; DriverLoop.Log("seed: the run's seed is forced to "+seed); } }
+}
+
 internal static class EffectTrace
 {
     [HarmonyPostfix,HarmonyPatch(typeof(EffectComponent),nameof(EffectComponent.OnEnable))]
@@ -758,12 +791,19 @@ internal static class QaInput
     // playing another game with, must not reach them. Only what the test sends counts.
     static readonly bool testOnly=!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NOAH_ROUTE_PORT"));
     static float nextPads;
+    // Real input is dropped in a test game, and in a game the user has while its window is not in front.
+    static bool Muted=>DriverLoop.handed ? !Application.isFocused : testOnly || DualSession.Active && !Application.isFocused;
     static void DropRealPads()
     {
-        if(!testOnly || Time.realtimeSinceStartup<nextPads)return;
+        if(!testOnly || DriverLoop.handed || Time.realtimeSinceStartup<nextPads)return;
         nextPads=Time.realtimeSinceStartup+1;
         var pads=UnityEngine.InputSystem.Gamepad.all;
-        for(int i=0;i<pads.Count;i++)if(pads[i].enabled){DriverLoop.Log("A real controller is left out: "+pads[i].displayName);UnityEngine.InputSystem.InputSystem.DisableDevice(pads[i]);}
+        for(int i=0;i<pads.Count;i++)if(pads[i].enabled){DriverLoop.Log("A real controller is left out: "+pads[i].displayName);UnityEngine.InputSystem.InputSystem.DisableDevice(pads[i]);leftOut.Add(pads[i]);}
+    }
+    static readonly System.Collections.Generic.List<UnityEngine.InputSystem.Gamepad> leftOut=new();
+    internal static void HandOver(bool on){
+        steps.Clear(); buttons=previous=0; axis=Vector2.zero; until=0;
+        if(on){ foreach(var pad in leftOut)UnityEngine.InputSystem.InputSystem.EnableDevice(pad); leftOut.Clear(); }
     }
     static float until;
     static long previous, buttons;
@@ -793,7 +833,7 @@ internal static class QaInput
     static void Apply(InputSystemGeneric.GenericControllerSupport __instance)
     {
         DropRealPads();
-        if(testOnly || DualSession.Active && !Application.isFocused){__instance.mButtonStates=0;__instance.mPressedButtons=0;__instance.mReleasedButtons=0;}
+        if(Muted){__instance.mButtonStates=0;__instance.mPressedButtons=0;__instance.mReleasedButtons=0;}
         if(Time.realtimeSinceStartup>=until && steps.Count>0 && __instance.Pointer==Game.Core.InputSystem.GetCurrent().GetController(0).Pointer)Press(steps.Dequeue());
         long active=Time.realtimeSinceStartup<until?buttons:0;
         if((active|previous)==0 || __instance.Pointer!=Game.Core.InputSystem.GetCurrent().GetController(0).Pointer)return;
@@ -805,7 +845,7 @@ internal static class QaInput
     [HarmonyPostfix,HarmonyPatch(typeof(InputSystemGeneric.GenericControllerSupport),nameof(InputSystemGeneric.GenericControllerSupport.GetPrimaryAxis))]
     static void Axis(InputSystemGeneric.GenericControllerSupport __instance,ref Vector2 __result)
     {
-        if(testOnly || DualSession.Active && !Application.isFocused)__result=Vector2.zero;
+        if(Muted)__result=Vector2.zero;
         if(Time.realtimeSinceStartup<until && axis.sqrMagnitude>0 && __instance.Pointer==Game.Core.InputSystem.GetCurrent().GetController(0).Pointer)
             __result=axis;
     }

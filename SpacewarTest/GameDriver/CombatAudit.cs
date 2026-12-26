@@ -16,7 +16,7 @@ using UnityEngine;
 //   combat address        the room this game is in (dungeon, seed, stage list, stage, map, key)
 //   dev rooms | room <key|mapId|fight|boss> | enemytable [filter] | spawn <charaId[:aiSetId]> [count] [x y] |
 //       freeze on|off | clear | items [filter] | passives [filter] |
-//       give item|accessory|crystal|passive|potion|key|mana|gold <id|amount> [n] | status
+//       give item|accessory|crystal|passive|potion|potionmax|key|mana|gold <id|amount> [n] | status
 // Every dev command is refused unless combat-dev.txt exists beside command.txt at that moment.
 // Spawns, reactions, targets and drops are polled every frame: the game's methods behind them take large structs by value
 // (patching those crashes the game), and patching CharacterBehaviour.OnReaction crashed both games.
@@ -464,9 +464,13 @@ internal static class CombatAudit
                 else if (w.Length == 2 && w[1] == "camera") DriverLoop.Log($"combat: camera {View()}");
                 // Reads only, for the opt-in checks: what a developer command could have changed here.
                 else if (w.Length == 2 && w[1] == "state") Status(s => DriverLoop.Log("combat: state " + s));
+                // Reads only, for the freeze check: the game's own clock for enemies and each enemy's animation time.
+                else if (w.Length == 2 && w[1] == "clock") DriverLoop.Log("combat: clock " + Clock());
                 // Each process records only its own game. When a test forces something in one of them, it tells the others
                 // first: "travel" for a room change that will follow, "all" for anything that can reach their room or bag.
                 else if (w.Length == 3 && w[1] == "mark" && w[2] is "travel" or "all") { Force("elsewhere " + w[2], w[2] == "all" ? "XIT" : "T"); DriverLoop.Log($"combat: marked {numbers}"); }
+                // The user takes this game over, or gives it back: marked in its record (Driver.cs stops the bot).
+                else if (w.Length == 3 && w[1] == "handover" && w[2] is "on" or "off") Emit("handover", "state=" + w[2]);
                 else DriverLoop.Log("combat: unknown command");
                 return true;
             }
@@ -822,16 +826,19 @@ internal static class CombatAudit
         var items = GameDataManager.GetCurrent()?.ItemData;
         switch (kind)
         {
-            case "gold": case "mana": case "potion": case "key":
+            case "gold": case "mana": case "potion": case "potionmax": case "key":
                 if (!int.TryParse(w[3], out amount) || amount < 1 || amount > 100000) { Refuse("an amount of 1 to 100000"); return; }
                 if (kind == "gold" && Role == "server") { Refuse("the server's Noah takes no gold"); return; }
                 if (kind == "potion" && status.BtlDataStatus.IsPotionFull()) { Refuse($"no more potions can be carried ({status.BtlDataStatus.PotionNum}/{status.BtlDataStatus.PotionNumMax})"); return; }
                 IntKey128 key = default;
+                if (kind == "potionmax" && amount > BattleDataStatus.POTION_MAX_NUM) { Refuse($"at most {BattleDataStatus.POTION_MAX_NUM} potion slots"); return; }
                 if (kind == "key") { foreach (var r in items.Rows) if (r != null && r.Type == EnchantmentType.Key) { key = r.ID; break; } if (!key.IsValid()) { Refuse("the game has no key item"); return; } }
                 Force(cmd, "I");
                 if (kind == "gold") BattleUtil.AddGold(amount, true);
                 else if (kind == "mana") BattleUtil.AddMana(amount, true);
                 else if (kind == "potion") BattleUtil.AddPotion(amount);
+                // The belt's size, as the game's own unlock sets it: a save with none can then carry one.
+                else if (kind == "potionmax") status.BtlDataStatus.SetPotionMax(amount, true);
                 else BattleUtil.SetItem(key, amount, true);
                 break;
             case "item": case "accessory": case "crystal":
@@ -861,8 +868,25 @@ internal static class CombatAudit
         Say($"done give {kind} {w[3]} x{n} before [{before}] after [{after}] changed={(before != after)}");
     }
 
+    // The game's delta time for enemies (TimeCategory.Chara), added up every frame: it stands still while the game's clock is stopped.
+    static double charaTime;
+    static string Clock()
+    {
+        var clocks = TimeManager.GetCurrent();
+        if (clocks?.UpdateTimeData == null) return "none";
+        var scales = string.Join(",", Enum.GetValues<TimeCategory>().Select(c => FormattableString.Invariant($"{c}:{clocks.GetTimeScale(c):F2}")));
+        var enemies = string.Join(";", Foes().Select(c =>
+        {
+            var anim = c.Character?.AnimState?.mCurrentAnimData;
+            return FormattableString.Invariant($"{H(Key(c))}|{S(anim?.AnimData?.AnimName)}|{(anim == null ? -1f : anim.ElapsedTime):F4}|{P(c.transform.position)}");
+        }));
+        return FormattableString.Invariant($"frame={Time.frameCount} real={Time.realtimeSinceStartup:F3} game={charaTime:F3} scales={scales} enemies={(enemies.Length == 0 ? "-" : enemies)}");
+    }
+
     internal static void Tick()
     {
+        var data = TimeManager.GetCurrent()?.UpdateTimeData;
+        if (data != null) charaTime += data.GetDeltaTime(TimeCategory.Chara);
         SpawnTick();
         ClearTick();
         ArrivalTick();
