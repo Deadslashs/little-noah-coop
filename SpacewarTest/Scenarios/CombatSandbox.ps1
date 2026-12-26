@@ -230,6 +230,7 @@ try {
         $observed.saves['a1'] = $now
         foreach ($w in $all) { foreach ($f in 'combat-dev.txt', 'command.txt') { Remove-Item -LiteralPath (Join-Path $drivers[$w] $f) -Force } }
         Mod-Errors 'a1'
+        Check-Logs 'a1'
         foreach ($pair in @(@($gameLogs['mod.log'], 'a1-p1-mod.log'), @($guestLogs['mod.log'], 'a1-p2-mod.log'))) { Copy-Item -LiteralPath $pair[0] (Join-Path $ctx.EvidenceDir $pair[1]) }
         [void]$p2.CloseMainWindow(); if (!$p2.WaitForExit(20000)) { Stop-Process -Id $p2.Id -Force; [void]$p2.WaitForExit(10000) }
         Close-Game 'a1'
@@ -273,19 +274,18 @@ try {
         foreach ($f in 'combat-dev.txt', 'command.txt') { Remove-Item -LiteralPath (Join-Path $dir $f) -Force }
         $observed.saves['a'] = Save-Hashes
         Mod-Errors 'a2'
+        Check-Logs 'a'   # while the games are open: closing P2 moves its log into the evidence
         Close-P2 'a'
         Close-Game 'a'
         Stop-Hosting 'a'
-        if ($Cases -notmatch '[bc]') { $caseFlow.Stop = $true; return }
+        Complete-Case 'a' $caseMark   # before the return: a run of this case alone ends here
+        if ($Cases -notmatch '[b-f]') { $caseFlow.Stop = $true; return }
         Close-Window $main; [void]$launcher.WaitForExit(10000)
         # The next case hosts a new session on fresh copies of the early save.
         Remove-Item -LiteralPath (Join-Path $data 'Sessions') -Recurse -Force
         foreach ($d in $saves, $guestSaves) { foreach ($f in 'SaveData00.sav', 'SystemSave.sav') { Copy-Item (Join-Path $ctx.EarlySaves $f) $d -Force } }
-        Complete-Case 'a' $caseMark
     }
     if ($Cases -match 'a') { Invoke-CaseA; if ($caseFlow.Stop) { return } }
-
-    if ($Cases -match 'a') { Check-Logs 'a' }
 
     if ($Cases -match '[bcdef]') {
         Host-Both

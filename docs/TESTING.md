@@ -2320,8 +2320,17 @@ Each record is judged for the parts it proves: `Assert-Aggro.ps1 -Record <file> 
 - Room entry: of 7,502 recorded pinnings, 37 had entered within a doorway's x range, all in `ma_0101_C_02_01` at -10.5,4.5 during sandbox runs, and no room change followed. The closest of the others was 0.8 away.
 - Pin corrections: of 70 distinct ones, the only two from within a doorway's x range were test moves to `door_0`'s x (-12.0, from the room's upper level down to y 0), which changed no room. So the jump is shown for `door_3`, and earlier for `door_1` and `door_0` of other rooms, not for every door.
 - Full-stage records (the five passing runs of v0.5.0-b Step 14): all 19 or 21 `MapJump` reservations in each are accounted for by the town load, the dungeon start, three stage entries and the doorways the test walked the server's Noah through (14 or 16). None is left over. That audit plays the Noah unpinned, so these say nothing about the pin. Other old records were not traced room change by room change.
-- An accidental trigger would move the players too: in 155119, when the unpinned server Noah went through `door_3`, P1's game followed into the next room at once.
+- An accidental trigger would move the players too: in 155119, when the unpinned server Noah went through `door_3`, P1's game followed into the next room at once; in 154021 both P1's and P2's did, within about a second of the server's jump.
 - Smallest guard, not built: on the dedicated server, refuse a `MapJump` or `NextStage` reservation that NoahCoop did not ask for itself, where `RunStart` already refuses them for players. It must still allow the game's scripted moves, which have to be listed first. It belongs to the step that lets the server move between rooms.
+
+**Outside review, 26 December 2026: accepted as a measurement step.** It confirmed the doorway finding from 154021 and named what stays open. Where each point is covered:
+
+| Open point | Covered by |
+|---|---|
+| P2 attracted and then attacked, without a hand-assigned target | Steps 05 and 08 (server chooses targets; target and attack direction matched for both players) |
+| An enemy's attack landing on a player | Step 07 (an enemy strikes each Noah in turn) |
+| Doorway fired by the server's Noah | No step's to-do list names it yet; the guard above is proposed, not approved |
+| Case c leaves the players at 3 HP | Test only: it now fails as "players too hurt to judge the fight" instead of unexplained |
 
 **For steps 05 and 08.** The server must choose each enemy's target at every think, never pass null (use a placeholder), ignore the Init period, meet the camera condition or replace it, make stand-ins visible to enemy searches, give them hits and HP (open), add the nearest-plus-threat rule and leave downed players out.
 
@@ -2333,7 +2342,7 @@ Each record is judged for the parts it proves: `Assert-Aggro.ps1 -Record <file> 
 - The players' enemies are now held as soon as the server freeze has been judged, and c records both players' HP before the judged fight and at the hold, failing as "players too hurt to judge the fight". The server's clock check and its negative control read only the server's process and enemies, so they do not depend on the players' enemies running.
 - c passed in [160745](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-160745) (HP 71 and 70 before the fight, 3 and 3 at the hold: passed with almost no margin).
 - d failed in 160745: run after c, it asked for the fight room c had already cleared (`ma_0101_C_02_01`), and no enemy appeared in P1's game. d has passed only when run alone ([123839](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-123839), [132911](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-132911)). Run alone it passed again after the move, in [161401](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-161401): run it alone.
-- Case a has not run since the move.
+- a ran alone after the move in [173508](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-173508): all of its own checks passed (no driver loaded without the opt-in, every developer command refused, session, world and saves unchanged). The run is kept as FAIL for one test-tool reason: the new log check looked for P2's log after P2's game had been closed and its log moved into the evidence. Judged offline with `Assert-Logs.ps1`, every kept game log of the run is clean. The check now runs while the games are open; that order has not run live yet. Before this run, a run of a alone would also have failed as "left no result", because it ended before its result was recorded; fixed, and not covered by the dry run, which has no bodies for a to d.
 
 ### Second PC: first runs on another processor
 

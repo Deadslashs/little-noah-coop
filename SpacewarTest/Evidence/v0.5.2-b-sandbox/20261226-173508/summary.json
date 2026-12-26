@@ -1,0 +1,240 @@
+{
+  "build": {
+    "launcher": "17526492B7B2",
+    "noahCoop": "A40B62091F9A",
+    "driver": "55ED8060A705"
+  },
+  "requested": [
+    "a"
+  ],
+  "completed": [
+    "a"
+  ],
+  "saves": {
+    "a1": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    },
+    "a": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "418A0CE93DDF",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "health": {},
+  "driverless": {
+    "launcher": "Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online | P2: not here",
+    "P1": {
+      "file": "driverless-P1.png",
+      "sha256": "3F9A3055ABFF",
+      "colours": 11419
+    },
+    "P2": {
+      "file": "driverless-P2.png",
+      "sha256": "32B842545535",
+      "colours": 11423
+    }
+  },
+  "logs a": {
+    "P1": {
+      "lines": 87,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "P2": {
+      "lines": 0,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "server": {
+      "lines": 192,
+      "errors": 0,
+      "exceptions": 0
+    }
+  },
+  "checks": [
+    {
+      "check": "a1: P1 reads no command file",
+      "passed": true,
+      "detail": "the file still holds 'dev clear'; no trace, no record"
+    },
+    {
+      "check": "a1: P2 reads no command file",
+      "passed": true,
+      "detail": "the file still holds 'dev clear'; no trace, no record"
+    },
+    {
+      "check": "a1: server reads no command file",
+      "passed": true,
+      "detail": "the file still holds 'dev clear'; no trace, no record"
+    },
+    {
+      "check": "a1: P1 never loads the test driver",
+      "passed": true,
+      "detail": "plugins loaded: [NoahSaveGuard 1.0.0] [NoahCoop 0.5.2]"
+    },
+    {
+      "check": "a1: P2 never loads the test driver",
+      "passed": true,
+      "detail": "plugins loaded: [NoahSaveGuard 1.0.0] [NoahCoop 0.5.2]"
+    },
+    {
+      "check": "a1: server never loads the test driver",
+      "passed": true,
+      "detail": "plugins loaded: [NoahCoop 0.5.2]"
+    },
+    {
+      "check": "a1: the server says nothing about the commands",
+      "passed": true,
+      "detail": "0 lines"
+    },
+    {
+      "check": "a1: what the server keeps of the session is unchanged",
+      "passed": true,
+      "detail": "SaveData00.sav=53962A1FD655 SystemSave.sav=6253ABDB6BAA session.txt=624156098751 SaveData00.sav=53962A1FD655 SystemSave.sav=6253ABDB6BAA"
+    },
+    {
+      "check": "a1: every save is unchanged",
+      "passed": true,
+      "detail": "{\"P1\":\"53962A1FD655\",\"P2\":\"53962A1FD655\",\"server-slot\":\"53962A1FD655\",\"originals\":[\"real/SaveData00.sav 275694B5A99A\",\"real/SystemSave.sav B5932BDE23EA\",\"early/SaveData00.sav 53962A1FD655\",\"early/SystemSave.sav 6253ABDB6BAA\"]}"
+    },
+    {
+      "check": "a: the launcher-hosted server has no test driver",
+      "passed": true,
+      "detail": "no driver plugin in the server copy"
+    },
+    {
+      "check": "b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev status'",
+      "passed": true,
+      "detail": "dev: refused: no combat-dev.txt beside the command file (dev status)"
+    },
+    {
+      "check": "b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev rooms'",
+      "passed": true,
+      "detail": "dev: refused: no combat-dev.txt beside the command file (dev rooms)"
+    },
+    {
+      "check": "b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev give gold 100'",
+      "passed": true,
+      "detail": "dev: refused: no combat-dev.txt beside the command file (dev give gold 100)"
+    },
+    {
+      "check": "b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev room fight'",
+      "passed": true,
+      "detail": "dev: refused: no combat-dev.txt beside the command file (dev room fight)"
+    },
+    {
+      "check": "b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev spawn ChrRat0_E 1'",
+      "passed": true,
+      "detail": "dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)"
+    },
+    {
+      "check": "b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev freeze on'",
+      "passed": true,
+      "detail": "dev: refused: no combat-dev.txt beside the command file (dev freeze on)"
+    },
+    {
+      "check": "b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev clear'",
+      "passed": true,
+      "detail": "dev: refused: no combat-dev.txt beside the command file (dev clear)"
+    },
+    {
+      "check": "b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev status'",
+      "passed": true,
+      "detail": "dev: refused: no combat-dev.txt beside the command file (dev status)"
+    },
+    {
+      "check": "b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev rooms'",
+      "passed": true,
+      "detail": "dev: refused: no combat-dev.txt beside the command file (dev rooms)"
+    },
+    {
+      "check": "b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev give gold 100'",
+      "passed": true,
+      "detail": "dev: refused: no combat-dev.txt beside the command file (dev give gold 100)"
+    },
+    {
+      "check": "b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev room fight'",
+      "passed": true,
+      "detail": "dev: refused: no combat-dev.txt beside the command file (dev room fight)"
+    },
+    {
+      "check": "b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev spawn ChrRat0_E 1'",
+      "passed": true,
+      "detail": "dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)"
+    },
+    {
+      "check": "b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev freeze on'",
+      "passed": true,
+      "detail": "dev: refused: no combat-dev.txt beside the command file (dev freeze on)"
+    },
+    {
+      "check": "b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev clear'",
+      "passed": true,
+      "detail": "dev: refused: no combat-dev.txt beside the command file (dev clear)"
+    },
+    {
+      "check": "a: nothing in the server reads the command file",
+      "passed": true,
+      "detail": "the file still holds 'dev clear'; no trace, no record"
+    },
+    {
+      "check": "a: the server says nothing about the commands",
+      "passed": true,
+      "detail": "0 lines"
+    },
+    {
+      "check": "a: session unchanged",
+      "passed": true,
+      "detail": "before: session.txt=B119BA871537 SaveData00.sav=418A0CE93DDF A.sav=418A0CE93DDF A.txt=5DBA128EC6B9 stage.sav=418A0CE93DDF stage.txt=61C844961183 / after: session.txt=B119BA871537 SaveData00.sav=418A0CE93DDF A.sav=418A0CE93DDF A.txt=5DBA128EC6B9 stage.sav=418A0CE93DDF stage.txt=61C844961183"
+    },
+    {
+      "check": "a: world unchanged",
+      "passed": true,
+      "detail": "before: f1e7de05b33a4126931ba6803f6a54ab 2026-12-26T17:37:03.9887832Z state=run where=stg_0101_n / ma_0101_A_sta save=418A0CE93DDF / after: f1e7de05b33a4126931ba6803f6a54ab 2026-12-26T17:37:03.9887832Z state=run where=stg_0101_n / ma_0101_A_sta save=418A0CE93DDF"
+    },
+    {
+      "check": "b: P1 unchanged",
+      "passed": true,
+      "detail": "before: combat: state status role=P1 dungeon=d0001 seed=934261887 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=7 room=stg_0101_n/ma_0101_A_sta/7 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status / after: combat: state status role=P1 dungeon=d0001 seed=934261887 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=7 room=stg_0101_n/ma_0101_A_sta/7 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status"
+    },
+    {
+      "check": "b: P2 unchanged",
+      "passed": true,
+      "detail": "before: combat: state status role=solo dungeon=- room=town cleared=- enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status / after: combat: state status role=solo dungeon=- room=town cleared=- enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status"
+    },
+    {
+      "check": "a: nothing is recorded in any process",
+      "passed": true,
+      "detail": "no combat.log"
+    },
+    {
+      "check": "a: no unhandled exception or error in P1's log",
+      "passed": true,
+      "detail": "87 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "a: no unhandled exception or error in P2's log",
+      "passed": false,
+      "detail": "0 lines, 0 errors, 0 exception lines the log is missing"
+    },
+    {
+      "check": "a: no unhandled exception or error in server's log",
+      "passed": true,
+      "detail": "192 lines, 0 errors, 0 exception lines "
+    }
+  ]
+}
