@@ -147,17 +147,13 @@ namespace NoahCoop
                         catch (Exception e) { Plugin.L.LogWarning("[online] Could not send the room change: " + e.Message); }
                     return true;
                 }
-                SteamLobby.Notice(why);
-                // The guest sees the same banner, so both know why the host cannot leave.
-                SessionSync.SendShow(GameShow.Notice, (byte)Array.IndexOf(GameShow.Notices, why));
-                Plugin.L.LogInfo("[online] Host room change refused: " + why);
-                // Exits sit past the camera's edge, so a host left standing in one is off-screen.
-                // Step it back into the room; walking out again once P2 is close goes through.
-                var ctrl=SecondPlayer.Gm?.GetPlayerCtrl(); var me=ctrl?.Character;
-                if (me?.Character != null)
+                // The host stays at the exit until it opens; walking on then goes through.
+                if (ExitHold.Refuse(SecondPlayer.Gm, () => !HostMustWait(out _)))
                 {
-                    float back = me.Character.GetCharaWay()==ActionWay.Right ? -2.5f : 2.5f;
-                    ctrl.Warp(me.transform.position + new Vector3(back,0,0), true);
+                    SteamLobby.Notice(why);
+                    // The guest sees the same banner, so both know why the host cannot leave.
+                    SessionSync.SendShow(GameShow.Notice, (byte)Array.IndexOf(GameShow.Notices, why));
+                    Plugin.L.LogInfo("[online] Host room change refused: " + why);
                 }
                 return false;
             }

@@ -259,6 +259,7 @@ public partial class DriverLoop : MonoBehaviour
         try { CombatAudit.Tick(); } catch (Exception e) { Log("combat tick: " + e.Message); }
         StageTick(now);
         WalkTick(now);
+        try { ExitAudit.Tick(); } catch (Exception e) { Log("exit tick: " + e.Message); }
         FollowTick(now);
         if(skinLoad!=null){
             try{
@@ -322,6 +323,7 @@ public partial class DriverLoop : MonoBehaviour
         if(RouteAudit.Handle(cmd))return;
         if(PanelAudit.Handle(cmd))return;
         if(MoveAudit.Handle(cmd))return;if(LinkAudit.Handle(cmd))return;if(PartyAudit.Handle(cmd))return;if(EncounterAudit.Handle(cmd))return;
+        if(ExitAudit.Handle(cmd))return;
         if(StageCommand(cmd))return;
         if(WalkCommand(cmd))return;
         if(cmd.StartsWith("pad ")){QaInput.Press(cmd);return;}

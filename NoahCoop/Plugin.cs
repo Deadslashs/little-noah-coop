@@ -110,8 +110,11 @@ namespace NoahCoop
 
         
 
+        void FixedUpdate() { if (!ServerMode.Active) ExitHold.Keep(); }
+
         void LateUpdate()
         {
+            if (!ServerMode.Active) ExitHold.Keep();
             if (!ServerMode.Active && PlayerLink.Active) { Watchdog.At("Render"); PlayerLink.Render(); Watchdog.Beat(); return; }
             if (ServerMode.Active || !SteamLobby.PlayingOnline) return;
             Watchdog.At("Render"); OnlinePlayers.Render(); Watchdog.Beat();

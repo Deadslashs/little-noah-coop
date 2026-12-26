@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D5"
+  ],
+  "timestampUtc": "2026-12-26T07:02:40.8341211Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "A40B62091F9A30BF4FD62D023CE18254DD0708C393608EE800E7066B2FF3478D",
+    "noahCoopShort": "A40B62091F9A",
+    "testDriverSha256": "6641EDA9D463976AA69F4E47167E0347656D89FFD45B8DA306922B26E5A55C4B",
+    "testDriverShort": "6641EDA9D463",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 47208,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-26T06:59:43.7775280Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 27616,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T07:00:18.7849839Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 34352,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T07:00:21.1087205Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261226-065942 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "A player whose way on is refused stays at the exit, running on the spot and on camera, and can turn and walk away."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "881E020FE376",
+      "noahCoop": "A40B62091F9A",
+      "driver": "6641EDA9D463"
+    },
+    "saves": {},
+    "checks": [
+      {
+        "check": "P1: held at the refused exit, running on the spot",
+        "passed": true,
+        "detail": "exit: pushed frames=389 run=389 offview=0 x=4.38..4.38 y=0.03..0.03 now x=4.38 y=0.03 state=Run control=Stand wall=0 ground=1 view=-5.32..5.32 inview=1"
+      },
+      {
+        "check": "P1: stays on camera",
+        "passed": true,
+        "detail": "exit: pushed frames=389 run=389 offview=0 x=4.38..4.38 y=0.03..0.03 now x=4.38 y=0.03 state=Run control=Stand wall=0 ground=1 view=-5.32..5.32 inview=1"
+      },
+      {
+        "check": "P1: still in the same room",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_A_sta/5"
+      },
+      {
+        "check": "P1: the refusal is logged once, not every frame",
+        "passed": true,
+        "detail": "1 lines: [Info   :  NoahCoop] [exit] held at x=4.38 before door_1, asked for at x=4.50"
+      },
+      {
+        "check": "P1: walks away",
+        "passed": true,
+        "detail": "held at 4.38; now exit: now x=-4.39 y=0.03 state=Stand control=Stand wall=1 ground=1 view=-5.32..5.32 inview=1"
+      },
+      {
+        "check": "P1: held again when coming back",
+        "passed": true,
+        "detail": "exit: pushed frames=389 run=389 offview=0 x=4.40..4.40 y=0.03..0.03 now x=4.40 y=0.03 state=Run control=Stand wall=0 ground=1 view=-5.32..5.32 inview=1"
+      },
+      {
+        "check": "P1: a jump at the exit does not get through or past it",
+        "passed": true,
+        "detail": "exit: now x=4.40 y=0.02 state=Stand control=Stand wall=0 ground=1 view=-5.32..5.32 inview=1"
+      },
+      {
+        "check": "P2: held at the refused exit, running on the spot",
+        "passed": true,
+        "detail": "exit: pushed frames=389 run=389 offview=0 x=4.38..4.38 y=0.03..0.03 now x=4.38 y=0.03 state=Run control=Stand wall=0 ground=1 view=-5.32..5.32 inview=1"
+      },
+      {
+        "check": "P2: stays on camera",
+        "passed": true,
+        "detail": "exit: pushed frames=389 run=389 offview=0 x=4.38..4.38 y=0.03..0.03 now x=4.38 y=0.03 state=Run control=Stand wall=0 ground=1 view=-5.32..5.32 inview=1"
+      },
+      {
+        "check": "P2: still in the same room",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_A_sta/5"
+      },
+      {
+        "check": "P2: the refusal is logged once, not every frame",
+        "passed": true,
+        "detail": "1 lines: [Info   :  NoahCoop] [exit] held at x=4.38 before door_1, asked for at x=4.50"
+      },
+      {
+        "check": "P2: walks away",
+        "passed": true,
+        "detail": "held at 4.38; now exit: now x=-4.39 y=0.03 state=Stand control=Stand wall=1 ground=1 view=-5.32..5.32 inview=1"
+      },
+      {
+        "check": "P2: held again when coming back",
+        "passed": true,
+        "detail": "exit: pushed frames=390 run=390 offview=0 x=4.40..4.40 y=0.03..0.03 now x=4.40 y=0.03 state=Run control=Stand wall=0 ground=1 view=-5.32..5.32 inview=1"
+      },
+      {
+        "check": "P2: a jump at the exit does not get through or past it",
+        "passed": true,
+        "detail": "exit: now x=4.40 y=0.02 state=Stand control=Stand wall=0 ground=1 view=-5.32..5.32 inview=1"
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "The joined lobby does not exist; joining the server is steps 04-06."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-exit-bepinex.log",
+      "01-exit-driver-trace.log",
+      "01-exit-watchdog-status.txt",
+      "01-exit-watchdog.log",
+      "01-exit-watchdog.txt",
+      "evidence.json",
+      "exit-P1-trace.log",
+      "exit-P2-trace.log",
+      "exit-samples-P1.log",
+      "exit-samples-P2.log",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-exit.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

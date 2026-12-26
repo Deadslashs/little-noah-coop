@@ -27,12 +27,10 @@ namespace NoahCoop
             if (__0 != null && LinkHold.Holding && !GuestEntry.OwnTransfer && __0.Type is (StateTargetType.MapJump or StateTargetType.NextStage or StateTargetType.EnterDungeon)) return false;
             if (__0 == null || GuestEntry.OwnTransfer || RouteLink.Admission != JoinCode.Admitted) return true;
             var gm = ProbeBehaviour.Manager;
-            // In the run's room the server's world decides when to go on (D5). A step back keeps Noah on screen: exits lie past its edge.
+            // In the run's room the server's world decides when to go on (D5). Until then Noah stays at the exit.
             if (__0.Type is StateTargetType.MapJump or StateTargetType.NextStage && PlayerLink.InServerRoom)
             {
-                SteamLobby.Notice("The way on is not open yet.");
-                var ctrl = gm.GetPlayerCtrl(); var me = ctrl?.Character;
-                if (me?.Character != null) ctrl.Warp(me.transform.position + new UnityEngine.Vector3(me.Character.GetCharaWay() == ActionWay.Right ? -2.5f : 2.5f, 0, 0), true);
+                if (ExitHold.Refuse(gm, () => !PlayerLink.InServerRoom || RouteLink.Admission != JoinCode.Admitted)) SteamLobby.Notice("The way on is not open yet.");
                 return false;
             }
             if (__0.Type != StateTargetType.EnterDungeon) return true;
