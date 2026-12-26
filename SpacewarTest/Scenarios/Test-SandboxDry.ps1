@@ -1,18 +1,21 @@
 # Offline dry run of the Sandbox part: CombatSandbox.ps1 itself, with the live functions replaced by the answers of
 # finished runs. No game, launcher or server is started. Run it before every live run.
-#   Test-SandboxDry.ps1 [-Cases ef] [-AggroEvidence <folder>] [-TriggerEvidence <folder>]
+#   Test-SandboxDry.ps1 [-Cases fg | e] [-AggroEvidence <folder>] [-TriggerEvidence <folder>]
 # NOAH_AGGRO_PARTS and NOAH_TRIGGER_PARTS are read as a live run reads them. It passes when the script reaches its end,
 # every requested case and part has left its own result, and nothing a case set has reached the caller. It does not judge
 # the recorded game behaviour: failed checks are listed, not counted.
-# Not covered: the bodies of cases a to d (they start and drive real processes); only e and f can be asked for.
+# Not covered: the bodies of cases a to d (they start and drive real processes); only e, f and g can be asked for,
+# and e on its own (as live): run it once as it is and once with -Cases e.
+# Case g has no finished runs: its records are made by DrySpawn.ps1.
 # Without NOAH_AGGRO_PARTS and NOAH_TRIGGER_PARTS it asks only for what the default records hold: attract and noah of
 # run 153312, switch and coins of run 152849. Other parts need -AggroEvidence or -TriggerEvidence with their record.
 # -Scripts is the folder the scripts under test are taken from. -Forget removes a pattern from the recorded case-f record.
-param([string]$Cases = 'ef', [string]$AggroEvidence, [string]$TriggerEvidence, [string]$Scripts = $PSScriptRoot, [string]$Forget)
+param([string]$Cases = 'fg', [string]$AggroEvidence, [string]$TriggerEvidence, [string]$Scripts = $PSScriptRoot, [string]$Forget)
 $ErrorActionPreference = 'Stop'
 if (!$env:NOAH_AGGRO_PARTS) { $env:NOAH_AGGRO_PARTS = 'attract,noah' }
 if (!$env:NOAH_TRIGGER_PARTS) { $env:NOAH_TRIGGER_PARTS = 'switch,coins' }
-if ($Cases -notmatch '^[ef]+$') { throw "dry run: only cases e and f are covered, not '$Cases'" }
+if ($Cases -notmatch '^[efg]+$') { throw "dry run: only cases e, f and g are covered, not '$Cases'" }
+. "$PSScriptRoot\DrySpawn.ps1"
 $evidence = Join-Path $PSScriptRoot '..\Evidence\v0.5.2-b-sandbox'
 $dry = @{
     cases = $Cases; scripts = $Scripts; forget = $Forget; answers = @{}; last = @{}; done = @{}; pins = 0; pinLines = @()
@@ -39,10 +42,22 @@ function Dry-Tell([string]$who, [string]$command, [string]$pattern, [int]$second
         if ($dry.answers[$key].Count) { $dry.last[$key] = $dry.answers[$key].Dequeue() }
         if ($dry.last[$key]) { return $dry.last[$key] }
     }
+    if ($command -like 'tryentry*') { $dry.spawn = New-DrySpawn 'solo'; $dry.records = $dry.spawn.Records }
+    if ($command -like 'dev leave*') { return 'dev: done left gen=g1' }
     "dev: done $($command -replace '^dev ', '')"
 }
+# Case g: the part's made records stand in for the live ones.
+function Dry-BeginPart([string]$part) { $dry.spawn = New-DrySpawn $part; $dry.records = $dry.spawn.Records }
+function Dry-EnterRoom { $dry.spawn.Room }
+function Dry-Room([string]$who) { if ($dry.spawn) { $dry.spawn.Room } else { '' } }
+function Dry-Address { 'dungeon=d0001 seed=1' }
+function Dry-PartLog([string]$who) { $dry.spawn.Logs[$who] }
+function Dry-Sample([string]$label) { "$label-1" }
+function Dry-Damaged { $true }
+function Dry-MhMaps { 'mhmap id=ma_0101_A_mns_01', 'mhmap id=ma_0101_A_mns_02' }
 function Dry-Record([string]$who, [string]$pattern = '.') { @($dry.records[$who] | Where-Object { $_ -match $pattern }) }
 function Dry-Keep([string]$tag) {
+    if ($tag -like 'spawn-*') { foreach ($w in 'P1', 'P2', 'server') { [IO.File]::WriteAllLines((Join-Path $ctx.EvidenceDir "combat-$tag-$w.log"), [string[]]$dry.records[$w]) }; return }
     $from = if ($tag -eq 'aggro') { $dry.aggro } else { $dry.trigger }
     foreach ($w in 'P1', 'P2', 'server') {
         $file = Join-Path $from "combat-$tag-$w.log"
@@ -61,7 +76,10 @@ function Dry-Empty { @() }
 function Dry-Hashes { @{} }
 function Dry-LogCheck { [pscustomobject]@{ Lines = 1; Errors = 0; Exceptions = 0; Ok = $true; First = '' } }
 function Dry-Text { param($Context, $Text) $Text }
-function Dry-ReadLog { param($Path) if (Test-Path -LiteralPath $Path) { Get-Content -LiteralPath $Path } }
+function Dry-ReadLog { param($Path)
+    # P2's game log is cleared when the second game is set up, so its lines come from the part's made ones.
+    if ($dry.spawn -and $Path -like '*Dual\Guest\BepInEx\LogOutput.log') { return $dry.spawn.Logs.P2 }
+    if (Test-Path -LiteralPath $Path) { Get-Content -LiteralPath $Path } }
 $replaced = @{ Tell = 'Dry-Tell'; Record = 'Dry-Record'; 'Keep-Records' = 'Dry-Keep'; Check = 'Dry-Check'; 'Test-NoahLog' = 'Dry-LogCheck'; 'Save-Hashes' = 'Dry-Hashes'
     Follows = 'Dry-True'; 'Format-ServerEvidenceText' = 'Dry-Text'; 'Read-ServerLogLines' = 'Dry-ReadLog'; Games = 'Dry-Empty'; Servers = 'Dry-Empty'; ServerLog = 'Dry-ServerLog' }
 foreach ($n in 'Send-Driver', 'Capture-Sandbox', 'Wait-ServerCondition', 'Wait-Play', 'Start-Sleep', 'Step', 'Host-Both', 'Start-Run', 'Close-P2', 'Stop-Hosting', 'Clear-Drivers', 'Restore-Drivers') { $replaced[$n] = 'Dry-Nothing' }
@@ -80,7 +98,7 @@ $dry.setup = {
     $ctx = [pscustomobject]@{ Root = $root; EvidenceDir = (Join-Path $root 'evidence'); WorkDir = $root; ModErrorCount = 0; EarlySaves = $root; RealSaves = $root; ActiveProcesses = [Collections.ArrayList]::new() }
     $checks = [Collections.ArrayList]::new(); $failures = [Collections.ArrayList]::new(); $observed = [ordered]@{}
     $data = $root; $pictures = $root; $launcher = $null; $main = $null; $p2 = $null; $session = 'dry'; $saves = $root; $sessionDir = Join-Path $root 'session'
-    $gameLogs = [ordered]@{}; $guestLogs = [ordered]@{}
+    $gameLogs = [ordered]@{ 'mod.log' = (Join-Path $testRoot 'mod.log') }; $guestLogs = [ordered]@{ 'mod.log' = (Join-Path $root 'guest-mod.log') }
 }
 $dry.body = {
     . (Join-Path $dry.scripts 'CombatSandbox.ps1')
@@ -110,6 +128,12 @@ try {
         $lines = @(foreach ($folder in $wanted) { $f = Join-Path $folder $traces[$copy]; if (Test-Path -LiteralPath $f) { Get-Content -LiteralPath $f } })
         Set-Content -LiteralPath (Join-Path $dry.temp "SpacewarTest\Dual\$copy\SpacewarTest\GameDriver\trace.log") $lines
     }
+    if ($Cases -match 'g') {
+        $replaced += @{ 'Begin-Part' = 'Dry-BeginPart'; 'Enter-Room' = 'Dry-EnterRoom'; Room = 'Dry-Room'; Address = 'Dry-Address'; 'Part-Log' = 'Dry-PartLog'; Sample = 'Dry-Sample'; 'Test-Damaged' = 'Dry-Damaged'; 'Enc-MhMaps' = 'Dry-MhMaps'; 'MapJump-And-Follow' = 'Dry-Nothing'; 'Answer-Windows' = 'Dry-Nothing'; 'Verify-Switch' = 'Dry-Nothing' }
+        $dry.spawn = New-DrySpawn 'waves1'
+        Set-Content -LiteralPath (Join-Path $dry.temp 'SpacewarTest\Dual\Host\mod.log') $dry.spawn.Logs.P1
+        Set-Content -LiteralPath (Join-Path $dry.temp 'SpacewarTest\Dual\Host\SpacewarTest\GameDriver\combat.log') (New-DrySpawn 'solo').Records.P1
+    }
     foreach ($n in $replaced.Keys) { Set-Alias -Name $n -Value $replaced[$n] -Scope Script -Force }
 
     # What the caller holds before and after: only what CombatSandbox.ps1 and the files it loads set outside functions
@@ -134,7 +158,9 @@ try {
     $stopped = $null
     try { & $dry.caller -Part Sandbox -Cases $Cases } catch { $stopped = "$($_.Exception.Message) $(($_.ScriptStackTrace -split "`n")[0])" }
     $seconds = [int]$watch.Elapsed.TotalSeconds
-    $problems = @(if ($stopped) { "stopped: $stopped" }) + @($dry.done.failures | Where-Object { $_ }) + @($dry.done.leaks | Where-Object { $_ } | ForEach-Object { "the caller's `$$_ was set or changed by the run" })
+    $controls = & { . (Join-Path $Scripts 'Assert-Run.ps1'); Test-NoahRunControls }
+    "run request controls: $($controls.Count), failed: $(@($controls.Keys | Where-Object { !$controls[$_] }) -join ', ')"
+    $problems = @($controls.Keys | Where-Object { !$controls[$_] } | ForEach-Object { "run request control: $_" }) + @(if ($stopped) { "stopped: $stopped" }) + @($dry.done.failures | Where-Object { $_ }) + @($dry.done.leaks | Where-Object { $_ } | ForEach-Object { "the caller's `$$_ was set or changed by the run" })
     "requested: $($dry.done.requested -join ' ')"
     "completed: $($dry.done.completed -join ' ')"
     $failed = @($dry.done.checks | Where-Object { $_ -and !$_.passed })

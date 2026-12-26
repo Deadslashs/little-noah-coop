@@ -180,6 +180,8 @@ namespace NoahCoop
             catch (Exception e) { if (now >= nextMotionFault) { nextMotionFault = now + 10; ServerMode.Log("Players: " + e.Message); } }
             try { ServerEncounters.Tick(now); }
             catch (Exception e) { if (now >= nextMotionFault) { nextMotionFault = now + 10; ServerMode.Log("Encounters: " + e.Message); } }
+            try { EnemyState(gm, now); }
+            catch (Exception e) { if (now >= nextMotionFault) { nextMotionFault = now + 10; ServerMode.Log("Enemies: " + e); } }
             if (now < nextCharacters) return;
             nextCharacters = now + .5f;
             try { Characters(gm, town, now); }

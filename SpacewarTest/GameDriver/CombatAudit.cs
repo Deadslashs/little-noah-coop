@@ -203,8 +203,9 @@ internal static class CombatAudit
         Follow();
         if (known.TryGetValue(k, out var s))
         {
-            // Dead before and alive again with health: the object is a new enemy now.
-            if (!(s.Side == "enemy" && s.Dead && !c.IsDeath() && c.Parameter?.GetHp() > 0)) return s;
+            // Dead before and alive again with health, or removed without a death and back: the game has given the handle
+            // to a new enemy.
+            if (!(s.Side == "enemy" && (s.Gone && !s.Dead || s.Dead && !c.IsDeath() && c.Parameter?.GetHp() > 0))) return s;
             NextLife(k);
         }
         s = new Seen { C = c, Name = S(c.gameObject.name), Side = Side(c), Room = Room(), Hp = c.Parameter?.GetHp() ?? 0 };
@@ -334,6 +335,7 @@ internal static class CombatAudit
         {
             kv.Value.Gone = true;
             if (!kv.Value.Dead && kv.Value.Side == "enemy") Here("removed", $"h={H(kv.Key)} name={kv.Value.Name} reason=not_active");
+            else if (kv.Value.Side == "enemy") Here("left", $"h={H(kv.Key)} name={kv.Value.Name}");   // a dead one's object is gone: how long it stayed
         }
         var ais = Gm.GetEnemyCtrl()?.Enemies;
         if (ais != null)
@@ -537,11 +539,17 @@ internal static class CombatAudit
             case "aggro": AggroAudit.Command(w, cmd); return;
             case "trace": case "noah": TraceAudit.Command(w, cmd); return;
             case "freeze" when w.Length == 3 && w[2] is "on" or "off": Freeze(w[2] == "on", cmd); return;
+            case "native" when w.Length == 3 && w[2] is "on" or "off": Native(w[2] == "on", cmd); return;
+            case "next": Say($"done next {spawnCount + 1}"); return;
+            case "flyers": Flyers(); return;
         }
         if (!InRoom(out var why)) { Refuse(why); return; }
         if (what == "room" && w.Length is 3 or 4) GoTo(w[2], w.Length == 4 ? w[3] : null, cmd);
         else if (what == "spawn" && w.Length is 3 or 4 or 6) Spawn(w, cmd);
         else if (what == "clear" && w.Length == 2) StartClear(cmd);
+        else if (what == "leave" && w.Length is 2 or 3) Leave(w.Length == 3 ? w[2] : null, cmd);
+        else if (what == "hurt" && w.Length == 3 && int.TryParse(w[2], out int harm) && harm > 0) Hurt(harm, cmd);
+        else if (what == "register" && w.Length == 4 && int.TryParse(w[3], out int number) && number > 0) Spawn(new[] { w[0], w[1], w[2], "1" }, cmd, number);
         else if (what == "give" && w.Length is 4 or 5) Give(w, cmd);
         else Refuse("unknown command " + cmd);
     }
@@ -726,7 +734,66 @@ internal static class CombatAudit
     static readonly List<Spawning> spawning = new();
     static int spawnCount;
 
-    static void Spawn(string[] w, string cmd)
+    // v0.5.2-b step 04: a player's game follows the server's enemies and reports what its copies lose. "native on" takes this
+    // game out of that, so it spawns, clears and is forced by itself as before the step; "off" puts it back.
+    static bool native, nativePatched;
+    static bool NativeTheirs(ref bool __result) { if (!native) return true; __result = false; return false; }
+    static bool NativeReport() => !native;
+    static void Native(bool on, string cmd)
+    {
+        var mod = Mod("ServerEnemies");
+        if (mod == null) { Refuse("this build has no server enemies"); return; }
+        if (!nativePatched)
+        {
+            var h = new Harmony("noah.test.native");
+            h.Patch(AccessTools.Method(mod, "Theirs"), prefix: new HarmonyMethod(typeof(CombatAudit), nameof(NativeTheirs)));
+            h.Patch(AccessTools.Method(mod, "Report"), prefix: new HarmonyMethod(typeof(CombatAudit), nameof(NativeReport)));
+            nativePatched = true;
+        }
+        Force(cmd, "ER");
+        native = on;
+        Say($"done native {(on ? "on" : "off")}");
+    }
+
+    // Reads only: every shipped wave that places enemies in the air (position fly_*), and which maps use its enemy data.
+    static void Flyers()
+    {
+        var data = GameDataManager.GetCurrent();
+        if (data?.GenerateSpawnData == null) { Refuse("no tables yet"); return; }
+        var maps = new Dictionary<string, List<string>>();
+        foreach (var m in data.MapData.Rows)
+        {
+            if (m == null) continue;
+            var g = S(m.GenerateDataId);
+            if (!maps.TryGetValue(g, out var list)) maps[g] = list = new List<string>();
+            list.Add(S(m.ID));
+        }
+        var found = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var r in data.GenerateSpawnData.Rows)
+        {
+            if (r == null || !S(r.PositionId).StartsWith("fly_")) continue;
+            var key = S(r.ConfigId) + " " + S(r.WaveGroupId);
+            if (!found.TryGetValue(key, out var charas)) found[key] = charas = new List<string>();
+            charas.Add(S(r.CharaId));
+        }
+        var configs = new Dictionary<string, string>();
+        foreach (var r in data.GenerateConfigData.Rows)
+        {
+            if (r == null) continue;
+            maps.TryGetValue(S(r.GenerateDataId), out var on);
+            configs[S(r.ConfigId) + " " + S(r.WaveGroupId)] = $"condition={r.RunCondition} generate={S(r.GenerateDataId)} maps={(on == null ? "-" : string.Join(",", on))}";
+        }
+        // Every wave with a flier, with what the wave table says of it where it has a row.
+        foreach (var kv in found)
+        {
+            var key = kv.Key.Split(' ');
+            Say($"flyer config={key[0]} wave={key[1]} {(configs.TryGetValue(kv.Key, out var row) ? row : "condition=? generate=? maps=?")} fliers={kv.Value.Count} chara={string.Join(",", kv.Value.Distinct())}");
+        }
+        Say($"done flyers {found.Count} waves");
+    }
+
+    // at: only register the record under that number, as the server's developer spawn will name it; nothing is popped here.
+    static void Spawn(string[] w, string cmd, int at = 0)
     {
         var name = w[2].Split(':');
         var pick = Shipped().Where(e => S(e.Chara) == name[0] && (name.Length < 2 || S(e.Ai) == name[1])).ToList();
@@ -747,6 +814,7 @@ internal static class CombatAudit
         }
         if (best == 0 || config.WaveList == null || !config.WaveList.ContainsKey(group)) { Refuse("this room has no spawn position"); return; }
         var e1 = pick[0]; var me = Me.transform.position;
+        if (at > 0) spawnCount = at - 1;
         Force(cmd, "R");
         int number = numbers;
         // A wave of their own, under the borrowed wave's rules: the room is not clear before they are dead, and popping
@@ -764,9 +832,10 @@ internal static class CombatAudit
             data.ParamHdl = gm.CreateParameter(e1.Chara, true, e1.Boss ? DifficultyEnemyType.Boss : DifficultyEnemyType.Enemy);
             config.GenerateList.Add(id, data);
             spawned[id] = cmd;
-            spawning.Add(new Spawning { Id = id, Chara = e1.Chara, Number = number, Index = i, Since = Time.realtimeSinceStartup,
+            if (at == 0) spawning.Add(new Spawning { Id = id, Chara = e1.Chara, Number = number, Index = i, Since = Time.realtimeSinceStartup,
                 At = w.Length == 6 ? new Vector2(x + i * .8f, y) : new Vector2(Inside(me.x + 3f + i * .8f), me.y + .5f) });
         }
+        if (at > 0) { Say($"done register {at} {S(e1.Chara)} ai={S(e1.Ai)}"); return; }
         gen.GenerateWaveGroup(wave);   // the game's own way of popping a wave
         Say($"started spawn {count} x {S(e1.Chara)} ai={S(e1.Ai)} prefab={e1.Prefab}");
     }
@@ -801,6 +870,36 @@ internal static class CombatAudit
     static readonly HashSet<long> burst = new();
     static int kills;
     static float lastKill;
+    // Takes HP off one living enemy of this game and leaves it alive: a damaged enemy that stays so while it is compared.
+    // A bot's hits kill a first-stage enemy within half a second of the first one, too soon to take a sample between.
+    // One enemy goes the way an escaping one does: the game's own removal call (EnemyController.UpdateEnemyAct uses it),
+    // with no death. By record ID, or the first living one.
+    static void Leave(string gen, string cmd)
+    {
+        var records = Gm.GetEnemyGenerator()?.mCurrentMapData?.ConfigData?.GenerateList;
+        if (records == null) { Refuse("this room has no enemy records"); return; }
+        var living = Foes().ToDictionary(c => Key(c));
+        foreach (var row in records)
+        {
+            var d = row.Value;
+            if (d == null || d.CharaHdl is not { } h || !h.IsValid() || !living.TryGetValue(Key(h), out var c) || (gen != null && S(row.Key) != gen)) continue;
+            Force(cmd, "E");
+            Gm.DeadChara(d.CharaHdl);
+            Say($"done left gen={S(row.Key)} h={H(Key(c))}");
+            return;
+        }
+        Refuse(gen == null ? "no living enemy of this room's records" : $"{gen} is not alive here");
+    }
+
+    static void Hurt(int harm, string cmd)
+    {
+        var foe = Foes().Where(c => c.Parameter != null && c.Parameter.GetHp() > harm).OrderBy(c => H(Key(c)), StringComparer.Ordinal).FirstOrDefault();
+        if (foe == null) { Refuse($"no living enemy has more than {harm} HP"); return; }
+        Force(cmd, "E");
+        foe.Parameter.SetHp(foe.Parameter.GetHp() - harm);
+        Say($"done hurt h={H(Key(foe))} hp={foe.Parameter.GetHp()}");
+    }
+
     static void StartClear(string cmd)
     {
         if (Gm.GetStageMng().IsClearContent() && !Foes().Any()) { Refuse("this room is already clear"); return; }

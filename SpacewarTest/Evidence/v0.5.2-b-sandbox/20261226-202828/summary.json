@@ -1,0 +1,173 @@
+{
+  "build": {
+    "launcher": "F7A713DB5ACE",
+    "noahCoop": "0F8AC984FEB0",
+    "driver": "083F6FBC0557"
+  },
+  "requested": [
+    "e:native",
+    "e:assign",
+    "e:attract",
+    "e:noah"
+  ],
+  "completed": [
+    "e:native",
+    "e:assign",
+    "e:attract",
+    "e:noah"
+  ],
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "health": {},
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "0F8AC984FEB0",
+      "NoahTestDriver.dll": "083F6FBC0557"
+    },
+    "P2": {
+      "NoahCoop.dll": "0F8AC984FEB0",
+      "NoahTestDriver.dll": "083F6FBC0557"
+    },
+    "server": {
+      "NoahCoop.dll": "0F8AC984FEB0",
+      "NoahTestDriver.dll": "083F6FBC0557"
+    }
+  },
+  "aggro": {
+    "room": "stg_0101_n/ma_0101_C_02_01/0",
+    "setup": {
+      "spot": 4.0,
+      "wait": -5.0,
+      "back": -9.0,
+      "enemy": "ChrRat0_E:AI_Rat0_01",
+      "noah": "-0.01,4.53",
+      "enemyAt": "-1.51,0.02",
+      "far": 8.99,
+      "P1": "6.15,0.02",
+      "P2": "6.16,0.02"
+    },
+    "parts": "native,assign,attract,noah",
+    "facts": {
+      "native": "87 lines, target the server's Noah on every one; nearest P1 1.34, P2 1.98",
+      "control": "2 attack starts: 5.6 s at noah, 11.1 s at noah; the server's Noah's HP 100 throughout",
+      "hits": "server's Noah 7, P1 stand-in 0, P2 stand-in 0; hit lists read: noah:22863,P1:22863,P2:22863",
+      "assignNoCamera": "35 lines, P1 noticed, camera never on the enemy, no attack",
+      "assign-P1-camera": "2 attack starts: 6.9 s at P1, 12.5 s at P1",
+      "assign-P2-camera": "3 attack starts: 5.6 s at P2, 11.2 s at P2, 18.5 s at P2",
+      "attract-P1": "quiet 12.1 s, patrol x 2.58..4, walking at 0.3 per second; P1 started 8.52 and P2 12.64 from it; P1 walked 2.17; noticed at distance 5.04 with the enemy at x 2.69",
+      "attract-P2": "quiet 12.1 s, patrol x 2.53..4, walking at 0.3 per second; P2 started 9.37 and P1 12.72 from it; P2 walked 3.03; noticed at distance 5.04 with the enemy at x 2.7",
+      "noah-excluded quiet": "patrol x 2.71..4, walking at 0.3 per second",
+      "excluded": "P1 chosen at distance 4.91 with the server's Noah in front, noticed, at 0.01",
+      "noah-excluded attacks": "2 attack starts: 17.8 s at P1, 23.4 s at P1",
+      "letIn": "let in as a candidate, the server's Noah is chosen at distance 1.5, P1 at 8.58",
+      "noah-let-in attacks": "6 attack starts: 0 s at noah, 5.5 s at noah, 11 s at noah, 16.6 s at noah, 22.2 s at noah, 27.7 s at noah",
+      "players P1": "no hit or HP loss during the server steps (437 s); 4 hits before them, in its own game",
+      "players P2": "no hit or HP loss during the server steps (437 s); 1 hits before them, in its own game",
+      "init native": "1 Init lines over 967 ms at x -3, noticed there: nobody; first line after Init at x -1.51",
+      "init native-noah-collides": "1 Init lines over 997 ms at x -3, noticed there: nobody; first line after Init at x -1.51",
+      "init assign-P1": "1 Init lines over 984 ms at x -3, noticed there: nobody; first line after Init at x -1.51",
+      "init assign-P1-camera": "1 Init lines over 995 ms at x -3, noticed there: nobody; first line after Init at x -1.51",
+      "init assign-P2-camera": "1 Init lines over 996 ms at x -3, noticed there: nobody; first line after Init at x -1.51",
+      "init attract-P1": "2 Init lines over 992 ms at x -3 then 4, noticed there: P1; first line after Init at x 4",
+      "init attract-P2": "2 Init lines over 996 ms at x -3 then 4, noticed there: P2; first line after Init at x 4",
+      "init noah-excluded": "2 Init lines over 996 ms at x -3 then 4, noticed there: noah,P1; first line after Init at x 4",
+      "init noah-let-in": "2 Init lines over 995 ms at x -3 then 4, noticed there: noah,P1; first line after Init at x 4"
+    }
+  },
+  "logs e": {
+    "P1": {
+      "lines": 190,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "P2": {
+      "lines": 203,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "server": {
+      "lines": 351,
+      "errors": 0,
+      "exceptions": 0
+    }
+  },
+  "findings": [],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 1032092174, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "e: the server moves to a fight room",
+      "passed": true,
+      "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+    },
+    {
+      "check": "e: P1 follows into the room",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "e: P2 follows into the room",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "e: P1 spawns and clears by itself",
+      "passed": true,
+      "detail": "dev: done native on"
+    },
+    {
+      "check": "e: P2 spawns and clears by itself",
+      "passed": true,
+      "detail": "dev: done native on"
+    },
+    {
+      "check": "e: dev clear in P2",
+      "passed": true,
+      "detail": "dev: done clear 9 enemies"
+    },
+    {
+      "check": "e: dev clear in P1",
+      "passed": true,
+      "detail": "dev: done clear 9 enemies"
+    },
+    {
+      "check": "e: dev clear in server",
+      "passed": true,
+      "detail": "dev: done clear 9 enemies"
+    },
+    {
+      "check": "e: the record passes Assert-Aggro",
+      "passed": false,
+      "detail": "noah-excluded: choice: the server's Noah was behind the enemy"
+    },
+    {
+      "check": "e: no unhandled exception or error in P1's log",
+      "passed": true,
+      "detail": "190 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "e: no unhandled exception or error in P2's log",
+      "passed": true,
+      "detail": "203 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "e: no unhandled exception or error in server's log",
+      "passed": true,
+      "detail": "351 lines, 0 errors, 0 exception lines "
+    }
+  ]
+}

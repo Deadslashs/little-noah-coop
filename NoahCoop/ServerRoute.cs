@@ -456,7 +456,7 @@ namespace NoahCoop
     internal static class RouteLink
     {
         const int Channel = 90;
-        static readonly byte[] buffer = new byte[2048];
+        static readonly byte[] buffer = new byte[32768];   // the server's enemy list is the longest (v0.5.2-b step 04)
         static readonly byte[] hello = new byte[20];
         static IntPtr net;
         static float aimedAt, answeredAt, nextSend;
@@ -507,7 +507,7 @@ namespace NoahCoop
             if (!Cut)
             {
                 if (!l.Down) return;
-                Cut = true; cutAt = now; tries = 0; nextSend = 0; startId = 0; wantReady = null; PauseVote.Drop();   // what was asked before the link failed is not asked again after it
+                Cut = true; cutAt = now; tries = 0; nextSend = 0; startId = 0; wantReady = null; PauseVote.Drop(); ServerEnemies.Forget();   // what was asked before the link failed is not asked again after it
                 Plugin.L.LogInfo($"[link] lost: {(l.Age > LinkPulse.LostAfter ? $"nothing heard from the server for {l.Age:F1} s" : $"the server has not heard this game for {l.Deaf:F1} s")}; trying again for {LinkPulse.Keep:F0} s");
                 LinkHold.Begin("Connection to the co-op server lost. Trying again...");
                 return;
@@ -528,7 +528,7 @@ namespace NoahCoop
                 else { Admission = JoinCode.Reserved; Slot = 0; LinkHold.Say(ExplainAdmission()); }
             }
         }
-        static void Unlink() { LinkPulse.Forget(place != 0 ? place : 3); place = 0; Cut = false; otherWas = null; }
+        static void Unlink() { LinkPulse.Forget(place != 0 ? place : 3); place = 0; Cut = false; otherWas = null; ServerEnemies.Forget(); }
         // The game closes: the server is told, so it need not wait for the link to come back.
         internal static void Quit()
         {
@@ -701,6 +701,11 @@ namespace NoahCoop
                     var code = (JoinCode)buffer[12];
                     if (code != JoinCode.Allowed) Out();
                     if (code != Access) { Access = code; if (code != JoinCode.Checking) Plugin.L.LogInfo($"[route] the server says: {code}"); }
+                    continue;
+                }
+                if (from == Target && size >= ServerEnemies.Head && buffer[0] == 78 && buffer[1] == 83 && buffer[2] == 1 && buffer[3] == 24)
+                {
+                    if (buffer.AsSpan(4, 8).SequenceEqual(hello.AsSpan(4, 8))) ServerEnemies.Receive(buffer, (int)size);
                     continue;
                 }
                 if (from == Target && size == 16 && buffer[0] == 78 && buffer[1] == 83 && buffer[2] == 1 && buffer[3] == 19)

@@ -53,6 +53,7 @@ namespace NoahCoop
         h.PatchAll(typeof(RunStart));
         h.PatchAll(typeof(PlayerLink));
         h.PatchAll(typeof(ServerEncounters));
+            h.PatchAll(typeof(ServerEnemies));
             h.PatchAll(typeof(RemoteSummons));
             h.PatchAll(typeof(SecondPlayer));
             PhaseProbe.Init();

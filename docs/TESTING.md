@@ -2423,6 +2423,105 @@ Each record is judged for the parts it proves: `Assert-Aggro.ps1 -Record <file> 
 - Measure CPU, memory and responsiveness on P1's PC during a boss fight.
 - Repeat on two PCs over Steam. A crash, failed restore, missing evidence, duplicate reward or stranded player blocks the release.
 
+### v0.5.2-b step 04: only the server spawns enemies
+
+**Result (27 December 2026, sandbox, one PC).** Every part of case g and the regressions below passed. They ran on mod build `0F8AC984FEB0` (driver `083F6FBC0557`). The final build `A6941CD10397` (driver `B1BF325FE376`) differs from it only for an enemy that leaves a player's game by itself; one run on the final build covers that (waves1 with five departures, below). The other runs were not repeated: they never reach that code, except one departure in Encounter 204435.
+
+Command: `run-test.ps1 -Part Sandbox -Cases g -Seed 796719460 -RebuildMod`, one part at a time through `NOAH_SPAWN_PARTS`. Checker: `Assert-Spawn.ps1`, its rules 1 to 13 written before the first live run; each passed part also had its altered records refused. For the departing enemy, rule 14 was added, rule 4 allows exactly the creations and lines the test itself caused, and nothing else was loosened.
+
+| Run | Mod build | Part | Result |
+|---|---|---|---|
+| [181114](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-181114) | `7971D9D3F8A2` | waves1 | Failed, 12 passed, 2 failed: 9 errors in the server, the game's death handler failing when a player's stand-in was named as killer |
+| [181655](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-181655) |  | waves1 | Lost, graphics driver |
+| [182947](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-182947) |  | waves1 | Failed before any check: the run stopped before it had left its host settings file |
+| [183019](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-183019) | `AF2817215246` | waves1, `ma_0101_C_02_01` | 29 passed, 0 failed. A trial only: the server's Noah was still named as killer |
+| [183513](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-183513) | `0F8AC984FEB0` | solo | 10 passed, 0 failed: after leaving co-op a solo run with the same seed makes its 5 enemies itself, and the checker counts them as local |
+| [183855](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-183855) | `0F8AC984FEB0` | waves1 | Lost, graphics driver |
+| [185054](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-185054) | `0F8AC984FEB0` | waves1 | Lost, graphics driver |
+| [193012](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-193012) | `0F8AC984FEB0` | waves1 | Failed, test fault: a tutorial window on arrival (below) |
+| [194033](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-194033) | `0F8AC984FEB0` | waves1 | Failed, test fault: the bot's second hit killed the enemy within 0.5 s, before the damaged sample |
+| [194523](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-194523) | `0F8AC984FEB0` | waves1 | Failed, test fault: the games were held while a copy was in the middle of dying, and the flier was looked for before the follow-up wave had made it |
+| [194945](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-194945) | `0F8AC984FEB0` | waves1 | 31 passed, 0 failed |
+| [195332](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-195332) | `0F8AC984FEB0` | waves2, `ma_0101_C_05_01` | 12 passed, 4 failed, test fault: the room is not one of this stage (below) |
+| [195928](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-195928) | `0F8AC984FEB0` | waves2 | 31 passed, 0 failed |
+| [200702](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-200702) | `0F8AC984FEB0` | mhprobe | 10 passed, 0 failed: the server's developer clear kills a Monster House's enemies, 10 of 10 |
+| [200954](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-200954) | `0F8AC984FEB0` | switch1 | 29 passed, 0 failed |
+| [201306](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-201306) | `0F8AC984FEB0` | switch2 | 29 passed, 0 failed |
+
+**What the passed parts show.**
+
+- **No local spawning.** In both players' games every enemy was made on the server's word, each server ID once per game: 8 in each ordinary-room run, 10 in each Monster House run.
+- **Ordinary waves from either player.** Waves1 and waves2 (`ma_0101_C_03_01`): P1's kills, then P2's, started the follow-up wave through the player's damage report (8 reports in each). ID, type and HP matched in all three lists, including one enemy below full HP (15 of 20).
+- **Monster House from either player.** Switch1 and switch2 (`ma_0102_A_mns_01`): the switch 13.32 units from the server's Noah and outside its camera started the wave.
+- **Fliers for either player.** Placed in the air in the follow-up wave of each ordinary-room run and in the wave each switch started. The `fliers` part was not run: it adds nothing to these four.
+- **No errors** in the server's or the games' mod logs of the four runs.
+- **Out of co-op** the game spawns by itself again (183513).
+
+**Test changes behind the failed runs.** The test driver gained `dev hurt <n>`, which takes HP off one enemy without killing it, for the damaged sample. A window that opens on arrival is answered as a player would. In 193012 it was the game's own "Complete Challenges!" tutorial (closed with B) on a save that had not seen it; the same room did the same in solo runs before this step (`v0.5.2-b-climb` 092428 and 110336), so the mod does not cause it. That run then ended with "Timed out after 120s waiting for the server to stop": the known refusal of Save & Quit in an uncleared fight (S26), not new with this step. Its log: "Save & Quit refused: the game has disabled it here (ma_0101_C_03_01, uncleared fight: S26)".
+
+**Rooms reached by the map jump.** A room that is not part of the run's stage arrives already cleared, and players' hits take no HP there. In 195332 (`ma_0101_C_05_01`) P2's 78 hits on enemies lowered nothing; in 195928, the same code in a room of the stage, all 16 hits in P2's record did. The same was seen in 111705 before this step. The test had also taken the arrival clear for a real one. It now counts only a clear after the room's first enemy, fails at once when an ordinary room arrives cleared, and judges a Monster House (which arrives cleared) by its waves; each has an offline control.
+
+**Death timing** (194945, 195928, 200954, 201306; 72 copy deaths). Every ended copy left its game within 19 ms of its death there, and none started an action after it. A copy's death came 5 to 116 ms after the server's in the game that did not kill it in the ordinary rooms, 285 to 1101 ms after in the killer's own game, and 7 to 109 ms after in the Monster Houses. The killer's delay is probably the native motion after the killing hit; not checked. The trial 183019, before the server called the death burst at once, had kept the partner's copy for about 2 s.
+
+**Wave end and room clear against the server** (each player minus the server, ms):
+
+| Run | Event | P1 | P2 |
+|---|---|---|---|
+| 194945, waves1 (P1 kills) | first wave end | +761 | +45 |
+| | follow-up wave end | +757 | +40 |
+| | room clear | +743 | +27 |
+| 195928, waves2 (P2 kills) | first wave end | +32 | +392 |
+| | follow-up wave end | +47 | +778 |
+| | room clear | +33 | +765 |
+| 200954, switch1 | both wave ends | -1954 | -1949 |
+
+No player's room cleared before the server's in the ordinary rooms. In the Monster Houses the room arrives cleared, so no later clear is recorded; both players' waves ended about 1.95 s before the server's. That comes from the test's developer clear on the server, which leaves its own enemies standing 2 s, so it says nothing about a real fight. The order can still occur, as in the trial 183019 (P1's clear 1.3 s before the server's): a copy killed in a game counts as ended there before the server confirms. Step 12 ("only the server advances waves and clears the room") has to settle it.
+
+**The presser's wave runs first in its own record.** In 200954 and 201306 the presser's game shows the switch's wave running 3 to 4 ms before the server's record does, while the other player's shows it about 30 ms after. That is the game's own switch event in the presser's game: the mod only copies the server's wave flags, and a message could not arrive first. Its enemies still come only from the server. By the code, if the server refuses the report no enemy is made and the flag returns to the server's "not running"; the game repeats its report until the server answers or it leaves the room. The Encounter part covers a refusal that is later accepted. A lasting refusal is not expected in normal play by the code, not observed, and not tested.
+
+**A lost link.** A game that loses the server spawns nothing until it is back in town. This is consistent with S51: that game stands still under its menu, so nobody plays on there. See the Link result below.
+
+**Server load.** 1.52 to 1.58 cores in the four runs, about 720 to 745 frames a second. Before the step, 153312 averaged 655 frames a second; no earlier run recorded the server's CPU.
+
+**The lost runs: what P1's game was doing.** An observation, not a cause. In 181655, 183855 and 185054 the driver error (153) came in the same second that P1's game stopped: under a second after the town appeared on the seeded save, around frame 2000, with `[route] the server says: Allowed` as the mod's last line. In the passed runs 183019 and 183513 the game went on from that point to its admission. By then the new patches were installed; they log nothing there, so the logs do not show whether they ran. 144621, earlier the same day and before this code existed, stopped at the same point (frame 1968). Since then one run was lost, Link 205009 (below).
+
+**Run guard.** The guard was watching from the start. Each lost run still waited several minutes because the script was taking a picture of the frozen game, which does not return. `Save-Picture` and `Save-CombatPicture` now ask the guard first. Checked offline against the Windows log, and 185054 ended as lost after 1.3 minutes through its own cleanup.
+
+**An enemy that leaves a player's game by itself.** Seen once, in Encounter 204435, P1's log: `ge_0101_C_39 left this game by itself (1); the server still has it`; it was made again at once (a thief, `wv_0101_C_05_Thi`, about 1 s after entry). P1 can see it run off and appear a second time, never two at once, because each game still moves its own copy until step 05, which ends the cause. It is the only such line in the mod logs of that evening's runs. Repeated departures were tested by command.
+
+On build `0F8AC984FEB0` a game stopped making such an enemy after the fourth departure while the server still had it. It is now made again for as long as the server has it alive: three times at once, then 10 s after it left, with one warning per enemy and room visit. The death hook also skips a copy that has left, so a later enemy that gets its handle and object is not reported as it. A wider hazard with reused handles was suspected from our code and ruled out in the game's: deleting a record also clears its handle.
+
+The developer command `dev leave` uses the game's own removal call, which an enemy's own action uses to leave.
+
+| Run | Mod build, driver | Result |
+|---|---|---|
+| [212545](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-212545) | `CD698EFB15D6`, `FC4B037FC8FF` | Failed, 22 passed, 2 failed, two test faults. The game gave a departed copy's handle to the next wave's `ge_0101_C_27`; the driver's recorder still held it and listed C_27 as the departed enemy (list comparison, rules 5 and 9). A remake in the same frame is recorded before the removal, and rule 14 read that order as two copies at once |
+| [213828](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-213828) | `A6941CD10397`, `B1BF325FE376` | 45 passed, 0 failed |
+
+In 213828 departures 1 to 3 were remade in the same record poll, 4 and 5 after 10.0 s; P1's log has three departure lines and one warning, the server's enemy kept 20 of 20 HP, and the three lists matched afterwards. P1's `ge_0101_C_27` again got the departed copy's handle (`29.1#2`) and was recorded as itself. The recorder now treats a removed actor's handle as free, and rule 14 compares frames; on 212545's kept record rule 14 passes and still refuses an altered copy with two living at once. The recorder change cannot be replayed offline.
+
+**Reused handles** (`#2` lines) after a death, in each process: 4 in 213828, 4 in waves2 195928; 194945 has 4 on the server and P2 and 2 in P1.
+
+**Regressions** (all on `0F8AC984FEB0`).
+
+| Test | Run | Result |
+|---|---|---|
+| Case c | [201629](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-201629) | 79 passed, 0 failed |
+| Case d | [202120](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-202120) | Failed, 21 passed, 4 failed, test fault: at its end a line added for this step put the games back to following in the same room, where the server still listed its added enemy, and both logged that |
+| Case d | [202500](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-202500) | 21 passed, 0 failed, that line removed |
+| Case e: native, assign, attract, noah | [202828](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-202828) | **Failed**, one rule: `noah-excluded: choice: the server's Noah was behind the enemy`. The enemy stood at 2.49 facing left, the server's Noah at 2.50, P1 at -2.42, and it chose P1 (in 153312 it stood at 2.72). Staging, not targeting; the rule is unchanged. Its native, assign and attract parts count: the checker, asked for those alone, passes the kept record offline and refuses 25 altered copies. `own` was not asked for |
+| Case e: noah | [203920](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-203920) | 13 passed, 0 failed |
+| `-Part Encounter` | [204435](../SpacewarTest/Evidence/v0.5.1-b-encounter/20261226-204435) | 24 passed, 0 failed |
+| `-Part Link` | [205009](../SpacewarTest/Evidence/v0.5.1-b-link/20261226-205009) | Lost, graphics driver (nvlddmkm 153 at 23:50:41), no check |
+| `-Part Link` | [210921](../SpacewarTest/Evidence/v0.5.1-b-link/20261226-210921) | 37 passed, 0 failed |
+| `-Part Exit` | [211552](../SpacewarTest/Evidence/v0.5.1-b-exit/20261226-211552) | 35 passed, 0 failed |
+
+`-Part Link` was run because the enemy list is now forgotten on a cut link and `PlayerLink.Free` clears the followed seed; `-Part Exit` because a player alone triggering an encounter and changing rooms now depends on the server's enemies (S12). `-Part Move` was not run: the only `PlayerLink` change it would meet is in the branch for a game not in the co-op world, and Link and Exit both check movement against the server. Case f and its scripts were not touched.
+
+**Which cases run on their own.** Case e: it leaves the games making their own enemies, so a request that combines it with c, d, f or g is refused. `Test-SandboxDry.ps1` therefore runs `fg` by default and `-Cases e` separately. `RunGuard.ps1` is now loaded for every part of `Test-LauncherHosting.ps1`, so a lost graphics driver ends a waiting run; checked offline against the 23:50:41 error.
+
+**Not verified.** A cut link while living enemies are on the screen: Link's rooms held none, so it shows the holding and the return; Encounter's 2 s cut around a Monster House press shows the wave's five enemies arriving once after the link was back (step 05 withholds enemy updates; link recovery in live combat is v0.5.5-b). A press the server never accepts, as far as the presser's game goes. Boss summons (step 13). Two PCs.
+
 ## Enemy AI (v0.5.2-b)
 
 **Disconnected character (S52).** Drop each client in turn with recorded HP and gear. Verify immediate disappearance and exclusion from targeting, collisions, damage, attacks and interactions. Check combat restrictions and outstanding loot under S26–27 against the native baseline.

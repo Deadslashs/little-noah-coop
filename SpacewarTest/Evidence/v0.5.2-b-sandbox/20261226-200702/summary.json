@@ -1,0 +1,114 @@
+{
+  "build": {
+    "launcher": "71ED19214C11",
+    "noahCoop": "0F8AC984FEB0",
+    "driver": "083F6FBC0557"
+  },
+  "requested": [
+    "g:mhprobe"
+  ],
+  "completed": [
+    "g:mhprobe"
+  ],
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "health": {},
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "0F8AC984FEB0",
+      "NoahTestDriver.dll": "083F6FBC0557"
+    },
+    "P2": {
+      "NoahCoop.dll": "0F8AC984FEB0",
+      "NoahTestDriver.dll": "083F6FBC0557"
+    },
+    "server": {
+      "NoahCoop.dll": "0F8AC984FEB0",
+      "NoahTestDriver.dll": "083F6FBC0557"
+    }
+  },
+  "spawn": {
+    "parts": "mhprobe"
+  },
+  "logs g": {
+    "P1": {
+      "lines": 259,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "P2": {
+      "lines": 249,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "server": {
+      "lines": 246,
+      "errors": 0,
+      "exceptions": 0
+    }
+  },
+  "findings": [],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 222447362, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "g: P1 sets up the run's first room without enemies of its own",
+      "passed": true,
+      "detail": "this game makes none of its own here: room=stg_0101_n/ma_0101_A_sta/6 seed=796719460 has 0 records in 0 waves"
+    },
+    {
+      "check": "g: P2 sets up the run's first room without enemies of its own",
+      "passed": true,
+      "detail": "this game makes none of its own here: room=stg_0101_n/ma_0101_A_sta/6 seed=796719460 has 0 records in 0 waves"
+    },
+    {
+      "check": "P1 MH_Switch (distant (beyond server camera)) starts inactive",
+      "passed": true,
+      "detail": "switch=po_mns_02 dist=13.32 inCam=False wave=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/5"
+    },
+    {
+      "check": "P1 activates MH_Switch (distant (beyond server camera), po_mns_02): matches native activation",
+      "passed": true,
+      "detail": "server=wave id=wav_mns cond=None run=True pop=False end=False enemies=0/5; P1=wave id=wav_mns cond=None run=True pop=True end=False enemies=5/5"
+    },
+    {
+      "check": "duplicate MH_Switch activation from P1 is rejected",
+      "passed": true,
+      "detail": "refused1=[encounter-duplicate:1]"
+    },
+    {
+      "check": "g: mhprobe, the server's developer clear kills the Monster House's wave",
+      "passed": true,
+      "detail": "10 of 10 enemies died; dev: done clear 10 enemies"
+    },
+    {
+      "check": "g: no unhandled exception or error in P1's log",
+      "passed": true,
+      "detail": "259 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "g: no unhandled exception or error in P2's log",
+      "passed": true,
+      "detail": "249 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "g: no unhandled exception or error in server's log",
+      "passed": true,
+      "detail": "246 lines, 0 errors, 0 exception lines "
+    }
+  ]
+}

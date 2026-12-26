@@ -1,0 +1,219 @@
+{
+  "build": {
+    "launcher": "46FDA9C7B6D4",
+    "noahCoop": "0F8AC984FEB0",
+    "driver": "083F6FBC0557"
+  },
+  "requested": [
+    "g:switch2"
+  ],
+  "completed": [
+    "g:switch2"
+  ],
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "health": {},
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "0F8AC984FEB0",
+      "NoahTestDriver.dll": "083F6FBC0557"
+    },
+    "P2": {
+      "NoahCoop.dll": "0F8AC984FEB0",
+      "NoahTestDriver.dll": "083F6FBC0557"
+    },
+    "server": {
+      "NoahCoop.dll": "0F8AC984FEB0",
+      "NoahTestDriver.dll": "083F6FBC0557"
+    }
+  },
+  "spawn": {
+    "parts": "switch2",
+    "switch2 server": {
+      "cores": 1.58
+    },
+    "switch2": {
+      "room": "stg_0101_n/ma_0102_A_mns_01/ma_0102_A_mns_01",
+      "enemies": 10,
+      "failures": []
+    }
+  },
+  "logs g": {
+    "P1": {
+      "lines": 259,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "P2": {
+      "lines": 252,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "server": {
+      "lines": 272,
+      "errors": 0,
+      "exceptions": 0
+    }
+  },
+  "findings": [
+    "g: switch2, ma_0102_A_mns_01 was cleared by a developer clear on the server"
+  ],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 385605661, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "g: P1 sets up the run's first room without enemies of its own",
+      "passed": true,
+      "detail": "this game makes none of its own here: room=stg_0101_n/ma_0101_A_sta/6 seed=796719460 has 0 records in 0 waves"
+    },
+    {
+      "check": "g: P2 sets up the run's first room without enemies of its own",
+      "passed": true,
+      "detail": "this game makes none of its own here: room=stg_0101_n/ma_0101_A_sta/6 seed=796719460 has 0 records in 0 waves"
+    },
+    {
+      "check": "P2 MH_Switch (distant (beyond server camera)) starts inactive",
+      "passed": true,
+      "detail": "switch=po_mns_02 dist=13.32 inCam=False wave=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/5"
+    },
+    {
+      "check": "P2 activates MH_Switch (distant (beyond server camera), po_mns_02): matches native activation",
+      "passed": true,
+      "detail": "server=wave id=wav_mns cond=None run=True pop=False end=False enemies=0/5; P2=wave id=wav_mns cond=None run=True pop=False end=False enemies=0/5"
+    },
+    {
+      "check": "duplicate MH_Switch activation from P2 is rejected",
+      "passed": true,
+      "detail": "refused2=[encounter-duplicate:1]"
+    },
+    {
+      "check": "g: switch2-first, the three lists match",
+      "passed": true,
+      "detail": "Match after 2: "
+    },
+    {
+      "check": "g: switch2, the wave P2's switch starts holds enemies placed in the air",
+      "passed": true,
+      "detail": "ChrGag0_MH at fly_0001 -2.50,2.00; ChrGag0_MH at fly_0002 2.50,2.50; ChrGag0_MH at fly_0003 -1.00,3.00; ChrGag0_MH at fly_0004 1.00,3.50"
+    },
+    {
+      "check": "g: switch2, the server's developer clear kills the Monster House's wave",
+      "passed": true,
+      "detail": "10 of 10 enemies died; dev: done clear 10 enemies"
+    },
+    {
+      "check": "g: switch2-clear, the three lists are clear",
+      "passed": true,
+      "detail": "Match after 2: "
+    },
+    {
+      "check": "g: switch2 passes Assert-Spawn",
+      "passed": true,
+      "detail": "10 enemies "
+    },
+    {
+      "check": "g: switch2, an altered record is refused: an empty log",
+      "passed": true,
+      "detail": "rule 1: server: no log"
+    },
+    {
+      "check": "g: switch2, an altered record is refused: a missing process",
+      "passed": true,
+      "detail": "rule 1: P2: no record; rule 5: P2 never made the server's ge_01mns01_024"
+    },
+    {
+      "check": "g: switch2, an altered record is refused: a local creation",
+      "passed": true,
+      "detail": "rule 2: P1 made ge_01mns01_020 with no word of the server"
+    },
+    {
+      "check": "g: switch2, an altered record is refused: an enemy the server never made",
+      "passed": true,
+      "detail": "rule 3: P1 made zz_extra, which the server never made"
+    },
+    {
+      "check": "g: switch2, an altered record is refused: a second creation",
+      "passed": true,
+      "detail": "rule 4: P1's log makes ge_01mns01_020 2 times"
+    },
+    {
+      "check": "g: switch2, an altered record is refused: a missing creation",
+      "passed": true,
+      "detail": "rule 5: P1 never made the server's zz_missing; rule 5: P2 never made the server's zz_missing"
+    },
+    {
+      "check": "g: switch2, an altered record is refused: a creation before the server's",
+      "passed": true,
+      "detail": "rule 6: P1 made ge_01mns01_020 59953 ms before the server"
+    },
+    {
+      "check": "g: switch2, an altered record is refused: a wave started locally",
+      "passed": true,
+      "detail": "rule 7: wave wav_mns runs in P1 59970 ms before the server's"
+    },
+    {
+      "check": "g: switch2, an altered record is refused: a different character",
+      "passed": true,
+      "detail": "rule 8: ge_01mns01_020 is ChrZzz0_E in P1 and ChrBlc0_MH on the server"
+    },
+    {
+      "check": "g: switch2, an altered record is refused: a different HP",
+      "passed": true,
+      "detail": "rule 9: sample switch2-first-2 Differ: ge_01mns01_020: Hp differs, server=120 P1=121 P2=120"
+    },
+    {
+      "check": "g: switch2, an altered record is refused: an enemy left over",
+      "passed": true,
+      "detail": "rule 10: sample switch2-clear-2 Rejected: P1: the list disagrees with the record's own spawn and removal lines (listed ; the lines leave 24.1#2=ge_01mns01_029); rule 10: P1: ge_01mns01_029 never dies and is never removed"
+    },
+    {
+      "check": "g: switch2, an altered record is refused: an error in a log",
+      "passed": true,
+      "detail": "rule 11: P2: 1 error or exception lines, first [Error  :  NoahCoop] added"
+    },
+    {
+      "check": "g: switch2, an altered record is refused: a room that arrives cleared is noticed",
+      "passed": true,
+      "detail": "Test-ArrivedCleared"
+    },
+    {
+      "check": "g: switch2, an altered record is refused: an arrival clear is no clear",
+      "passed": true,
+      "detail": "Test-RoomCleared by the flag"
+    },
+    {
+      "check": "g: switch2, an altered record is refused: an arrival clear with a wave running is no clear",
+      "passed": true,
+      "detail": "Test-RoomCleared by waves"
+    },
+    {
+      "check": "g: no unhandled exception or error in P1's log",
+      "passed": true,
+      "detail": "259 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "g: no unhandled exception or error in P2's log",
+      "passed": true,
+      "detail": "252 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "g: no unhandled exception or error in server's log",
+      "passed": true,
+      "detail": "272 lines, 0 errors, 0 exception lines "
+    }
+  ]
+}

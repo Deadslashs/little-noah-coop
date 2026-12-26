@@ -15,7 +15,8 @@ if (-not ('NoahCombat.Shot' -as [type])) {
 # What a window shows, written to a file. It fails without a window, with one that does not answer and with a blank picture.
 function Save-CombatPicture([IntPtr]$window, [string]$file) {
     if ($window -eq [IntPtr]::Zero) { throw "No window for $(Split-Path $file -Leaf)" }
-    for ($i = 0; [NoahCombat.Shot]::IsHungAppWindow($window); $i++) { if ($i -ge 60) { throw "The window for $(Split-Path $file -Leaf) does not answer for 60 s: the game is frozen" }; Start-Sleep 1 }
+    if ($global:NoahGuard) { & $global:NoahGuard }   # before PrintWindow, which waits for ever on a stopped game
+    for ($i = 0; [NoahCombat.Shot]::IsHungAppWindow($window); $i++) { if ($i -ge 60) { throw "The window for $(Split-Path $file -Leaf) does not answer for 60 s: the game is frozen" }; if ($global:NoahGuard) { & $global:NoahGuard }; Start-Sleep 1 }
     $r = New-Object NoahCombat.Shot+Rect
     if (![NoahCombat.Shot]::GetWindowRect($window, [ref]$r) -or $r.Right - $r.Left -lt 100 -or $r.Bottom - $r.Top -lt 100) { throw "The window for $(Split-Path $file -Leaf) has no size" }
     $bmp = New-Object Drawing.Bitmap ($r.Right - $r.Left), ($r.Bottom - $r.Top)

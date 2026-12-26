@@ -1,0 +1,143 @@
+{
+  "build": {
+    "launcher": "9ED510FEB91C",
+    "noahCoop": "7971D9D3F8A2",
+    "driver": "F63F54548538"
+  },
+  "requested": [
+    "g:waves1"
+  ],
+  "completed": [
+    "g:waves1"
+  ],
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "health": {},
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "7971D9D3F8A2",
+      "NoahTestDriver.dll": "F63F54548538"
+    },
+    "P2": {
+      "NoahCoop.dll": "7971D9D3F8A2",
+      "NoahTestDriver.dll": "F63F54548538"
+    },
+    "server": {
+      "NoahCoop.dll": "7971D9D3F8A2",
+      "NoahTestDriver.dll": "F63F54548538"
+    }
+  },
+  "spawn": {
+    "parts": "waves1",
+    "waves1": {
+      "room": "stg_0101_n/ma_0101_C_02_01/0",
+      "enemies": 9,
+      "failures": [
+        "rule 11: server: 36 error or exception lines, first [Error  :Il2CppInterop] During invoking native->managed trampoline"
+      ]
+    }
+  },
+  "logs g": {
+    "P1": {
+      "lines": 226,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "P2": {
+      "lines": 243,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "server": {
+      "lines": 315,
+      "errors": 9,
+      "exceptions": 27
+    }
+  },
+  "findings": [
+    "g: waves1, ma_0101_C_02_01 was cleared by the bot (P1)"
+  ],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 929154591, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "g: P1 sets up the run's first room without enemies of its own",
+      "passed": true,
+      "detail": "this game makes none of its own here: room=stg_0101_n/ma_0101_A_sta/6 seed=796719460 has 0 records in 0 waves"
+    },
+    {
+      "check": "g: P2 sets up the run's first room without enemies of its own",
+      "passed": true,
+      "detail": "this game makes none of its own here: room=stg_0101_n/ma_0101_A_sta/6 seed=796719460 has 0 records in 0 waves"
+    },
+    {
+      "check": "g: the server moves to ma_0101_C_02_01",
+      "passed": true,
+      "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+    },
+    {
+      "check": "g: P1 follows into ma_0101_C_02_01",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "g: P2 follows into ma_0101_C_02_01",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "g: waves1-first, the three lists match",
+      "passed": true,
+      "detail": "Match after 2: "
+    },
+    {
+      "check": "g: waves1, a follow-up wave starts after P1's bot killed the first",
+      "passed": true,
+      "detail": "server record"
+    },
+    {
+      "check": "g: waves1-follow, the three lists match",
+      "passed": true,
+      "detail": "Match after 2: "
+    },
+    {
+      "check": "g: waves1-clear, the three lists are clear",
+      "passed": true,
+      "detail": "Match after 2: "
+    },
+    {
+      "check": "g: waves1 passes Assert-Spawn",
+      "passed": false,
+      "detail": "9 enemies rule 11: server: 36 error or exception lines, first [Error  :Il2CppInterop] During invoking native->managed trampoline"
+    },
+    {
+      "check": "g: no unhandled exception or error in P1's log",
+      "passed": true,
+      "detail": "226 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "g: no unhandled exception or error in P2's log",
+      "passed": true,
+      "detail": "243 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "g: no unhandled exception or error in server's log",
+      "passed": false,
+      "detail": "315 lines, 9 errors, 27 exception lines Exception: Il2CppInterop.Runtime.Il2CppException: System.NullReferenceException: Object reference not set to an instance of an object."
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "build": {
+    "launcher": "A43B2272199E",
+    "noahCoop": "0F8AC984FEB0",
+    "driver": "C79CBDA22189"
+  },
+  "requested": [
+    "g:solo"
+  ],
+  "completed": [
+    "g:solo"
+  ],
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "health": {},
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "0F8AC984FEB0",
+      "NoahTestDriver.dll": "C79CBDA22189"
+    },
+    "P2": {
+      "NoahCoop.dll": "0F8AC984FEB0",
+      "NoahTestDriver.dll": "C79CBDA22189"
+    },
+    "server": {
+      "NoahCoop.dll": "0F8AC984FEB0",
+      "NoahTestDriver.dll": "C79CBDA22189"
+    }
+  },
+  "spawn": {
+    "parts": "solo"
+  },
+  "logs g": {
+    "P1": {
+      "lines": 169,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "P2": {
+      "lines": 125,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "server": {
+      "lines": 201,
+      "errors": 0,
+      "exceptions": 0
+    }
+  },
+  "findings": [],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 142612848, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "g: P1 sets up the run's first room without enemies of its own",
+      "passed": true,
+      "detail": "this game makes none of its own here: room=stg_0101_n/ma_0101_A_sta/6 seed=796719460 has 0 records in 0 waves"
+    },
+    {
+      "check": "g: P2 sets up the run's first room without enemies of its own",
+      "passed": true,
+      "detail": "this game makes none of its own here: room=stg_0101_n/ma_0101_A_sta/6 seed=796719460 has 0 records in 0 waves"
+    },
+    {
+      "check": "g: solo, P1 is in the co-op run before it leaves",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_A_sta/6"
+    },
+    {
+      "check": "g: solo, P1 goes to the fight room",
+      "passed": true,
+      "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+    },
+    {
+      "check": "g: solo, the run has the co-op run's seed",
+      "passed": true,
+      "detail": "seed 796719460"
+    },
+    {
+      "check": "g: solo, the game out of co-op makes its enemies itself and the checker sees them as local",
+      "passed": true,
+      "detail": "5 local of 5 enemies"
+    },
+    {
+      "check": "g: no unhandled exception or error in P1's log",
+      "passed": true,
+      "detail": "169 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "g: no unhandled exception or error in P2's log",
+      "passed": true,
+      "detail": "125 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "g: no unhandled exception or error in server's log",
+      "passed": true,
+      "detail": "201 lines, 0 errors, 0 exception lines "
+    }
+  ]
+}

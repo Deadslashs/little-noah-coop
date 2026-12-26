@@ -67,6 +67,8 @@ $main = $null
 $serverLogIndex = 0
 $lock = $null
 . "$PSScriptRoot\LauncherCommon.ps1"
+# Every part's waits end a run at a graphics driver error. The sandbox cases also name the games to watch.
+. "$PSScriptRoot\RunGuard.ps1"
 Add-Type -AssemblyName System.Drawing
 Add-Type -Namespace NoahUi -Name Shot -MemberDefinition @'
 [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
@@ -77,7 +79,10 @@ Add-Type -Namespace NoahUi -Name Shot -MemberDefinition @'
 
 function Save-Picture([IntPtr]$window, [string]$name) {
     # PrintWindow waits for the window to answer, so a frozen game would hold the test for ever
-    for ($i = 0; [NoahUi.Shot]::IsHungAppWindow($window); $i++) { if ($i -ge 60) { throw "The window for the picture $name does not answer for 60 s: the game is frozen" }; Start-Sleep 1 }
+    # The run guard is asked first: a game the graphics driver has just stopped does not count as hung for 5 s, and
+    # PrintWindow on it would hold the test, guard and all.
+    if ($global:NoahGuard) { & $global:NoahGuard }
+    for ($i = 0; [NoahUi.Shot]::IsHungAppWindow($window); $i++) { if ($i -ge 60) { throw "The window for the picture $name does not answer for 60 s: the game is frozen" }; if ($global:NoahGuard) { & $global:NoahGuard }; Start-Sleep 1 }
     $r = New-Object NoahUi.Shot+Rect
     if (![NoahUi.Shot]::GetWindowRect($window, [ref]$r) -or $r.Right -le $r.Left) { Step "no picture of $name (window $window)"; return }
     $bmp = New-Object Drawing.Bitmap ($r.Right - $r.Left), ($r.Bottom - $r.Top)

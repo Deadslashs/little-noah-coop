@@ -16,6 +16,9 @@ $r = Dev 'server' "room $wanted"; Check 'e: the server moves to a fight room' ($
 [void](Wait-ServerCondition -Context $ctx -Description 'the server is in another room' -Seconds 60 -Condition { if ((Room 'server') -ne $start) { $true } else { Start-Sleep 1; $null } })
 $room = Room 'server'
 foreach ($w in 'P1', 'P2') { $came = Follows $w $room 90; Check "e: $w follows into the room" $came "$room; it is in $(Room $w)" }
+# Since step 04 a game's enemies are the server's. This case spawns in one process alone and clears each by itself, so
+# both games are taken out of following the server for it (test-only).
+foreach ($w in 'P1', 'P2') { $r = Dev $w 'native on'; Check "e: $w spawns and clears by itself" ($r -match '^dev: done') $r }
 # Each game's own enemies would fight its player: held and cleared there. The server's are cleared too.
 foreach ($w in 'P1', 'P2') { try { Wait-Play $w 30 } catch { }; [void](Dev $w 'freeze on') }
 foreach ($w in 'P2', 'P1', 'server') { $r = Dev $w 'clear' 120; Check "e: dev clear in $w" ($r -match '^dev: done clear') $r }
@@ -149,6 +152,8 @@ Aggro 'label end'; Aggro 'off'
 [void](Dev 'server' 'clear' 120)
 foreach ($w in $all) { [void](Tell $w 'combat track off' '^dev: combat: tracking off') }
 Keep-Records 'aggro'
+# The games stay taken out of following the server: back in this room they would find its added enemies and have no
+# record of them. So this case runs on its own (Get-NoahRunRequest refuses it beside c, d, f or g).
 # The run judges its own record: a part that did not run, or a record that says nothing, fails here.
 $kept = @{}; foreach ($w in 'P1', 'P2', 'server') { $kept[$w] = [IO.File]::ReadAllLines((Join-Path $ctx.EvidenceDir "combat-aggro-$w.log")) }
 $judged = Test-Aggro -Lines $kept.server -Players @{ P1 = $kept.P1; P2 = $kept.P2 } -Parts $aggroParts

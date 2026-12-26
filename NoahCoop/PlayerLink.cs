@@ -98,12 +98,29 @@ namespace NoahCoop
         // Every frame. False while this game is not in a co-op world on a server.
         internal static bool Tick()
         {
-            if (!Active) { if (visible || worldAt > 0 || poses.Count > 0) Reset(); return false; }
+            if (!Active) { if (visible || worldAt > 0 || poses.Count > 0) Reset(); Free(); return false; }
             float now = Time.realtimeSinceStartup;
             if (now < retry) return true;
             try { Update(now); }
             catch (Exception e) { retry = now + 2; Plugin.L.LogWarning("[players] " + e.Message); }
             return true;
+        }
+
+        // Out of the co-op world and back in this player's own town: a run started from here on is the player's own again, also
+        // one with the same seed, so it spawns its own enemies and is saved as ever. Only when the game is plainly in town:
+        // on the way into the run this mod asked for, it is still to be kept out of the save.
+        static void Free()
+        {
+            if (followedSeed == 0) return;
+            try
+            {
+                var gm = ProbeBehaviour.Manager;
+                if (gm == null || gm.WasCollected || !gm.IsGameStarted() || gm.IsLoading() || gm.mState.state != GameStateType.Main ||
+                    !gm.IsFreePlay() || gm.GetStateTarget().IsReserve() || gm.GetStageMng() is not { } stage || stage.GetDungeonId().IsValid()) return;
+                followedSeed = 0;
+                Plugin.L.LogInfo("[players] back in this player's own town, outside the co-op world");
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[players] " + e.Message); }
         }
 
         static void Update(float now)

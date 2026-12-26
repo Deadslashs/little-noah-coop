@@ -24,7 +24,7 @@
 . "$PSScriptRoot\RunGuard.ps1"
 . "$PSScriptRoot\Assert-Logs.ps1"
 . "$PSScriptRoot\Assert-Run.ps1"
-$request = Get-NoahRunRequest $Cases $env:NOAH_AGGRO_PARTS $env:NOAH_TRIGGER_PARTS
+$request = Get-NoahRunRequest $Cases $env:NOAH_AGGRO_PARTS $env:NOAH_TRIGGER_PARTS $env:NOAH_SPAWN_PARTS
 $observed.requested = $request.Items; $observed.completed = [Collections.Generic.List[string]]::new()
 if ($request.Problems.Count) { throw "$($request.Problems -join '; ')" }
 # Each case's body runs as a function: what it sets stays inside it. What cases do share, and only this: $caseFlow.Stop
@@ -279,7 +279,7 @@ try {
         Close-Game 'a'
         Stop-Hosting 'a'
         Complete-Case 'a' $caseMark   # before the return: a run of this case alone ends here
-        if ($Cases -notmatch '[b-f]') { $caseFlow.Stop = $true; return }
+        if ($Cases -notmatch '[b-g]') { $caseFlow.Stop = $true; return }
         Close-Window $main; [void]$launcher.WaitForExit(10000)
         # The next case hosts a new session on fresh copies of the early save.
         Remove-Item -LiteralPath (Join-Path $data 'Sessions') -Recurse -Force
@@ -287,7 +287,7 @@ try {
     }
     if ($Cases -match 'a') { Invoke-CaseA; if ($caseFlow.Stop) { return } }
 
-    if ($Cases -match '[bcdef]') {
+    if ($Cases -match '[bcdefg]') {
         Host-Both
         $observed.copies = [ordered]@{}
         foreach ($pair in @(@('P1', $testRoot), @('P2', $guestRoot), @('server', $serverCopy))) {
@@ -336,6 +336,13 @@ try {
         $caseResult = [Collections.Generic.List[string]]::new()
         Invoke-CaseF -AskedParts $env:NOAH_TRIGGER_PARTS -Result $caseResult
         $observed.completed.AddRange($caseResult); Check-Logs 'f'
+    }
+
+    function Invoke-CaseG([string]$AskedParts, [Collections.Generic.List[string]]$Result) { . "$PSScriptRoot\SpawnSandbox.ps1" }
+    if ($Cases -match 'g') {
+        $caseResult = [Collections.Generic.List[string]]::new()
+        Invoke-CaseG -AskedParts $env:NOAH_SPAWN_PARTS -Result $caseResult
+        $observed.completed.AddRange($caseResult); Check-Logs 'g'
     }
 
     # ---- c: opted in ----
@@ -474,6 +481,9 @@ try {
         # seconds: they are held still at once and then cleared, each forced in its own game and marked in the others.
         Mark $all
         foreach ($w in 'P1', 'P2') { $r = Dev $w 'freeze on'; Check "c: $w holds its own enemies" ($r -match '^dev: done') $r }
+        # Since step 04 a game's enemies are the server's. For its own clear below to stay that game's own, as this case
+        # means it, the game is taken out of following the server (test-only).
+        foreach ($w in 'P1', 'P2') { $r = Dev $w 'native on'; Check "c: $w spawns and clears by itself for its own clear" ($r -match '^dev: done') $r }
         Test-Fit 'when their enemies are held'
         $r = Dev 'server' 'freeze off'; Check 'c: dev freeze off' ($r -match '^dev: done') $r
         Start-Sleep -Milliseconds 500
@@ -489,11 +499,23 @@ try {
         }
         foreach ($w in 'P1', 'P2') { $r = Dev $w 'freeze off'; Check "c: $w lets its enemies go again" ($r -match '^dev: done') $r }
         $first = @(Record 'server' " event=spawn at=$([regex]::Escape($room)) .*side=enemy ")[0]
+        # A forced spawn is the server's: its own enemies are cleared, both games follow it again and register the record
+        # it is about to make, without making the enemy.
         Mark 'P1', 'P2'
-        $r = Dev 'server' "spawn $(Value $first 'chara'):$(Value $first 'ai') 1" 30
+        $r = Dev 'server' 'clear' 120
+        Check 'c: dev clear on the server before the forced spawn' ($r -match '^dev: (done clear|refused: this room is already clear)') $r
+        $kind = "$(Value $first 'chara'):$(Value $first 'ai')"
+        $number = [regex]::Match((Dev 'server' 'next'), 'done next (\d+)').Groups[1].Value
+        foreach ($w in 'P1', 'P2') {
+            $r = Dev $w 'native off'; Check "c: $w follows the server again" ($r -match '^dev: done') $r
+            Mark @($all | Where-Object { $_ -ne $w })
+            $r = Dev $w "register $kind $number" 30; Check "c: $w registers the server's coming record" ($r -match '^dev: done register') $r
+        }
+        Mark 'P1', 'P2'
+        $r = Dev 'server' "spawn $kind 1" 30
         Check 'c: dev spawn on the server' ($r -match '^dev: done spawn') $r
         Start-Sleep 3
-        foreach ($w in 'P1', 'P2') { Finding "server dev spawn: $w's record has $(@(Record $w " event=spawn at=$([regex]::Escape($room)) .*side=enemy .* gen=dev_").Count) such enemy" }
+        foreach ($w in 'P1', 'P2') { $n = @(Record $w " event=spawn at=$([regex]::Escape($room)) .*side=enemy .* gen=dev_$('{0:D4}' -f [int]$number) ").Count; Check "c: the server's forced spawn appears in $w" ($n -eq 1) "$n such enemy in its record" }
         Mark 'P1', 'P2'
         $r = Dev 'server' 'clear' 120
         Check 'c: dev clear on the server' ($r -match '^dev: done clear') $r
@@ -588,6 +610,8 @@ try {
         $r = Lists 'entry' 'Living'
         Check 'd: before anyone fights the three lists match' ($r.Verdict -eq 'Match') "$($r.Verdict) after $($r.Tries): $(@($r.Last.Rejections + $r.Last.Differences) -join '; ')"
 
+        # Since step 04 the games follow the server: to force the lists apart, each game is taken out of that (test-only).
+        foreach ($w in 'P1', 'P2') { Mark @($all | Where-Object { $_ -ne $w }); $r = Dev $w 'native on'; Check "d: $w keeps its own enemies" ($r -match '^dev: done') $r }
         Mark 'P1', 'P2'
         $reply = Dev 'server' 'spawn ChrRat0_E'; Check 'd: an enemy is added to the server only' ($reply -match '^dev: (done|started) spawn') $reply
         Start-Sleep 3
@@ -607,6 +631,7 @@ try {
         Start-Sleep 3
         $r = Lists 'allclear' 'Clear'
         Check 'd: after all three clear there is no living enemy anywhere' ($r.Verdict -eq 'Match') "$($r.Verdict): $(@($r.Last.Rejections + $r.Last.Differences) -join '; ')"
+        # The games stay that way: nothing follows this case, and neither has a record of the server's added enemy to follow it with.
 
         foreach ($w in $all) { [void](Tell $w 'combat track off' '^dev: combat: tracking off') }
         Keep-Records 'census'
@@ -626,7 +651,7 @@ try {
     $observed.findings = $findings
     [IO.File]::WriteAllText((Join-Path $ctx.EvidenceDir 'saves.json'), (Format-ServerEvidenceText -Context $ctx -Text ($observed.saves | ConvertTo-Json -Depth 5)))
     if ($Cases -match '[bcd]') { Check-Logs 'the sandbox cases' }
-    if ($Cases -match '[bcdef]') {
+    if ($Cases -match '[bcdefg]') {
         Close-P2 'sandbox'
         Stop-Hosting 'sandbox'
     }

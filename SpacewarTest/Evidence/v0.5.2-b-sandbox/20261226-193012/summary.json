@@ -1,0 +1,185 @@
+{
+  "build": {
+    "launcher": "8F556D89A22D",
+    "noahCoop": "0F8AC984FEB0",
+    "driver": "C79CBDA22189"
+  },
+  "requested": [
+    "g:waves1"
+  ],
+  "completed": [
+    "g:waves1"
+  ],
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "health": {},
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "0F8AC984FEB0",
+      "NoahTestDriver.dll": "C79CBDA22189"
+    },
+    "P2": {
+      "NoahCoop.dll": "0F8AC984FEB0",
+      "NoahTestDriver.dll": "C79CBDA22189"
+    },
+    "server": {
+      "NoahCoop.dll": "0F8AC984FEB0",
+      "NoahTestDriver.dll": "C79CBDA22189"
+    }
+  },
+  "spawn": {
+    "parts": "waves1",
+    "waves1 server": {
+      "cores": 1.51
+    },
+    "waves1": {
+      "room": "stg_0101_n/ma_0101_C_03_01/3",
+      "enemies": 4,
+      "failures": [
+        "rule 10: sample waves1-clear-2 Differ: server: 4 alive where the room should be clear; P1: 4 alive where the room should be clear; P2: 4 alive where the room should be clear",
+        "rule 10: server: ge_0101_C_20 never dies and is never removed",
+        "rule 10: server: ge_0101_C_21 never dies and is never removed",
+        "rule 10: server: ge_0101_C_22 never dies and is never removed",
+        "rule 10: server: ge_0101_C_23 never dies and is never removed",
+        "rule 10: P1: ge_0101_C_20 never dies and is never removed",
+        "rule 10: P1: ge_0101_C_21 never dies and is never removed",
+        "rule 10: P1: ge_0101_C_22 never dies and is never removed",
+        "rule 10: P1: ge_0101_C_23 never dies and is never removed",
+        "rule 10: P2: ge_0101_C_20 never dies and is never removed",
+        "rule 10: P2: ge_0101_C_21 never dies and is never removed",
+        "rule 10: P2: ge_0101_C_22 never dies and is never removed",
+        "rule 10: P2: ge_0101_C_23 never dies and is never removed",
+        "rule 12: no sample was taken with a living enemy below its maximum HP",
+        "rule 13: no wave started after a death in the room"
+      ]
+    }
+  },
+  "logs g": {
+    "P1": {
+      "lines": 152,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "P2": {
+      "lines": 159,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "server": {
+      "lines": 235,
+      "errors": 0,
+      "exceptions": 0
+    }
+  },
+  "findings": [
+    "g: waves1, ma_0101_C_03_01 was cleared by the bot and then a developer clear in P1's game (P1)"
+  ],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 829347027, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "g: P1 sets up the run's first room without enemies of its own",
+      "passed": true,
+      "detail": "this game makes none of its own here: room=stg_0101_n/ma_0101_A_sta/6 seed=796719460 has 0 records in 0 waves"
+    },
+    {
+      "check": "g: P2 sets up the run's first room without enemies of its own",
+      "passed": true,
+      "detail": "this game makes none of its own here: room=stg_0101_n/ma_0101_A_sta/6 seed=796719460 has 0 records in 0 waves"
+    },
+    {
+      "check": "g: the server moves to ma_0101_C_03_01",
+      "passed": true,
+      "detail": "dev: done room key=3 map=ma_0101_C_03_01"
+    },
+    {
+      "check": "g: P1 follows into ma_0101_C_03_01",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+    },
+    {
+      "check": "g: P2 follows into ma_0101_C_03_01",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+    },
+    {
+      "check": "g: P1 holds its enemies",
+      "passed": false,
+      "detail": "dev: refused: the game is not in play (state Menu, loading False)"
+    },
+    {
+      "check": "g: P2 holds its enemies",
+      "passed": false,
+      "detail": "dev: refused: the game is not in play (state Menu, loading False)"
+    },
+    {
+      "check": "g: waves1-first, the three lists match",
+      "passed": true,
+      "detail": "Match after 2: "
+    },
+    {
+      "check": "g: waves1, a follow-up wave starts after P1's bot killed the first",
+      "passed": false,
+      "detail": "server record"
+    },
+    {
+      "check": "g: waves1, the follow-up wave P1's kills start holds enemies placed in the air",
+      "passed": false,
+      "detail": ""
+    },
+    {
+      "check": "g: P1 holds its enemies",
+      "passed": false,
+      "detail": "dev: refused: the game is not in play (state Menu, loading False)"
+    },
+    {
+      "check": "g: P2 holds its enemies",
+      "passed": false,
+      "detail": "dev: refused: the game is not in play (state Menu, loading False)"
+    },
+    {
+      "check": "g: waves1-follow, the three lists match",
+      "passed": true,
+      "detail": "Match after 2: "
+    },
+    {
+      "check": "g: waves1-clear, the three lists are clear",
+      "passed": false,
+      "detail": "Differ after 2: server: 4 alive where the room should be clear; P1: 4 alive where the room should be clear; P2: 4 alive where the room should be clear"
+    },
+    {
+      "check": "g: waves1 passes Assert-Spawn",
+      "passed": false,
+      "detail": "4 enemies rule 10: sample waves1-clear-2 Differ: server: 4 alive where the room should be clear; P1: 4 alive where the room should be clear; P2: 4 alive where the room should be clear; rule 10: server: ge_0101_C_20 never dies and is never removed; rule 10: server: ge_0101_C_21 never dies and is never removed; rule 10: server: ge_0101_C_22 never dies and is never removed; rule 10: server: ge_0101_C_23 never dies and is never removed"
+    },
+    {
+      "check": "g: no unhandled exception or error in P1's log",
+      "passed": true,
+      "detail": "152 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "g: no unhandled exception or error in P2's log",
+      "passed": true,
+      "detail": "159 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "g: no unhandled exception or error in server's log",
+      "passed": true,
+      "detail": "235 lines, 0 errors, 0 exception lines "
+    }
+  ]
+}
