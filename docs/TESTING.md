@@ -2076,6 +2076,107 @@ The original saves stayed unchanged in every run, the mod logged no error and no
 - All on one PC and one Steam account. Two PCs, a second account and a real change of lobby owner are release checks (v0.5.6-b).
 - A real defeat, combat, loot, stories and restored sessions stay in v0.5.2-b to v0.5.5-b. The open points of steps 14 to 19 stand.
 
+### v0.5.2-b step 01: the combat sandbox
+
+**Result (2026-12-26, sandbox): the acceptance run is verified; its targeted regressions are unfinished (below).** One isolated server and two games run a recorded co-op fight, developer commands set it up, and normal hosting ignores them. A solo fight is on record to compare with. Co-op combat itself is unchanged: steps 02 to 24 own the differences below.
+
+**Builds.** Sandbox: `NoahCoop.dll` `A40B62091F9A`, `NoahTestDriver.dll` `6641EDA9D463`, `NoahCoopLauncher.exe` `17526492B7B2`, the same plugins in all three copies. Solo baseline (before the exit change): `NoahCoop.dll` `D5C20444F050`, driver `5CA0249E8492`. Source: uncommitted changes on `76d0381d`.
+
+**Run it.**
+
+```powershell
+pwsh -NoProfile -File SpacewarTest\Scenarios\Test-CombatBaseline.ps1              # the solo fight
+pwsh -NoProfile -File SpacewarTest\Scenarios\Test-LauncherHosting.ps1 -Part Sandbox   # one server, two games; -Cases a, b or c for one case
+```
+
+**Developer commands** (test driver only, written to a copy's `command.txt`; [CombatAudit.cs](../SpacewarTest/GameDriver/CombatAudit.cs)):
+
+| Command | Effect |
+| --- | --- |
+| `combat track on` / `off` | Records to `combat.log` beside the trace |
+| `combat address`, `combat state` | The room's full address; what a developer command could change |
+| `combat mark travel` / `all` | Marks in this game's record that another process was forced |
+| `dev status`, `dev rooms`, `dev enemytable`, `dev items`, `dev passives` | Lists |
+| `dev room <key, map ID, fight or boss>` | Changes room |
+| `dev spawn <charaId[:aiSetId]> [count] [x y]` | Spawns a named enemy |
+| `dev freeze on` / `off`, `dev clear` | Holds the room still; clears it |
+| `dev give item, accessory, crystal, passive, potion, key, mana or gold <id or amount> [n]` | Grants |
+
+**Opt-in.** Every `dev` command is refused unless an empty file `combat-dev.txt` lies beside `command.txt` at that moment (`SpacewarTest\GameDriver` of that copy). `combat ...` commands only record and need no opt-in. None of this exists without the test driver, which is only in the test copies.
+
+**Native paths.**
+
+| Area | Native path reused | Replacement or addition, and why |
+| --- | --- | --- |
+| Room change | The game's stage map jump to the arrival spot inside a door (`toDoor_N`); its map jump to `toDoor_0` for a map outside the stage | Replaces the older command's kept position, which could put Noah outside the new room with the camera off. A kept position is now used only if the room has no usable door |
+| Spawn | The room's enemy generator: its character registration, a generate record and a wave, popped by the room's own update | A record and wave of its own per spawn, then the requested position |
+| Freeze | The game's `TimeManager` window stop | None |
+| Clear | The game's death handler (`OnDead`), its death effect and its wave start; the game decides when the room is clear | Health is set to 0 first: not a real hit, so every such kill is marked |
+| Grants | `BattleUtil` gold, mana, potion and item calls; the character's `AddPassive` | None |
+| Fights and walking | The game's own controller input | None |
+| Recording | Harmony on `UpdateHit`, `OnDead`, `ClearContent` and `Reserve` | Spawns, targets, reactions and drops are polled every frame: the game's methods take large structs by value, and patching those (or `OnReaction`) crashes the game |
+| Save isolation without the driver | None: the test driver isolates a player's copy | [NoahSaveGuard](../SpacewarTest/SaveGuard/SaveGuard.cs), a test-only plugin that only redirects the save folder, so that a driverless copy can be run safely |
+
+**Forced actions.** A command writes a numbered `forced` line naming what it touches. Deaths, clears, drops and exits read `natural` or name those numbers. A process that was not commanded is marked by the test script (`combat mark`), not by the mod. The validator ([Assert-CombatTrace.ps1](../SpacewarTest/Scenarios/Assert-CombatTrace.ps1)) refuses altered records. The sandbox fails on a natural death or clear after a forced line, or a natural drop or gold change in a room a forced line names; exits are not judged.
+
+**Solo and co-op** ([baseline 062522](../SpacewarTest/Evidence/v0.5.2-b-baseline/20261226-062522/steps.log), [sandbox 073035](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-073035/steps.log), [counts](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-073035/comparison.json); fight room `ma_0101_C_02_01`):
+
+| | Solo | P1 | P2 | Server |
+| --- | --- | --- | --- | --- |
+| Enemy spawns | 9 | 9 | 9 | 5 |
+| Enemies taking a target | 9 | 9 | 9 | 0 |
+| Enemy attacks | 1 | 4 | 4 | 0 |
+| Damaging hits on enemies | 23 | 20 | 21 | 0 |
+| Damaging hits on Noah | 1 | 4 | 4 | 0 |
+| Reactions | 17 | 18 | 19 | 0 |
+| Natural deaths | 9 | 9 | 9 | 0 |
+| Drops | 12 | 10 | 13 | 0 |
+| Enemy objects reused | 2 | 2 | 2 | 0 |
+| Room clear | 1 | 1 | 1 | 0 |
+| Way on | Left through the door | Refused | Not tried | - |
+
+- Each game has its own enemies, hits, drops and clear. The server's enemies only idle.
+- Freezing the server leaves both games' enemies moving. An enemy spawned on the server appears in neither game.
+- A door on foot is refused in a hosted run ("The way on is not open yet.", `RunStart.cs`). This is the server-mode refusal, by design today, not the older gather rule; both players at the door would not open it. The sandbox therefore reaches its fight room by a marked developer command.
+
+**Normal hosting.** With no driver in any copy, the command files stay unread, no `combat.log` appears, the logs show no driver and saves are unchanged. **The two driverless games only reached the title screen:** nothing presses Start, so they never joined the server's world. A hosted run with no driver in the server also ignores the commands. With the driver and no `combat-dev.txt`, all three refuse every `dev` command and their state is unchanged.
+
+**Saves.** P1's and P2's test saves stayed `53962A1FD655`; the server writes only its own session's copy. The original saves are unchanged.
+
+**Open finding: a fight stalled** ([071829](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-071829/steps.log)). In co-op, neither game recorded a hit for 40 s; P1's room was clear while the test still waited for the fight to end. Not investigated. The later final run did not stall.
+
+**Failed runs, all kept.**
+
+| Run | Cause |
+| --- | --- |
+| [063304](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-063304/steps.log) | Test: wrong state comparison; the driver found its command file held |
+| [063648](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-063648/steps.log) | Test: expected a checkpoint folder that does not exist before a run |
+| [064425](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-064425/steps.log) | Test: expected the server to take gold; "nothing natural after a forced action" counted refused exits and other untouched events. Both checks were changed (above) |
+| [071149](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-071149/steps.log) | Test: the picture of P2 caught its console window |
+| [071829](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-071829/steps.log) | Test: P2 was killed while idle among enemies; each game's enemies are now held before they are cleared |
+| Solo baseline runs before 062522 | Built the recorder and test. Seven were lost to graphics driver errors and 062222 failed on corpses seen as alive; see [notes](../SpacewarTest/Evidence/v0.5.2-b-baseline/notes.txt) |
+
+**Targeted regressions: passed (2026-12-26).** On the sandbox builds above, which include the held exit. From 074148 to 075304 the graphics driver was the one installed that morning; from 081354 on it was NVIDIA 621.14 (32.0.16.2114), installed about 11:10 local, **with the PC not restarted** by the user's choice although the installer asked for it. No nvlddmkm event was logged after that install through the last run. Stamps are UTC. Not the full suite:
+
+| Test | Result |
+| --- | --- |
+| `-Part Encounter` ([074148](../SpacewarTest/Evidence/v0.5.1-b-encounter/20261226-074148/steps.log)) | Verified, 24 of 24. The logs of the nine v0.5.1-b runs show no result that the old jump placement affected (camera x only) |
+| `-Part Decide` ([074716](../SpacewarTest/Evidence/v0.5.1-b-decide/20261226-074716/steps.log)) | Failed 3 checks: the test read the launcher's status once, 0.02 to 0.04 s after the server's log line. It now waits up to 10 s |
+| `-Part Decide` again ([075304](../SpacewarTest/Evidence/v0.5.1-b-decide/20261226-075304/steps.log)) | Lost to graphics driver errors (nvlddmkm 153 at 10:54 local time) |
+| `-Part Decide` rerun ([081354](../SpacewarTest/Evidence/v0.5.1-b-decide/20261226-081354/steps.log)), graphics driver 621.14, PC not restarted | Verified, 36 of 36 |
+| `-Part Move` ([081850](../SpacewarTest/Evidence/v0.5.1-b-move/20261226-081850/steps.log)) | Verified, 36 of 36 |
+| `-Part Link` ([082341](../SpacewarTest/Evidence/v0.5.1-b-link/20261226-082341/steps.log)) | Verified, 37 of 37 |
+| `Test-StageRun.ps1` ([083014](../SpacewarTest/Evidence/v0.5.0-b-stage/20261226-083014/steps.log)) | Pass: stg_0101_n to stg_0104_n, one boss, no reserved door |
+| `Test-StartCommand.ps1` ([084246](../SpacewarTest/Evidence/v0.5.0-b-start/20261226-084246/steps.log)) | Verified |
+| `Test-Launcher.ps1` ([084859](../SpacewarTest/Evidence/v0.5.0-b-launcher/20261226-084859/steps.log)) | Verified, 59 of 59 |
+
+**Not verified.**
+
+- P2 is let in by the server driver's stand-in, on one Steam account and one PC. Not tried on two PCs.
+- `dev room boss` was never run, and `dev give potion` was only refused (none can be carried on the test save).
+- The server's enemies never acted, so nothing is known about server-side targeting or hits.
+- A reused enemy object in the older hosting mode may keep its earlier enemy ID: see [the design note](PERSISTENT-SESSION.md).
+
 ### Second PC: first runs on another processor
 
 **Result (2026-12-22, sandbox).** Development now also runs on a second PC (i9-13900KF, 64 GB RAM). Windows on it has no logged processor error, but its processor was not stress-tested. The mod and driver sources are those of step 07's corrected build. This PC compiled them itself with .NET SDK 11, so the hashes differ: `NoahCoop.dll` `0AE70BE912E5`, driver `316D787080E4`. Both builds had no warnings. The saves come from the same `FreshSave`. Original saves unchanged in every test.

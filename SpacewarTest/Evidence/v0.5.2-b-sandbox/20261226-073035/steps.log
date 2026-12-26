@@ -1,0 +1,378 @@
+2026-12-26T07:30:35.8602880Z Evidence 20261226-073035 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded
+2026-12-26T07:30:37.6043462Z ==== case a1: normal hosting, no test driver in any of the three ====
+2026-12-26T07:30:38.8458185Z press: Host Co-op
+2026-12-26T07:30:39.6567324Z press: slot 1
+2026-12-26T07:31:05.1491866Z status: Hosting slot server: ready - Ready for players | Steam: server online
+2026-12-26T07:31:05.3465710Z P2's game opened without the driver, pid 17196
+2026-12-26T07:31:52.7752052Z all three: combat track on (written to the command files)
+2026-12-26T07:31:54.7863785Z all three: dev status (written to the command files)
+2026-12-26T07:31:56.7994444Z all three: dev rooms (written to the command files)
+2026-12-26T07:31:58.8054307Z all three: dev give gold 100 (written to the command files)
+2026-12-26T07:32:00.8148853Z all three: dev room fight (written to the command files)
+2026-12-26T07:32:02.8249889Z all three: dev spawn ChrRat0_E 1 (written to the command files)
+2026-12-26T07:32:04.8357943Z all three: dev freeze on (written to the command files)
+2026-12-26T07:32:06.8488694Z all three: dev clear (written to the command files)
+2026-12-26T07:32:18.8807261Z CHECK PASS: a1: P1 reads no command file - the file still holds 'dev clear'; no trace, no record
+2026-12-26T07:32:18.8820639Z CHECK PASS: a1: P2 reads no command file - the file still holds 'dev clear'; no trace, no record
+2026-12-26T07:32:18.8828491Z CHECK PASS: a1: server reads no command file - the file still holds 'dev clear'; no trace, no record
+2026-12-26T07:32:18.8865997Z CHECK PASS: a1: P1 never loads the test driver - plugins loaded: [NoahSaveGuard 1.0.0] [NoahCoop 0.5.2]
+2026-12-26T07:32:18.8891050Z CHECK PASS: a1: P2 never loads the test driver - plugins loaded: [NoahSaveGuard 1.0.0] [NoahCoop 0.5.2]
+2026-12-26T07:32:18.8917182Z CHECK PASS: a1: server never loads the test driver - plugins loaded: [NoahCoop 0.5.2]
+2026-12-26T07:32:18.8948088Z CHECK PASS: a1: the server says nothing about the commands - 0 lines
+2026-12-26T07:32:18.8966889Z CHECK PASS: a1: what the server keeps of the session is unchanged - SaveData00.sav=53962A1FD655 SystemSave.sav=6253ABDB6BAA session.txt=2D6A67B60583 SaveData00.sav=53962A1FD655 SystemSave.sav=6253ABDB6BAA
+2026-12-26T07:32:18.9116111Z CHECK PASS: a1: every save is unchanged - {"P1":"53962A1FD655","P2":"53962A1FD655","server-slot":"53962A1FD655","originals":["real/SaveData00.sav 275694B5A99A","real/SystemSave.sav B5932BDE23EA","early/SaveData00.sav 53962A1FD655","early/SystemSave.sav 6253ABDB6BAA"]}
+2026-12-26T07:32:19.8391051Z status: Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online | P2: not here
+2026-12-26T07:32:19.8421888Z press: Stop Hosting
+2026-12-26T07:32:20.2691769Z press: Save & Quit
+2026-12-26T07:32:22.9928136Z press: Back
+2026-12-26T07:32:23.4341066Z ==== case a2: a run hosted with no test driver in the server ====
+2026-12-26T07:32:23.4349598Z ==== case a: normal hosting, no test driver in the server ====
+2026-12-26T07:32:23.9224692Z press: Host Co-op
+2026-12-26T07:32:24.3450302Z press: slot 1
+2026-12-26T07:32:54.4706268Z status: Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online | P2: not here
+2026-12-26T07:32:54.4766832Z press: Start run
+2026-12-26T07:33:04.6059163Z log:  Room checkpoint: stg_0101_n/ma_0101_A_sta saved to slot 1: True; verified 18186 bytes, checkpoint A generation 1, stage backup; hits ignored 0, enemy turns skipped 23853, gold refused 0, pickups refused 0, put back at pin 0, coin and mana gathering refused 30266, gets refused 0
+2026-12-26T07:33:05.1274892Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=851338028 list=sl0101 index=0 select=0 stage=stg_0101_n map=- key=- room=stg_0101_n/-/- noah=10.64,0.02 view=6.57..16.71,-1.35..4.34 inview=1 follows=noah
+2026-12-26T07:33:05.6400869Z P1: status -> diag dt=0.0166552 main=Off battle=On started=True loading=False free=False fade=False event=False state=MapJump force=False
+2026-12-26T07:33:07.6694396Z P1: status -> diag dt=0.0166735 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:33:07.8469187Z P2's game opened, pid 28640
+2026-12-26T07:33:29.7193105Z CHECK PASS: a: the launcher-hosted server has no test driver - no driver plugin in the server copy
+2026-12-26T07:33:30.2307106Z P1: combat state -> combat: state done status
+2026-12-26T07:33:30.7459809Z P2: combat state -> combat: state done status
+2026-12-26T07:33:30.7563374Z server: combat track on (written to the command file)
+2026-12-26T07:33:32.7599094Z server: dev status (written to the command file)
+2026-12-26T07:33:34.7758528Z server: dev rooms (written to the command file)
+2026-12-26T07:33:36.7823420Z server: dev give gold 100 (written to the command file)
+2026-12-26T07:33:38.7960315Z server: dev room fight (written to the command file)
+2026-12-26T07:33:40.8022027Z server: dev spawn ChrRat0_E 1 (written to the command file)
+2026-12-26T07:33:42.8168410Z server: dev freeze on (written to the command file)
+2026-12-26T07:33:44.8325866Z server: dev clear (written to the command file)
+2026-12-26T07:33:47.3599543Z P1: dev status -> dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:33:47.3605316Z CHECK PASS: b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev status' - dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:33:47.8679414Z P1: dev rooms -> dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:33:47.8685328Z CHECK PASS: b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev rooms' - dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:33:48.3831349Z P1: dev give gold 100 -> dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:33:48.3837737Z CHECK PASS: b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev give gold 100' - dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:33:48.8961814Z P1: dev room fight -> dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:33:48.8969036Z CHECK PASS: b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev room fight' - dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:33:49.4112958Z P1: dev spawn ChrRat0_E 1 -> dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:33:49.4118850Z CHECK PASS: b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev spawn ChrRat0_E 1' - dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:33:49.9223988Z P1: dev freeze on -> dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:33:49.9230089Z CHECK PASS: b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev freeze on' - dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:33:50.4372554Z P1: dev clear -> dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:33:50.4380540Z CHECK PASS: b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev clear' - dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:33:50.9506624Z P2: dev status -> dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:33:50.9512847Z CHECK PASS: b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev status' - dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:33:51.4668103Z P2: dev rooms -> dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:33:51.4674417Z CHECK PASS: b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev rooms' - dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:33:51.9855477Z P2: dev give gold 100 -> dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:33:51.9861745Z CHECK PASS: b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev give gold 100' - dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:33:52.4935422Z P2: dev room fight -> dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:33:52.4941124Z CHECK PASS: b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev room fight' - dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:33:53.0048630Z P2: dev spawn ChrRat0_E 1 -> dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:33:53.0054640Z CHECK PASS: b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev spawn ChrRat0_E 1' - dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:33:53.5169477Z P2: dev freeze on -> dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:33:53.5175121Z CHECK PASS: b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev freeze on' - dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:33:54.0553666Z P2: dev clear -> dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:33:54.0561222Z CHECK PASS: b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev clear' - dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:33:59.0665409Z CHECK PASS: a: nothing in the server reads the command file - the file still holds 'dev clear'; no trace, no record
+2026-12-26T07:33:59.0680863Z CHECK PASS: a: the server says nothing about the commands - 0 lines
+2026-12-26T07:33:59.5808124Z P1: combat state -> combat: state done status
+2026-12-26T07:34:00.1083974Z P2: combat state -> combat: state done status
+2026-12-26T07:34:00.1189244Z CHECK PASS: a: session unchanged - before: session.txt=28F1B54CE9C9 SaveData00.sav=6374B8A00848 A.sav=6374B8A00848 A.txt=23365EC61833 stage.sav=6374B8A00848 stage.txt=C94EBCA40FDB / after: session.txt=28F1B54CE9C9 SaveData00.sav=6374B8A00848 A.sav=6374B8A00848 A.txt=23365EC61833 stage.sav=6374B8A00848 stage.txt=C94EBCA40FDB
+2026-12-26T07:34:00.1204900Z CHECK PASS: a: world unchanged - before: 9ce5465be96643b880e5169430229c3f 2026-12-26T07:32:36.1588662Z state=run where=stg_0101_n / ma_0101_A_sta save=6374B8A00848 / after: 9ce5465be96643b880e5169430229c3f 2026-12-26T07:32:36.1588662Z state=run where=stg_0101_n / ma_0101_A_sta save=6374B8A00848
+2026-12-26T07:34:00.1225675Z CHECK PASS: b: P1 unchanged - before: combat: state status role=P1 dungeon=d0001 seed=851338028 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status / after: combat: state status role=P1 dungeon=d0001 seed=851338028 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status
+2026-12-26T07:34:00.1241433Z CHECK PASS: b: P2 unchanged - before: combat: state status role=solo dungeon=- room=town cleared=- enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status / after: combat: state status role=solo dungeon=- room=town cleared=- enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status
+2026-12-26T07:34:00.1301003Z CHECK PASS: a: nothing is recorded in any process - no combat.log
+2026-12-26T07:34:01.3756357Z status: Hosting slot server: ready - Ready for players | Steam: server online | P2: not here
+2026-12-26T07:34:01.3807232Z press: Stop Hosting
+2026-12-26T07:34:01.8273665Z press: Save & Quit
+2026-12-26T07:34:05.6459558Z press: Back
+2026-12-26T07:34:06.5992156Z press: Host Co-op
+2026-12-26T07:34:07.0216678Z press: slot 1
+2026-12-26T07:34:37.1562578Z status: Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online | P2: not here
+2026-12-26T07:34:37.1718190Z P1: lobby ...6753 created: friends only, 2 slots, for the co-op server
+2026-12-26T07:34:37.7037888Z P1: route status -> route: status lobby=...6753 members=1/2 serverLobby=True joining=0 attached=False named=...9179 says=...9179 target=...9179 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-26T07:34:37.7104007Z driver: access friend A yes
+2026-12-26T07:34:39.2585983Z log:  Access: P1 invited a player; 1 invited
+2026-12-26T07:34:39.4419959Z P2's game opened, pid 12556
+2026-12-26T07:34:57.2852934Z P2: route status -> route: status lobby=0 members=0/0 serverLobby=False joining=...6753 attached=False named=0 says=nothing target=...9179 where=Town0001 hosting=False playingOnline=False peer=0 access=NoSave world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,MapJump,held slotsSeen=[] tutorial=yes
+2026-12-26T07:34:58.3150171Z P2: route status -> route: status lobby=...6753 members=1/2 serverLobby=True joining=...6753 attached=True named=0 says=...9179 target=...9179 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-26T07:34:58.3263530Z driver: slots status
+2026-12-26T07:34:58.8433706Z slots: status slot1=P1 in1=True character1=1551884F540 slot2=A in2=True character2=1551884F2A0 separate=2 noahs=3 server=155173C27E0 colliders=0 connected=2 ready=True where=Town0001
+2026-12-26T07:35:01.8825376Z status: Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online | P2: not ready
+2026-12-26T07:35:01.8904935Z press: Start run
+2026-12-26T07:35:12.0347287Z log:  Room checkpoint: stg_0101_n/ma_0101_A_sta saved to slot 1: True; verified 17901 bytes, checkpoint A generation 1, stage backup; hits ignored 0, enemy turns skipped 37362, gold refused 0, pickups refused 0, put back at pin 0, coin and mana gathering refused 57286, gets refused 0
+2026-12-26T07:35:12.0379843Z driver: move status
+2026-12-26T07:35:12.5480817Z move: server p1=none accepted1=681 refused1=[from-another-room:230,look-from-another-room:17] p2=none accepted2=100 refused2=[from-another-room:231,look-from-another-room:18] own=0.000,0.025,Right noahs=1 place=ma_0101_A_sta/796719460
+2026-12-26T07:35:13.0630565Z P1: move status -> move: game me=P1 own=10.640,0.025,Right other=none noahs=1 place=/796719460 state=EnterStage free=False delay=0.070 colliders=0 clip=stand otherclip= testkeys=0 dropped=0 delivered=0
+2026-12-26T07:35:15.1169599Z P1: move status -> move: game me=P1 own=-2.000,0.025,Right other=-2.000,0.005,Right noahs=2 place=ma_0101_A_sta/796719460 state=Main free=True delay=0.070 colliders=0 clip=stand otherclip=stand testkeys=0 dropped=0 delivered=0
+2026-12-26T07:35:15.6429446Z P2: move status -> move: game me=P2 own=-2.000,0.025,Right other=-2.000,0.005,Right noahs=2 place=ma_0101_A_sta/796719460 state=Main free=True delay=0.170 colliders=0 clip=stand otherclip=stand testkeys=0 dropped=0 delivered=0
+2026-12-26T07:35:18.1761810Z P1: status -> diag dt=0.0166706 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:35:18.6920391Z P2: status -> diag dt=0.0166732 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:35:18.6934628Z ==== case b: the driver in all three, no combat-dev.txt ====
+2026-12-26T07:35:19.2164145Z P1: combat track on -> dev: combat: tracking on
+2026-12-26T07:35:19.7451522Z P2: combat track on -> dev: combat: tracking on
+2026-12-26T07:35:20.2561779Z server: combat track on -> dev: combat: tracking on
+2026-12-26T07:35:20.7782235Z P1: combat state -> combat: state done status
+2026-12-26T07:35:21.3040950Z P2: combat state -> combat: state done status
+2026-12-26T07:35:21.8191258Z server: combat state -> combat: state done status
+2026-12-26T07:35:22.3342907Z P1: dev status -> dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:35:22.3357338Z CHECK PASS: b: P1 refuses 'dev status' - dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:35:22.8638617Z P1: dev rooms -> dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:35:22.8652815Z CHECK PASS: b: P1 refuses 'dev rooms' - dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:35:23.3874064Z P1: dev give gold 100 -> dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:35:23.3886079Z CHECK PASS: b: P1 refuses 'dev give gold 100' - dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:35:23.9068711Z P1: dev room fight -> dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:35:23.9081172Z CHECK PASS: b: P1 refuses 'dev room fight' - dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:35:24.4334064Z P1: dev spawn ChrRat0_E 1 -> dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:35:24.4349447Z CHECK PASS: b: P1 refuses 'dev spawn ChrRat0_E 1' - dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:35:24.9664142Z P1: dev freeze on -> dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:35:24.9675621Z CHECK PASS: b: P1 refuses 'dev freeze on' - dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:35:25.4902480Z P1: dev clear -> dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:35:25.4919098Z CHECK PASS: b: P1 refuses 'dev clear' - dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:35:26.0210234Z P2: dev status -> dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:35:26.0222343Z CHECK PASS: b: P2 refuses 'dev status' - dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:35:26.5516707Z P2: dev rooms -> dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:35:26.5538710Z CHECK PASS: b: P2 refuses 'dev rooms' - dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:35:27.0815047Z P2: dev give gold 100 -> dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:35:27.0828370Z CHECK PASS: b: P2 refuses 'dev give gold 100' - dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:35:27.6042831Z P2: dev room fight -> dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:35:27.6048175Z CHECK PASS: b: P2 refuses 'dev room fight' - dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:35:28.1141566Z P2: dev spawn ChrRat0_E 1 -> dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:35:28.1146587Z CHECK PASS: b: P2 refuses 'dev spawn ChrRat0_E 1' - dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:35:28.6330882Z P2: dev freeze on -> dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:35:28.6335996Z CHECK PASS: b: P2 refuses 'dev freeze on' - dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:35:29.1482822Z P2: dev clear -> dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:35:29.1488766Z CHECK PASS: b: P2 refuses 'dev clear' - dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:35:29.6614119Z server: dev status -> dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:35:29.6619572Z CHECK PASS: b: server refuses 'dev status' - dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:35:30.1726300Z server: dev rooms -> dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:35:30.1733495Z CHECK PASS: b: server refuses 'dev rooms' - dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:35:30.6900182Z server: dev give gold 100 -> dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:35:30.6905416Z CHECK PASS: b: server refuses 'dev give gold 100' - dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:35:31.2012187Z server: dev room fight -> dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:35:31.2016863Z CHECK PASS: b: server refuses 'dev room fight' - dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:35:31.7181390Z server: dev spawn ChrRat0_E 1 -> dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:35:31.7186787Z CHECK PASS: b: server refuses 'dev spawn ChrRat0_E 1' - dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:35:32.2295692Z server: dev freeze on -> dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:35:32.2303779Z CHECK PASS: b: server refuses 'dev freeze on' - dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:35:32.7445136Z server: dev clear -> dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:35:32.7450346Z CHECK PASS: b: server refuses 'dev clear' - dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:35:38.2637912Z P1: combat state -> combat: state done status
+2026-12-26T07:35:38.2667552Z CHECK PASS: b: P1 state unchanged - before: combat: state status role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=True | combat: state done status / after: combat: state status role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=True | combat: state done status
+2026-12-26T07:35:38.7805504Z P2: combat state -> combat: state done status
+2026-12-26T07:35:38.7820029Z CHECK PASS: b: P2 state unchanged - before: combat: state status role=P2 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=True | combat: state done status / after: combat: state status role=P2 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=True | combat: state done status
+2026-12-26T07:35:39.2979475Z server: combat state -> combat: state done status
+2026-12-26T07:35:39.2990054Z CHECK PASS: b: server state unchanged - before: combat: state status role=server dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=True | combat: state done status / after: combat: state status role=server dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=True | combat: state done status
+2026-12-26T07:35:39.8154799Z P1: combat track off -> dev: combat: tracking off after 8 lines
+2026-12-26T07:35:40.3295322Z P2: combat track off -> dev: combat: tracking off after 9 lines
+2026-12-26T07:35:40.8461904Z server: combat track off -> dev: combat: tracking off after 6 lines
+2026-12-26T07:35:40.8571028Z CHECK PASS: b: nothing forced in P1's record - 0 forced lines
+2026-12-26T07:35:40.8584495Z CHECK PASS: b: nothing forced in P2's record - 0 forced lines
+2026-12-26T07:35:40.8594983Z CHECK PASS: b: nothing forced in server's record - 0 forced lines
+2026-12-26T07:35:40.8650764Z ==== case c: opted in ====
+2026-12-26T07:35:41.3827259Z P1: combat track on -> dev: combat: tracking on
+2026-12-26T07:35:41.8992765Z P2: combat track on -> dev: combat: tracking on
+2026-12-26T07:35:42.4111285Z server: combat track on -> dev: combat: tracking on
+2026-12-26T07:35:43.1938548Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 noah=-2.00,0.02 view=-5.32..5.32,-1.49..4.49 inview=1 follows=noah
+2026-12-26T07:35:43.7079635Z P2: combat address -> combat: address role=P2 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 noah=-2.00,0.02 view=-5.32..5.32,-1.49..4.49 inview=1 follows=noah
+2026-12-26T07:35:43.7098263Z driver: combat address
+2026-12-26T07:35:44.2314190Z captured start: rooms P1 stg_0101_n/ma_0101_A_sta/6, P2 stg_0101_n/ma_0101_A_sta/6, server stg_0101_n/ma_0101_A_sta/6
+2026-12-26T07:35:45.7638614Z P1: status -> diag dt=0.0166524 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:35:47.3019680Z P1: status -> diag dt=0.0166945 main=Off battle=On started=True loading=False free=False fade=False event=False state=Get force=False
+2026-12-26T07:35:50.3471942Z P1: status -> diag dt=0.0166602 main=Off battle=On started=True loading=False free=False fade=False event=False state=Get force=False
+2026-12-26T07:35:53.4066027Z P1: status -> diag dt=0.0167559 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:35:53.4142038Z P1: Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]
+2026-12-26T07:35:54.9461811Z P2: status -> diag dt=0.0166648 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:35:56.4857155Z P2: status -> diag dt=0.0166961 main=Off battle=On started=True loading=False free=False fade=False event=False state=Get force=False
+2026-12-26T07:35:59.5357172Z P2: status -> diag dt=0.0166664 main=Off battle=On started=True loading=False free=False fade=False event=False state=Get force=False
+2026-12-26T07:36:02.5955062Z P2: status -> diag dt=0.0166667 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:36:02.5987588Z P2: Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]
+2026-12-26T07:36:03.1118616Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 noah=0.60,0.03 view=-5.32..5.32,-1.50..4.49 inview=1 follows=noah
+2026-12-26T07:36:03.6340852Z P1: walk door 30 -> walk: to door_1 at 5.0,-1.0
+2026-12-26T07:36:36.9886197Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 noah=4.38,0.02 view=-5.32..5.32,-1.50..4.49 inview=1 follows=noah
+2026-12-26T07:36:37.5040177Z P2: combat address -> combat: address role=P2 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 noah=0.60,0.03 view=-5.32..5.32,-1.49..4.49 inview=1 follows=noah
+2026-12-26T07:36:38.0179803Z server: combat address -> combat: address role=server dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 noah=0.00,0.02 view=-6.17..6.17,-1.49..4.49 inview=1 follows=noah
+2026-12-26T07:36:38.0232523Z FINDING: P1 walking to a door from stg_0101_n/ma_0101_A_sta/6: walk: did not get through door_1; at 4.4,2.8; 1 refused exits on record; left the room: nobody. The solo fight left through a door at once
+2026-12-26T07:36:38.5488022Z P1: combat mark travel -> combat: marked 1
+2026-12-26T07:36:39.0648016Z P2: combat mark travel -> combat: marked 1
+2026-12-26T07:36:39.5765581Z server: dev room fight -> dev: done room key=0 map=ma_0101_C_02_01
+2026-12-26T07:36:39.5771480Z CHECK PASS: c: the server moves to a fight room - dev: done room key=0 map=ma_0101_C_02_01
+2026-12-26T07:36:40.0880275Z server: combat address -> combat: address role=server dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 noah=0.00,0.02 view=-6.17..6.17,-1.49..4.49 inview=1 follows=noah
+2026-12-26T07:36:42.1326775Z server: combat address -> combat: address role=server dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0 noah=-0.00,4.53 view=-6.15..6.19,2.33..8.32 inview=1 follows=noah
+2026-12-26T07:36:42.6476231Z server: combat address -> combat: address role=server dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0 noah=-0.00,4.53 view=-5.24..7.11,2.33..8.32 inview=1 follows=noah
+2026-12-26T07:36:43.1727297Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 noah=1.25,0.62 view=-5.32..5.32,-1.49..4.49 inview=1 follows=noah
+2026-12-26T07:36:43.6940843Z P1: status -> diag dt=0.016681 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:36:46.2219416Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 noah=1.25,0.11 view=-5.32..5.32,-1.50..4.49 inview=1 follows=noah
+2026-12-26T07:36:46.7488157Z P1: status -> diag dt=0.0166544 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:36:49.2696266Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 noah=1.25,0.02 view=-5.32..5.32,-1.50..4.49 inview=1 follows=noah
+2026-12-26T07:36:49.7870142Z P1: status -> diag dt=0.0193452 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:36:52.3248630Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 noah=1.25,0.02 view=-5.32..5.32,-1.50..4.49 inview=1 follows=noah
+2026-12-26T07:36:52.8366457Z P1: status -> diag dt=0.016684 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:36:55.3648606Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0 noah=1.51,0.02 view=-2.81..7.83,-1.50..4.49 inview=1 follows=noah
+2026-12-26T07:36:55.8888875Z P2: combat address -> combat: address role=P2 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0 noah=1.51,0.02 view=-2.81..7.83,-1.50..4.49 inview=1 follows=noah
+2026-12-26T07:36:56.4207136Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0 noah=1.51,-0.06 view=-2.80..7.83,-1.47..4.51 inview=1 follows=noah
+2026-12-26T07:36:56.9370695Z P2: combat address -> combat: address role=P2 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0 noah=3.05,0.02 view=-1.98..8.66,-1.51..4.47 inview=1 follows=noah
+2026-12-26T07:36:57.4483592Z server: combat address -> combat: address role=server dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0 noah=0.01,4.53 view=-5.17..7.17,2.33..8.32 inview=1 follows=noah
+2026-12-26T07:36:57.4494169Z CHECK PASS: c: all three are in one fight room by its full address - dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0
+2026-12-26T07:36:57.9696442Z P1: status -> diag dt=0.0171431 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:36:58.4988130Z P2: status -> diag dt=0.0166154 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:37:01.2915036Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0 noah=4.61,0.02 view=0.29..10.93,-1.51..4.47 inview=1 follows=noah
+2026-12-26T07:37:01.8201998Z P2: combat address -> combat: address role=P2 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0 noah=4.60,0.02 view=0.28..10.92,-1.49..4.50 inview=1 follows=noah
+2026-12-26T07:37:01.8220513Z driver: combat address
+2026-12-26T07:37:02.3365415Z captured fight-start: rooms P1 stg_0101_n/ma_0101_C_02_01/0, P2 stg_0101_n/ma_0101_C_02_01/0, server stg_0101_n/ma_0101_C_02_01/0
+2026-12-26T07:37:11.7013631Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0 noah=0.00,0.02 view=-6.31..4.33,-1.50..4.49 inview=1 follows=noah
+2026-12-26T07:37:12.2334345Z P2: combat address -> combat: address role=P2 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0 noah=1.21,0.02 view=-4.38..6.26,-1.50..4.48 inview=1 follows=noah
+2026-12-26T07:37:12.2350414Z driver: combat address
+2026-12-26T07:37:12.7544695Z captured fight: rooms P1 stg_0101_n/ma_0101_C_02_01/0, P2 stg_0101_n/ma_0101_C_02_01/0, server stg_0101_n/ma_0101_C_02_01/0
+2026-12-26T07:37:13.9579332Z fight: both games call the room clear
+2026-12-26T07:37:19.5385623Z P1: status -> diag dt=0.0166681 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:37:20.1184607Z P2: status -> diag dt=0.0166604 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:37:20.4671439Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0 noah=-0.62,0.02 view=-4.94..5.70,-1.49..4.50 inview=1 follows=noah
+2026-12-26T07:37:21.0346853Z P2: combat address -> combat: address role=P2 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0 noah=0.64,0.02 view=-5.68..4.95,-1.49..4.50 inview=1 follows=noah
+2026-12-26T07:37:21.0388282Z driver: combat address
+2026-12-26T07:37:21.5693544Z captured after-fight: rooms P1 stg_0101_n/ma_0101_C_02_01/0, P2 stg_0101_n/ma_0101_C_02_01/0, server stg_0101_n/ma_0101_C_02_01/0
+2026-12-26T07:37:22.1637204Z P1: walk door 30 -> walk: to door_3 at 11.0,0.0
+2026-12-26T07:38:00.3820251Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0 noah=10.42,0.02 view=1.86..12.50,-1.49..4.50 inview=1 follows=noah
+2026-12-26T07:38:00.9300231Z P2: combat address -> combat: address role=P2 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0 noah=0.64,0.02 view=-5.68..4.95,-1.49..4.50 inview=1 follows=noah
+2026-12-26T07:38:01.4505160Z server: combat address -> combat: address role=server dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0 noah=-0.01,4.53 view=-5.17..7.17,2.33..8.32 inview=1 follows=noah
+2026-12-26T07:38:01.4520703Z FINDING: room exit: walk: did not get through door_3; at 10.4,1.2; then P1 stg_0101_n/ma_0101_C_02_01/0, P2 stg_0101_n/ma_0101_C_02_01/0, server stg_0101_n/ma_0101_C_02_01/0
+2026-12-26T07:38:02.0001988Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0 noah=10.42,0.02 view=1.86..12.50,-1.49..4.50 inview=1 follows=noah
+2026-12-26T07:38:02.5326253Z P1: exit at -> exit: now x=10.42 y=0.02 state=Stand control=Stand wall=0 ground=1 view=1.86..12.50 inview=1
+2026-12-26T07:38:02.5333328Z FINDING: P1 at the refused exit of stg_0101_n/ma_0101_C_02_01/0: held at x=10.42 before door_3, asked for at x=10.54; x=10.42 y=0.02 state=Stand control=Stand wall=0 ground=1 view=1.86..12.50 inview=1
+2026-12-26T07:38:03.0764847Z P1: combat track off -> dev: combat: tracking off after 591 lines
+2026-12-26T07:38:03.6226449Z P2: combat track off -> dev: combat: tracking off after 230 lines
+2026-12-26T07:38:04.1313333Z server: combat track off -> dev: combat: tracking off after 116 lines
+2026-12-26T07:38:04.6997460Z P1: status -> diag dt=0.0166673 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:38:05.2478100Z P2: status -> diag dt=0.0166633 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:38:05.7928461Z P1: combat track on -> dev: combat: tracking on
+2026-12-26T07:38:06.3307488Z P2: combat track on -> dev: combat: tracking on
+2026-12-26T07:38:06.8438016Z server: combat track on -> dev: combat: tracking on
+2026-12-26T07:38:07.3558473Z server: combat address -> combat: address role=server dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0 noah=-0.00,4.53 view=-5.17..7.17,2.33..8.32 inview=1 follows=noah
+2026-12-26T07:38:07.9211354Z P1: combat mark travel -> combat: marked 2
+2026-12-26T07:38:08.4573129Z P2: combat mark travel -> combat: marked 2
+2026-12-26T07:38:08.9738308Z server: dev room fight -> dev: done room key=1 map=ma_0101_A_02_01
+2026-12-26T07:38:08.9743693Z CHECK PASS: c: dev room on the server - dev: done room key=1 map=ma_0101_A_02_01
+2026-12-26T07:38:09.4878082Z server: combat address -> combat: address role=server dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_02_01 key=1 room=stg_0101_n/ma_0101_A_02_01/1 noah=-0.01,4.53 view=-5.18..7.17,1.80..7.78 inview=1 follows=noah
+2026-12-26T07:38:10.0108274Z server: combat address -> combat: address role=server dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_02_01 key=1 room=stg_0101_n/ma_0101_A_02_01/1 noah=-5.50,0.02 view=-8.50..3.85,-1.50..4.48 inview=1 follows=noah
+2026-12-26T07:38:10.5576317Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0 noah=10.42,0.02 view=1.86..12.50,-1.49..4.50 inview=1 follows=noah
+2026-12-26T07:38:11.1103586Z P1: status -> diag dt=0.0167286 main=Off battle=On started=True loading=False free=False fade=False event=True state=Event force=False
+2026-12-26T07:38:11.6476899Z P1: status -> diag dt=0.0166714 main=Off battle=On started=True loading=False free=False fade=False event=True state=Event force=False
+2026-12-26T07:38:16.7214579Z P1: status -> diag dt=0 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:38:19.2885550Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_02_01 key=1 room=stg_0101_n/ma_0101_A_02_01/1 noah=4.61,0.02 view=-2.14..8.50,-1.49..4.49 inview=1 follows=noah
+2026-12-26T07:38:19.8395701Z P2: combat address -> combat: address role=P2 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_02_01 key=1 room=stg_0101_n/ma_0101_A_02_01/1 noah=4.61,0.02 view=-2.14..8.50,-1.50..4.49 inview=1 follows=noah
+2026-12-26T07:38:23.4069816Z P1: combat mark all -> combat: marked 3
+2026-12-26T07:38:23.9503627Z P2: combat mark all -> combat: marked 3
+2026-12-26T07:38:24.4739095Z server: dev freeze on -> dev: done freeze on
+2026-12-26T07:38:24.4745302Z CHECK PASS: c: dev freeze on the server - dev: done freeze on
+2026-12-26T07:38:25.5341354Z P1: combat state -> combat: state done status
+2026-12-26T07:38:26.0942942Z P2: combat state -> combat: state done status
+2026-12-26T07:38:26.6145232Z server: combat state -> combat: state done status
+2026-12-26T07:38:30.1940853Z P1: combat state -> combat: state done status
+2026-12-26T07:38:30.7514950Z P2: combat state -> combat: state done status
+2026-12-26T07:38:31.2695777Z server: combat state -> combat: state done status
+2026-12-26T07:38:31.2708653Z CHECK PASS: c: freeze holds the server's room still - combat: state status enemy h=26.1 name=Pfb_ChrThi0_E chara=ChrThi0_E_01 hp=200 pos=0.00,0.01; combat: state status enemy h=18.1#2 name=Pfb_ChrRat0_E chara=ChrRat0_E hp=20 pos=1.50,2.31; combat: state status enemy h=17.1#2 name=Pfb_ChrRat0_E chara=ChrRat0_E hp=20 pos=-1.50,2.31; combat: state status enemy h=20.1 name=Pfb_ChrVgl0_E chara=ChrVgl0_E hp=30 pos=2.50,0.01; combat: state status enemy h=23.1 name=Pfb_ChrVgl0_E chara=ChrVgl0_E hp=30 pos=-2.50,0.01 / combat: state status enemy h=26.1 name=Pfb_ChrThi0_E chara=ChrThi0_E_01 hp=200 pos=0.00,0.01; combat: state status enemy h=18.1#2 name=Pfb_ChrRat0_E chara=ChrRat0_E hp=20 pos=1.50,2.31; combat: state status enemy h=17.1#2 name=Pfb_ChrRat0_E chara=ChrRat0_E hp=20 pos=-1.50,2.31; combat: state status enemy h=20.1 name=Pfb_ChrVgl0_E chara=ChrVgl0_E hp=30 pos=2.50,0.01; combat: state status enemy h=23.1 name=Pfb_ChrVgl0_E chara=ChrVgl0_E hp=30 pos=-2.50,0.01
+2026-12-26T07:38:31.2714442Z FINDING: server freeze: P1's enemies went on moving
+2026-12-26T07:38:31.2719994Z FINDING: server freeze: P2's enemies went on moving
+2026-12-26T07:38:31.7900267Z server: dev freeze off -> dev: done freeze off
+2026-12-26T07:38:31.7907770Z CHECK PASS: c: dev freeze off - dev: done freeze off
+2026-12-26T07:38:32.3465054Z P1: combat mark all -> combat: marked 4
+2026-12-26T07:38:32.8902229Z P2: combat mark all -> combat: marked 4
+2026-12-26T07:38:33.4052265Z server: combat mark all -> combat: marked 5
+2026-12-26T07:38:33.9574657Z P1: dev freeze on -> dev: done freeze on
+2026-12-26T07:38:34.5022502Z P2: dev freeze on -> dev: done freeze on
+2026-12-26T07:38:35.0445528Z P2: status -> diag dt=0 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:38:35.5916856Z P2: combat address -> combat: address role=P2 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_02_01 key=1 room=stg_0101_n/ma_0101_A_02_01/1 noah=6.39,0.03 view=-2.14..8.50,-1.51..4.47 inview=1 follows=noah
+2026-12-26T07:38:36.1437230Z P1: combat mark all -> combat: marked 6
+2026-12-26T07:38:36.6544883Z server: combat mark all -> combat: marked 6
+2026-12-26T07:38:39.7893101Z P2: dev clear -> dev: done clear 4 enemies
+2026-12-26T07:38:39.7899094Z CHECK PASS: c: dev clear in P2 - dev: done clear 4 enemies
+2026-12-26T07:38:40.3396106Z P1: status -> diag dt=0 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:38:40.8927661Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_02_01 key=1 room=stg_0101_n/ma_0101_A_02_01/1 noah=6.39,0.03 view=-2.16..8.48,-1.56..4.43 inview=1 follows=noah
+2026-12-26T07:38:41.4340211Z P2: combat mark all -> combat: marked 7
+2026-12-26T07:38:41.9517141Z server: combat mark all -> combat: marked 7
+2026-12-26T07:38:45.0788908Z P1: dev clear -> dev: done clear 4 enemies
+2026-12-26T07:38:45.0795389Z CHECK PASS: c: dev clear in P1 - dev: done clear 4 enemies
+2026-12-26T07:38:45.6303924Z P1: dev freeze off -> dev: done freeze off
+2026-12-26T07:38:46.1844919Z P2: dev freeze off -> dev: done freeze off
+2026-12-26T07:38:46.7459264Z P1: combat mark all -> combat: marked 9
+2026-12-26T07:38:47.2936288Z P2: combat mark all -> combat: marked 9
+2026-12-26T07:38:47.8037325Z server: dev spawn ChrThi0_E_01:AI_Thi0_01 1 -> dev: done spawn h=30.1 name=Pfb_ChrThi0_E hp=200 at=3.00,0.52 state=Poped after 0 frames
+2026-12-26T07:38:47.8043044Z CHECK PASS: c: dev spawn on the server - dev: done spawn h=30.1 name=Pfb_ChrThi0_E hp=200 at=3.00,0.52 state=Poped after 0 frames
+2026-12-26T07:38:50.8079692Z FINDING: server dev spawn: P1's record has 0 such enemy
+2026-12-26T07:38:50.8097536Z FINDING: server dev spawn: P2's record has 0 such enemy
+2026-12-26T07:38:51.3680050Z P1: combat mark all -> combat: marked 10
+2026-12-26T07:38:51.9151495Z P2: combat mark all -> combat: marked 10
+2026-12-26T07:38:54.9948376Z server: dev clear -> dev: done clear 6 enemies
+2026-12-26T07:38:54.9953865Z CHECK PASS: c: dev clear on the server - dev: done clear 6 enemies
+2026-12-26T07:39:00.8351607Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_02_01 key=1 room=stg_0101_n/ma_0101_A_02_01/1 noah=6.39,0.03 view=-2.14..8.50,-1.51..4.48 inview=1 follows=noah
+2026-12-26T07:39:01.3956775Z P2: combat address -> combat: address role=P2 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_02_01 key=1 room=stg_0101_n/ma_0101_A_02_01/1 noah=6.39,0.03 view=-2.14..8.50,-1.49..4.49 inview=1 follows=noah
+2026-12-26T07:39:01.3975751Z driver: combat address
+2026-12-26T07:39:01.9185719Z captured dev-clear: rooms P1 stg_0101_n/ma_0101_A_02_01/1, P2 stg_0101_n/ma_0101_A_02_01/1, server stg_0101_n/ma_0101_A_02_01/1
+2026-12-26T07:39:02.4762164Z P1: dev items -> dev: done items 223
+2026-12-26T07:39:03.0337478Z P1: dev passives -> dev: done passives 660
+2026-12-26T07:39:03.6659067Z P1: combat state -> combat: state done status
+2026-12-26T07:39:04.2550463Z P2: combat state -> combat: state done status
+2026-12-26T07:39:04.7854339Z server: combat state -> combat: state done status
+2026-12-26T07:39:05.3481382Z P2: combat mark all -> combat: marked 11
+2026-12-26T07:39:05.8619214Z server: combat mark all -> combat: marked 10
+2026-12-26T07:39:06.4601395Z P1: dev give gold 100 -> dev: done give gold 100 x1 before [gold=230 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0] after [gold=330 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0] changed=True
+2026-12-26T07:39:06.4608523Z CHECK PASS: c: dev give gold 100 in P1 - dev: done give gold 100 x1 before [gold=230 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0] after [gold=330 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0] changed=True
+2026-12-26T07:39:10.0667769Z P1: combat state -> combat: state done status
+2026-12-26T07:39:10.6539609Z P2: combat state -> combat: state done status
+2026-12-26T07:39:11.1874738Z server: combat state -> combat: state done status
+2026-12-26T07:39:11.1887969Z FINDING: give gold 100 in P1: gold P1 230 -> 330, P2 230 -> 230, server 0 -> 0
+2026-12-26T07:39:11.7758248Z P1: status -> diag dt=0.0165736 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:39:12.3846649Z P1: combat state -> combat: state done status
+2026-12-26T07:39:12.9641536Z P2: combat state -> combat: state done status
+2026-12-26T07:39:13.4846351Z server: combat state -> combat: state done status
+2026-12-26T07:39:14.0388682Z P2: combat mark all -> combat: marked 12
+2026-12-26T07:39:14.5484302Z server: combat mark all -> combat: marked 11
+2026-12-26T07:39:15.1274300Z P1: dev give item mat0001 -> dev: done give item mat0001 x1 before [gold=330 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0] after [gold=330 keys=0 potions=0/0 items=1:1 mana=0 accessories=0 crystals=0] changed=True
+2026-12-26T07:39:15.1280201Z CHECK PASS: c: dev give item mat0001 in P1 - dev: done give item mat0001 x1 before [gold=330 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0] after [gold=330 keys=0 potions=0/0 items=1:1 mana=0 accessories=0 crystals=0] changed=True
+2026-12-26T07:39:18.7160735Z P1: status -> diag dt=0.0166696 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:39:19.3052937Z P1: combat state -> combat: state done status
+2026-12-26T07:39:19.8848871Z P2: combat state -> combat: state done status
+2026-12-26T07:39:20.4200541Z server: combat state -> combat: state done status
+2026-12-26T07:39:21.0315035Z P2: combat mark all -> combat: marked 13
+2026-12-26T07:39:21.5579528Z server: combat mark all -> combat: marked 12
+2026-12-26T07:39:22.2742767Z P1: dev give passive ps_cr_001 -> dev: done give passive ps_cr_001 passiveId=ps_icr0001 held=True count=0->3
+2026-12-26T07:39:22.2756434Z CHECK PASS: c: dev give passive ps_cr_001 in P1 - dev: done give passive ps_cr_001 passiveId=ps_icr0001 held=True count=0->3
+2026-12-26T07:39:26.0427526Z P1: status -> diag dt=0.0166606 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:39:26.8751844Z P1: combat state -> combat: state done status
+2026-12-26T07:39:27.6397623Z P2: combat state -> combat: state done status
+2026-12-26T07:39:28.2175298Z server: combat state -> combat: state done status
+2026-12-26T07:39:28.9803767Z P1: combat mark all -> combat: marked 14
+2026-12-26T07:39:29.6458559Z P2: combat mark all -> combat: marked 14
+2026-12-26T07:39:30.1772496Z server: dev give gold 50 -> dev: refused: the server's Noah takes no gold
+2026-12-26T07:39:30.1787743Z CHECK PASS: c: the server's own Noah is given no gold (the server's rule) - dev: refused: the server's Noah takes no gold
+2026-12-26T07:39:31.2422105Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_02_01 key=1 room=stg_0101_n/ma_0101_A_02_01/1 noah=6.39,0.03 view=-2.14..8.50,-1.51..4.48 inview=1 follows=noah
+2026-12-26T07:39:31.3434210Z P2: combat address -> combat: address role=P2 dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_02_01 key=1 room=stg_0101_n/ma_0101_A_02_01/1 noah=6.39,0.03 view=-2.14..8.50,-1.49..4.49 inview=1 follows=noah
+2026-12-26T07:39:31.3481544Z driver: combat address
+2026-12-26T07:39:31.8827365Z captured end: rooms P1 stg_0101_n/ma_0101_A_02_01/1, P2 stg_0101_n/ma_0101_A_02_01/1, server stg_0101_n/ma_0101_A_02_01/1
+2026-12-26T07:39:32.7030757Z P1: combat track off -> dev: combat: tracking off after 160 lines
+2026-12-26T07:39:33.3507425Z P2: combat track off -> dev: combat: tracking off after 161 lines
+2026-12-26T07:39:33.8750419Z server: combat track off -> dev: combat: tracking off after 113 lines
+2026-12-26T07:39:34.6600691Z P1: dev give gold 1 -> dev: refused: no combat-dev.txt beside the command file (dev give gold 1)
+2026-12-26T07:39:34.6615333Z CHECK PASS: c: P1 refuses again once the opt-in file is gone - dev: refused: no combat-dev.txt beside the command file (dev give gold 1)
+2026-12-26T07:39:35.3402442Z P2: dev give gold 1 -> dev: refused: no combat-dev.txt beside the command file (dev give gold 1)
+2026-12-26T07:39:35.3414249Z CHECK PASS: c: P2 refuses again once the opt-in file is gone - dev: refused: no combat-dev.txt beside the command file (dev give gold 1)
+2026-12-26T07:39:35.8663552Z server: dev give gold 1 -> dev: refused: no combat-dev.txt beside the command file (dev give gold 1)
+2026-12-26T07:39:35.8680453Z CHECK PASS: c: server refuses again once the opt-in file is gone - dev: refused: no combat-dev.txt beside the command file (dev give gold 1)
+2026-12-26T07:39:36.0370134Z CHECK PASS: c: P1's fight record is whole and marks what was forced - {"hitsOnPlayers":4,"heals":0,"naturalClears":1,"targets":9,"reactions":18,"forcedClears":0,"forcedKills":0,"naturalKills":9,"enemyAttacks":4,"spawns":25,"enemyOtherActions":0,"naturalExits":2,"naturalDrops":10,"events":591,"hitsOnEnemies":20,"hurt":3,"removed":0,"forcedExits":1,"reusedLives":2,"forcedDrops":0}
+2026-12-26T07:39:36.0670353Z CHECK PASS: c: P2's fight record is whole and marks what was forced - {"hitsOnPlayers":4,"heals":0,"naturalClears":1,"targets":9,"reactions":19,"forcedClears":0,"forcedKills":0,"naturalKills":9,"enemyAttacks":4,"spawns":25,"enemyOtherActions":0,"naturalExits":0,"naturalDrops":13,"events":230,"hitsOnEnemies":21,"hurt":3,"removed":0,"forcedExits":1,"reusedLives":2,"forcedDrops":0}
+2026-12-26T07:39:36.0766918Z CHECK PASS: c: server's fight record is whole and marks what was forced - {"hitsOnPlayers":0,"heals":0,"naturalClears":0,"targets":0,"reactions":0,"forcedClears":0,"forcedKills":0,"naturalKills":0,"enemyAttacks":0,"spawns":7,"enemyOtherActions":0,"naturalExits":0,"naturalDrops":0,"events":116,"hitsOnEnemies":0,"hurt":0,"removed":0,"forcedExits":1,"reusedLives":0,"forcedDrops":0}
+2026-12-26T07:39:36.1232872Z CHECK PASS: c: P1's dev record is whole and marks what was forced - {"hitsOnPlayers":5,"heals":0,"naturalClears":0,"targets":5,"reactions":5,"forcedClears":1,"forcedKills":4,"naturalKills":0,"enemyAttacks":6,"spawns":21,"enemyOtherActions":2,"naturalExits":0,"naturalDrops":0,"events":160,"hitsOnEnemies":0,"hurt":5,"removed":1,"forcedExits":1,"reusedLives":2,"forcedDrops":3}
+2026-12-26T07:39:36.1436215Z CHECK PASS: c: P2's dev record is whole and marks what was forced - {"hitsOnPlayers":5,"heals":0,"naturalClears":0,"targets":5,"reactions":5,"forcedClears":1,"forcedKills":4,"naturalKills":0,"enemyAttacks":6,"spawns":21,"enemyOtherActions":2,"naturalExits":0,"naturalDrops":0,"events":161,"hitsOnEnemies":0,"hurt":5,"removed":1,"forcedExits":1,"reusedLives":2,"forcedDrops":4}
+2026-12-26T07:39:36.1565014Z CHECK PASS: c: server's dev record is whole and marks what was forced - {"hitsOnPlayers":0,"heals":0,"naturalClears":0,"targets":0,"reactions":0,"forcedClears":1,"forcedKills":6,"naturalKills":0,"enemyAttacks":0,"spawns":13,"enemyOtherActions":3,"naturalExits":0,"naturalDrops":0,"events":113,"hitsOnEnemies":0,"hurt":0,"removed":5,"forcedExits":1,"reusedLives":2,"forcedDrops":5}
+2026-12-26T07:39:36.1747228Z CHECK PASS: c: nothing in P1's record counts as natural once something was forced - 15 forced lines, 0 natural
+2026-12-26T07:39:36.1774758Z CHECK PASS: c: nothing in P2's record counts as natural once something was forced - 15 forced lines, 0 natural
+2026-12-26T07:39:36.1797160Z CHECK PASS: c: nothing in server's record counts as natural once something was forced - 14 forced lines, 0 natural
+2026-12-26T07:39:36.2834627Z FINDING: c: P1's driver found its command file held 1 times and read it at the next look
+2026-12-26T07:39:37.1605653Z status: Hosting slot server: ready - Ready for players | Steam: server online | P2: not ready
+2026-12-26T07:39:37.1664860Z press: Stop Hosting
+2026-12-26T07:39:37.6433300Z press: Save & Quit
+2026-12-26T07:39:40.8415661Z press: Back
+2026-12-26T07:39:44.2663666Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-26T07:39:44.5905743Z RESULT: VERIFIED

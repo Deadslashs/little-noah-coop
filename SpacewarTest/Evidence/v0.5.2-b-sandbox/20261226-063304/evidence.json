@@ -1,0 +1,242 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-26T06:34:59.3348633Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "D5C20444F05051740AA73DF620AFF7870F42A20A10C556DF97CAA62907A00F33",
+    "noahCoopShort": "D5C20444F050",
+    "testDriverSha256": "9293F5E034B6FDE57285F166E93CE7F940D1EE6D9230AF50B35B1AB8B71301B7",
+    "testDriverShort": "9293F5E034B6",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 41312,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-26T06:33:06.1449217Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 27948,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T06:33:41.0474053Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 12104,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T06:33:54.5378496Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261226-063304 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Developer commands do nothing in normal hosting or without the opt-in file; opted in, one server and two games record a co-op fight, with everything forced marked in each record."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "6A61B1E44E7A",
+      "noahCoop": "D5C20444F050",
+      "driver": "9293F5E034B6"
+    },
+    "saves": {
+      "a": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "3F5F448CBB1A",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      }
+    },
+    "checks": [
+      {
+        "check": "a: the launcher-hosted server has no test driver",
+        "passed": true,
+        "detail": "no driver plugin in the server copy"
+      },
+      {
+        "check": "a: P1 refuses 'dev status'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev status)"
+      },
+      {
+        "check": "a: P1 refuses 'dev rooms'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev rooms)"
+      },
+      {
+        "check": "a: P1 refuses 'dev give gold 100'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev give gold 100)"
+      },
+      {
+        "check": "a: P1 refuses 'dev room fight'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev room fight)"
+      },
+      {
+        "check": "a: P1 refuses 'dev spawn ChrRat0_E 1'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)"
+      },
+      {
+        "check": "a: P1 refuses 'dev freeze on'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev freeze on)"
+      },
+      {
+        "check": "a: P1 refuses 'dev clear'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev clear)"
+      },
+      {
+        "check": "a: P2 refuses 'dev status'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev status)"
+      },
+      {
+        "check": "a: P2 refuses 'dev rooms'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev rooms)"
+      },
+      {
+        "check": "a: P2 refuses 'dev give gold 100'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev give gold 100)"
+      },
+      {
+        "check": "a: P2 refuses 'dev room fight'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev room fight)"
+      },
+      {
+        "check": "a: P2 refuses 'dev spawn ChrRat0_E 1'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)"
+      },
+      {
+        "check": "a: P2 refuses 'dev freeze on'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev freeze on)"
+      },
+      {
+        "check": "a: P2 refuses 'dev clear'",
+        "passed": true,
+        "detail": "dev: refused: no combat-dev.txt beside the command file (dev clear)"
+      },
+      {
+        "check": "a: nothing in the server reads the command file",
+        "passed": true,
+        "detail": "the file still holds 'dev clear'; no trace, no record"
+      },
+      {
+        "check": "a: the server says nothing about the commands",
+        "passed": true,
+        "detail": "0 lines"
+      },
+      {
+        "check": "a: session unchanged",
+        "passed": true,
+        "detail": "before: session.txt=4A9B3FCB462A SaveData00.sav=3F5F448CBB1A A.sav=3F5F448CBB1A A.txt=31F4DC874D0C stage.sav=3F5F448CBB1A stage.txt=A66CE922C49B / after: session.txt=4A9B3FCB462A SaveData00.sav=3F5F448CBB1A A.sav=3F5F448CBB1A A.txt=31F4DC874D0C stage.sav=3F5F448CBB1A stage.txt=A66CE922C49B"
+      },
+      {
+        "check": "a: world unchanged",
+        "passed": true,
+        "detail": "before: 78d377081c1a4ea7a9fd8e268dd682b6 2026-12-26T06:33:22.9986968Z state=run where=stg_0101_n / ma_0101_A_sta save=3F5F448CBB1A / after: 78d377081c1a4ea7a9fd8e268dd682b6 2026-12-26T06:33:22.9986968Z state=run where=stg_0101_n / ma_0101_A_sta save=3F5F448CBB1A"
+      },
+      {
+        "check": "a: P1 unchanged",
+        "passed": false,
+        "detail": "before: combat: state status role=P1 dungeon=d0001 seed=248577836 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=7 room=stg_0101_n/ma_0101_A_sta/7 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status / after: combat: state status role=P1 dungeon=d0001 seed=248577836 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=7 room=stg_0101_n/ma_0101_A_sta/7 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status | combat: state status role=P1 dungeon=d0001 seed=248577836 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=7 room=stg_0101_n/ma_0101_A_sta/7 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status"
+      },
+      {
+        "check": "a: P2 unchanged",
+        "passed": false,
+        "detail": "before: combat: state status role=solo dungeon=- room=town cleared=- enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status / after: combat: state status role=solo dungeon=- room=town cleared=- enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status | combat: state status role=solo dungeon=- room=town cleared=- enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status"
+      },
+      {
+        "check": "a: nothing is recorded in any process",
+        "passed": true,
+        "detail": "no combat.log"
+      },
+      {
+        "check": "a: no driver errors in P2",
+        "passed": false,
+        "detail": "1: Error The process cannot access the file '<repo>\\SpacewarTest\\Dual\\Guest\\SpacewarTest\\GameDriver\\command.txt' because it is being used by another process."
+      }
+    ]
+  },
+  "failures": [
+    "a: P1 unchanged - before: combat: state status role=P1 dungeon=d0001 seed=248577836 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=7 room=stg_0101_n/ma_0101_A_sta/7 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status / after: combat: state status role=P1 dungeon=d0001 seed=248577836 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=7 room=stg_0101_n/ma_0101_A_sta/7 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status | combat: state status role=P1 dungeon=d0001 seed=248577836 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=7 room=stg_0101_n/ma_0101_A_sta/7 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status",
+    "a: P2 unchanged - before: combat: state status role=solo dungeon=- room=town cleared=- enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status / after: combat: state status role=solo dungeon=- room=town cleared=- enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status | combat: state status role=solo dungeon=- room=town cleared=- enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status",
+    "a: no driver errors in P2 - 1: Error The process cannot access the file '<repo>\\SpacewarTest\\Dual\\Guest\\SpacewarTest\\GameDriver\\command.txt' because it is being used by another process."
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, P2 let in by the server driver's stand-in, so without the driver on the server only P1 is in the world. A forced action is marked in the other processes by the test script, not by the mod."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-a-bepinex.log",
+      "01-a-watchdog-status.txt",
+      "01-a-watchdog.log",
+      "01-a-watchdog.txt",
+      "a-game-hang.log",
+      "a-game-mod.log",
+      "a-game-trace.log",
+      "a-p2-hang.log",
+      "a-p2-mod.log",
+      "a-p2-trace.log",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "server-01-a.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

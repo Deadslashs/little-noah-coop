@@ -51,7 +51,7 @@ function Try-Unknown([string]$where, [string[]]$who = @('P1', 'P2')) {
     Mark; $t = @{}; foreach ($w in $who) { $t[$w] = @(Said $w).Count }
     Tutorial 'open unknown'; [void](Wait-Log 'Play is waiting in a menu the server does not know .*tut_not_in_game' 20 'the unknown window' $n)
     $told = foreach ($w in $who) { Tell $w $t[$w] $(if ($w -eq 'P1') { 'needs your decision\. Look in the launcher' } else { 'waits for the host' }) }
-    Check "unknown window in ${where}: the server waits and says so" ((Status $main) -match 'a menu the server does not know is open .*tut_not_in_game') "$($told -join ' / ')"
+    Check "unknown window in ${where}: the server waits and says so" ($(try { Wait-Status $main 'a menu the server does not know is open .*tut_not_in_game' 10 'the unknown window' } catch { Status $main }) -match 'a menu the server does not know is open .*tut_not_in_game') "$($told -join ' / ')"
     $held = Look-Still 10
     $moved = foreach ($w in $who) { Pushed $w }; Start-Sleep 6; $l = Links
     foreach ($w in $who) { Save-Picture (Window $w) "unknown-$where-$w" }

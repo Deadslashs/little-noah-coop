@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "CombatBaseline-solo",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-26T01:54:47.0643479Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "D5C20444F05051740AA73DF620AFF7870F42A20A10C556DF97CAA62907A00F33",
+    "noahCoopShort": "D5C20444F050",
+    "testDriverSha256": "1EAA8D124A3C7F2B6CC2900C2898903EFD932751C350732DF1516395B7EFCF53",
+    "testDriverShort": "1EAA8D124A3C",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "solo:player"
+    ],
+    "processes": [
+      {
+        "tag": "solo",
+        "role": "player",
+        "pid": 688,
+        "arguments": "-screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T01:53:32.1027868Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261226-015331 (CombatBaseline-solo, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "A solo fight is recorded from natural spawns to a natural clear and a door exit, and every developer command has its effect and marks what it forces."
+  ],
+  "observed": {
+    "build": {
+      "noahCoop": "D5C20444F050",
+      "driver": "1EAA8D124A3C"
+    },
+    "picture-devroom-1": "9349458C87F3",
+    "picture-devroom-3": "8806AC441E7F",
+    "picture-edge-left-1": "750462109DD0",
+    "picture-edge-left-3": "6778E25473C8",
+    "picture-edge-right-1": "059F0C63C0F7",
+    "picture-edge-right-3": "DCFB49AC381A",
+    "picture-move-1": "62BE33E77D18",
+    "picture-move-3": "875F04828CC8",
+    "picture-drop-1": "56C117731C4B",
+    "picture-drop-3": "EAA6F0F9E38D",
+    "picture-jump-key1-1": "4D312C921587",
+    "picture-jump-key1-3": "A51FB037CD85",
+    "picture-nextroom-1": "8925FB1EB714",
+    "picture-nextroom-3": "50967EA8A1D5",
+    "picture-devroom-again-1": "7C12B11E647B",
+    "picture-devroom-again-3": "986578D0AF2A",
+    "picture-mapjump-1": "59FF5AEF15A9",
+    "picture-mapjump-3": "B6CC5F532794",
+    "checks": []
+  },
+  "failures": [],
+  "coverageGaps": [
+    "The run is entered and the fight room reached by test commands, both marked forced.",
+    "Noah is played by the driver's bot through the game's controller."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "combat.log",
+      "evidence.json",
+      "mod.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt",
+      "trace.log"
+    ]
+  }
+}

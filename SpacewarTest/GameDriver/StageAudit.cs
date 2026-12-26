@@ -149,6 +149,52 @@ public partial class DriverLoop
         return null;
     }
 
+    // One step of the walk to a spot, with the pad: toward it, jumping up to it or when stuck, down when it is below.
+    static void WalkTo(BattleCharaData me, Vector3 to, float now)
+    {
+        var d = to - me.transform.position;
+        float dir = Mathf.Abs(d.x) > .2f ? Mathf.Sign(d.x) : 0;
+        bool onGround = me.Character != null && me.Character.IsGround();
+        bool stuck = dir != 0 && onGround && Mathf.Abs(me.transform.position.x - lastX) < .02f;
+        if (stuck) { if (stuckSince == 0) stuckSince = now; } else stuckSince = 0;
+        lastX = me.transform.position.x;
+        long buttons = JumpButtons(now, (d.y > 1.2f || (stuckSince != 0 && now - stuckSince > .3f)), onGround);
+        QaInput.Hold(new Vector2(dir, d.y < -1.2f && Mathf.Abs(d.x) < 1 ? -1 : 0), buttons);
+    }
+
+    // "walk door <seconds>": to the nearest door of this room, by the pad alone (no warp, no reservation).
+    static float walkUntil; static string walkDoor; static Vector3 walkAt; static IntKey128 walkRoom;
+    static bool WalkCommand(string cmd)
+    {
+        if (!cmd.StartsWith("walk door ")) return false;
+        var stage = Gm?.GetStageMng(); var me = Gm?.GetPlayerCtrl()?.Character;
+        if (stage?.mCurrentMapData?.doorList == null || me == null) { Log("walk: not in a stage"); return true; }
+        float best = float.MaxValue; walkDoor = null;
+        foreach (var kv in stage.mCurrentMapData.doorList)
+        {
+            var at = DoorPosition(kv.Value.doorId.ToString());
+            if (at == null) continue;
+            float distance = Vector2.Distance(me.transform.position, at.Value);
+            if (distance < best) { best = distance; walkAt = at.Value; walkDoor = kv.Value.doorId.ToString(); }
+        }
+        if (walkDoor == null) { Log("walk: no door object in this room"); return true; }
+        followUntil = 0; walkRoom = stage.GetCurrentMapKey(); stuckSince = 0;
+        walkUntil = Time.realtimeSinceStartup + float.Parse(cmd.Substring(10), System.Globalization.CultureInfo.InvariantCulture);
+        Log($"walk: to {walkDoor} at {walkAt.x:F1},{walkAt.y:F1}");
+        return true;
+    }
+
+    static void WalkTick(float now)
+    {
+        if (walkUntil == 0) return;
+        var gm = Gm; var me = gm?.GetPlayerCtrl()?.Character;
+        if (me == null) return;
+        if (gm.GetStageMng().GetCurrentMapKey() != walkRoom) { walkUntil = 0; Log($"walk: through {walkDoor}"); return; }
+        if (now >= walkUntil) { walkUntil = 0; Log($"walk: did not get through {walkDoor}; at {me.transform.position.x:F1},{me.transform.position.y:F1}"); return; }
+        // A doorway takes the player as they enter it: past its spot, walk back and forth across it.
+        if (FreePlay(gm)) WalkTo(me, Mathf.Abs(walkAt.x - me.transform.position.x) < .3f ? walkAt + new Vector3(Mathf.Sin(now * 3) * 1.5f, 0) : walkAt, now);
+    }
+
     static void StageTick(float now)
     {
         if (!stageOn) return;
@@ -239,6 +285,7 @@ public partial class DriverLoop
                 {
                     doorStep = 1; doorStepAt = now; steppedDoors++;
                     Log($"door: stepping onto {id}: its walk went through another door before");
+                    CombatAudit.Force("stage door step", "P");
                     pc.Warp(at.Value, false);
                     return;
                 }
@@ -247,20 +294,15 @@ public partial class DriverLoop
             {
                 // walk there: the clear bot's walk with this door as the goal
                 var d = at.Value - me.transform.position;
-                float dir = Mathf.Abs(d.x) > .2f ? Mathf.Sign(d.x) : 0;
-                bool onGround = me.Character != null && me.Character.IsGround();
-                bool stuck = dir != 0 && onGround && Mathf.Abs(me.transform.position.x - lastX) < .02f;
-                if (stuck) { if (stuckSince == 0) stuckSince = now; } else stuckSince = 0;
-                lastX = me.transform.position.x;
-                long buttons = JumpButtons(now, (d.y > 1.2f || (stuckSince != 0 && now - stuckSince > .3f)), onGround);
                 followUntil = 0;
-                QaInput.Hold(new Vector2(dir, d.y < -1.2f && Mathf.Abs(d.x) < 1 ? -1 : 0), buttons);
+                WalkTo(me, at.Value, now);
                 return;
             }
             if (doorStep == 0 && at != null)
             {
                 doorStep = 1; doorStepAt = now; steppedDoors++;
                 Log($"door: could not walk to {id} in 15 s (at {me.transform.position.x:F1},{me.transform.position.y:F1}, door at {at.Value.x:F1},{at.Value.y:F1}); stepping onto it");
+                CombatAudit.Force("stage door step", "P");
                 pc.Warp(at.Value, false);
                 return;
             }
@@ -269,7 +311,8 @@ public partial class DriverLoop
             {
                 doorStep = 2; reservedDoors++;
                 Log($"door: {id} did not move the Noah; asking for the room change it makes to {door.toMapKey}");
-                GameUtility.ReserveStageMapJump(door.toMapKey, me.transform.position, ActionWay.Right, default);
+                CombatAudit.Force("stage door reservation", "T");
+                GameUtility.ReserveStageMapJump(door.toMapKey, door.toDoorId, default);
             }
         }
         catch (Exception e) { Log("stage: error " + e.Message); stageOn = false; followUntil = 0; }

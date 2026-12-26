@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "CombatBaseline-solo",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-26T02:33:55.7724332Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "D5C20444F05051740AA73DF620AFF7870F42A20A10C556DF97CAA62907A00F33",
+    "noahCoopShort": "D5C20444F050",
+    "testDriverSha256": "228C6F337846B5E8C5342ADF14237B7F8D1C55D57D139A53C488F2435C1E990E",
+    "testDriverShort": "228C6F337846",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "solo:player"
+    ],
+    "processes": [
+      {
+        "tag": "solo",
+        "role": "player",
+        "pid": 47408,
+        "arguments": "-screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T02:32:33.2663857Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261226-023233 (CombatBaseline-solo, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "A solo fight is recorded from natural spawns to a natural clear and a door exit, and every developer command has its effect and marks what it forces."
+  ],
+  "observed": {
+    "build": {
+      "noahCoop": "D5C20444F050",
+      "driver": "228C6F337846"
+    },
+    "picture-arrive-5": "54F84C3FE81C",
+    "picture-arrive-10": "A3F018609CDF",
+    "picture-arrive-15": "81D0A1D9F0BE",
+    "picture-arrive-20": "AFC12F94F2F4",
+    "picture-arrive-25": "211590D8ED08",
+    "picture-arrive-30": "1A879BED77B5",
+    "checks": []
+  },
+  "failures": [],
+  "coverageGaps": [
+    "The run is entered and the fight room reached by test commands, both marked forced.",
+    "Noah is played by the driver's bot through the game's controller."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "combat.log",
+      "evidence.json",
+      "mod.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt",
+      "trace.log"
+    ]
+  }
+}

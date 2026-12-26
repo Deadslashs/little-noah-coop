@@ -57,6 +57,8 @@ function Start-P2([string]$say) {
     $psi.UseShellExecute = $false; $psi.WorkingDirectory = $guestRoot
     $variables = @{ NOAH_DUAL = 'Guest'; NOAH_SESSION = $session; NOAH_PORT = "$(Get-Random -Minimum 31000 -Maximum 46000)"; NOAH_WIDTH = '640'; NOAH_HEIGHT = '360'; NOAH_QA_INPUT = '1'
         NOAH_BRIDGE = '0'; NOAH_NATIVE_LOBBY = '1'; NOAH_ROUTE_PORT = "$routePort"; NOAH_GOD = '1'; NOAH_LOAD = '1'; SteamAppId = '1883260'; SteamGameId = '1883260' }
+    # A fight that is compared with the solo one is fought without god mode (step 01 of v0.5.2-b).
+    if ($Part -eq 'Sandbox') { $variables.Remove('NOAH_GOD') }
     foreach ($n in $variables.Keys) { $psi.EnvironmentVariables[$n] = $variables[$n] }
     if ($say) { $psi.EnvironmentVariables['NOAH_ROUTE_SAY'] = $say }
     $script:p2 = [Diagnostics.Process]::Start($psi); [void]$ctx.ActiveProcesses.Add($p2)

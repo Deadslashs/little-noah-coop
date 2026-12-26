@@ -136,7 +136,7 @@ internal static class EncounterAudit
             var m = kv.Value;
             if (m != null && m.mapKey.ToString() == keyStr)
             {
-                GameUtility.ReserveStageMapJump(m.mapKey, pc.Character.transform.position, ActionWay.Right, default);
+                CombatAudit.Jump(st, m);
                 Log($"jump {m.mapKey} ({m.mapId})");
                 return;
             }
@@ -157,7 +157,7 @@ internal static class EncounterAudit
         if (pc?.Character == null) { Log("mapjump failed: no player"); return; }
         var id = new IntKey128(mapIdStr);
         if (GameDataManager.GetCurrent()?.MapData?.Find(id) == null) { Log("mapjump failed: unknown map " + mapIdStr); return; }
-        GameUtility.ReserveMapJump(id, pc.Character.transform.position, ActionWay.Right);
+        GameUtility.ReserveMapJump(id, new IntKey128("toDoor_0"));   // arrive just inside a door: a kept position can lie outside the room
         Log($"mapjump {mapIdStr}");
     }
 

@@ -1,0 +1,42 @@
+STATE 2026-12-26 12:03 local. Solo baseline 062522 and sandbox 073035 accepted; exit hold reviewed. Nothing committed.
+Targeted regressions all passed on NoahCoop A40B62091F9A, driver 6641EDA9D463 (table in docs/TESTING.md, v0.5.2-b step 01).
+Graphics driver 621.14 (32.0.16.2114) installed about 11:10; PC not restarted since (user choice). No nvlddmkm event after it.
+LEFT: commit twice (step 01, then the exit hold). Older notes follow.
+
+v0.5.2-b step 01, state on 2026-12-26 09:28 local (uncommitted, main at 76d0381d).
+
+ACCEPTED SOLO BASELINE: 20261226-062522 (46 checks pass, 0 fail; driver 5ca0249e8492, NoahCoop d5c20444f050).
+  9 enemies in two waves, 9 natural deaths (second lives 16.1#2 and 18.1#2 included), natural clear and door exit.
+  dev clear in ma_0101_C_03_01 finished 8 enemies over two waves, no repeated payouts. The record passes its validator,
+  all 11 altered records are refused, and 20261226-023445 is still refused.
+  Correction (checker only, re-evaluated offline, no new run): heals and landings are not hits or attacks. In the
+  fight room of 062522 there is 1 enemy attack (seq 53) and 1 damaging hit on Noah (seq 55); 23 damaging hits on
+  enemies. The whole record has 2 enemy attacks (seq 53, 373), 1 landing (seq 292), 1 damaging hit on Noah and
+  2 heals (seq 448, 450).
+  Supplementary record of enemy offence: 20261226-023028 (5 enemy attacks, 5 damaging hits on Noah; a probe without a
+  kill, so only the controls that need no death apply to it).
+
+Run before it, 20261226-062222 (45 pass, 1 fail): the validator refused enemies "seen alive after death" two seconds
+after dev clear. The game's death burst takes a corpse's dead flag back before the object is gone; their health was 0.
+Samples now give each enemy's health and only an enemy with health counts as seen alive. 023445 has no health in its
+samples and is judged as before.
+
+Not written yet: the three-copy sandbox (Test-LauncherHosting.ps1 -Part Sandbox and CombatSandbox.ps1). Then
+regressions: Test-LauncherHosting.ps1 -Part Encounter, -Part Decide, Test-StageRun.ps1, Test-StartCommand.ps1,
+Test-Launcher.ps1.
+Build: dotnet build <project> -c Release -p:SkipDeploy=true for NoahCoop and SpacewarTest\GameDriver\NoahTestDriver.
+Other parts of Test-CombatBaseline.ps1: -Part Camera (every door, every room) and -Part Arrive (30 s after entering;
+NOAH_COMBAT_ARRIVE = walk, or a dev command such as "room fight").
+
+PC state before the restart at 09:20:11 local, unproven as a cause: a new NVIDIA driver package was installed 01:46:47 local on 2026-12-26, the last boot
+was 01:39:07, so the PC had not restarted since. nvlddmkm event 153 came with lost runs from 04:51 local on, about six
+runs, including LittleNoah.exe crashes in d3d11.dll (05:32:12) and UnityPlayer.dll (05:14:33, 05:34:28).
+
+Runs lost to the driver, local time (UTC+3): 04:39 (013825 froze), 04:51 (015112), 05:00 (015928), 05:10 (020933),
+05:14 (021413 crash), 05:32 (Arrive probe crash), 05:34 (baseline crash).
+
+One cleanup failure: 013118 could not restore Dual\Host plugins (file locked); later runs up to 021413 backed up and
+"restored" test builds. The originals were put back by hand and verified (NoahCoop 0ae70be912e5, driver 316d787080e4),
+and the harness now retries and reports a failed restore.
+
+After the restart, both baseline runs had no nvlddmkm event.

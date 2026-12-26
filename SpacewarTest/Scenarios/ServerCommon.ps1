@@ -167,7 +167,11 @@ function Restore-ServerSandbox($Context) {
     foreach ($entry in @($Context.PluginBackups)) {
         try {
             if ($entry.Existed) {
-                Copy-Item -LiteralPath $entry.Backup -Destination $entry.Target -Force
+                # A crashed game, and Windows' error report on it, hold its files for a while.
+                for ($try = 1; ; $try++) {
+                    try { Copy-Item -LiteralPath $entry.Backup -Destination $entry.Target -Force -ErrorAction Stop; break }
+                    catch { if ($try -ge 60) { throw }; Start-Sleep 1 }
+                }
                 $restoredHash = (Get-FileHash -LiteralPath $entry.Target -Algorithm SHA256).Hash
                 $expectedHash = (Get-FileHash -LiteralPath $entry.Backup -Algorithm SHA256).Hash
                 if ($restoredHash -cne $expectedHash) {
@@ -180,6 +184,7 @@ function Restore-ServerSandbox($Context) {
             }
         } catch {
             $Context.CleanupErrors++
+            $Context | Add-Member -NotePropertyName RestoreFailed -NotePropertyValue $true -Force
             Write-Warning "Plugin backup restore failed: $_"
         }
     }
@@ -843,7 +848,7 @@ function Complete-ServerTestContext {
         [void]$finalFailures.Add("Sandbox cleanup encountered $($Context.CleanupErrors) error(s).")
     }
 
-    Write-ServerStep -Context $Context -Message "original saves unchanged: $($saveComparison.unchanged); test plugin backups restored; cleanup errors: $($Context.CleanupErrors)"
+    Write-ServerStep -Context $Context -Message "original saves unchanged: $($saveComparison.unchanged); test plugin backups $(if ($Context.RestoreFailed) { "NOT restored (kept in $($Context.WorkDir))" } else { 'restored' }); cleanup errors: $($Context.CleanupErrors)"
 
     # Ensure every pre-written file in EvidenceDir is sanitized before validation.
     foreach ($existing in @(Get-ChildItem -LiteralPath $Context.EvidenceDir -Recurse -File -ErrorAction SilentlyContinue)) {

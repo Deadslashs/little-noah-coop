@@ -1,0 +1,264 @@
+{
+  "build": {
+    "noahCoop": "D5C20444F050",
+    "driver": "FB144EB0F3A1"
+  },
+  "picture-fight-start": "F066A6E4A1A5",
+  "picture-fight-hit": "B8357C1DBD2B",
+  "picture-fight-clear": "A7F86ADDD937",
+  "picture-dev-spawn": "4E8D610239E0",
+  "picture-dev-clear": "113767785FB3",
+  "record": {
+    "forcedExits": 5,
+    "events": 373,
+    "removed": 8,
+    "targets": 20,
+    "hurt": 1,
+    "naturalClears": 1,
+    "naturalDrops": 10,
+    "forcedDrops": 6,
+    "spawns": 47,
+    "forcedKills": 5,
+    "hitsOnEnemies": 22,
+    "reactions": 20,
+    "naturalKills": 7,
+    "enemyActions": 5,
+    "hitsOnPlayers": 3,
+    "naturalExits": 3,
+    "forcedClears": 1
+  },
+  "controls": {
+    "a forced line stripped": {
+      "applied": 1,
+      "refused": 1,
+      "why": "line 3 (exit): origin=forced:1, but the forced lines give natural"
+    },
+    "a forced kill called natural": {
+      "applied": 1,
+      "refused": 1,
+      "why": "line 292 (death): origin=natural, but the forced lines give forced:6"
+    },
+    "a spawn dropped": {
+      "applied": 1,
+      "refused": 1,
+      "why": "line 56: a hit on 16.1, which never appeared"
+    },
+    "a death written twice": {
+      "applied": 1,
+      "refused": 1,
+      "why": "line 68: 16.1 dies twice"
+    },
+    "the record cut short": {
+      "applied": 1,
+      "refused": 1,
+      "why": "incomplete tail: no end record"
+    },
+    "a line lost": {
+      "applied": 1,
+      "refused": 1,
+      "why": "line 187 has number 188: a gap or a repeat"
+    },
+    "a kill moved to another room": {
+      "applied": 1,
+      "refused": 1,
+      "why": "line 67 (death) is in room stg_other/ma_other/room_other, the current address is stg_0101_n/ma_0101_C_02_01/0"
+    }
+  },
+  "checks": [
+    {
+      "check": "the run's starting Lilliputs are taken on foot",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "enemies appear natively",
+      "passed": true,
+      "detail": "7 enemies, all with a generator record"
+    },
+    {
+      "check": "an enemy chooses Noah",
+      "passed": true,
+      "detail": "7 times; utc=1798249744220 frame=2140 seq=35 role=solo event=target at=stg_0101_n/ma_0101_C_02_01/0 h=21.1 from=- to=3.1 toName=Pfb_ChrNoa0 candidates=3.1:3.60;11.1:3.60;12.1:3.60;13.1:3.60"
+    },
+    {
+      "check": "an enemy starts an attack",
+      "passed": true,
+      "detail": "4 enemy actions"
+    },
+    {
+      "check": "hits go both ways",
+      "passed": true,
+      "detail": "20 on enemies, 1 on Noah"
+    },
+    {
+      "check": "a reaction is seen",
+      "passed": true,
+      "detail": "19 reactions"
+    },
+    {
+      "check": "the fight's enemies die naturally",
+      "passed": true,
+      "detail": "7 natural deaths, 0 forced"
+    },
+    {
+      "check": "drops or gold are seen",
+      "passed": true,
+      "detail": "10 drops, 32 gold changes"
+    },
+    {
+      "check": "the room clears naturally",
+      "passed": true,
+      "detail": "utc=1798249765701 frame=3378 seq=212 role=solo event=clear at=stg_0101_n/ma_0101_C_02_01/0 by=ClearContent origin=natural"
+    },
+    {
+      "check": "Noah leaves through a door on foot",
+      "passed": true,
+      "detail": "utc=1798249775240 frame=3947 seq=222 role=solo event=exit at=stg_0101_n/ma_0101_C_02_01/0 type=MapJump id=3 door=door_3 way=None noah=10.55,0.02 refused=0 origin=natural"
+    },
+    {
+      "check": "'dev spawn nobody' is refused",
+      "passed": true,
+      "detail": "dev: refused: no shipped enemy nobody"
+    },
+    {
+      "check": "'dev give item nothing' is refused",
+      "passed": true,
+      "detail": "dev: refused: unknown item nothing"
+    },
+    {
+      "check": "'dev give passive nothing' is refused",
+      "passed": true,
+      "detail": "dev: refused: unknown passive nothing"
+    },
+    {
+      "check": "'dev give gold many' is refused",
+      "passed": true,
+      "detail": "dev: refused: an amount of 1 to 100000"
+    },
+    {
+      "check": "'dev room nowhere' is refused",
+      "passed": true,
+      "detail": "dev: refused: no nowhere room here"
+    },
+    {
+      "check": "'dev freeze off' is refused",
+      "passed": true,
+      "detail": "dev: refused: not frozen"
+    },
+    {
+      "check": "'dev spawn' is refused",
+      "passed": true,
+      "detail": "dev: refused: unknown command dev spawn"
+    },
+    {
+      "check": "freeze holds the room still",
+      "passed": true,
+      "detail": "4 enemies over 3 s: dev: status enemy h=21.1 name=Pfb_ChrRat0_E chara=ChrRat0_E hp=20 pos=-2.51,6.01 / dev: status enemy h=21.1 name=Pfb_ChrRat0_E chara=ChrRat0_E hp=20 pos=-2.51,6.01"
+    },
+    {
+      "check": "the room goes on after the freeze",
+      "passed": true,
+      "detail": "dev: status enemy h=21.1 name=Pfb_ChrRat0_E chara=ChrRat0_E hp=20 pos=-1.82,6.01"
+    },
+    {
+      "check": "a named enemy is spawned by the room's own generator",
+      "passed": true,
+      "detail": "dev: done spawn h=25.1 name=Pfb_ChrRat0_E hp=20 at=-6.50,5.52 state=Poped after 0 frames"
+    },
+    {
+      "check": "a spawned enemy killed by real hits is not a natural kill",
+      "passed": true,
+      "detail": "utc=1798249801252 frame=5485 seq=292 role=solo event=death at=stg_0101_n/ma_0101_A_03_01/1 h=25.1 name=Pfb_ChrRat0_E killer=3.1 killerName=Pfb_ChrNoa0 killerType=Player hp=0 origin=forced:6"
+    },
+    {
+      "check": "clear kills every wave until the game calls the room clear",
+      "passed": true,
+      "detail": "dev: done clear 4 enemies"
+    },
+    {
+      "check": "what it cleared says forced",
+      "passed": true,
+      "detail": "utc=1798249810448 frame=6017 seq=339 role=solo event=clear at=stg_0101_n/ma_0101_A_03_01/1 by=ClearContent origin=forced:4,5,6,8"
+    },
+    {
+      "check": "give gold 100",
+      "passed": true,
+      "detail": "dev: done give gold 100 x1 before [gold=200 keys=0 potions=0/0 items=1:1 mana=0 accessories=0 crystals=0] after [gold=300 keys=0 potions=0/0 items=1:1 mana=0 accessories=0 crystals=0] changed=True"
+    },
+    {
+      "check": "give mana 50",
+      "passed": false,
+      "detail": "dev: done give mana 50 x1 before [gold=300 keys=0 potions=0/0 items=1:1 mana=0 accessories=0 crystals=0] after [gold=300 keys=0 potions=0/0 items=1:1 mana=0 accessories=0 crystals=0] changed=False"
+    },
+    {
+      "check": "no potion is given past what can be carried",
+      "passed": true,
+      "detail": "dev: refused: no more potions can be carried (0/0)"
+    },
+    {
+      "check": "give key 1",
+      "passed": true,
+      "detail": "dev: done give key 1 x1 before [gold=300 keys=0 potions=0/0 items=1:1 mana=0 accessories=0 crystals=0] after [gold=300 keys=1 potions=0/0 items=1:1 mana=0 accessories=0 crystals=0] changed=True"
+    },
+    {
+      "check": "give item mat0001",
+      "passed": true,
+      "detail": "dev: done give item mat0001 x1 before [gold=300 keys=1 potions=0/0 items=1:1 mana=0 accessories=0 crystals=0] after [gold=300 keys=1 potions=0/0 items=2:2 mana=0 accessories=0 crystals=0] changed=True"
+    },
+    {
+      "check": "give accessory acc_0010",
+      "passed": true,
+      "detail": "dev: done give accessory acc_0010 x1 before [gold=300 keys=1 potions=0/0 items=2:2 mana=0 accessories=0 crystals=0] after [gold=300 keys=1 potions=0/0 items=2:2 mana=0 accessories=1 crystals=0] changed=True"
+    },
+    {
+      "check": "give crystal icr0001",
+      "passed": true,
+      "detail": "dev: done give crystal icr0001 x1 before [gold=300 keys=1 potions=0/0 items=2:2 mana=0 accessories=1 crystals=0] after [gold=300 keys=1 potions=0/0 items=2:2 mana=0 accessories=1 crystals=1] changed=True"
+    },
+    {
+      "check": "give passive ps_cr_001",
+      "passed": true,
+      "detail": "dev: done give passive ps_cr_001 passiveId=ps_icr0001 held=True count=4->7"
+    },
+    {
+      "check": "the record passes its own check",
+      "passed": true,
+      "detail": " {\"forcedExits\":5,\"events\":373,\"removed\":8,\"targets\":20,\"hurt\":1,\"naturalClears\":1,\"naturalDrops\":10,\"forcedDrops\":6,\"spawns\":47,\"forcedKills\":5,\"hitsOnEnemies\":22,\"reactions\":20,\"naturalKills\":7,\"enemyActions\":5,\"hitsOnPlayers\":3,\"naturalExits\":3,\"forcedClears\":1}"
+    },
+    {
+      "check": "an altered record is refused: a forced line stripped",
+      "passed": true,
+      "detail": "line 3 (exit): origin=forced:1, but the forced lines give natural"
+    },
+    {
+      "check": "an altered record is refused: a forced kill called natural",
+      "passed": true,
+      "detail": "line 292 (death): origin=natural, but the forced lines give forced:6"
+    },
+    {
+      "check": "an altered record is refused: a spawn dropped",
+      "passed": true,
+      "detail": "line 56: a hit on 16.1, which never appeared"
+    },
+    {
+      "check": "an altered record is refused: a death written twice",
+      "passed": true,
+      "detail": "line 68: 16.1 dies twice"
+    },
+    {
+      "check": "an altered record is refused: the record cut short",
+      "passed": true,
+      "detail": "incomplete tail: no end record"
+    },
+    {
+      "check": "an altered record is refused: a line lost",
+      "passed": true,
+      "detail": "line 187 has number 188: a gap or a repeat"
+    },
+    {
+      "check": "an altered record is refused: a kill moved to another room",
+      "passed": true,
+      "detail": "line 67 (death) is in room stg_other/ma_other/room_other, the current address is stg_0101_n/ma_0101_C_02_01/0"
+    }
+  ]
+}

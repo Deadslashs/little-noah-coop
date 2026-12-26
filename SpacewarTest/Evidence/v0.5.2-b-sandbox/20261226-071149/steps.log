@@ -1,0 +1,183 @@
+2026-12-26T07:11:49.7674581Z Evidence 20261226-071149 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded
+2026-12-26T07:11:50.8086567Z ==== case a1: normal hosting, no test driver in any of the three ====
+2026-12-26T07:11:51.8056946Z press: Host Co-op
+2026-12-26T07:11:52.5660160Z press: slot 1
+2026-12-26T07:12:16.0229019Z status: Hosting slot server: ready - Ready for players | Steam: server online
+2026-12-26T07:12:16.2234404Z P2's game opened without the driver, pid 41924
+2026-12-26T07:13:03.1100053Z all three: combat track on (written to the command files)
+2026-12-26T07:13:05.1176838Z all three: dev status (written to the command files)
+2026-12-26T07:13:07.1280882Z all three: dev rooms (written to the command files)
+2026-12-26T07:13:09.1452762Z all three: dev give gold 100 (written to the command files)
+2026-12-26T07:13:11.1587340Z all three: dev room fight (written to the command files)
+2026-12-26T07:13:13.1878756Z all three: dev spawn ChrRat0_E 1 (written to the command files)
+2026-12-26T07:13:15.2069347Z all three: dev freeze on (written to the command files)
+2026-12-26T07:13:17.2129877Z all three: dev clear (written to the command files)
+2026-12-26T07:13:29.2447354Z CHECK PASS: a1: P1 reads no command file - the file still holds 'dev clear'; no trace, no record
+2026-12-26T07:13:29.2483828Z CHECK PASS: a1: P2 reads no command file - the file still holds 'dev clear'; no trace, no record
+2026-12-26T07:13:29.2500571Z CHECK PASS: a1: server reads no command file - the file still holds 'dev clear'; no trace, no record
+2026-12-26T07:13:29.2556540Z CHECK PASS: a1: P1 never loads the test driver - plugins loaded: [NoahSaveGuard 1.0.0] [NoahCoop 0.5.2]
+2026-12-26T07:13:29.2590676Z CHECK PASS: a1: P2 never loads the test driver - plugins loaded: [NoahSaveGuard 1.0.0] [NoahCoop 0.5.2]
+2026-12-26T07:13:29.2628377Z CHECK PASS: a1: server never loads the test driver - plugins loaded: [NoahCoop 0.5.2]
+2026-12-26T07:13:29.2687023Z CHECK PASS: a1: the server says nothing about the commands - 0 lines
+2026-12-26T07:13:29.2750475Z CHECK PASS: a1: what the server keeps of the session is unchanged - SaveData00.sav=53962A1FD655 SystemSave.sav=6253ABDB6BAA session.txt=903516E4167A SaveData00.sav=53962A1FD655 SystemSave.sav=6253ABDB6BAA
+2026-12-26T07:13:29.3053900Z CHECK PASS: a1: every save is unchanged - {"P1":"53962A1FD655","P2":"53962A1FD655","server-slot":"53962A1FD655","originals":["real/SaveData00.sav 275694B5A99A","real/SystemSave.sav B5932BDE23EA","early/SaveData00.sav 53962A1FD655","early/SystemSave.sav 6253ABDB6BAA"]}
+2026-12-26T07:13:30.2510834Z status: Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online | P2: not here
+2026-12-26T07:13:30.2561239Z press: Stop Hosting
+2026-12-26T07:13:30.7028477Z press: Save & Quit
+2026-12-26T07:13:34.0344709Z press: Back
+2026-12-26T07:13:34.4896827Z ==== case a2: a run hosted with no test driver in the server ====
+2026-12-26T07:13:34.4906007Z ==== case a: normal hosting, no test driver in the server ====
+2026-12-26T07:13:35.0039735Z press: Host Co-op
+2026-12-26T07:13:35.4378484Z press: slot 1
+2026-12-26T07:14:05.6768727Z status: Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online | P2: not here
+2026-12-26T07:14:05.6900759Z press: Start run
+2026-12-26T07:14:15.8328664Z log:  Room checkpoint: stg_0101_n/ma_0101_A_sta saved to slot 1: True; verified 18471 bytes, checkpoint A generation 1, stage backup; hits ignored 0, enemy turns skipped 25052, gold refused 0, pickups refused 0, put back at pin 0, coin and mana gathering refused 32890, gets refused 0
+2026-12-26T07:14:16.3777213Z P1: combat address -> combat: address role=P1 dungeon=d0001 seed=887055967 list=sl0101 index=0 select=0 stage=stg_0101_n map=- key=- room=stg_0101_n/-/- noah=10.64,0.02 view=6.57..16.71,-1.35..4.34 inview=1 follows=noah
+2026-12-26T07:14:16.9055108Z P1: status -> diag dt=0.007704 main=Off battle=On started=True loading=False free=False fade=False event=False state=EnterStage force=False
+2026-12-26T07:14:18.9522914Z P1: status -> diag dt=0.0179068 main=Off battle=On started=True loading=False free=False fade=False event=True state=Event force=False
+2026-12-26T07:14:24.0094339Z P1: status -> diag dt=0.0330481 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:14:24.2166603Z P2's game opened, pid 44508
+2026-12-26T07:14:47.5877864Z CHECK PASS: a: the launcher-hosted server has no test driver - no driver plugin in the server copy
+2026-12-26T07:14:48.1054345Z P1: combat state -> combat: state done status
+2026-12-26T07:14:48.6261381Z P2: combat state -> combat: state done status
+2026-12-26T07:14:48.6372384Z server: combat track on (written to the command file)
+2026-12-26T07:14:50.6473259Z server: dev status (written to the command file)
+2026-12-26T07:14:52.6505492Z server: dev rooms (written to the command file)
+2026-12-26T07:14:54.6633328Z server: dev give gold 100 (written to the command file)
+2026-12-26T07:14:56.6702937Z server: dev room fight (written to the command file)
+2026-12-26T07:14:58.6721079Z server: dev spawn ChrRat0_E 1 (written to the command file)
+2026-12-26T07:15:00.6732261Z server: dev freeze on (written to the command file)
+2026-12-26T07:15:02.6807156Z server: dev clear (written to the command file)
+2026-12-26T07:15:05.2037971Z P1: dev status -> dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:15:05.2043645Z CHECK PASS: b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev status' - dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:15:05.7191854Z P1: dev rooms -> dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:15:05.7197791Z CHECK PASS: b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev rooms' - dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:15:06.2304577Z P1: dev give gold 100 -> dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:15:06.2311064Z CHECK PASS: b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev give gold 100' - dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:15:06.7476261Z P1: dev room fight -> dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:15:06.7482985Z CHECK PASS: b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev room fight' - dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:15:07.2570316Z P1: dev spawn ChrRat0_E 1 -> dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:15:07.2575895Z CHECK PASS: b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev spawn ChrRat0_E 1' - dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:15:07.7747376Z P1: dev freeze on -> dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:15:07.7753127Z CHECK PASS: b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev freeze on' - dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:15:08.2888874Z P1: dev clear -> dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:15:08.2895084Z CHECK PASS: b: P1 (driver, no opt-in; hosted server without driver) refuses 'dev clear' - dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:15:08.8006510Z P2: dev status -> dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:15:08.8025944Z CHECK PASS: b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev status' - dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:15:09.3136174Z P2: dev rooms -> dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:15:09.3141731Z CHECK PASS: b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev rooms' - dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:15:09.8274209Z P2: dev give gold 100 -> dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:15:09.8280529Z CHECK PASS: b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev give gold 100' - dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:15:10.3431455Z P2: dev room fight -> dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:15:10.3437228Z CHECK PASS: b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev room fight' - dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:15:10.8545078Z P2: dev spawn ChrRat0_E 1 -> dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:15:10.8550793Z CHECK PASS: b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev spawn ChrRat0_E 1' - dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:15:11.3709234Z P2: dev freeze on -> dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:15:11.3715014Z CHECK PASS: b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev freeze on' - dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:15:11.8861563Z P2: dev clear -> dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:15:11.8866656Z CHECK PASS: b: P2 (driver, no opt-in; hosted server without driver) refuses 'dev clear' - dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:15:16.8953109Z CHECK PASS: a: nothing in the server reads the command file - the file still holds 'dev clear'; no trace, no record
+2026-12-26T07:15:16.8983825Z CHECK PASS: a: the server says nothing about the commands - 0 lines
+2026-12-26T07:15:17.4127564Z P1: combat state -> combat: state done status
+2026-12-26T07:15:17.9233716Z P2: combat state -> combat: state done status
+2026-12-26T07:15:17.9281842Z CHECK PASS: a: session unchanged - before: session.txt=358F345BBAF4 SaveData00.sav=E814C5212F81 A.sav=E814C5212F81 A.txt=B538D6517B52 stage.sav=E814C5212F81 stage.txt=6A5F5CB3A1CB / after: session.txt=358F345BBAF4 SaveData00.sav=E814C5212F81 A.sav=E814C5212F81 A.txt=B538D6517B52 stage.sav=E814C5212F81 stage.txt=6A5F5CB3A1CB
+2026-12-26T07:15:17.9287318Z CHECK PASS: a: world unchanged - before: f1717c8fc5c6425a94b4bac74b1cd677 2026-12-26T07:13:46.8328572Z state=run where=stg_0101_n / ma_0101_A_sta save=E814C5212F81 / after: f1717c8fc5c6425a94b4bac74b1cd677 2026-12-26T07:13:46.8328572Z state=run where=stg_0101_n / ma_0101_A_sta save=E814C5212F81
+2026-12-26T07:15:17.9292048Z CHECK PASS: b: P1 unchanged - before: combat: state status role=P1 dungeon=d0001 seed=887055967 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status / after: combat: state status role=P1 dungeon=d0001 seed=887055967 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=6 room=stg_0101_n/ma_0101_A_sta/6 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status
+2026-12-26T07:15:17.9296758Z CHECK PASS: b: P2 unchanged - before: combat: state status role=solo dungeon=- room=town cleared=- enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status / after: combat: state status role=solo dungeon=- room=town cleared=- enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=False | combat: state done status
+2026-12-26T07:15:17.9311595Z CHECK PASS: a: nothing is recorded in any process - no combat.log
+2026-12-26T07:15:19.1601358Z status: Hosting slot server: ready - Ready for players | Steam: server online | P2: not here
+2026-12-26T07:15:19.1630636Z press: Stop Hosting
+2026-12-26T07:15:19.5866047Z press: Save & Quit
+2026-12-26T07:15:23.1308418Z press: Back
+2026-12-26T07:15:24.1045413Z press: Host Co-op
+2026-12-26T07:15:24.5267069Z press: slot 1
+2026-12-26T07:15:54.1389296Z status: Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online | P2: not here
+2026-12-26T07:15:54.1506737Z P1: lobby ...8334 created: friends only, 2 slots, for the co-op server
+2026-12-26T07:15:54.6844614Z P1: route status -> route: status lobby=...8334 members=1/2 serverLobby=True joining=0 attached=False named=...6555 says=...6555 target=...6555 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=1 party=[1] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[1] tutorial=yes
+2026-12-26T07:15:54.6941460Z driver: access friend A yes
+2026-12-26T07:15:56.2494093Z log:  Access: P1 invited a player; 1 invited
+2026-12-26T07:15:56.4498295Z P2's game opened, pid 28904
+2026-12-26T07:16:13.8419507Z P2: route status -> route: status lobby=0 members=0/0 serverLobby=False joining=...8334 attached=False named=0 says=nothing target=...6555 where=Town0001 hosting=False playingOnline=False peer=0 access=NoSave world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,MapJump,held slotsSeen=[] tutorial=yes
+2026-12-26T07:16:14.8848317Z P2: route status -> route: status lobby=0 members=0/0 serverLobby=False joining=...8334 attached=False named=0 says=nothing target=...6555 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=None slot=0 party=[] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[] tutorial=yes
+2026-12-26T07:16:15.9038190Z P2: route status -> route: status lobby=...8334 members=1/2 serverLobby=True joining=...8334 attached=True named=0 says=...6555 target=...6555 where=Town0001 hosting=False playingOnline=False peer=0 access=Allowed world=Admitted slot=2 party=[1,2] ready=False inRun=False runs=0 play=town,Main,free slotsSeen=[2] tutorial=yes
+2026-12-26T07:16:15.9107192Z driver: slots status
+2026-12-26T07:16:16.4318895Z slots: status slot1=P1 in1=True character1=2472B342540 slot2=A in2=True character2=2472B3422A0 separate=2 noahs=3 server=24729EDF7E0 colliders=0 connected=2 ready=True where=Town0001
+2026-12-26T07:16:19.4679937Z status: Hosting slot server: ready - Ready: waiting in town for P1's start command | Steam: server online | P2: not ready
+2026-12-26T07:16:19.4768398Z press: Start run
+2026-12-26T07:16:29.6246362Z log:  Room checkpoint: stg_0101_n/ma_0101_A_sta saved to slot 1: True; verified 18186 bytes, checkpoint A generation 1, stage backup; hits ignored 0, enemy turns skipped 35772, gold refused 0, pickups refused 0, put back at pin 0, coin and mana gathering refused 55522, gets refused 0
+2026-12-26T07:16:29.6344506Z driver: move status
+2026-12-26T07:16:30.1401893Z move: server p1=none accepted1=688 refused1=[from-another-room:245,look-from-another-room:18] p2=none accepted2=110 refused2=[from-another-room:236,look-from-another-room:19] own=0.000,0.025,Right noahs=1 place=ma_0101_A_sta/990122173
+2026-12-26T07:16:30.6603371Z P1: move status -> move: game me=P1 own=10.640,0.025,Right other=none noahs=1 place=ma_0101_A_sta/990122173 state=MapJump free=False delay=0.210 colliders=0 clip=landing otherclip= testkeys=0 dropped=0 delivered=0
+2026-12-26T07:16:32.6980495Z P1: move status -> move: game me=P1 own=-2.000,0.025,Right other=-2.000,0.005,Right noahs=2 place=ma_0101_A_sta/990122173 state=Main free=True delay=0.173 colliders=0 clip=stand otherclip=stand testkeys=0 dropped=0 delivered=0
+2026-12-26T07:16:33.2159836Z P2: move status -> move: game me=P2 own=-2.000,0.025,Right other=-2.000,0.005,Right noahs=2 place=ma_0101_A_sta/990122173 state=Main free=True delay=0.070 colliders=0 clip=stand otherclip=stand testkeys=0 dropped=0 delivered=0
+2026-12-26T07:16:35.7466158Z P1: status -> diag dt=0.0166712 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:16:36.2688268Z P2: status -> diag dt=0.0166704 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False
+2026-12-26T07:16:36.2693621Z ==== case b: the driver in all three, no combat-dev.txt ====
+2026-12-26T07:16:36.7854243Z P1: combat track on -> dev: combat: tracking on
+2026-12-26T07:16:37.3002234Z P2: combat track on -> dev: combat: tracking on
+2026-12-26T07:16:37.8141822Z server: combat track on -> dev: combat: tracking on
+2026-12-26T07:16:38.3307924Z P1: combat state -> combat: state done status
+2026-12-26T07:16:38.8447068Z P2: combat state -> combat: state done status
+2026-12-26T07:16:39.3544347Z server: combat state -> combat: state done status
+2026-12-26T07:16:39.8735488Z P1: dev status -> dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:16:39.8741218Z CHECK PASS: b: P1 refuses 'dev status' - dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:16:40.3898305Z P1: dev rooms -> dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:16:40.3927551Z CHECK PASS: b: P1 refuses 'dev rooms' - dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:16:40.9364047Z P1: dev give gold 100 -> dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:16:40.9369748Z CHECK PASS: b: P1 refuses 'dev give gold 100' - dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:16:41.4505198Z P1: dev room fight -> dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:16:41.4510672Z CHECK PASS: b: P1 refuses 'dev room fight' - dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:16:41.9633362Z P1: dev spawn ChrRat0_E 1 -> dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:16:41.9639241Z CHECK PASS: b: P1 refuses 'dev spawn ChrRat0_E 1' - dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:16:42.4785532Z P1: dev freeze on -> dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:16:42.4792704Z CHECK PASS: b: P1 refuses 'dev freeze on' - dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:16:42.9887366Z P1: dev clear -> dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:16:42.9893663Z CHECK PASS: b: P1 refuses 'dev clear' - dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:16:43.5029689Z P2: dev status -> dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:16:43.5034602Z CHECK PASS: b: P2 refuses 'dev status' - dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:16:44.0141805Z P2: dev rooms -> dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:16:44.0147406Z CHECK PASS: b: P2 refuses 'dev rooms' - dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:16:44.5308497Z P2: dev give gold 100 -> dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:16:44.5314487Z CHECK PASS: b: P2 refuses 'dev give gold 100' - dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:16:45.0435696Z P2: dev room fight -> dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:16:45.0441878Z CHECK PASS: b: P2 refuses 'dev room fight' - dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:16:45.5592769Z P2: dev spawn ChrRat0_E 1 -> dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:16:45.5599447Z CHECK PASS: b: P2 refuses 'dev spawn ChrRat0_E 1' - dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:16:46.0774464Z P2: dev freeze on -> dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:16:46.0781155Z CHECK PASS: b: P2 refuses 'dev freeze on' - dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:16:46.5905863Z P2: dev clear -> dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:16:46.5911086Z CHECK PASS: b: P2 refuses 'dev clear' - dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:16:47.0999232Z server: dev status -> dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:16:47.1004514Z CHECK PASS: b: server refuses 'dev status' - dev: refused: no combat-dev.txt beside the command file (dev status)
+2026-12-26T07:16:47.6120733Z server: dev rooms -> dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:16:47.6126042Z CHECK PASS: b: server refuses 'dev rooms' - dev: refused: no combat-dev.txt beside the command file (dev rooms)
+2026-12-26T07:16:48.1262724Z server: dev give gold 100 -> dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:16:48.1268779Z CHECK PASS: b: server refuses 'dev give gold 100' - dev: refused: no combat-dev.txt beside the command file (dev give gold 100)
+2026-12-26T07:16:48.6381408Z server: dev room fight -> dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:16:48.6387385Z CHECK PASS: b: server refuses 'dev room fight' - dev: refused: no combat-dev.txt beside the command file (dev room fight)
+2026-12-26T07:16:49.1553567Z server: dev spawn ChrRat0_E 1 -> dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:16:49.1559871Z CHECK PASS: b: server refuses 'dev spawn ChrRat0_E 1' - dev: refused: no combat-dev.txt beside the command file (dev spawn ChrRat0_E 1)
+2026-12-26T07:16:49.6701434Z server: dev freeze on -> dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:16:49.6708063Z CHECK PASS: b: server refuses 'dev freeze on' - dev: refused: no combat-dev.txt beside the command file (dev freeze on)
+2026-12-26T07:16:50.1852108Z server: dev clear -> dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:16:50.1856880Z CHECK PASS: b: server refuses 'dev clear' - dev: refused: no combat-dev.txt beside the command file (dev clear)
+2026-12-26T07:16:55.7190659Z P1: combat state -> combat: state done status
+2026-12-26T07:16:55.7203950Z CHECK PASS: b: P1 state unchanged - before: combat: state status role=P1 dungeon=d0001 seed=990122173 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=5 room=stg_0101_n/ma_0101_A_sta/5 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=True | combat: state done status / after: combat: state status role=P1 dungeon=d0001 seed=990122173 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=5 room=stg_0101_n/ma_0101_A_sta/5 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=True | combat: state done status
+2026-12-26T07:16:56.2332062Z P2: combat state -> combat: state done status
+2026-12-26T07:16:56.2353831Z CHECK PASS: b: P2 state unchanged - before: combat: state status role=P2 dungeon=d0001 seed=990122173 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=5 room=stg_0101_n/ma_0101_A_sta/5 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=True | combat: state done status / after: combat: state status role=P2 dungeon=d0001 seed=990122173 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=5 room=stg_0101_n/ma_0101_A_sta/5 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=True | combat: state done status
+2026-12-26T07:16:56.7433766Z server: combat state -> combat: state done status
+2026-12-26T07:16:56.7457156Z CHECK PASS: b: server state unchanged - before: combat: state status role=server dungeon=d0001 seed=990122173 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=5 room=stg_0101_n/ma_0101_A_sta/5 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=True | combat: state done status / after: combat: state status role=server dungeon=d0001 seed=990122173 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_A_sta key=5 room=stg_0101_n/ma_0101_A_sta/5 cleared=True enemies=0 waves= frozen=False gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0 passives=0 forced=0 tracking=True | combat: state done status
+2026-12-26T07:16:57.2666476Z P1: combat track off -> dev: combat: tracking off after 7 lines
+2026-12-26T07:16:57.7783246Z P2: combat track off -> dev: combat: tracking off after 9 lines
+2026-12-26T07:16:58.2890131Z server: combat track off -> dev: combat: tracking off after 6 lines
+2026-12-26T07:16:58.3024925Z CHECK PASS: b: nothing forced in P1's record - 0 forced lines
+2026-12-26T07:16:58.3034980Z CHECK PASS: b: nothing forced in P2's record - 0 forced lines
+2026-12-26T07:16:58.3045140Z CHECK PASS: b: nothing forced in server's record - 0 forced lines
+2026-12-26T07:16:58.3097352Z ==== case c: opted in ====
+2026-12-26T07:16:58.8255025Z P1: combat track on -> dev: combat: tracking on
+2026-12-26T07:16:59.3373306Z P2: combat track on -> dev: combat: tracking on
+2026-12-26T07:16:59.8506646Z server: combat track on -> dev: combat: tracking on
+2026-12-26T07:17:00.1138860Z FAILED: The picture start-P2.png is blank (5 colours) at Save-CombatPicture, <repo>\SpacewarTest\Scenarios\CombatTools.ps1: line 29
+2026-12-26T07:17:00.1899347Z windows: Little Noah: Scion of Paradise | Co-op (Development: v0.5.2-b · No completed steps · 76d0381d+)
+2026-12-26T07:17:03.5673480Z original saves unchanged: True; test plugin backups restored; cleanup errors: 0
+2026-12-26T07:17:03.6408823Z RESULT: FAIL

@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "CombatBaseline-solo",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-26T01:21:33.4474584Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "D5C20444F05051740AA73DF620AFF7870F42A20A10C556DF97CAA62907A00F33",
+    "noahCoopShort": "D5C20444F050",
+    "testDriverSha256": "DF53B02D88D860CB8EA5A516BB3C2F1AD96C106369386DDC0F14598EBD70BEA4",
+    "testDriverShort": "DF53B02D88D8",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "solo:player"
+    ],
+    "processes": [
+      {
+        "tag": "solo",
+        "role": "player",
+        "pid": 47684,
+        "arguments": "-screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-26T01:19:31.2132207Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261226-011931 (CombatBaseline-solo, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "A solo fight is recorded from natural spawns to a natural clear and a door exit, and every developer command has its effect and marks what it forces."
+  ],
+  "observed": {
+    "build": {
+      "noahCoop": "D5C20444F050",
+      "driver": "DF53B02D88D8"
+    },
+    "picture-fight-start": "38CBD0F8B710",
+    "picture-fight-hit": "47A4D22192C0",
+    "picture-fight-clear": "688E36770141",
+    "picture-failure": "166D772D70E3",
+    "checks": [
+      {
+        "check": "the run's starting Lilliputs are taken on foot",
+        "passed": true,
+        "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+      },
+      {
+        "check": "enemies appear natively",
+        "passed": true,
+        "detail": "7 enemies, all with a generator record"
+      },
+      {
+        "check": "an enemy chooses Noah",
+        "passed": true,
+        "detail": "7 times; utc=1798248018273 frame=2372 seq=35 role=solo event=target at=stg_0101_n/ma_0101_C_02_01/0 h=21.1 from=- to=3.1 toName=Pfb_ChrNoa0 candidates=3.1:3.60;11.1:3.60;12.1:3.60;13.1:3.60"
+      },
+      {
+        "check": "an enemy starts an attack",
+        "passed": true,
+        "detail": "3 enemy actions"
+      },
+      {
+        "check": "hits go both ways",
+        "passed": true,
+        "detail": "20 on enemies, 1 on Noah"
+      },
+      {
+        "check": "a reaction is seen",
+        "passed": true,
+        "detail": "19 reactions"
+      },
+      {
+        "check": "the fight's enemies die naturally",
+        "passed": true,
+        "detail": "7 natural deaths, 0 forced"
+      },
+      {
+        "check": "drops or gold are seen",
+        "passed": true,
+        "detail": "10 drops, 31 gold changes"
+      },
+      {
+        "check": "the room clears naturally",
+        "passed": true,
+        "detail": "utc=1798248037560 frame=3505 seq=192 role=solo event=clear at=stg_0101_n/ma_0101_C_02_01/0 by=ClearContent origin=natural"
+      },
+      {
+        "check": "Noah leaves through a door on foot",
+        "passed": true,
+        "detail": "utc=1798248046836 frame=4060 seq=200 role=solo event=exit at=stg_0101_n/ma_0101_C_02_01/0 type=MapJump id=3 door=door_3 way=None noah=10.56,0.02 refused=0 origin=natural"
+      },
+      {
+        "check": "'dev spawn nobody' is refused",
+        "passed": true,
+        "detail": "dev: refused: no shipped enemy nobody"
+      },
+      {
+        "check": "'dev give item nothing' is refused",
+        "passed": true,
+        "detail": "dev: refused: unknown item nothing"
+      },
+      {
+        "check": "'dev give passive nothing' is refused",
+        "passed": true,
+        "detail": "dev: refused: unknown passive nothing"
+      },
+      {
+        "check": "'dev give gold many' is refused",
+        "passed": true,
+        "detail": "dev: refused: an amount of 1 to 100000"
+      },
+      {
+        "check": "'dev room nowhere' is refused",
+        "passed": true,
+        "detail": "dev: refused: no nowhere room here"
+      },
+      {
+        "check": "'dev freeze off' is refused",
+        "passed": true,
+        "detail": "dev: refused: not frozen"
+      },
+      {
+        "check": "'dev spawn' is refused",
+        "passed": true,
+        "detail": "dev: refused: unknown command dev spawn"
+      },
+      {
+        "check": "freeze holds the room still",
+        "passed": false,
+        "detail": "unchanged over 3 s: dev: status enemy h=23.1 name=Pfb_ChrGag0_E chara=ChrGag0_E hp=20 pos=2.41,2.00"
+      }
+    ]
+  },
+  "failures": [
+    "freeze holds the room still - unchanged over 3 s: dev: status enemy h=23.1 name=Pfb_ChrGag0_E chara=ChrGag0_E hp=20 pos=2.41,2.00",
+    "Waited 10 s for the spawned enemy in the record",
+    "Errors in the logs: dev: error: spawn dev_0001: nothing appeared in 15 s (state None)"
+  ],
+  "coverageGaps": [
+    "The run is entered and the fight room reached by test commands, both marked forced.",
+    "Noah is played by the driver's bot through the game's controller."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "combat.log",
+      "evidence.json",
+      "mod.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt",
+      "trace.log"
+    ]
+  }
+}

@@ -256,7 +256,9 @@ public partial class DriverLoop : MonoBehaviour
         if (StoryAudit.Enabled) StoryAudit.Sample(Gm);
         if (StoryAudit.BossEnabled && Gm!=null && !Gm.WasCollected) StoryAudit.SampleBoss(Gm);
         try { PartyAudit.Tick(); } catch (Exception e) { Log("party tick: " + e.Message); }
+        try { CombatAudit.Tick(); } catch (Exception e) { Log("combat tick: " + e.Message); }
         StageTick(now);
+        WalkTick(now);
         FollowTick(now);
         if(skinLoad!=null){
             try{
@@ -312,6 +314,8 @@ public partial class DriverLoop : MonoBehaviour
     }
     float nextMenu; bool choseSlot, started;
     void Act(string cmd){
+        if(CombatAudit.Handle(cmd))return;
+        CombatAudit.Forcing(cmd);
         if(SaveAudit.Handle(cmd))return;
         if(FailureAudit.Handle(cmd))return;
         if(TutorialAudit.Handle(cmd))return;
@@ -319,6 +323,7 @@ public partial class DriverLoop : MonoBehaviour
         if(PanelAudit.Handle(cmd))return;
         if(MoveAudit.Handle(cmd))return;if(LinkAudit.Handle(cmd))return;if(PartyAudit.Handle(cmd))return;if(EncounterAudit.Handle(cmd))return;
         if(StageCommand(cmd))return;
+        if(WalkCommand(cmd))return;
         if(cmd.StartsWith("pad ")){QaInput.Press(cmd);return;}
         if(cmd.StartsWith("seq ")){followUntil=0;QaInput.Sequence(cmd.Substring(4));return;}
         if(cmd.StartsWith("clear ")){var ca=cmd.Split(' ');clearing=true;clearStay=ca.Length>2&&ca[2]=="stay";clearAssist=ca.Length>2&&ca[2]=="assist";target=null;followUntil=Time.realtimeSinceStartup+float.Parse(ca[1],System.Globalization.CultureInfo.InvariantCulture);stuckSince=0;Log("clear: for "+cmd.Substring(6)+"s");return;}
@@ -679,7 +684,7 @@ public partial class DriverLoop : MonoBehaviour
                 bool want=fight ? (m.contentType==MapContentType.None && !m.bClearContent) : kind=="cleared" ? m.bClearContent : m.contentType.ToString()==kind;
                 if(!want) continue;
                 Log("nextroom: "+maps[at].mapId+" -> "+m.mapId+" ("+kind+", content "+m.contentType+", cleared "+m.bClearContent+")");
-                GameUtility.ReserveStageMapJump(m.mapKey,pc.transform.position,ActionWay.Right,default);
+                CombatAudit.Jump(stage,m);
                 return;
             }
             Log("nextroom: no "+kind+" room left in this stage");
@@ -697,7 +702,7 @@ public partial class DriverLoop : MonoBehaviour
             if(at<0 || maps.Count<2){Log("nextroom: current map not in list ("+maps.Count+" maps)");return;}
             var next=maps[(at+1)%maps.Count];
             Log("nextroom: "+maps[at].mapId+" -> "+next.mapId+" ("+(at+1)+"/"+maps.Count+")");
-            GameUtility.ReserveStageMapJump(next.mapKey,pc.transform.position,ActionWay.Right,default);
+            CombatAudit.Jump(stage,next);
             return;
         }
         if(cmd=="nextstage" || cmd.StartsWith("nextstage ")){
