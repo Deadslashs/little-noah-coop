@@ -46,3 +46,198 @@ function Compare-EnemyReplication([string[]]$HostRows, [string[]]$GuestRows) {
     }
     [pscustomobject]@{ Room=$room; Counts=$counts; Complete=$complete; Issues=$issues.ToArray(); Live=$live }
 }
+
+# ---- v0.5.2-b step 02: the server's list beside both players' (S01) ----
+# A process's list is a census in its combat record (GameDriver\CombatAudit.cs, "combat census <id>"): a begin line with the
+# full room address, one row per enemy and an end line with the row count. An enemy is the same one in two processes when it
+# came from the same generator record (gen=) of the same room; wave, position and kind must then agree too. The handle and
+# life number (h=20.1#2) name an enemy inside one process only: each process reuses its own objects.
+
+function Get-Field([string]$line, [string]$name) { [regex]::Match($line, "(?:^| )$name=(\S*)").Groups[1].Value }
+
+# The enemies a record's own spawn, death and removal lines leave in a room, by handle and life, up to a line number.
+function Get-RecordEnemies([string[]]$Lines, [string]$Room, [long]$Until = [long]::MaxValue) {
+    $known = [ordered]@{}
+    foreach ($l in $Lines) {
+        if ([long](Get-Field $l 'seq') -ge $Until) { break }
+        $event = Get-Field $l 'event'
+        if ($event -in 'header', 'room') { if ((Get-Field $l 'room') -ne $Room) { $known.Clear() }; continue }
+        if ((Get-Field $l 'at') -ne $Room) { continue }
+        $h = Get-Field $l 'h'
+        if ($event -eq 'spawn' -and (Get-Field $l 'side') -eq 'enemy') {
+            $hp = (Get-Field $l 'hp') -split '/'
+            $known[$h] = [pscustomobject]@{ H = $h; Gen = Get-Field $l 'gen'; Wave = Get-Field $l 'wave'; Position = Get-Field $l 'position'; Chara = Get-Field $l 'chara'; Name = Get-Field $l 'name'; Hp = [int]$hp[0]; Max = [int]$hp[1]; Alive = $true }
+        }
+        elseif ($known.Contains($h)) {
+            if ($event -eq 'death') { $known[$h].Alive = $false; $known[$h].Hp = 0 }
+            elseif ($event -eq 'removed') { $known.Remove($h) }
+            elseif ($event -eq 'hit' -and $known[$h].Alive -and (Get-Field $l 'hpAfter')) { $known[$h].Hp = [int](Get-Field $l 'hpAfter') }
+        }
+    }
+    return $known
+}
+
+# One census of one record. Problems say why it cannot be used.
+function Read-EnemyCensus([string[]]$Lines, [string]$Sample) {
+    $c = [ordered]@{ Role = $null; Room = $null; Address = $null; Frame = 0; Utc = 0; Cleared = $null; Rows = @(); Problems = @() }
+    $mine = @($Lines | Where-Object { (Get-Field $_ 'event') -eq 'census' -and (Get-Field $_ 'sample') -ceq $Sample })
+    $begin = @($mine | Where-Object { (Get-Field $_ 'part') -eq 'begin' }); $end = @($mine | Where-Object { (Get-Field $_ 'part') -eq 'end' })
+    if (!$begin.Count) { $c.Problems = @('no report'); return [pscustomobject]$c }
+    if ($begin.Count -gt 1 -or $end.Count -gt 1) { $c.Problems = @('the report is there twice'); return [pscustomobject]$c }
+    $b = $begin[0]
+    $c.Role = Get-Field $b 'role'; $c.Room = Get-Field $b 'at'; $c.Frame = [long](Get-Field $b 'frame'); $c.Utc = [long](Get-Field $b 'utc'); $c.Cleared = Get-Field $b 'cleared'
+    $c.Address = @('dungeon', 'seed', 'list', 'index', 'select', 'stage', 'map', 'key', 'room' | ForEach-Object { "$_=$(Get-Field $b $_)" }) -join ' '
+    if (!(Get-Field $b 'seed') -or (Get-Field $b 'room') -ne $c.Room) { $c.Problems += 'no full room address' }
+    if (!$end.Count) { $c.Problems += 'the report is cut: no end line'; return [pscustomobject]$c }
+    $count = [int](Get-Field $end[0] 'rows'); $first = [long](Get-Field $b 'seq'); $last = [long](Get-Field $end[0] 'seq')
+    $rows = @($mine | Where-Object { (Get-Field $_ 'part') -eq 'row' })
+    $whole = $rows.Count -eq $count -and $last - $first -eq $count + 1
+    for ($i = 0; $whole -and $i -lt $count; $i++) { $whole = [long](Get-Field $rows[$i] 'seq') -eq $first + 1 + $i -and (Get-Field $rows[$i] 'at') -eq $c.Room -and (Get-Field $rows[$i] 'frame') -eq (Get-Field $b 'frame') }
+    if (!$whole) { $c.Problems += "the report is cut: $($rows.Count) rows where it says $count" }
+    $c.Rows = @(foreach ($r in $rows) {
+        [pscustomobject]@{ H = Get-Field $r 'h'; Gen = Get-Field $r 'gen'; Wave = Get-Field $r 'wave'; Position = Get-Field $r 'position'; Chara = Get-Field $r 'chara'; Name = Get-Field $r 'name'
+            Hp = Get-Field $r 'hp'; Max = Get-Field $r 'max'; Life = Get-Field $r 'life'; Alive = (Get-Field $r 'alive') -eq '1' } })
+    foreach ($r in $c.Rows) { if (!$r.Gen -or $r.Gen -eq '-') { if ($r.Alive) { $c.Problems += "enemy $($r.H) has no identity that compares across processes" } } elseif ($r.Hp -eq '' -or $r.Name -eq '') { $c.Problems += "$($r.Gen) has no name or HP" } }
+    foreach ($g in @($c.Rows | Where-Object { $_.Gen -ne '-' } | Group-Object Gen | Where-Object Count -gt 1)) { $c.Problems += "$($g.Name) is listed $($g.Count) times" }
+    # Its living enemies have to be the ones its own spawn and removal lines leave.
+    $events = Get-RecordEnemies -Lines $Lines -Room $c.Room -Until $first
+    $said = @($c.Rows | Where-Object Alive | ForEach-Object { "$($_.H)=$($_.Gen)" } | Sort-Object); $left = @($events.Values | Where-Object Alive | ForEach-Object { "$($_.H)=$($_.Gen)" } | Sort-Object)
+    if (($said -join ',') -cne ($left -join ',')) { $c.Problems += "the list disagrees with the record's own spawn and removal lines (listed $($said -join ' '); the lines leave $($left -join ' '))" }
+    return [pscustomobject]$c
+}
+
+# One comparison. Match; Differ (usable lists that do not agree); Rejected (not usable as evidence).
+# $Records: each process's record lines. -After: each process's frame in the comparison before. -NotBefore: when it was asked for.
+function Compare-EnemyThree {
+    param([Parameter(Mandatory)][System.Collections.IDictionary]$Records, [Parameter(Mandatory)][string]$Sample,
+        [Parameter(Mandatory)][ValidateSet('Living', 'Clear')][string]$Expect, [System.Collections.IDictionary]$After, [long]$NotBefore = 0)
+    $rejections = @(); $differences = @(); $census = [ordered]@{}
+    foreach ($who in 'server', 'P1', 'P2') {
+        if (!$Records.Contains($who)) { $rejections += "$who`: no record"; continue }
+        $c = Read-EnemyCensus -Lines $Records[$who] -Sample $Sample; $census[$who] = $c
+        $rejections += @($c.Problems | ForEach-Object { "$who`: $_" })
+        if (!$c.Role) { continue }
+        if ($c.Role -ne $who) { $rejections += "$who`: the report is $($c.Role)'s" }
+        if ($c.Utc -lt $NotBefore) { $rejections += "$who`: an old report, made before it was asked for" }
+        if ($After -and $After.Contains($who) -and $c.Frame -le $After[$who]) { $rejections += "$who`: a repeated report, not newer than the one before" }
+        $living = @($c.Rows | Where-Object Alive).Count
+        if ($Expect -eq 'Living' -and !$living) { $rejections += "$who`: an empty list where living enemies are required" }
+        if ($Expect -eq 'Clear' -and $living) { $differences += "$who`: $living alive where the room should be clear" }
+    }
+    $addresses = @($census.Values | Where-Object Address | ForEach-Object Address | Sort-Object -Unique)
+    if ($addresses.Count -gt 1) { $rejections += "different rooms: $(@($census.Keys | ForEach-Object { "$_ $($census[$_].Room) seed=$([regex]::Match([string]$census[$_].Address, 'seed=(\S*)').Groups[1].Value)" }) -join '; ')" }
+    if (!$rejections.Count) {
+        foreach ($gen in @($census.Values | ForEach-Object { $_.Rows } | Where-Object Alive | ForEach-Object Gen | Sort-Object -Unique)) {
+            $at = [ordered]@{}; foreach ($who in $census.Keys) { $at[$who] = @($census[$who].Rows | Where-Object Gen -ceq $gen)[0] }
+            $alive = @($at.Keys | Where-Object { $at[$_] -and $at[$_].Alive })
+            if ($alive.Count -lt 3) {
+                $dead = @($at.Keys | Where-Object { $at[$_] -and !$at[$_].Alive }); $none = @($at.Keys | Where-Object { !$at[$_] })
+                $differences += "$gen`: alive in $($alive -join ', ')" + $(if ($dead) { "; dead in $($dead -join ', ')" }) + $(if ($none) { "; not listed in $($none -join ', ')" })
+                continue
+            }
+            foreach ($f in 'Name', 'Chara', 'Wave', 'Position', 'Hp', 'Max') {
+                if (@($at.Values | ForEach-Object { $_.$f } | Sort-Object -Unique -CaseSensitive).Count -gt 1) { $differences += "$gen`: $f differs, $(@($at.Keys | ForEach-Object { "$_=$($at[$_].$f)" }) -join ' ')" }
+            }
+        }
+    }
+    $verdict = if ($rejections.Count) { 'Rejected' } elseif ($differences.Count) { 'Differ' } else { 'Match' }
+    $frames = [ordered]@{}; foreach ($who in $census.Keys) { $frames[$who] = $census[$who].Frame }
+    $living = [ordered]@{}; foreach ($who in $census.Keys) { $living[$who] = @($census[$who].Rows | Where-Object Alive).Count }
+    return [pscustomobject]@{ Verdict = $verdict; Sample = $Sample; Expect = $Expect; Living = $living; Frames = $frames; Rejections = @($rejections); Differences = @($differences) }
+}
+
+# Sample until two comparisons in a row say the same. $Take gets the try's number and returns what Compare-EnemyThree gives.
+# Two the same settle it, so a difference that lasts is reported; if nothing repeats within the tries it is Unsettled, which
+# never passes. A Match has to be seen twice as well.
+function Resolve-EnemyComparison([scriptblock]$Take, [int]$Tries = 5) {
+    $history = @(); $before = $null
+    for ($n = 1; $n -le $Tries; $n++) {
+        $r = & $Take $n; $history += $r
+        $said = "$($r.Verdict)|$(@($r.Differences + $r.Rejections) -join '|')"
+        if ($said -ceq $before) { return [pscustomobject]@{ Verdict = $r.Verdict; Settled = $true; Tries = $n; Last = $r; History = $history } }
+        $before = $said
+    }
+    return [pscustomobject]@{ Verdict = 'Unsettled'; Settled = $false; Tries = $Tries; Last = $history[-1]; History = $history }
+}
+
+# A census rebuilt from a record's spawn, hit, death and removal lines at a time, for records made before there were censuses.
+function Add-RebuiltCensus([string[]]$Lines, [long]$AtUtc, [string]$Sample) {
+    $part = @($Lines | Where-Object { [long](Get-Field $_ 'utc') -le $AtUtc -and (Get-Field $_ 'event') -ne 'end' })
+    $room = $null; $address = $null
+    foreach ($l in $part) { if ((Get-Field $l 'event') -in 'header', 'room') { $room = Get-Field $l 'room'; $address = @('dungeon', 'seed', 'list', 'index', 'select', 'stage', 'map', 'key', 'room' | ForEach-Object { "$_=$(Get-Field $l $_)" }) -join ' ' } }
+    $seq = [long](Get-Field $part[-1] 'seq'); $head = "utc=$AtUtc frame=$(Get-Field $part[-1] 'frame')"; $role = Get-Field $part[0] 'role'
+    $rows = @((Get-RecordEnemies -Lines $part -Room $room).Values)
+    $out = @("$head seq=$($seq + 1) role=$role event=census at=$room sample=$Sample part=begin $address cleared=-")
+    $n = 1; foreach ($e in $rows) { $n++; $out += "$head seq=$($seq + $n) role=$role event=census at=$room sample=$Sample part=row gen=$($e.Gen) wave=$($e.Wave) position=$($e.Position) chara=$($e.Chara) h=$($e.H) life=1 name=$($e.Name) hp=$($e.Hp) max=$($e.Max) alive=$([int]$e.Alive)" }
+    $out += "$head seq=$($seq + $n + 1) role=$role event=census at=$room sample=$Sample part=end rows=$($rows.Count)"
+    return @($part) + $out
+}
+
+# Every fault class, put into each process's part of a matching sample in turn; each must be refused or reported for its own
+# reason, and the unaltered sample must match.
+function Test-EnemyThreeControls([System.Collections.IDictionary]$Records, [string]$Sample, [string]$Expect = 'Living') {
+    $results = [ordered]@{}
+    $good = Compare-EnemyThree -Records $Records -Sample $Sample -Expect $Expect
+    $results['the unaltered sample matches'] = [ordered]@{ passed = $good.Verdict -eq 'Match'; why = "$($good.Verdict) $(@($good.Rejections + $good.Differences) -join '; ')" }
+    function Is([string]$l, [string]$part) { (Get-Field $l 'event') -eq 'census' -and (Get-Field $l 'sample') -ceq $Sample -and (Get-Field $l 'part') -eq $part }
+    # The census lines again, numbered and counted as a whole report would be.
+    function Again($lines, $rows) {
+        $b = @($lines | Where-Object { Is $_ 'begin' })[0]; $e = @($lines | Where-Object { Is $_ 'end' })[0]; $first = [long](Get-Field $b 'seq'); $n = 0
+        @($lines | Where-Object { [long](Get-Field $_ 'seq') -lt $first }) + $b + @(foreach ($r in $rows) { $n++; $r -replace ' seq=\d+ ', " seq=$($first + $n) " }) + (($e -replace ' seq=\d+ ', " seq=$($first + $n + 1) ") -replace ' rows=\d+', " rows=$n")
+    }
+    function Rows($lines) { @($lines | Where-Object { Is $_ 'row' }) }
+    $faults = [ordered]@{
+        'a missing entry'    = @('not listed in|disagrees with', { param($l) Again $l @(Rows $l | Select-Object -Skip 1) })
+        'a duplicate entry'  = @('is listed 2 times', { param($l) $r = @(Rows $l); Again $l ($r + $r[0]) })
+        'an extra entry'     = @('ge_extra', { param($l) $r = @(Rows $l); Again $l ($r + ($r[0] -replace ' gen=\S+', ' gen=ge_extra' -replace ' h=\S+', ' h=99.1')) })
+        'a different HP'     = @('Hp differs|disagrees', { param($l) $r = @(Rows $l); $r[0] = $r[0] -replace ' hp=\S+', ' hp=1'; Again $l $r })
+        'an old report'      = @('an old report', { param($l) @($l | ForEach-Object { if ((Get-Field $_ 'event') -eq 'census') { $_ -replace '^utc=\d+', 'utc=1' } else { $_ } }) })
+        'a repeated report'  = @('a repeated report', $null)
+        'a report with no end'      = @('no end line', { param($l) @($l | Where-Object { !(Is $_ 'end') }) })
+        'a report short of a row'   = @('is cut', { param($l) $skip = @(Rows $l)[-1]; @($l | Where-Object { $_ -cne $skip }) })
+        'another room'       = @('different rooms', { param($l) @($l | ForEach-Object { if ((Get-Field $_ 'event') -eq 'census') { $_ -replace ' seed=\d+', ' seed=1' } else { $_ } }) })
+        'an empty list'      = @('an empty list|not listed in|disagrees', { param($l) Again $l @() })
+    }
+    $asked = [long](Get-Field @($Records['P1'] | Where-Object { Is $_ 'begin' })[0] 'utc') - 60000
+    foreach ($who in 'server', 'P1', 'P2') {
+        foreach ($name in $faults.Keys) {
+            $altered = [ordered]@{ server = $Records.server; P1 = $Records.P1; P2 = $Records.P2 }
+            $arguments = @{ Sample = $Sample; Expect = $Expect; NotBefore = $asked }
+            if ($faults[$name][1]) { $altered[$who] = @(& $faults[$name][1] $Records[$who]) } else { $arguments.After = @{ $who = (Read-EnemyCensus $Records[$who] $Sample).Frame } }
+            $r = Compare-EnemyThree -Records $altered @arguments
+            $why = @(@($r.Rejections + $r.Differences) | Where-Object { $_ -match $faults[$name][0] })[0]
+            $results["$who`: $name"] = [ordered]@{ passed = $r.Verdict -ne 'Match' -and [bool]$why; why = if ($why) { $why } else { "$($r.Verdict): $(@($r.Rejections + $r.Differences)[0])" } }
+        }
+    }
+    # Resampling.
+    $say = { param($v, $d) [pscustomobject]@{ Verdict = $v; Differences = @($d); Rejections = @() } }
+    foreach ($case in @(@('a lasting difference is not resampled away', @('Differ x', 'Differ x', 'Match', 'Match'), 'Differ'), @('a passing difference settles on the match', @('Differ x', 'Match', 'Match'), 'Match'),
+            @('one match alone is not enough', @('Differ x', 'Match', 'Differ y', 'Match', 'Differ z'), 'Unsettled'), @('a changing difference never passes', @('Differ a', 'Differ b', 'Differ c', 'Differ d', 'Differ e'), 'Unsettled'))) {
+        $seen = $case[1]
+        $r = Resolve-EnemyComparison -Take { param($n) $p = $seen[$n - 1] -split ' '; & $say $p[0] $p[1] } -Tries 5
+        $results[$case[0]] = [ordered]@{ passed = $r.Verdict -eq $case[2]; why = "$($r.Verdict) after $($r.Tries)" }
+    }
+    return $results
+}
+
+# Reused objects (h#n): distinct generator IDs for the two lives, and the first one's death, repeated after the second has
+# appeared (which is also a death that comes late), leaves the second alive.
+function Test-ReusedEnemies([string[]]$Lines) {
+    $spawns = @($Lines | Where-Object { (Get-Field $_ 'event') -eq 'spawn' -and (Get-Field $_ 'side') -eq 'enemy' })
+    $results = @()
+    foreach ($second in @($spawns | Where-Object { (Get-Field $_ 'h') -match '#' })) {
+        $h = Get-Field $second 'h'; $room = Get-Field $second 'at'; $base = ($h -split '#')[0]; $life = [int]($h -split '#')[1]
+        $before = if ($life -eq 2) { $base } else { "$base#$($life - 1)" }
+        $first = @($spawns | Where-Object { (Get-Field $_ 'h') -ceq $before -and (Get-Field $_ 'at') -eq $room })[0]
+        if (!$first) { continue }
+        $death = @($Lines | Where-Object { (Get-Field $_ 'event') -eq 'death' -and (Get-Field $_ 'h') -ceq $before -and (Get-Field $_ 'at') -eq $room })[0]
+        if (!$death) { continue }
+        $at = [long](Get-Field $second 'seq')
+        $late = $death -replace ' seq=\d+ ', " seq=$at "
+        $with = @($Lines | Where-Object { [long](Get-Field $_ 'seq') -le $at }) + $late
+        $left = Get-RecordEnemies -Lines $with -Room $room
+        $results += [pscustomobject]@{ Object = $base; First = "$before $(Get-Field $first 'gen')"; Second = "$h $(Get-Field $second 'gen')"
+            Distinct = (Get-Field $first 'gen') -cne (Get-Field $second 'gen'); SecondSurvives = $left.Contains($h) -and $left[$h].Alive }
+    }
+    return $results
+}

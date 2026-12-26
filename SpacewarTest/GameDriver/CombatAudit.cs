@@ -67,7 +67,8 @@ internal static class CombatAudit
         if (log == null) return;
         log.WriteLine($"utc={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()} frame={Time.frameCount} seq={++seq} role={Role} event={name} {body}".TrimEnd());
     }
-    static void Here(string name, string body) { if (log == null) return; Follow(); Emit(name, $"at={Room()} {body}"); }
+    static void Here(string name, string body) { if (log == null) return; Follow(); Emit(name, $"at={Room()} {body}"); if (name is "spawn" or "death" or "removed") changed = true; }
+    static bool changed; static int changes;
 
     static void Track(bool on)
     {
@@ -175,7 +176,7 @@ internal static class CombatAudit
     // ---- What is seen ----
     sealed class Seen
     {
-        internal BattleCharaData C; internal string Name, Side, Target = "-", Action = "-", Type = "None", Room; internal bool Reacting, Dead, Gone; internal int Hp;
+        internal BattleCharaData C; internal string Name, Side, Target = "-", Action = "-", Type = "None", Room, Gen = "-", Wave = "-", Position = "-"; internal bool Reacting, Dead, Gone; internal int Hp;
     }
     static readonly Dictionary<long, Seen> known = new();
     static readonly Dictionary<string, string> waves = new();
@@ -205,6 +206,8 @@ internal static class CombatAudit
         }
         s = new Seen { C = c, Name = S(c.gameObject.name), Side = Side(c), Room = Room(), Hp = c.Parameter?.GetHp() ?? 0 };
         var (data, id) = Foe(c) ? Generator(k) : (null, "-");
+        s.Gen = id;
+        if (data != null) { s.Wave = S(data.Data.WaveGroupId); s.Position = S(data.Data.PositionId); }
         Here("spawn", $"h={H(k)} side={s.Side} type={c.BuildCharaType} name={s.Name} gen={id} wave={(data == null ? "-" : S(data.Data.WaveGroupId))} position={(data == null ? "-" : S(data.Data.PositionId))} chara={S(c.Parameter?.CharaId)} ai={(data == null ? "-" : S(data.Data.AiSetId))} boss={(data != null && data.Data.bBoss ? 1 : 0)} hp={s.Hp}/{c.Parameter?.GetMaxHp() ?? 0} pos={P(c.transform.position)}{(existing ? " existing=1" : "")}");
         known[k] = s;
         return s;
@@ -271,6 +274,25 @@ internal static class CombatAudit
         var view = View();
         bool now = !view.Contains(" inview=0 ");
         if (now != seenInView) { seenInView = now; Here("view", view); }
+    }
+
+    // The room's enemies as one list, for comparing processes (step 02): a begin line with the full room address, one row
+    // per enemy present and an end line with the row count, all in one frame under consecutive numbers. The generator
+    // record an enemy came from (gen=) names it in every process; h= is this process's own handle and life number.
+    static void Census(string sample)
+    {
+        var rows = new List<string>();
+        foreach (var c in Actors().Where(a => Foe(a) && a.Character != null && a.Parameter != null).ToList())
+        {
+            var s = Know(c);
+            int hp = c.Parameter.GetHp();
+            string h = H(Key(c)); int at = h.IndexOf('#');
+            rows.Add($"sample={sample} part=row gen={s.Gen} wave={s.Wave} position={s.Position} chara={S(c.Parameter.CharaId)} h={h} life={(at < 0 ? "1" : h.Substring(at + 1))} name={s.Name} hp={hp} max={c.Parameter.GetMaxHp()} alive={(c.IsDeath() || hp <= 0 ? 0 : 1)}");
+        }
+        var st = Gm?.GetStageMng();
+        Here("census", $"sample={sample} part=begin {Address().Replace(" room=town", "")} cleared={(st != null && st.GetDungeonId().IsValid() && st.IsClearContent() ? 1 : 0)}");
+        foreach (var r in rows) Here("census", r);
+        Here("census", $"sample={sample} part=end rows={rows.Count}");
     }
 
     static void Poll()
@@ -376,6 +398,7 @@ internal static class CombatAudit
             if (gold != int.MinValue && g != gold) Here("gold", $"from={gold} to={g} origin={Origin(Get(roomTaint, room), invTaint)}");
             gold = g;
         }
+        if (changed) { changed = false; Census("change" + (++changes)); }
     }
 
     // ---- The game's own calls with arguments safe to patch ----
@@ -465,6 +488,11 @@ internal static class CombatAudit
                 // Reads only, for the opt-in checks: what a developer command could have changed here.
                 else if (w.Length == 2 && w[1] == "state") Status(s => DriverLoop.Log("combat: state " + s));
                 // Reads only, for the freeze check: the game's own clock for enemies and each enemy's animation time.
+                else if (w.Length == 3 && w[1] == "census")
+                {
+                    if (log == null) DriverLoop.Log("combat: census refused: not tracking");
+                    else { Poll(); Census(w[2]); DriverLoop.Log("combat: census " + w[2] + " written"); }
+                }
                 else if (w.Length == 2 && w[1] == "clock") DriverLoop.Log("combat: clock " + Clock());
                 // Each process records only its own game. When a test forces something in one of them, it tells the others
                 // first: "travel" for a room change that will follow, "all" for anything that can reach their room or bag.

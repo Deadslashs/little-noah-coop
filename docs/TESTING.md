@@ -217,7 +217,7 @@ Building blocks:
 | --- | --- |
 | `Start-Run.ps1` | Launch both games from the fresh save and walk the host into Floating Ruins. |
 | `Send-Command.ps1 -Role Host\|Guest -Action '<command>'` | Send one driver command. `-Frame` saves a screenshot from inside the game. |
-| `EnemyReplication.ps1` | Compares the enemy reports of two games from the same room (IDs, names, HP, missing or extra enemies). Used by `Test-Spawns.ps1`. To be extended to compare the server with both players' games (v0.5.2-b). |
+| `EnemyReplication.ps1` | Compares the enemy reports of two games from the same room (IDs, names, HP, missing or extra enemies), and the server's list with both players' (v0.5.2-b step 02). Used by `Test-Spawns.ps1` and the combat sandbox. |
 | `Common.ps1` | Shared helpers: send commands, read logs, wait for a phase, film both windows, stop on a frozen game. |
 
 One-off repros for bugs that are already fixed (early gold experiments, a skin bug, the original fall) were not kept.
@@ -2217,6 +2217,48 @@ pwsh -NoProfile -File SpacewarTest\Scenarios\Test-LauncherHosting.ps1 -Part Sand
 - `dev give potion`, opening a boss room, and driverless games joining.
 - The server's enemies never acted, so nothing is known about server-side targeting or hits.
 - A reused enemy object in the older hosting mode may keep its earlier enemy ID: see [the design note](PERSISTENT-SESSION.md).
+
+### v0.5.2-b step 02: compare the three enemy lists
+
+**Result (2026-12-26, sandbox): the comparison works and reports today's differences.** The server, P1 and P2 each have their own enemies; that they differ during play is expected until steps 03 to 12. NoahCoop is unchanged (`A40B62091F9A`); the driver is `1AD70F806F6E`.
+
+**Which enemy is which across processes.** The room's generator record (`gen=ge_0101_C_12`) in the same full room address. Wave, position and kind must then agree. The handle and life number (`h=20.1#2`) are a process's own: the three processes give one record different handles and reuse different objects. An enemy without a generator record cannot be compared and rejects the report; none of 960 enemy spawns on record lacked one.
+
+**Report.** `combat census <id>` (test driver) writes into the combat record a begin line with the full room address, one row per enemy (record, wave, position, kind, handle, life, name, HP, alive) and an end line with the row count, all in one frame. The driver also writes one after every poll that saw an enemy appear, die or leave.
+
+**Comparison** ([EnemyReplication.ps1](../SpacewarTest/Scenarios/EnemyReplication.ps1), beside the unchanged two-game one). `Match`, `Differ` with a reason per enemy, or `Rejected`: no report, cut report, different rooms, old or repeated report, a record listed twice, a list that disagrees with that process's own spawn and removal lines, or an empty list where living enemies are required. A clear requires no living enemy anywhere. It samples until two comparisons in a row say the same, at most 5 times; otherwise `Unsettled`, which never passes.
+
+```powershell
+pwsh -NoProfile -File SpacewarTest\Scenarios\Test-Spawns.ps1 -Records <evidence folder> -Sample entry-2 [-ExpectClear] [-Controls]
+pwsh -NoProfile -File SpacewarTest\Scenarios\Run-Hidden.ps1 -Log <file> SpacewarTest\Scenarios\Test-LauncherHosting.ps1 -BuildDirectory <builds> -Part Sandbox -Cases d
+pwsh -NoProfile -File SpacewarTest\Scenarios\Test-WorldSyncIds.ps1
+```
+
+**Live run** ([123839](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-123839/steps.log), seed 796719460, room `ma_0101_C_02_01`, verified):
+
+| Sample | Server | P1 | P2 | Result |
+| --- | --- | --- | --- | --- |
+| On entry, nobody fighting | 5 | 5 | 5 | Match |
+| One enemy spawned on the server only | 6 | 5 | 5 | Differ: that record is alive in server, not listed in P1 or P2 |
+| P1 alone cleared | 6 | 0 | 5 | Differ |
+| All three cleared | 0 | 0 | 0 | Match |
+
+**Reused objects.** Each process reused two objects in a second wave; the two lives have different records, and the first one's death repeated after the second appeared leaves the second alive.
+
+**Controls, offline.** On the live sample `entry-2`: the unaltered sample matches; a missing, duplicate and extra entry, a different HP, an old, repeated, cut (no end, short of a row), other-room and empty report are each caught in each of the three processes; a lasting difference is not resampled away and a changing one never passes (35 of 35). The first run of the tool was on lists rebuilt from [120311](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-120311/steps.log): equal on entry, different HP mid-fight, 5 alive on the server at the end against 0 in both games.
+
+**Older hosting mode: a fault in the logic, not fixed, never seen live.** [Test-WorldSyncIds.ps1](../SpacewarTest/Scenarios/Test-WorldSyncIds.ps1) transcribes how `WorldSync` binds IDs. When a second enemy gets a dead one's object under the same handle and has no generator record of its own (spawned by an event), it keeps the first one's ID, and the host's repeated tombstone ends it in the guest's game. A second enemy with a record is bound again and lives. The test fails (two of four cases) until this is fixed. A live test needs a room with event-spawned enemies and two games in the older hosting mode. The comment in `WorldSync.cs` that a reused object gets a new handle version does not match what the combat record shows.
+
+**Two gaps from a second review of step 01, fixed.**
+
+- The fight rules ([Assert-CombatFight.ps1](../SpacewarTest/Scenarios/Assert-CombatFight.ps1)) now read each enemy life in order: numbered lines without gaps, spawn then one death, nothing naming it outside its life, lives of a reused object in order, the clear after the last death. 120311, 073035 and solo 121235 pass, 071829 and 115456 fail, and 16 altered records are each refused for their own reason.
+- A forced seed (`seed <n>`) is now used once, in the server's run start, and its patch removed; no other random draw is touched. 123839 checks that it was used exactly once.
+
+**Test windows.** [Run-Hidden.ps1](../SpacewarTest/Scenarios/Run-Hidden.ps1) runs a test on a second Windows desktop that is never shown: no test window can appear on the screen, take focus or receive the user's keys; pictures come from the windows themselves. Sound still plays. The sandbox and solo tests refuse to start without it unless `NOAH_WINDOWS_ON_SCREEN=1`, which is for when the user agreed (real keys and hands-on checks need it). Checked once a second during [the probe](../SpacewarTest/Evidence/v0.5.2-b-baseline/20261226-123318/steps.log) and the live runs: no window of a test process on the user's desktop and none in front; games held 60 frames a second.
+
+**Targeted regressions.** The recorder now writes the lists into the combat record and the fight rules changed, so the strict co-op fight was run once more: [124251](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-124251/steps.log), verified, 31 checks, 9 of 9 natural deaths and one natural clear for each player, all 16 altered records refused. The rules and the solo verdict were rechecked offline on the records named above. The launcher, hosting and other parts were not rerun: their code did not change.
+
+**Not verified.** Two PCs. Comparison during a live fight (step 04). Enemies spawned by events. Whether the older hosting mode ever produces the `WorldSync` case.
 
 ### Second PC: first runs on another processor
 

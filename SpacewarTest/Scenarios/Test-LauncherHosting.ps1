@@ -32,6 +32,8 @@
 #             without opt-in, then a co-op fight recorded in all three processes (CombatSandbox.ps1). -Cases runs single cases (a, b, c)
 #   -Part Decide (v0.5.1-b step 20; S01, S17, D7): with two players there, the server's Noah takes no part and an unknown window stops everyone (DecideCombat.ps1)
 param([string]$BuildDirectory, [ValidateSet('Hosting', 'Tutorial', 'Lobby', 'Access', 'Slots', 'Start', 'Reserve', 'Move', 'Party', 'Encounter', 'Link', 'Steam', 'Exit', 'Empty', 'Pause', 'Cancel', 'Controls', 'Decide', 'Sandbox', 'ExitHold')][string]$Part = 'Hosting', [switch]$RunOnly, [string]$Cases = 'abc', [string]$Baseline)
+# Test windows stay off the user's screen: run through Run-Hidden.ps1. NOAH_WINDOWS_ON_SCREEN=1 only when the user agreed.
+if (!$env:NOAH_HIDDEN_DESKTOP -and $env:NOAH_WINDOWS_ON_SCREEN -ne '1') { throw 'Start this through Run-Hidden.ps1 (no window on the screen), or set NOAH_WINDOWS_ON_SCREEN=1 when the user agreed to windows' }
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\LauncherBuild.ps1"
 $testBuild = Resolve-LauncherTestBuild -BuildDirectory $BuildDirectory

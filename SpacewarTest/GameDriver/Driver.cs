@@ -270,6 +270,7 @@ public partial class DriverLoop : MonoBehaviour
         if (StoryAudit.BossEnabled && Gm!=null && !Gm.WasCollected) StoryAudit.SampleBoss(Gm);
         try { PartyAudit.Tick(); } catch (Exception e) { Log("party tick: " + e.Message); }
         try { CombatAudit.Tick(); } catch (Exception e) { Log("combat tick: " + e.Message); }
+        ForcedSeed.Tidy();
         if(!handed){ StageTick(now); WalkTick(now); }
         try { ExitAudit.Tick(); } catch (Exception e) { Log("exit tick: " + e.Message); }
         if(!handed) FollowTick(now);
@@ -757,18 +758,32 @@ public partial class DriverLoop : MonoBehaviour
 
 
 
-// Server only, on a test's command: the seed the hosted run starts with, so that a test can get a stage that has a given
-// room. ServerMode draws it with UnityEngine.Random.Range(1, 0x3fffffff); only that draw is replaced.
+// Server only, on a test's command: the seed the next hosted run starts with, so that a test can get a stage that has a
+// given room. ServerMode draws the seed in its run start and first uses it in ServerMode.Begin: the drawn value is replaced
+// there, once, and the patch is taken off again. No other random draw of the game is touched.
 internal static class ForcedSeed
 {
-    static int seed; static bool patched;
+    static int seed, uses; static Harmony harmony; static bool spent;
     internal static void Set(int wanted){
-        seed=wanted;
-        if(!patched){ patched=true; new Harmony("local.noah.testdriver.seed").Patch(AccessTools.Method(typeof(UnityEngine.Random),nameof(UnityEngine.Random.Range),new[]{typeof(int),typeof(int)}),
-            postfix:new HarmonyMethod(typeof(ForcedSeed),nameof(Drawn))); }
+        var server=Type.GetType("NoahCoop.ServerMode, NoahCoop",true);
+        seed=wanted; uses=0; spent=false;
+        if(harmony==null){ harmony=new Harmony("local.noah.testdriver.seed");
+            harmony.Patch(AccessTools.Method(server,"Begin",new[]{typeof(float)}),prefix:new HarmonyMethod(typeof(ForcedSeed),nameof(Starting))); }
         DriverLoop.Log("seed: the next run starts with "+seed);
     }
-    static void Drawn(int __0,int __1,ref int __result){ if(seed>0 && __0==1 && __1==0x3fffffff){ __result=seed; DriverLoop.Log("seed: the run's seed is forced to "+seed); } }
+    static void Starting(){
+        if(seed<=0) return;
+        var field=AccessTools.Field(Type.GetType("NoahCoop.ServerMode, NoahCoop",true),"startSeed");
+        var drawn=field.GetValue(null); field.SetValue(null,seed);
+        DriverLoop.Log("seed: the run's seed is forced to "+seed+" (drawn "+drawn+", use "+(++uses)+")");
+        seed=0; spent=true;
+    }
+    // Taken off outside the patched call.
+    internal static void Tidy(){
+        if(!spent) return;
+        spent=false; harmony.UnpatchSelf(); harmony=null;
+        DriverLoop.Log("seed: the patch is removed after "+uses+" use");
+    }
 }
 
 internal static class EffectTrace

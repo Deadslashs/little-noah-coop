@@ -1,0 +1,266 @@
+{
+  "build": {
+    "launcher": "17526492B7B2",
+    "noahCoop": "A40B62091F9A",
+    "driver": "1AD70F806F6E"
+  },
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "1AD70F806F6E"
+    },
+    "P2": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "1AD70F806F6E"
+    },
+    "server": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "1AD70F806F6E"
+    }
+  },
+  "fight": {
+    "entry": "developer command on the server",
+    "room": "stg_0101_n/ma_0101_C_02_01/0",
+    "addresses": [
+      "dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0"
+    ],
+    "end": "both games call the room clear",
+    "controls": {
+      "a death removed": {
+        "refused": true,
+        "why": "P1: 1 of 9 enemies have no natural death: 21.1"
+      },
+      "a spawn and its death removed": {
+        "refused": true,
+        "why": "P1: line 37 is not number 37: a line is missing, repeated or out of order"
+      },
+      "a spawn and its death removed, renumbered": {
+        "refused": true,
+        "why": "P1: a target line names 22.1 before it appeared"
+      },
+      "a death moved before its spawn": {
+        "refused": true,
+        "why": "P1: the death of 22.1 comes before it appeared"
+      },
+      "a duplicated spawn": {
+        "refused": true,
+        "why": "P1: 22.1 appears twice"
+      },
+      "a duplicated death": {
+        "refused": true,
+        "why": "P1: 21.1 dies twice"
+      },
+      "a missing line": {
+        "refused": true,
+        "why": "P1: line 196 is not number 196: a line is missing, repeated or out of order"
+      },
+      "two lines swapped": {
+        "refused": true,
+        "why": "P1: line 139 is not number 139: a line is missing, repeated or out of order"
+      },
+      "the clear removed": {
+        "refused": true,
+        "why": "P1: 0 natural ClearContent clears of stg_0101_n/ma_0101_C_02_01/0, one is needed"
+      },
+      "the clear forced": {
+        "refused": true,
+        "why": "P1: 1 forced deaths or clears in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      "the clear moved before the last death": {
+        "refused": true,
+        "why": "P1: the clear comes while 23.1 still live(s)"
+      },
+      "a second life's death given to the first": {
+        "refused": true,
+        "why": "P1: 25.1 dies twice"
+      },
+      "an enemy left alive": {
+        "refused": true,
+        "why": "P1: 1 of 10 enemies have no natural death: 99.1"
+      },
+      "a forced line inside the fight": {
+        "refused": true,
+        "why": "P1: 1 forced lines after the fight began"
+      },
+      "the player dies": {
+        "refused": true,
+        "why": "P1 died"
+      },
+      "P2's record cut short": {
+        "refused": true,
+        "why": "P2: the record is cut short"
+      }
+    }
+  },
+  "findings": [],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 285663293, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "c: P1 takes the starting Lilliputs on foot",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "c: P2 takes the starting Lilliputs on foot",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "c: the run's stage has a fight room for the test",
+      "passed": true,
+      "detail": "asked: ma_0101_C_02_01, ma_0101_A_02_01, ma_0101_A_03_01, ma_0101_C_02_01, ma_0101_A_02_01; offered: ma_0101_C_02_01, ma_0101_A_02_01, ma_0101_C_03_01"
+    },
+    {
+      "check": "c: the server moves to a fight room",
+      "passed": true,
+      "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+    },
+    {
+      "check": "c: P1 follows into the fight room",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "c: P2 follows into the fight room",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "c: all three are in one fight room by its full address",
+      "passed": true,
+      "detail": "dungeon=d0001 seed=796719460 list=sl0101 index=0 select=0 stage=stg_0101_n map=ma_0101_C_02_01 key=0 room=stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "c: both games clear the fight within the time, without a stall",
+      "passed": true,
+      "detail": "both games call the room clear"
+    },
+    {
+      "check": "c: P1 is in free play after the fight",
+      "passed": true,
+      "detail": "diag dt=0.0166726 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False"
+    },
+    {
+      "check": "c: P2 is in free play after the fight",
+      "passed": true,
+      "detail": "diag dt=0.0166492 main=Off battle=On started=True loading=False free=True fade=False event=False state=Main force=False"
+    },
+    {
+      "check": "c: the fight is complete in both players' records",
+      "passed": true,
+      "detail": "{\"P1\":{\"spawns\":9,\"naturalDeaths\":9,\"naturalClears\":1,\"forcedAfterStart\":0},\"P2\":{\"spawns\":9,\"naturalDeaths\":9,\"naturalClears\":1,\"forcedAfterStart\":0}}, 22 enemy attacks and hits on players"
+    },
+    {
+      "check": "c: an altered fight record is refused: a death removed",
+      "passed": true,
+      "detail": "P1: 1 of 9 enemies have no natural death: 21.1"
+    },
+    {
+      "check": "c: an altered fight record is refused: a spawn and its death removed",
+      "passed": true,
+      "detail": "P1: line 37 is not number 37: a line is missing, repeated or out of order"
+    },
+    {
+      "check": "c: an altered fight record is refused: a spawn and its death removed, renumbered",
+      "passed": true,
+      "detail": "P1: a target line names 22.1 before it appeared"
+    },
+    {
+      "check": "c: an altered fight record is refused: a death moved before its spawn",
+      "passed": true,
+      "detail": "P1: the death of 22.1 comes before it appeared"
+    },
+    {
+      "check": "c: an altered fight record is refused: a duplicated spawn",
+      "passed": true,
+      "detail": "P1: 22.1 appears twice"
+    },
+    {
+      "check": "c: an altered fight record is refused: a duplicated death",
+      "passed": true,
+      "detail": "P1: 21.1 dies twice"
+    },
+    {
+      "check": "c: an altered fight record is refused: a missing line",
+      "passed": true,
+      "detail": "P1: line 196 is not number 196: a line is missing, repeated or out of order"
+    },
+    {
+      "check": "c: an altered fight record is refused: two lines swapped",
+      "passed": true,
+      "detail": "P1: line 139 is not number 139: a line is missing, repeated or out of order"
+    },
+    {
+      "check": "c: an altered fight record is refused: the clear removed",
+      "passed": true,
+      "detail": "P1: 0 natural ClearContent clears of stg_0101_n/ma_0101_C_02_01/0, one is needed"
+    },
+    {
+      "check": "c: an altered fight record is refused: the clear forced",
+      "passed": true,
+      "detail": "P1: 1 forced deaths or clears in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "c: an altered fight record is refused: the clear moved before the last death",
+      "passed": true,
+      "detail": "P1: the clear comes while 23.1 still live(s)"
+    },
+    {
+      "check": "c: an altered fight record is refused: a second life's death given to the first",
+      "passed": true,
+      "detail": "P1: 25.1 dies twice"
+    },
+    {
+      "check": "c: an altered fight record is refused: an enemy left alive",
+      "passed": true,
+      "detail": "P1: 1 of 10 enemies have no natural death: 99.1"
+    },
+    {
+      "check": "c: an altered fight record is refused: a forced line inside the fight",
+      "passed": true,
+      "detail": "P1: 1 forced lines after the fight began"
+    },
+    {
+      "check": "c: an altered fight record is refused: the player dies",
+      "passed": true,
+      "detail": "P1 died"
+    },
+    {
+      "check": "c: an altered fight record is refused: P2's record cut short",
+      "passed": true,
+      "detail": "P2: the record is cut short"
+    },
+    {
+      "check": "c: P1 never dies",
+      "passed": true,
+      "detail": "the game's state log"
+    },
+    {
+      "check": "c: P2 never dies",
+      "passed": true,
+      "detail": "the game's state log"
+    },
+    {
+      "check": "c: dev clear on the server before stopping",
+      "passed": true,
+      "detail": "dev: done clear 9 enemies"
+    }
+  ]
+}

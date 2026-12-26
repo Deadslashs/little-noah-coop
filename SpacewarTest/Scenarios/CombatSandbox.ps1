@@ -22,6 +22,7 @@
 . "$PSScriptRoot\Compare-Combat.ps1"
 . "$PSScriptRoot\HandoverTools.ps1"
 . "$PSScriptRoot\RunGuard.ps1"
+. "$PSScriptRoot\EnemyReplication.ps1"
 $global:NoahGuardHangs = @($testRoot, $guestRoot, $serverCopy | ForEach-Object { Join-Path $_ 'BepInEx\NoahCoop-hang.log' })
 
 $all = 'P1', 'P2', 'server'
@@ -117,6 +118,7 @@ if (!('NoahCombat.Keys' -as [type])) { Add-Type -Namespace NoahCombat -Name Keys
 [DllImport("user32.dll")] public static extern uint MapVirtualKey(uint code, uint type);
 [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, IntPtr extra);
 '@ }
+if (($env:NOAH_SANDBOX_KEYS -or $env:NOAH_SANDBOX_HANDOVER) -and $env:NOAH_WINDOWS_ON_SCREEN -ne '1') { throw 'Real keys and a hands-on check need the screen: only with the user''s agreement (NOAH_WINDOWS_ON_SCREEN=1)' }
 function Press-Driverless([string]$keys) {
     $codes = @{ Enter = 13; Space = 32; Esc = 27; Up = 38; Down = 40; Left = 37; Right = 39; Z = 90; X = 88; C = 67; A = 65; S = 83; F = 70; E = 69 }
     $round = 0
@@ -247,7 +249,7 @@ try {
         foreach ($d in $saves, $guestSaves) { foreach ($f in 'SaveData00.sav', 'SystemSave.sav') { Copy-Item (Join-Path $ctx.EarlySaves $f) $d -Force } }
     }
 
-    if ($Cases -match '[bc]') {
+    if ($Cases -match '[bcd]') {
         Host-Both
         $observed.copies = [ordered]@{}
         foreach ($pair in @(@('P1', $testRoot), @('P2', $guestRoot), @('server', $serverCopy))) {
@@ -259,6 +261,10 @@ try {
         # A run's seed can be set in the server's test driver, for a stage that has a wanted room (no mod change).
         if ($env:NOAH_SANDBOX_SEED) { [void](Tell 'server' "seed $($env:NOAH_SANDBOX_SEED)" '^seed: ') }
         Start-Run 'the run'; Start-Sleep 2
+        if ($env:NOAH_SANDBOX_SEED) {
+            $uses = @(Traced-Of 'server' '^seed: the run''s seed is forced to '); $removed = @(Traced-Of 'server' '^seed: the patch is removed')
+            Check 'the forced seed is used exactly once and its patch removed' ($uses.Count -eq 1 -and $removed.Count -eq 1 -and $uses[0] -match "forced to $($env:NOAH_SANDBOX_SEED) ") "$($uses -join '; '); $($removed -join '; ')"
+        }
         $global:NoahGuardAlive = @($launcher.Id) + @(Games | ForEach-Object ProcessId) + @($p2.Id) + @(Servers | ForEach-Object ProcessId)
         foreach ($w in 'P1', 'P2') { Wait-Play $w }
     }
@@ -486,9 +492,74 @@ try {
         # ---- Against the solo fight ----
         Step "comparison: $(Compare-Combat -Sandbox $ctx.EvidenceDir -Baseline $Baseline)"
     }
+    # ---- d: the server's enemy list beside both players' (step 02) ----
+    if ($Cases -match 'd') {
+        Step '==== case d: three enemy lists in one known room ===='
+        Clear-Drivers
+        foreach ($w in $all) { [void](Tell $w 'combat track on' '^dev: combat: tracking on'); Set-Content -LiteralPath (Join-Path $drivers[$w] 'combat-dev.txt') '' }
+        $map = if ($env:NOAH_SANDBOX_ROOM) { $env:NOAH_SANDBOX_ROOM } else { 'ma_0101_C_02_01' }
+        $from = Room 'server'
+        Mark 'P1', 'P2' 'travel'
+        $r = Dev 'server' "room $map"; Check 'd: the server moves to the known room' ($r -match '^dev: done room') $r
+        [void](Wait-ServerCondition -Context $ctx -Description 'the server is in the known room' -Seconds 60 -Condition { if ((Room 'server') -ne $from) { $true } else { Start-Sleep 1; $null } })
+        $room = Room 'server'
+        foreach ($w in 'P1', 'P2') { $came = Follows $w $room 90; Check "d: $w follows into the known room" $came "$room; it is in $(Room $w)" }
+        foreach ($w in $all) { [void](Wait-ServerCondition -Context $ctx -Description "$w has the room's enemies" -Seconds 30 -Condition { if (@(Record $w " event=spawn at=$([regex]::Escape($room)) .*side=enemy ").Count) { $true } else { Start-Sleep 1; $null } }) }
+        Start-Sleep 3
+        $observed.lists = [ordered]@{ room = $room }
+        function Lists([string]$label, [string]$expect) {
+            $script:asked = 0; $script:seen = [ordered]@{}
+            $result = Resolve-EnemyComparison -Take {
+                param($n)
+                $id = "$label-$n"; $script:asked = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+                foreach ($w in $all) { [void](Tell $w "combat census $id" "^combat: census $([regex]::Escape($id)) written") }
+                $records = [ordered]@{ server = @(Record 'server'); P1 = @(Record 'P1'); P2 = @(Record 'P2') }
+                $r = Compare-EnemyThree -Records $records -Sample $id -Expect $expect -After $script:seen -NotBefore $script:asked
+                $script:seen = $r.Frames
+                Step "d: lists $id -> $($r.Verdict) living $(($r.Living.Keys | ForEach-Object { "$_=$($r.Living[$_])" }) -join ' ') $(@($r.Rejections + $r.Differences | Select-Object -First 3) -join '; ')"
+                Start-Sleep 1
+                return $r
+            }
+            $observed.lists[$label] = [ordered]@{ verdict = $result.Verdict; sample = $result.Last.Sample; tries = $result.Tries; living = $result.Last.Living; rejections = $result.Last.Rejections; differences = $result.Last.Differences }
+            return $result
+        }
+        $r = Lists 'entry' 'Living'
+        Check 'd: before anyone fights the three lists match' ($r.Verdict -eq 'Match') "$($r.Verdict) after $($r.Tries): $(@($r.Last.Rejections + $r.Last.Differences) -join '; ')"
+
+        Mark 'P1', 'P2'
+        $reply = Dev 'server' 'spawn ChrRat0_E'; Check 'd: an enemy is added to the server only' ($reply -match '^dev: (done|started) spawn') $reply
+        Start-Sleep 3
+        $r = Lists 'serveronly' 'Living'
+        Check 'd: the server''s extra enemy is reported' ($r.Verdict -eq 'Differ' -and @($r.Last.Differences | Where-Object { $_ -match '^dev_\S+: alive in server; not listed in P1, P2$' }).Count -eq 1) "$($r.Verdict): $($r.Last.Differences -join '; ')"
+
+        Mark 'server', 'P2'
+        $reply = Dev 'P1' 'clear' 120; Check 'd: P1 alone clears its own room' ($reply -match '^dev: done clear') $reply
+        Start-Sleep 3
+        $r = Lists 'oneclear' 'Clear'
+        Check 'd: P1''s clear beside the others'' living enemies is reported' ($r.Verdict -eq 'Differ' -and @($r.Last.Differences | Where-Object { $_ -match ': alive in server, P2; ' }).Count) "$($r.Verdict): $(@($r.Last.Differences | Select-Object -First 4) -join '; ')"
+
+        Mark 'server', 'P1'
+        $reply = Dev 'P2' 'clear' 120; Check 'd: P2 clears' ($reply -match '^dev: done clear') $reply
+        Mark 'P1', 'P2'
+        $reply = Dev 'server' 'clear' 120; Check 'd: the server clears' ($reply -match '^dev: done clear') $reply
+        Start-Sleep 3
+        $r = Lists 'allclear' 'Clear'
+        Check 'd: after all three clear there is no living enemy anywhere' ($r.Verdict -eq 'Match') "$($r.Verdict): $(@($r.Last.Rejections + $r.Last.Differences) -join '; ')"
+
+        foreach ($w in $all) { [void](Tell $w 'combat track off' '^dev: combat: tracking off') }
+        Keep-Records 'census'
+        $any = 0
+        foreach ($w in $all) {
+            $reused = @(Test-ReusedEnemies @(Record $w)); $any += $reused.Count
+            $observed.lists["reused $w"] = $reused
+            Check "d: $w keeps any reused object's two enemies apart" (!@($reused | Where-Object { !$_.Distinct -or !$_.SecondSurvives }).Count) "$($reused.Count) reused: $(@($reused | ForEach-Object { "$($_.First) then $($_.Second)" }) -join '; ')"
+        }
+        Check 'd: a second wave reused an enemy object in this run' ($any -gt 0) "$any reused across the three"
+        Mod-Errors 'd'
+    }
     $observed.findings = $findings
     [IO.File]::WriteAllText((Join-Path $ctx.EvidenceDir 'saves.json'), (Format-ServerEvidenceText -Context $ctx -Text ($observed.saves | ConvertTo-Json -Depth 5)))
-    if ($Cases -match '[bc]') {
+    if ($Cases -match '[bcd]') {
         Close-P2 'sandbox'
         Stop-Hosting 'sandbox'
     }

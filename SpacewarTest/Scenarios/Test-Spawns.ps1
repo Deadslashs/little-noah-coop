@@ -1,6 +1,19 @@
 # Bots clear rooms while the script compares both games: live enemies per room and chests, pictures on any difference.
 # Testing only; see docs/TESTING.md. Pictures go to SpacewarTest\Results.
-param([switch]$NoLaunch,[int]$Seconds=150,[switch]$ReplicationOnly,[switch]$ExpectClear)
+# -Records <folder> -Sample <id> compares the server's list with both players' offline (v0.5.2-b step 02), from the three
+# combat-census-<process>.log records of a run; -Controls alters that sample and requires every fault to be caught.
+param([switch]$NoLaunch,[int]$Seconds=150,[switch]$ReplicationOnly,[switch]$ExpectClear,[string]$Records,[string]$Sample,[switch]$Controls)
+if($Records){
+  $ErrorActionPreference='Stop'
+  . "$PSScriptRoot\EnemyReplication.ps1"
+  $three=[ordered]@{}; foreach($w in 'server','P1','P2'){ $three[$w]=@(Get-Content -LiteralPath (Join-Path $Records "combat-census-$w.log")) }
+  $expect=if($ExpectClear){'Clear'}else{'Living'}
+  if($Controls){ $c=Test-EnemyThreeControls $three $Sample $expect; $c | ConvertTo-Json -Depth 4; if(@($c.Values | Where-Object { !$_.passed }).Count){ throw 'A control was not caught.' }; return }
+  $r=Compare-EnemyThree -Records $three -Sample $Sample -Expect $expect
+  $r | ConvertTo-Json -Depth 4
+  if($r.Verdict -ne 'Match'){ throw "The three lists: $($r.Verdict)." }
+  return
+}
 . "$PSScriptRoot\Common.ps1"
 . "$PSScriptRoot\EnemyReplication.ps1"
 if($ReplicationOnly -or $ExpectClear){

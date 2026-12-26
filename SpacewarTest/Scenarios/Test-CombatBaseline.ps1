@@ -7,6 +7,8 @@
 # -Part Climb (with -Seed) is the bot alone against the two waves on the platforms of ma_0101_C_03_01.
 # -Part Camera looks only at where each door of each room puts Noah and the camera (no fight, not the accepted record).
 param([string]$BuildDirectory, [ValidateSet('All', 'Camera', 'Arrive', 'Climb')][string]$Part = 'All', [int]$Seed = 4242, [string]$Room = 'ma_0101_C_02_01')
+# Test windows stay off the user's screen: run through Run-Hidden.ps1. NOAH_WINDOWS_ON_SCREEN=1 only when the user agreed.
+if (!$env:NOAH_HIDDEN_DESKTOP -and $env:NOAH_WINDOWS_ON_SCREEN -ne '1') { throw 'Start this through Run-Hidden.ps1 (no window on the screen), or set NOAH_WINDOWS_ON_SCREEN=1 when the user agreed to windows' }
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\ServerCommon.ps1"
 . "$PSScriptRoot\CombatTools.ps1"

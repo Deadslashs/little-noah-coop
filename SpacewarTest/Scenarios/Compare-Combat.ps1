@@ -16,17 +16,8 @@ function Get-SoloFightVerdict([string]$folder) {
     $lines = @(Get-Content -LiteralPath $log)
     $room = @($lines | Where-Object { $_ -match ' event=spawn .*side=enemy ' } | ForEach-Object { [regex]::Match($_, ' at=(\S+)').Groups[1].Value })[0]
     if (!$room) { return $null }
-    $exit = -1; $cleared = $false
-    for ($i = 0; $i -lt $lines.Count; $i++) {
-        if ($lines[$i].Contains(" event=clear at=$room ")) { $cleared = $true }
-        elseif ($cleared -and $lines[$i].Contains(" event=exit at=$room ")) { $exit = $i; break }
-    }
-    $failures = @()
-    if ($lines[-1] -notmatch ' event=end$') { $failures += 'the record is cut short' }
-    if ($exit -lt 0) { $failures += 'no clear and exit of the fight room' }
-    $part = if ($exit -ge 0) { @($lines[0..$exit]) + $lines[-1] } else { $lines }
-    $r = Test-CombatFight -Records ([ordered]@{ solo = ($part -join "`n") + "`n" }) -Room $room
-    $failures += @($r.Failures)
+    $r = Test-CombatFight -Records ([ordered]@{ solo = [IO.File]::ReadAllText($log) }) -Room $room -ToExit
+    $failures = @($r.Failures)
     $failed = @(Get-Content -LiteralPath $summary | Where-Object { $_ -match '^\s*(FAIL|CHECK FAIL)' })
     $steps = Join-Path $folder 'steps.log'
     if (Test-Path $steps) { $failed = @(Get-Content -LiteralPath $steps | Where-Object { $_ -match ' CHECK FAIL: ' } | ForEach-Object { $_ -replace '^.* CHECK FAIL: ', '' }) }
