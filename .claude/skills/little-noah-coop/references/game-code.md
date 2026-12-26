@@ -17,8 +17,12 @@ Unity 2020.3, compiled to native code (IL2CPP); the mod is a BepInEx plugin with
 
 ## Facts that cost time to learn
 
-- **Enemy objects are reused.** A second wave can get a dead enemy's object with the same handle (`index.version`). A handle, a Unity object or an instance ID is not an identity.
+- **Enemy objects are reused.** A second wave can get a dead enemy's object with the same handle (`index.version`). A handle, a Unity object or an instance ID is not an identity. The enemy's own record is safe: the call that removes the enemy ends the record and clears its handle at once. Anything else that kept the handle (a list of ours, a recorder) has to drop it itself.
 - **Across processes, an enemy is its generator record** (`gen=ge_0101_C_12`) in the same full room address: stage, map, room key, seed and the rest. Handles and life numbers (`20.1#2`) differ per process. Enemies spawned by an event have no record.
+- **Every enemy, boss summons included, is made by `EnemyGenerator`**: `UpdateWaveCondition` starts the waves and `UpdateCharaGenerate` makes the enemies, on room entry and then every frame. In a co-op run only the server lets them run (`ServerEnemies.cs`, v0.5.2-b step 04).
+- **`BattleCharaData.OnDead(attacker)` runs the attacker's on-kill perks.** Naming a stand-in throws, and naming this game's Noah fires that player's perks for somebody else's kill. A kill ordered from elsewhere names nobody (`null`).
+- **A room outside the run's stage, reached by the game's map jump, arrives already cleared.** Players' hits take no HP there and it proves no fight. Monster Houses arrive that way too, but their switch still starts a wave: judge them by waves and lists.
+- **The thief flees by its own game's decision.** Until step 05 it can leave one game while the server still has it, and is then made again.
 - **A room is clear only when the game says so** (`ClearContent`, `cleared=1`). Between two waves the enemy list is empty too.
 - **Each game is written for one player.** Anything called "the player" (`GameManager.PlayerController`) is that process's own Noah. On the server that is the hidden Noah nobody plays, who must not be targeted, hit, pick up or trigger anything (S09). Look for this wherever server behaviour surprises you.
 - **Doors and supplies fire on position, not on collision.** The player character sets off a doorway zone even with its colliders off, and gets the run's starting supply once it passes a point in the first room.

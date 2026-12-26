@@ -13,7 +13,7 @@ $first = & $time $lines[0]; $last = & $time ($lines | Where-Object { $_ -match '
 $text = { param($l) $l -replace '^\S+Z\s+', '' }
 $result = ($lines -match ' RESULT: ' | Select-Object -Last 1) -replace '.*RESULT: ', ''
 $going = !$result -and ((Get-Date) - (Get-Item -LiteralPath $file).LastWriteTime).TotalMinutes -lt 6
-$pass = @($lines -match 'CHECK PASS').Count; $fails = @($lines -match 'CHECK FAIL|Z FAILED'); $lost = $lines -match 'LOST RUN' | Select-Object -First 1
+$pass = @($lines -cmatch 'Z CHECK PASS').Count; $fails = @($lines -cmatch 'Z CHECK FAIL|Z FAILED'); $lost = $lines -match 'LOST RUN' | Select-Object -First 1
 $errors = Get-DriverErrors $first $(if ($going) { [datetime]::MaxValue } else { $last.AddSeconds(5) })
 $cleanup = $lines -match 'cleanup errors' | Select-Object -Last 1
 $clean = if (!$cleanup) { if ($going) { 'not yet' } else { 'NO CLEANUP LINE: check the copies and saves' } } elseif ($cleanup -match 'unchanged: True.*restored.*errors: 0') { 'saves unchanged, plugins restored' } else { "PROBLEM: $(& $text $cleanup)" }

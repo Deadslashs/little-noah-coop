@@ -28,6 +28,7 @@ Follow the code, then say in the notes what you left out and why.
 | `GameDriver/` | The part that uses that command or recorder. If the bot's movement or fighting changed, a strict fight too |
 | `RunStart.cs`, `LinkHold.cs`, `ExitHold.cs` | Parts Start, Move, Link, Exit and `Test-StartCommand.ps1` |
 | `Server*.cs` | The part named after the subject (Slots, Access, Reserve, Empty, Pause, Steam, Decide) and `Test-StageRun.ps1` if rooms or saving are involved |
+| `ServerEnemies.cs` | Sandbox case g (`NOAH_SPAWN_PARTS`: waves1, waves2, switch1, switch2, solo), then c, d and e, and parts Encounter, Link and Exit. Case e runs on its own |
 | `EnemySpawns.cs`, `WorldSync.cs`, `HitOwnership.cs` | First see which hosting mode reaches the changed line (`SteamLobby.PlayingOnline` guards the older one): as of v0.5.2-b step 03 `WorldSync.Tick` runs only there, so `Test-Spawns.ps1` and `Test-RoomClear.ps1` with two games are the real test. Sandbox cases c (fight) and d (lists) and part Encounter then only show that the server mode did not break. `Test-WorldSyncIds.ps1` offline runs a **copy** of the ID logic: put the change into the copy too, or it passes or fails on the old code |
 | `NoahCoopLauncher/` | `Test-LauncherUnits.ps1`, `Test-Launcher.ps1`, part Hosting |
 
