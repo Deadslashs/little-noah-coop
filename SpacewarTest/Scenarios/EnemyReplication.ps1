@@ -97,6 +97,7 @@ function Read-EnemyCensus([string[]]$Lines, [string]$Sample) {
     $b = $begin[0]
     $c.Role = Get-Field $b 'role'; $c.Room = Get-Field $b 'at'; $c.Frame = [long](Get-Field $b 'frame'); $c.Utc = [long](Get-Field $b 'utc'); $c.Cleared = Get-Field $b 'cleared'
     $c.Address = @('dungeon', 'seed', 'list', 'index', 'select', 'stage', 'map', 'key', 'room' | ForEach-Object { "$_=$(Get-Field $b $_)" }) -join ' '
+    if ($c.Role -notin 'server', 'P1', 'P2') { $c.Problems += 'the report does not say whose it is' }
     $c.Problems += @(Test-RoomAddress $b)
     if (!$end.Count) { $c.Problems += 'the report is cut: no end line'; return [pscustomobject]$c }
     $count = [int](Get-Field $end[0] 'rows'); $first = [long](Get-Field $b 'seq'); $last = [long](Get-Field $end[0] 'seq')
@@ -107,7 +108,12 @@ function Read-EnemyCensus([string[]]$Lines, [string]$Sample) {
     $c.Rows = @(foreach ($r in $rows) {
         [pscustomobject]@{ H = Get-Field $r 'h'; Gen = Get-Field $r 'gen'; Wave = Get-Field $r 'wave'; Position = Get-Field $r 'position'; Chara = Get-Field $r 'chara'; Name = Get-Field $r 'name'
             Hp = Get-Field $r 'hp'; Max = Get-Field $r 'max'; Life = Get-Field $r 'life'; Alive = (Get-Field $r 'alive') -eq '1' } })
-    foreach ($r in $c.Rows) { if (!$r.Gen -or $r.Gen -eq '-') { if ($r.Alive) { $c.Problems += "enemy $($r.H) has no identity that compares across processes" } } elseif ($r.Hp -eq '' -or $r.Name -eq '') { $c.Problems += "$($r.Gen) has no name or HP" } }
+    foreach ($r in $c.Rows) { if (!$r.Gen -or $r.Gen -eq '-') { if ($r.Alive) { $c.Problems += "enemy $($r.H) has no identity that compares across processes" } } }
+    foreach ($r in $rows) {
+        $bad = @('gen', 'wave', 'position', 'chara', 'h', 'life', 'name', 'hp', 'max', 'alive', 'role' | Where-Object { (Get-Field $r $_) -in '', '-' }) +
+            @('hp', 'max', 'life' | Where-Object { (Get-Field $r $_) -notmatch '^(\d+|-?)$' }) + @(if ((Get-Field $r 'alive') -notin '0', '1', '', '-') { 'alive' }) + @(if ((Get-Field $r 'role') -notin '', '-', $c.Role) { 'role' })
+        if ($bad) { $c.Problems += "enemy $(Get-Field $r 'h') $(Get-Field $r 'gen') is described incompletely: $($bad -join ', ')" }
+    }
     foreach ($g in @($c.Rows | Where-Object { $_.Gen -ne '-' } | Group-Object Gen | Where-Object Count -gt 1)) { $c.Problems += "$($g.Name) is listed $($g.Count) times" }
     # Its living enemies have to be the ones its own spawn and removal lines leave.
     $events = Get-RecordEnemies -Lines $Lines -Room $c.Room -Until $first
@@ -126,8 +132,8 @@ function Compare-EnemyThree {
         if (!$Records.Contains($who)) { $rejections += "$who`: no record"; continue }
         $c = Read-EnemyCensus -Lines $Records[$who] -Sample $Sample; $census[$who] = $c
         $rejections += @($c.Problems | ForEach-Object { "$who`: $_" })
-        if (!$c.Role) { continue }
-        if ($c.Role -ne $who) { $rejections += "$who`: the report is $($c.Role)'s" }
+        if (!$c.Room) { continue }   # no report at all, which is refused above
+        if ($c.Role -and $c.Role -ne $who) { $rejections += "$who`: the report is $($c.Role)'s" }
         if ($c.Utc -lt $NotBefore) { $rejections += "$who`: an old report, made before it was asked for" }
         if ($After -and $After.Contains($who) -and $c.Frame -le $After[$who]) { $rejections += "$who`: a repeated report, not newer than the one before" }
         $living = @($c.Rows | Where-Object Alive).Count
@@ -241,6 +247,27 @@ function Test-EnemyThreeControls([System.Collections.IDictionary]$Records, [stri
             $r = Compare-EnemyThree -Records $altered -Sample $Sample -Expect $Expect
             $why = @($r.Rejections | Where-Object { $_ -match "no full room address: .*\b$field\b" })
             $results["all three: $field $how"] = [ordered]@{ passed = $r.Verdict -eq 'Rejected' -and $why.Count -eq 3; why = "$($r.Verdict): $($why[0])" }
+        }
+    }
+    # The same for what describes an enemy, and for whose report it is.
+    foreach ($field in 'wave', 'position', 'chara', 'life', 'name', 'hp', 'max', 'alive', 'gen', 'h') {
+        foreach ($how in 'missing', 'empty', 'a dash') {
+            $altered = [ordered]@{}
+            foreach ($who in 'server', 'P1', 'P2') { $altered[$who] = @($Records[$who] | ForEach-Object { if (Is $_ 'row') { $_ -replace " $field=\S+", $(switch ($how) { 'missing' { '' } 'empty' { " $field=" } default { " $field=-" } }) } else { $_ } }) }
+            $r = Compare-EnemyThree -Records $altered -Sample $Sample -Expect $Expect
+            $why = @($r.Rejections | Where-Object { $_ -match "described incompletely: .*\b$field\b" })
+            $results["all three: enemy $field $how"] = [ordered]@{ passed = $r.Verdict -eq 'Rejected' -and @('server', 'P1', 'P2' | Where-Object { $w = $_; @($why -match "^$w`:").Count }).Count -eq 3; why = "$($r.Verdict): $($why[0])" }
+        }
+    }
+    foreach ($who in 'server', 'P1', 'P2') {
+        foreach ($how in 'missing', 'empty', 'another process''s') {
+            $other = if ($who -eq 'P1') { 'P2' } else { 'P1' }
+            $altered = [ordered]@{ server = $Records.server; P1 = $Records.P1; P2 = $Records.P2 }
+            $altered[$who] = @($Records[$who] | ForEach-Object { if (Is $_ 'begin') { $_ -replace ' role=\S+', $(switch ($how) { 'missing' { '' } 'empty' { ' role=' } default { " role=$other" } }) } else { $_ } })
+            # Old as well: without its role a report used to skip the check of its age.
+            $r = Compare-EnemyThree -Records $altered -Sample $Sample -Expect $Expect -NotBefore ([long]::MaxValue)
+            $why = @($r.Rejections | Where-Object { $_ -match "^$who`: (the report does not say whose|the report is )" }); $old = @($r.Rejections -match "^$who`: an old report")
+            $results["$who`: role $how"] = [ordered]@{ passed = $r.Verdict -eq 'Rejected' -and $why.Count -and $old.Count; why = "$($why[0]); $($old[0])" }
         }
     }
     # Lists that agree in every sample but change from one to the next.
