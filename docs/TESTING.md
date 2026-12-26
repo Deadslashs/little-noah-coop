@@ -55,7 +55,7 @@ pwsh -NoProfile -File SpacewarTest\Start-Dual.ps1 -Stop <session>
 - **Save folders.** A player's game must confirm its own save folder before the launch goes on. Otherwise the run is stopped.
 - **Not connected yet.** The players' games do not talk to the server until steps 04-06. They still use the prototype's direct link to each other.
 
-Still to do in v0.5.2-b: extend `EnemyReplication.ps1` to compare the server with each player's game, and run `Test-Pose.ps1` and `Test-Events.ps1` through the server (see [Animation, facing and visibility](#animation-facing-and-visibility-v052-b)).
+`EnemyReplication.ps1` compares the server with each player's game since [v0.5.2-b step 02](#v052-b-step-02-compare-the-three-enemy-lists). Still to do in v0.5.2-b: run `Test-Pose.ps1` and `Test-Events.ps1` through the server (see [Animation, facing and visibility](#animation-facing-and-visibility-v052-b)).
 ### Testing the launcher
 
 Run `Test-LauncherUnits.ps1`, `Test-Launcher.ps1` and `Test-Watchdog.ps1` from `SpacewarTest/Scenarios` without a build path to rebuild the redesigned launcher from the checkout. The UI and watchdog scenarios stage the launcher, plugin and test driver together in `NoahCoopLauncher/obj/launcher-tests`. The offline checks use the package build directly. Run the offline checks with Windows PowerShell 5.1.
@@ -2226,10 +2226,11 @@ pwsh -NoProfile -File SpacewarTest\Scenarios\Test-LauncherHosting.ps1 -Part Sand
 
 **Report.** `combat census <id>` (test driver) writes into the combat record a begin line with the full room address, one row per enemy (record, wave, position, kind, handle, life, name, HP, alive) and an end line with the row count, all in one frame. The driver also writes one after every poll that saw an enemy appear, die or leave.
 
-**Comparison** ([EnemyReplication.ps1](../SpacewarTest/Scenarios/EnemyReplication.ps1), beside the unchanged two-game one). `Match`, `Differ` with a reason per enemy, or `Rejected`: no report, cut report, different rooms, old or repeated report, a record listed twice, a list that disagrees with that process's own spawn and removal lines, or an empty list where living enemies are required. A clear requires no living enemy anywhere. It samples until two comparisons in a row say the same, at most 5 times; otherwise `Unsettled`, which never passes.
+**Comparison** ([EnemyReplication.ps1](../SpacewarTest/Scenarios/EnemyReplication.ps1), beside the unchanged two-game one). `Match`, `Differ` with a reason per enemy, or `Rejected`: no report, cut report, different rooms, old or repeated report, a record listed twice, a list that disagrees with that process's own spawn and removal lines, or an empty list where living enemies are required. Every field of the room address has to be there and agree with the room's name. A clear requires no living enemy anywhere **and** each game's own `cleared=1`: the list is empty between two waves as well. It samples until two comparisons in a row give the same verdict on the same lists (room, clear, each living enemy and its HP), at most 5 times; otherwise `Unsettled`, which never passes. During a fight HP keeps changing, so a live comparison has to wait for a quiet moment.
 
 ```powershell
-pwsh -NoProfile -File SpacewarTest\Scenarios\Test-Spawns.ps1 -Records <evidence folder> -Sample entry-2 [-ExpectClear] [-Controls]
+pwsh -NoProfile -File SpacewarTest\Scenarios\Test-Spawns.ps1 -Records <evidence folder> -Sample entry-2 [-ExpectClear] [-Controls] [-Out <file>]
+pwsh -NoProfile -File SpacewarTest\Scenarios\Test-Spawns.ps1 -Records <evidence folder> -Label allclear -ExpectClear   # all samples of a label, as the run judged them
 pwsh -NoProfile -File SpacewarTest\Scenarios\Run-Hidden.ps1 -Log <file> SpacewarTest\Scenarios\Test-LauncherHosting.ps1 -BuildDirectory <builds> -Part Sandbox -Cases d
 pwsh -NoProfile -File SpacewarTest\Scenarios\Test-WorldSyncIds.ps1
 ```
@@ -2245,7 +2246,19 @@ pwsh -NoProfile -File SpacewarTest\Scenarios\Test-WorldSyncIds.ps1
 
 **Reused objects.** Each process reused two objects in a second wave; the two lives have different records, and the first one's death repeated after the second appeared leaves the second alive.
 
-**Controls, offline.** On the live sample `entry-2`: the unaltered sample matches; a missing, duplicate and extra entry, a different HP, an old, repeated, cut (no end, short of a row), other-room and empty report are each caught in each of the three processes; a lasting difference is not resampled away and a changing one never passes (35 of 35). The first run of the tool was on lists rebuilt from [120311](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-120311/steps.log): equal on entry, different HP mid-fight, 5 alive on the server at the end against 0 in both games.
+**Controls, offline.** On the live sample `entry-2`: the unaltered sample matches; a missing, duplicate and extra entry, a different HP, an old, repeated, cut (no end, short of a row), other-room and empty report are each caught in each of the three processes; a lasting difference is not resampled away and a changing one never passes. With the controls added after the review below, 67 of 67 on `entry-2` and 9 of 9 on `allclear-2`; every single result is kept ([living](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-123839/offline-controls-living.json), [clear](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-123839/offline-controls-clear.json)). The first run of the tool was on lists rebuilt from [120311](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-120311/steps.log): equal on entry, different HP mid-fight, 5 alive on the server at the end against 0 in both games.
+
+**An outside review of this step (2026-12-26) and what changed.** All of it is in the comparison; NoahCoop and the driver are unchanged.
+
+| Finding | Change |
+| --- | --- |
+| Two samples counted as settled when they gave the same verdict, even if the lists had changed in between | The lists themselves have to be the same. Matching lists whose HP, enemy, seed or room keeps changing end `Unsettled` |
+| An address field missing in all three reports still compared equal | Each of the nine fields is required, in each report (27 controls) |
+| An empty list passed as a clear without the game saying so | The game's own `cleared` flag is required. This was no theory: in 123839 P1's list was empty and not cleared after 5 enemies, with 4 still to come |
+| Judged offline, a sample did not show whether it was fresh | The result says what was checked (`Freshness`). `-Label` judges a label's samples in order. Runs now keep when each sample was asked for in `lists.json`; 123839 does not have it, so only its frame order is checked again |
+| Control results were not kept one by one, and older instructions described two games only | Kept with the run; instructions corrected |
+
+With each of the first three changes switched off, 5, 27 and 4 controls fail. The recorded results of 123839 stand under the new rules. The live run was repeated with them: [132911](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-132911/steps.log), verified, the same four results, with every comparison and request time in [lists.json](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-132911/lists.json). The run before it, [132645](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261226-132645/steps.log), was lost to the graphics driver (nvlddmkm 153, 13:28 UTC; P2's game froze) and counts neither way. **The first one's repeated death is still a reconstruction in the record:** a late death message over the network can only be tested once the server sends deaths to the games.
 
 **Older hosting mode: a fault in the logic, not fixed, never seen live.** [Test-WorldSyncIds.ps1](../SpacewarTest/Scenarios/Test-WorldSyncIds.ps1) transcribes how `WorldSync` binds IDs. When a second enemy gets a dead one's object under the same handle and has no generator record of its own (spawned by an event), it keeps the first one's ID, and the host's repeated tombstone ends it in the guest's game. A second enemy with a record is bound again and lives. The test fails (two of four cases) until this is fixed. A live test needs a room with event-spawned enemies and two games in the older hosting mode. The comment in `WorldSync.cs` that a reused object gets a new handle version does not match what the combat record shows.
 
@@ -2387,7 +2400,9 @@ Judge movement by whether each player's game follows the correct enemy. Evaluate
 
 ### Controlled replication checks
 
-Rebuild the test driver for every sandbox copy. Today the commands compare two games; until `EnemyReplication.ps1` also compares the server, add the server's enemy report by hand. With the encounter already running, use the first command after spawns settle, after each summon and after damage from each player. Use the second after the last death before leaving the room. Neither command launches games, starts bots or changes the spawning model.
+For the server beside both players' games, use the three-list comparison of [v0.5.2-b step 02](#v052-b-step-02-compare-the-three-enemy-lists). The commands below compare only two games in the older hosting mode, where a player's game runs the world.
+
+Rebuild the test driver for every sandbox copy. With the encounter already running, use the first command after spawns settle, after each summon and after damage from each player. Use the second after the last death before leaving the room. Neither command launches games, starts bots or changes the spawning model.
 
 ```powershell
 pwsh -NoProfile -File SpacewarTest/Scenarios/Test-Spawns.ps1 -ReplicationOnly

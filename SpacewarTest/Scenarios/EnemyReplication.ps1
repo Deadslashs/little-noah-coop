@@ -77,6 +77,16 @@ function Get-RecordEnemies([string[]]$Lines, [string]$Room, [long]$Until = [long
     return $known
 }
 
+# What is wrong with a begin line's room address: every field has to be there and the room has to be the one its parts name.
+function Test-RoomAddress([string]$begin) {
+    $f = @{}; $bad = @()
+    foreach ($n in 'dungeon', 'seed', 'list', 'index', 'select', 'stage', 'map', 'key', 'room') { $f[$n] = Get-Field $begin $n; if ($f[$n] -in '', '-') { $bad += $n } }
+    foreach ($n in 'seed', 'index', 'select') { if ($n -notin $bad -and $f[$n] -notmatch '^\d+$') { $bad += $n } }
+    if ('seed' -notin $bad -and [long]$f.seed -le 0) { $bad += 'seed' }
+    if ($bad) { return "no full room address: $($bad -join ', ')" }
+    if ($f.room -cne "$($f.stage)/$($f.map)/$($f.key)" -or $f.room -cne (Get-Field $begin 'at')) { return "no full room address: $($f.room) is not $($f.stage)/$($f.map)/$($f.key) at $(Get-Field $begin 'at')" }
+}
+
 # One census of one record. Problems say why it cannot be used.
 function Read-EnemyCensus([string[]]$Lines, [string]$Sample) {
     $c = [ordered]@{ Role = $null; Room = $null; Address = $null; Frame = 0; Utc = 0; Cleared = $null; Rows = @(); Problems = @() }
@@ -87,7 +97,7 @@ function Read-EnemyCensus([string[]]$Lines, [string]$Sample) {
     $b = $begin[0]
     $c.Role = Get-Field $b 'role'; $c.Room = Get-Field $b 'at'; $c.Frame = [long](Get-Field $b 'frame'); $c.Utc = [long](Get-Field $b 'utc'); $c.Cleared = Get-Field $b 'cleared'
     $c.Address = @('dungeon', 'seed', 'list', 'index', 'select', 'stage', 'map', 'key', 'room' | ForEach-Object { "$_=$(Get-Field $b $_)" }) -join ' '
-    if (!(Get-Field $b 'seed') -or (Get-Field $b 'room') -ne $c.Room) { $c.Problems += 'no full room address' }
+    $c.Problems += @(Test-RoomAddress $b)
     if (!$end.Count) { $c.Problems += 'the report is cut: no end line'; return [pscustomobject]$c }
     $count = [int](Get-Field $end[0] 'rows'); $first = [long](Get-Field $b 'seq'); $last = [long](Get-Field $end[0] 'seq')
     $rows = @($mine | Where-Object { (Get-Field $_ 'part') -eq 'row' })
@@ -122,7 +132,12 @@ function Compare-EnemyThree {
         if ($After -and $After.Contains($who) -and $c.Frame -le $After[$who]) { $rejections += "$who`: a repeated report, not newer than the one before" }
         $living = @($c.Rows | Where-Object Alive).Count
         if ($Expect -eq 'Living' -and !$living) { $rejections += "$who`: an empty list where living enemies are required" }
-        if ($Expect -eq 'Clear' -and $living) { $differences += "$who`: $living alive where the room should be clear" }
+        if ($Expect -eq 'Clear') {
+            # No living enemy is not a clear: between two waves, or before the fight starts, the list is empty too. The game says it.
+            if ($c.Cleared -notin '0', '1') { $rejections += "$who`: the report does not say whether the game has cleared the room" }
+            elseif ($living) { $differences += "$who`: $living alive where the room should be clear" }
+            elseif ($c.Cleared -ne '1') { $differences += "$who`: no living enemy, but the game has not cleared the room" }
+        }
     }
     $addresses = @($census.Values | Where-Object Address | ForEach-Object Address | Sort-Object -Unique)
     if ($addresses.Count -gt 1) { $rejections += "different rooms: $(@($census.Keys | ForEach-Object { "$_ $($census[$_].Room) seed=$([regex]::Match([string]$census[$_].Address, 'seed=(\S*)').Groups[1].Value)" }) -join '; ')" }
@@ -143,17 +158,26 @@ function Compare-EnemyThree {
     $verdict = if ($rejections.Count) { 'Rejected' } elseif ($differences.Count) { 'Differ' } else { 'Match' }
     $frames = [ordered]@{}; foreach ($who in $census.Keys) { $frames[$who] = $census[$who].Frame }
     $living = [ordered]@{}; foreach ($who in $census.Keys) { $living[$who] = @($census[$who].Rows | Where-Object Alive).Count }
-    return [pscustomobject]@{ Verdict = $verdict; Sample = $Sample; Expect = $Expect; Living = $living; Frames = $frames; Rejections = @($rejections); Differences = @($differences) }
+    # What the lists said, for telling whether they still change: room, clear and every living enemy with its HP.
+    $state = @(foreach ($who in $census.Keys) {
+        $c = $census[$who]
+        "$who $($c.Address) cleared=$($c.Cleared) " + (@($c.Rows | Where-Object Alive | ForEach-Object { "$($_.Gen):$($_.H):$($_.Name):$($_.Chara):$($_.Wave):$($_.Position):$($_.Hp)/$($_.Max)" } | Sort-Object -CaseSensitive) -join ',')
+    }) -join ' | '
+    $freshness = if ($NotBefore -gt 0 -and $After -and $After.Count) { 'request time and frame checked' } elseif ($NotBefore -gt 0) { 'request time checked' } elseif ($After -and $After.Count) { 'frame checked, request time not known' } else { 'not established' }
+    return [pscustomobject]@{ Verdict = $verdict; Sample = $Sample; Expect = $Expect; Living = $living; Frames = $frames; Rejections = @($rejections); Differences = @($differences); State = $state; Freshness = $freshness; Asked = $NotBefore }
 }
 
-# Sample until two comparisons in a row say the same. $Take gets the try's number and returns what Compare-EnemyThree gives.
+# Sample until two comparisons in a row say the same about the same lists: the verdict, its reasons and the lists themselves
+# (room, clear, living enemies and their HP). Lists that agree with each other but change between samples are not settled.
+# $Take gets the try's number and returns what Compare-EnemyThree gives.
 # Two the same settle it, so a difference that lasts is reported; if nothing repeats within the tries it is Unsettled, which
 # never passes. A Match has to be seen twice as well.
 function Resolve-EnemyComparison([scriptblock]$Take, [int]$Tries = 5) {
     $history = @(); $before = $null
     for ($n = 1; $n -le $Tries; $n++) {
         $r = & $Take $n; $history += $r
-        $said = "$($r.Verdict)|$(@($r.Differences + $r.Rejections) -join '|')"
+        if (!$r.State) { throw 'A comparison without its lists cannot be settled.' }
+        $said = "$($r.Verdict)|$(@($r.Differences + $r.Rejections) -join '|')|$($r.State)"
         if ($said -ceq $before) { return [pscustomobject]@{ Verdict = $r.Verdict; Settled = $true; Tries = $n; Last = $r; History = $history } }
         $before = $said
     }
@@ -209,8 +233,34 @@ function Test-EnemyThreeControls([System.Collections.IDictionary]$Records, [stri
             $results["$who`: $name"] = [ordered]@{ passed = $r.Verdict -ne 'Match' -and [bool]$why; why = if ($why) { $why } else { "$($r.Verdict): $(@($r.Rejections + $r.Differences)[0])" } }
         }
     }
+    # An address that lacks the same field in all three reports still compares equal: it has to be refused as incomplete.
+    foreach ($field in 'dungeon', 'seed', 'list', 'index', 'select', 'stage', 'map', 'key', 'room') {
+        foreach ($how in 'missing', 'empty', 'a dash') {
+            $altered = [ordered]@{}
+            foreach ($who in 'server', 'P1', 'P2') { $altered[$who] = @($Records[$who] | ForEach-Object { if (Is $_ 'begin') { $_ -replace " $field=\S+", $(switch ($how) { 'missing' { '' } 'empty' { " $field=" } default { " $field=-" } }) } else { $_ } }) }
+            $r = Compare-EnemyThree -Records $altered -Sample $Sample -Expect $Expect
+            $why = @($r.Rejections | Where-Object { $_ -match "no full room address: .*\b$field\b" })
+            $results["all three: $field $how"] = [ordered]@{ passed = $r.Verdict -eq 'Rejected' -and $why.Count -eq 3; why = "$($r.Verdict): $($why[0])" }
+        }
+    }
+    # Lists that agree in every sample but change from one to the next.
+    $begin = @($Records['P1'] | Where-Object { Is $_ 'begin' })[0]; $gen = Get-Field @($Records['P1'] | Where-Object { (Is $_ 'row') -and (Get-Field $_ 'alive') -eq '1' })[0] 'gen'
+    $room = Get-Field $begin 'room'; $map = Get-Field $begin 'map'
+    $changes = [ordered]@{
+        'HP'              = { param($l, $n) @($l | ForEach-Object { if ((Is $_ 'row') -and (Get-Field $_ 'gen') -ceq $gen) { $_ -replace ' hp=\S+', " hp=$(20 - $n)" } else { $_ } }) }
+        'an enemy'        = { param($l, $n) @($l | ForEach-Object { $_ -replace " gen=$([regex]::Escape($gen)) ", " gen=ge_new_$n " }) }
+        'the seed'        = { param($l, $n) @($l | ForEach-Object { if (Is $_ 'begin') { $_ -replace ' seed=\d+', " seed=$(1000 + $n)" } else { $_ } }) }
+        'the room'        = { param($l, $n) @($l | ForEach-Object { $_.Replace($room, $room.Replace($map, "ma_new_$n")).Replace(" map=$map ", " map=ma_new_$n ") }) }
+    }
+    foreach ($what in $changes.Keys) {
+        $r = Resolve-EnemyComparison -Tries 5 -Take { param($n) $a = [ordered]@{}; foreach ($who in 'server', 'P1', 'P2') { $a[$who] = @(& $changes[$what] $Records[$who] $n) }; Compare-EnemyThree -Records $a -Sample $Sample -Expect $Expect }
+        $matched = @($r.History | Where-Object Verdict -eq 'Match').Count
+        $results["matching lists where $what keeps changing"] = [ordered]@{ passed = $r.Verdict -eq 'Unsettled' -and $matched -eq 5; why = "$($r.Verdict) after $($r.Tries), $matched of them Match" }
+    }
+    $r = Resolve-EnemyComparison -Tries 5 -Take { param($n) $a = [ordered]@{}; foreach ($who in 'server', 'P1', 'P2') { $a[$who] = @(& $changes['HP'] $Records[$who] ([Math]::Min($n, 3))) }; Compare-EnemyThree -Records $a -Sample $Sample -Expect $Expect }
+    $results['matching lists that stop changing settle'] = [ordered]@{ passed = $r.Verdict -eq 'Match' -and $r.Tries -eq 4; why = "$($r.Verdict) after $($r.Tries)" }
     # Resampling.
-    $say = { param($v, $d) [pscustomobject]@{ Verdict = $v; Differences = @($d); Rejections = @() } }
+    $say = { param($v, $d) [pscustomobject]@{ Verdict = $v; Differences = @($d); Rejections = @(); State = 'the same lists' } }
     foreach ($case in @(@('a lasting difference is not resampled away', @('Differ x', 'Differ x', 'Match', 'Match'), 'Differ'), @('a passing difference settles on the match', @('Differ x', 'Match', 'Match'), 'Match'),
             @('one match alone is not enough', @('Differ x', 'Match', 'Differ y', 'Match', 'Differ z'), 'Unsettled'), @('a changing difference never passes', @('Differ a', 'Differ b', 'Differ c', 'Differ d', 'Differ e'), 'Unsettled'))) {
         $seen = $case[1]
@@ -218,6 +268,36 @@ function Test-EnemyThreeControls([System.Collections.IDictionary]$Records, [stri
         $results[$case[0]] = [ordered]@{ passed = $r.Verdict -eq $case[2]; why = "$($r.Verdict) after $($r.Tries)" }
     }
     return $results
+}
+
+# The same for a cleared room: an empty list counts as a clear only when the game itself says so.
+function Test-EnemyClearControls([System.Collections.IDictionary]$Records, [string]$Sample) {
+    $results = [ordered]@{}
+    $good = Compare-EnemyThree -Records $Records -Sample $Sample -Expect 'Clear'
+    $results['the unaltered clear matches'] = [ordered]@{ passed = $good.Verdict -eq 'Match'; why = "$($good.Verdict) $(@($good.Rejections + $good.Differences) -join '; ')" }
+    foreach ($case in @(@('not cleared', ' cleared=0', 'Differ', 'has not cleared the room'), @('not saying', '', 'Rejected', 'does not say'))) {
+        foreach ($of in @('server'), @('P1'), @('P2'), @('server', 'P1', 'P2')) {
+            $altered = [ordered]@{}
+            foreach ($who in 'server', 'P1', 'P2') { $altered[$who] = @($Records[$who] | ForEach-Object { if ($who -in $of -and (Get-Field $_ 'event') -eq 'census' -and (Get-Field $_ 'sample') -ceq $Sample) { $_ -replace ' cleared=\S+', $case[1] } else { $_ } }) }
+            $r = Compare-EnemyThree -Records $altered -Sample $Sample -Expect 'Clear'
+            $why = @(@($r.Differences + $r.Rejections) | Where-Object { $_ -match $case[3] })
+            $results["$($of -join ', '): empty list, game $($case[0])"] = [ordered]@{ passed = $r.Verdict -eq $case[2] -and $why.Count -eq @($of).Count; why = "$($r.Verdict): $($why[0])" }
+        }
+    }
+    return $results
+}
+
+# Samples <label>-1, -2, ... of a kept run, judged again as the run judged them. $Asked: when each was asked for, if kept.
+function Resolve-RecordedComparison([System.Collections.IDictionary]$Records, [string]$Label, [string]$Expect, $Asked) {
+    $ids = @($Records['server'] | Where-Object { (Get-Field $_ 'part') -eq 'begin' -and (Get-Field $_ 'sample') -cmatch "^$([regex]::Escape($Label))-\d+$" } | ForEach-Object { Get-Field $_ 'sample' })
+    if ($ids.Count -lt 2) { throw "The run has $($ids.Count) samples of '$Label'; settling needs two." }
+    $script:replayed = [ordered]@{}
+    Resolve-EnemyComparison -Tries $ids.Count -Take {
+        param($n)
+        $when = if ($Asked -and $Asked.($ids[$n - 1])) { [long]$Asked.($ids[$n - 1]) } else { 0 }
+        $r = Compare-EnemyThree -Records $Records -Sample $ids[$n - 1] -Expect $Expect -After $script:replayed -NotBefore $when
+        $script:replayed = $r.Frames; $r
+    }
 }
 
 # Reused objects (h#n): distinct generator IDs for the two lives, and the first one's death, repeated after the second has

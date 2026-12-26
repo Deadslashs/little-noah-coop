@@ -506,7 +506,7 @@ try {
         foreach ($w in 'P1', 'P2') { $came = Follows $w $room 90; Check "d: $w follows into the known room" $came "$room; it is in $(Room $w)" }
         foreach ($w in $all) { [void](Wait-ServerCondition -Context $ctx -Description "$w has the room's enemies" -Seconds 30 -Condition { if (@(Record $w " event=spawn at=$([regex]::Escape($room)) .*side=enemy ").Count) { $true } else { Start-Sleep 1; $null } }) }
         Start-Sleep 3
-        $observed.lists = [ordered]@{ room = $room }
+        $observed.lists = [ordered]@{ room = $room }; $kept = [ordered]@{ asked = [ordered]@{}; comparisons = [ordered]@{} }
         function Lists([string]$label, [string]$expect) {
             $script:asked = 0; $script:seen = [ordered]@{}
             $result = Resolve-EnemyComparison -Take {
@@ -515,7 +515,7 @@ try {
                 foreach ($w in $all) { [void](Tell $w "combat census $id" "^combat: census $([regex]::Escape($id)) written") }
                 $records = [ordered]@{ server = @(Record 'server'); P1 = @(Record 'P1'); P2 = @(Record 'P2') }
                 $r = Compare-EnemyThree -Records $records -Sample $id -Expect $expect -After $script:seen -NotBefore $script:asked
-                $script:seen = $r.Frames
+                $script:seen = $r.Frames; $kept.asked[$id] = $script:asked; $kept.comparisons[$id] = $r
                 Step "d: lists $id -> $($r.Verdict) living $(($r.Living.Keys | ForEach-Object { "$_=$($r.Living[$_])" }) -join ' ') $(@($r.Rejections + $r.Differences | Select-Object -First 3) -join '; ')"
                 Start-Sleep 1
                 return $r
@@ -548,6 +548,8 @@ try {
 
         foreach ($w in $all) { [void](Tell $w 'combat track off' '^dev: combat: tracking off') }
         Keep-Records 'census'
+        # Every single comparison and when it was asked for, so that the run can be judged again offline (Test-Spawns.ps1 -Label).
+        [IO.File]::WriteAllText((Join-Path $ctx.EvidenceDir 'lists.json'), (Format-ServerEvidenceText -Context $ctx -Text ($kept | ConvertTo-Json -Depth 6)))
         $any = 0
         foreach ($w in $all) {
             $reused = @(Test-ReusedEnemies @(Record $w)); $any += $reused.Count

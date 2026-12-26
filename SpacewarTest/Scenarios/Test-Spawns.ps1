@@ -1,16 +1,25 @@
 # Bots clear rooms while the script compares both games: live enemies per room and chests, pictures on any difference.
 # Testing only; see docs/TESTING.md. Pictures go to SpacewarTest\Results.
 # -Records <folder> -Sample <id> compares the server's list with both players' offline (v0.5.2-b step 02), from the three
-# combat-census-<process>.log records of a run; -Controls alters that sample and requires every fault to be caught.
-param([switch]$NoLaunch,[int]$Seconds=150,[switch]$ReplicationOnly,[switch]$ExpectClear,[string]$Records,[string]$Sample,[switch]$Controls)
+# combat-census-<process>.log records of a run; -Controls alters that sample and requires every fault to be caught. One
+# sample cannot show that it was fresh: -Label <entry, allclear, ...> judges all samples of that label in order, as the run did.
+# -Out <file> keeps every single result.
+param([switch]$NoLaunch,[int]$Seconds=150,[switch]$ReplicationOnly,[switch]$ExpectClear,[string]$Records,[string]$Sample,[string]$Label,[string]$Out,[switch]$Controls)
 if($Records){
   $ErrorActionPreference='Stop'
   . "$PSScriptRoot\EnemyReplication.ps1"
   $three=[ordered]@{}; foreach($w in 'server','P1','P2'){ $three[$w]=@(Get-Content -LiteralPath (Join-Path $Records "combat-census-$w.log")) }
   $expect=if($ExpectClear){'Clear'}else{'Living'}
-  if($Controls){ $c=Test-EnemyThreeControls $three $Sample $expect; $c | ConvertTo-Json -Depth 4; if(@($c.Values | Where-Object { !$_.passed }).Count){ throw 'A control was not caught.' }; return }
+  function Keep($v){ $j=$v | ConvertTo-Json -Depth 6; if($Out){ [IO.File]::WriteAllText($Out,$j+"`n") }; $j }
+  if($Label){
+    $file=Join-Path $Records 'lists.json'; $asked=if(Test-Path -LiteralPath $file){ (Get-Content -Raw -LiteralPath $file | ConvertFrom-Json).asked }
+    $r=Resolve-RecordedComparison $three $Label $expect $asked; Keep $r
+    if($r.Verdict -ne 'Match'){ throw "The three lists: $($r.Verdict)." }
+    return
+  }
+  if($Controls){ $c=if($ExpectClear){ Test-EnemyClearControls $three $Sample }else{ Test-EnemyThreeControls $three $Sample $expect }; Keep $c; if(@($c.Values | Where-Object { !$_.passed }).Count){ throw 'A control was not caught.' }; return }
   $r=Compare-EnemyThree -Records $three -Sample $Sample -Expect $expect
-  $r | ConvertTo-Json -Depth 4
+  Keep $r
   if($r.Verdict -ne 'Match'){ throw "The three lists: $($r.Verdict)." }
   return
 }

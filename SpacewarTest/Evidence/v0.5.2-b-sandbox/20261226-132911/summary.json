@@ -1,0 +1,227 @@
+{
+  "build": {
+    "launcher": "17526492B7B2",
+    "noahCoop": "A40B62091F9A",
+    "driver": "1AD70F806F6E"
+  },
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "1AD70F806F6E"
+    },
+    "P2": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "1AD70F806F6E"
+    },
+    "server": {
+      "NoahCoop.dll": "A40B62091F9A",
+      "NoahTestDriver.dll": "1AD70F806F6E"
+    }
+  },
+  "lists": {
+    "room": "stg_0101_n/ma_0101_C_02_01/0",
+    "entry": {
+      "verdict": "Match",
+      "sample": "entry-2",
+      "tries": 2,
+      "living": {
+        "server": 5,
+        "P1": 5,
+        "P2": 5
+      },
+      "rejections": [],
+      "differences": []
+    },
+    "serveronly": {
+      "verdict": "Differ",
+      "sample": "serveronly-2",
+      "tries": 2,
+      "living": {
+        "server": 6,
+        "P1": 5,
+        "P2": 5
+      },
+      "rejections": [],
+      "differences": [
+        "dev_0001: alive in server; not listed in P1, P2"
+      ]
+    },
+    "oneclear": {
+      "verdict": "Differ",
+      "sample": "oneclear-2",
+      "tries": 2,
+      "living": {
+        "server": 6,
+        "P1": 0,
+        "P2": 5
+      },
+      "rejections": [],
+      "differences": [
+        "server: 6 alive where the room should be clear",
+        "P2: 5 alive where the room should be clear",
+        "dev_0001: alive in server; not listed in P1, P2",
+        "ge_0101_C_10: alive in server, P2; not listed in P1",
+        "ge_0101_C_11: alive in server, P2; not listed in P1",
+        "ge_0101_C_12: alive in server, P2; not listed in P1",
+        "ge_0101_C_13: alive in server, P2; not listed in P1",
+        "ge_0101_C_14: alive in server, P2; not listed in P1"
+      ]
+    },
+    "allclear": {
+      "verdict": "Match",
+      "sample": "allclear-2",
+      "tries": 2,
+      "living": {
+        "server": 0,
+        "P1": 0,
+        "P2": 0
+      },
+      "rejections": [],
+      "differences": []
+    },
+    "reused P1": [
+      {
+        "Object": "22.1",
+        "First": "22.1 ge_0101_C_10",
+        "Second": "22.1#2 ge_0101_C_17",
+        "Distinct": true,
+        "SecondSurvives": true
+      },
+      {
+        "Object": "21.1",
+        "First": "21.1 ge_0101_C_11",
+        "Second": "21.1#2 ge_0101_C_18",
+        "Distinct": true,
+        "SecondSurvives": true
+      }
+    ],
+    "reused P2": [
+      {
+        "Object": "22.1",
+        "First": "22.1 ge_0101_C_10",
+        "Second": "22.1#2 ge_0101_C_17",
+        "Distinct": true,
+        "SecondSurvives": true
+      },
+      {
+        "Object": "21.1",
+        "First": "21.1 ge_0101_C_11",
+        "Second": "21.1#2 ge_0101_C_18",
+        "Distinct": true,
+        "SecondSurvives": true
+      }
+    ],
+    "reused server": [
+      {
+        "Object": "27.1",
+        "First": "27.1 dev_0001",
+        "Second": "27.1#2 ge_0101_C_17",
+        "Distinct": true,
+        "SecondSurvives": true
+      },
+      {
+        "Object": "22.1",
+        "First": "22.1 ge_0101_C_10",
+        "Second": "22.1#2 ge_0101_C_18",
+        "Distinct": true,
+        "SecondSurvives": true
+      }
+    ]
+  },
+  "findings": [],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 385789213, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "d: the server moves to the known room",
+      "passed": true,
+      "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+    },
+    {
+      "check": "d: P1 follows into the known room",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "d: P2 follows into the known room",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "d: before anyone fights the three lists match",
+      "passed": true,
+      "detail": "Match after 2: "
+    },
+    {
+      "check": "d: an enemy is added to the server only",
+      "passed": true,
+      "detail": "dev: done spawn h=27.1 name=Pfb_ChrRat0_E hp=20 at=3.00,5.03 state=Poped after 0 frames"
+    },
+    {
+      "check": "d: the server's extra enemy is reported",
+      "passed": true,
+      "detail": "Differ: dev_0001: alive in server; not listed in P1, P2"
+    },
+    {
+      "check": "d: P1 alone clears its own room",
+      "passed": true,
+      "detail": "dev: done clear 9 enemies"
+    },
+    {
+      "check": "d: P1's clear beside the others' living enemies is reported",
+      "passed": true,
+      "detail": "Differ: server: 6 alive where the room should be clear; P2: 5 alive where the room should be clear; dev_0001: alive in server; not listed in P1, P2; ge_0101_C_10: alive in server, P2; not listed in P1"
+    },
+    {
+      "check": "d: P2 clears",
+      "passed": true,
+      "detail": "dev: done clear 9 enemies"
+    },
+    {
+      "check": "d: the server clears",
+      "passed": true,
+      "detail": "dev: done clear 10 enemies"
+    },
+    {
+      "check": "d: after all three clear there is no living enemy anywhere",
+      "passed": true,
+      "detail": "Match: "
+    },
+    {
+      "check": "d: P1 keeps any reused object's two enemies apart",
+      "passed": true,
+      "detail": "2 reused: 22.1 ge_0101_C_10 then 22.1#2 ge_0101_C_17; 21.1 ge_0101_C_11 then 21.1#2 ge_0101_C_18"
+    },
+    {
+      "check": "d: P2 keeps any reused object's two enemies apart",
+      "passed": true,
+      "detail": "2 reused: 22.1 ge_0101_C_10 then 22.1#2 ge_0101_C_17; 21.1 ge_0101_C_11 then 21.1#2 ge_0101_C_18"
+    },
+    {
+      "check": "d: server keeps any reused object's two enemies apart",
+      "passed": true,
+      "detail": "2 reused: 27.1 dev_0001 then 27.1#2 ge_0101_C_17; 22.1 ge_0101_C_10 then 22.1#2 ge_0101_C_18"
+    },
+    {
+      "check": "d: a second wave reused an enemy object in this run",
+      "passed": true,
+      "detail": "6 reused across the three"
+    }
+  ]
+}
