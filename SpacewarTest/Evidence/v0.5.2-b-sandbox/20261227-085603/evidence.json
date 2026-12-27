@@ -1,0 +1,451 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-27T09:04:59.1884597Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "E45CC2838728C07E84910C1D9AF36D2759DF189BE10056E8207E73F36FF951EC",
+    "noahCoopShort": "E45CC2838728",
+    "testDriverSha256": "7B1170815135114B6368F8D35E6ACA94C47132B8BEAC4CE1E075F629779BC19F",
+    "testDriverShort": "7B1170815135",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 57224,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-27T08:56:05.9610023Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 69584,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-27T08:56:43.9589650Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 27180,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-27T08:56:46.5127392Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 36364,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-085603\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-085603\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\e656b5436ecc4374b4e190e3c7825794\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-085603\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-085603\\Watch\\server\"",
+        "startedUtc": "2026-12-27T08:57:27.2136394Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261227-085603 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Developer commands do nothing in normal hosting or without the opt-in file; opted in, one server and two games record a co-op fight, with everything forced marked in each record."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "E8C9CB074E57",
+      "noahCoop": "E45CC2838728",
+      "driver": "7B1170815135"
+    },
+    "requested": [
+      "h"
+    ],
+    "completed": [
+      "h"
+    ],
+    "saves": {
+      "before": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "53962A1FD655",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      }
+    },
+    "health": {},
+    "copies": {
+      "P1": {
+        "NoahCoop.dll": "E45CC2838728",
+        "NoahTestDriver.dll": "7B1170815135"
+      },
+      "P2": {
+        "NoahCoop.dll": "E45CC2838728",
+        "NoahTestDriver.dll": "7B1170815135"
+      },
+      "server": {
+        "NoahCoop.dll": "E45CC2838728",
+        "NoahTestDriver.dll": "7B1170815135"
+      }
+    },
+    "ai": {
+      "serverCores": 1.48,
+      "P1 rejoined": {
+        "times": 2,
+        "most": 1.48
+      },
+      "P2 rejoined": {
+        "times": 0,
+        "most": null
+      },
+      "P1 frames": "perf: frames=300 avg_ms=16.7 max_ms=17 over_100ms=0",
+      "P2 frames": "perf: frames=300 avg_ms=16.7 max_ms=17 over_100ms=0",
+      "server frames": "perf: frames=2892 avg_ms=1.7 max_ms=17 over_100ms=0",
+      "throws": [
+        {
+          "player": "P1",
+          "mode": "attacking",
+          "enemy": "ge_0101_C_13",
+          "press": "utc=1798362069624 frame=16758 seq=1885 role=P1 event=ai-swing at=stg_0101_n/ma_0101_C_02_01/0 h=19.1#3 gen=ge_0101_C_13 mode=attacking part=press hp=20 busy=1 x=2.35 y=0.00",
+          "stunMs": 4367,
+          "copyMoved": 0.01,
+          "serverMoved": 0.13,
+          "recoveredAfterMs": 4999,
+          "arrivedMeanwhile": 1,
+          "leftOut": 0,
+          "lost": ""
+        },
+        {
+          "player": "P2",
+          "mode": "attacking",
+          "enemy": "ge_0101_C_11",
+          "press": "utc=1798362173291 frame=21420 seq=2594 role=P2 event=ai-swing at=stg_0101_n/ma_0101_C_02_01/0 h=21.1#3 gen=ge_0101_C_11 mode=attacking part=press hp=20 busy=1 x=8.15 y=0.00",
+          "stunMs": 4368,
+          "copyMoved": 0.0,
+          "serverMoved": 0.14,
+          "recoveredAfterMs": 4984,
+          "arrivedMeanwhile": 1,
+          "leftOut": 0,
+          "lost": ""
+        }
+      ]
+    },
+    "logs h": {
+      "P1": {
+        "lines": 605,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "P2": {
+        "lines": 616,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "server": {
+        "lines": 493,
+        "errors": 0,
+        "exceptions": 0
+      }
+    },
+    "findings": [
+      "h: only the part 'fight' was repeated; rules 4, 13 belong to the other steps and were not judged in this run"
+    ],
+    "checks": [
+      {
+        "check": "the forced seed is used exactly once and its patch removed",
+        "passed": true,
+        "detail": "seed: the run's seed is forced to 796719460 (drawn 697269751, use 1); seed: the patch is removed after 1 use"
+      },
+      {
+        "check": "h: P1 records who decides",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "h: P2 records who decides",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "h: server records who decides",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "h: the server moves to ma_0101_C_03_01",
+        "passed": true,
+        "detail": "dev: done room key=3 map=ma_0101_C_03_01"
+      },
+      {
+        "check": "h: P1 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "h: P2 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "h: the fight room holds rats and a shooter",
+        "passed": true,
+        "detail": "4 enemies"
+      },
+      {
+        "check": "h: the server stops hearing what the games show",
+        "passed": true,
+        "detail": "dev: done ai blind 15"
+      },
+      {
+        "check": "h: the server withholds its enemy messages",
+        "passed": true,
+        "detail": "dev: done ai withhold 8"
+      },
+      {
+        "check": "h: both kinds of enemy message were held back",
+        "passed": true,
+        "detail": "utc=1798361997835 frame=162492 seq=1447 role=server event=ai-withhold at=stg_0101_n/ma_0101_C_03_01/3 part=end dropped=24:16,26:320"
+      },
+      {
+        "check": "h: a stand-in's collider is forced on",
+        "passed": true,
+        "detail": "dev: done ai sight force"
+      },
+      {
+        "check": "h: the server's room is cleared, so that the session can be stopped",
+        "passed": true,
+        "detail": "dev: done clear 5 enemies"
+      },
+      {
+        "check": "h: the server moves to ma_0101_C_02_01",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "h: P1 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "h: P2 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "h: P1's stunned copy of ge_0101_C_13 stays where it lies from its landing to the stun's end",
+        "passed": true,
+        "detail": "the copy got 0.01 units from where the stun found it, the server's enemy 0.13 units, in the 3267 ms after landing"
+      },
+      {
+        "check": "h: after P1 throws ge_0101_C_13 while it is attacking, both games play its next two attacks",
+        "passed": true,
+        "detail": "stunned 4367 ms, recovered 4999 ms after the press; 1 attacks while down, 0 left out as stunned; not played: none"
+      },
+      {
+        "check": "h: P2's stunned copy of ge_0101_C_11 stays where it lies from its landing to the stun's end",
+        "passed": true,
+        "detail": "the copy got 0 units from where the stun found it, the server's enemy 0.14 units, in the 3268 ms after landing"
+      },
+      {
+        "check": "h: after P2 throws ge_0101_C_11 while it is attacking, both games play its next two attacks",
+        "passed": true,
+        "detail": "stunned 4368 ms, recovered 4984 ms after the press; 1 attacks while down, 0 left out as stunned; not played: none"
+      },
+      {
+        "check": "h: the server's room is cleared, so that the session can be stopped",
+        "passed": true,
+        "detail": "dev: done clear 8 enemies"
+      },
+      {
+        "check": "h: the server moves to ma_0101_C_01_01",
+        "passed": true,
+        "detail": "dev: done room map=ma_0101_C_01_01 (not a room of this stage: the game's map jump to its first door)"
+      },
+      {
+        "check": "h: P1 follows into ma_0101_C_01_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_01_01/ma_0101_C_01_01; it is in stg_0101_n/ma_0101_C_01_01/ma_0101_C_01_01"
+      },
+      {
+        "check": "h: P2 follows into ma_0101_C_01_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_01_01/ma_0101_C_01_01; it is in stg_0101_n/ma_0101_C_01_01/ma_0101_C_01_01"
+      },
+      {
+        "check": "h: P2 threw an enemy while it was standing and saw two attacks after",
+        "passed": false,
+        "detail": "no trial counted"
+      },
+      {
+        "check": "h: P1 threw an enemy while it was standing and saw two attacks after",
+        "passed": false,
+        "detail": "no trial counted"
+      },
+      {
+        "check": "h: neither game refused a skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "h: the server's room is cleared, so that the session can be stopped",
+        "passed": true,
+        "detail": "dev: done clear 5 enemies"
+      },
+      {
+        "check": "h: rule 1 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 2 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 3 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 5 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 6 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 7 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 8 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 9 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 10 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 11 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 12 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 14 of Assert-EnemyAi holds",
+        "passed": false,
+        "detail": "13 failures 19.1#3 chose 28.1 at 1798362092175, with 3.1:5.90;28.1:1.78;29.1:1.70; 26.1 chose 28.1 at 1798362092175, with 3.1:3.27;28.1:4.40;29.1:4.33; 20.1#3 chose 28.1 at 1798362092175, with 3.1:5.43;28.1:2.25;29.1:2.17"
+      },
+      {
+        "check": "h: no unhandled exception or error in P1's log",
+        "passed": true,
+        "detail": "605 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "h: P1's game refused no skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "h: no unhandled exception or error in P2's log",
+        "passed": true,
+        "detail": "616 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "h: P2's game refused no skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "h: no unhandled exception or error in server's log",
+        "passed": true,
+        "detail": "493 lines, 0 errors, 0 exception lines "
+      }
+    ]
+  },
+  "failures": [
+    "h: P2 threw an enemy while it was standing and saw two attacks after - no trial counted",
+    "h: P1 threw an enemy while it was standing and saw two attacks after - no trial counted",
+    "h: rule 14 of Assert-EnemyAi holds - 13 failures 19.1#3 chose 28.1 at 1798362092175, with 3.1:5.90;28.1:1.78;29.1:1.70; 26.1 chose 28.1 at 1798362092175, with 3.1:3.27;28.1:4.40;29.1:4.33; 20.1#3 chose 28.1 at 1798362092175, with 3.1:5.43;28.1:2.25;29.1:2.17"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, P2 let in by the server driver's stand-in, so without the driver on the server only P1 is in the world. A forced action is marked in the other processes by the test script, not by the mod."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-sandbox-bepinex.log",
+      "01-sandbox-driver-trace.log",
+      "01-sandbox-watchdog-status.txt",
+      "01-sandbox-watchdog.log",
+      "01-sandbox-watchdog.txt",
+      "combat-h-P1.log",
+      "combat-h-P2.log",
+      "combat-h-server.log",
+      "combat-last-P1.log",
+      "combat-last-P2.log",
+      "combat-last-server.log",
+      "evidence.json",
+      "h-noah.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "sandbox-p2-hang.log",
+      "sandbox-p2-mod.log",
+      "sandbox-p2-trace.log",
+      "saves.json",
+      "server-01-sandbox.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

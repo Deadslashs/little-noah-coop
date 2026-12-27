@@ -70,6 +70,9 @@ internal static class CombatAudit
     // For AggroAudit (step 03): a line of this record, and an enemy's name in it.
     internal static void Note(string name, string body) => Here(name, body);
     internal static string Ref(BattleCharaData c) => Id(c);
+    // How far each living side of the players is from an enemy, by handle, the server's own Noah among them.
+    internal static string Distances(BattleCharaData enemy, IEnumerable<BattleCharaData> among = null) =>
+        string.Join(";", (among ?? Actors()).Where(a => !Foe(a) && !a.IsDeath()).Select(a => $"{H(Key(a))}:{F(Vector2.Distance(enemy.transform.position, a.transform.position))}"));
     internal static string GeneratorOf(BattleCharaData c) => log == null ? "-" : Know(c).Gen;
     static void Here(string name, string body) { if (log == null) return; Follow(); Emit(name, $"at={Room()} {body}"); if (name is "spawn" or "death" or "removed") changed = true; }
     static bool changed; static int changes;
@@ -346,8 +349,7 @@ internal static class CombatAudit
                 if (c == null || !known.TryGetValue(Key(c), out var s) || s.Dead) continue;
                 var t = ai.Target; string target = t == null ? "-" : H(Key(t));
                 if (target == s.Target) continue;
-                var candidates = actors.Where(a => !Foe(a) && !a.IsDeath()).Select(a => $"{H(Key(a))}:{F(Vector2.Distance(c.transform.position, a.transform.position))}");
-                Here("target", $"h={H(Key(c))} from={s.Target} to={target} toName={(t == null ? "-" : S(t.gameObject.name))} candidates={string.Join(";", candidates)}");
+                Here("target", $"h={H(Key(c))} from={s.Target} to={target} toName={(t == null ? "-" : S(t.gameObject.name))} candidates={Distances(c, actors)}");
                 s.Target = target;
             }
         // Once a second while enemies live: where Noah and each of them are, and what its AI is doing. A spawn record only

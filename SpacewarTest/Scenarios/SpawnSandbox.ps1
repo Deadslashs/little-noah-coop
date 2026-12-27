@@ -238,19 +238,51 @@ function Clear-Monster([string]$part, [string]$room) {
     $left = @($made | Where-Object { $dead -cnotcontains (Get-Field $_ 'h') })
     Check "g: $part, the server's developer clear kills the Monster House's wave" ($made.Count -gt 0 -and !$left.Count -and (Cleared 'server' $room -ByWaves)) "$($made.Count - $left.Count) of $($made.Count) enemies died; $said"
 }
+# Three jump attacks in a row of one enemy of this Monster House start and end in both games.
+function Check-Jumps([string]$case, [string]$tag) {
+    . "$PSScriptRoot\Assert-EnemyAi.ps1"
+    $runs = @{}
+    foreach ($w in 'server', 'P1', 'P2') {
+        $lines = @(@(Get-Content -LiteralPath (Join-Path $ctx.EvidenceDir "combat-$tag-$w.log")) -cmatch ' event=ai-(setup|action|gone|enemy) ')
+        $on = -1; for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match ' event=ai-setup .* on$') { $on = $i } }
+        $runs[$w] = @(Get-SkillRuns @($lines[([Math]::Max($on, 0))..($lines.Count - 1)]) | Where-Object Skill -CEQ 'en_Blc0_atk01' | Sort-Object At)
+    }
+    $best = 0; $seen = @()
+    foreach ($gen in $runs.server.Gen | Sort-Object -Unique) {
+        $row = 0; $said = @()
+        foreach ($s in @($runs.server | Where-Object Gen -CEQ $gen)) {
+            $copies = @(foreach ($w in 'P1', 'P2') { @($runs[$w] | Where-Object { $_.Gen -ceq $gen -and $_.At -ge $s.At - 20 -and $_.At -le $s.At + 300 })[0] })
+            $row = if ($s.Ended -and $copies[0].Ended -and $copies[1].Ended) { $row + 1 } else { 0 }
+            $best = [Math]::Max($best, $row)
+            $said += "server $($s.Ms) ms, " + (@(0, 1 | ForEach-Object { "P$($_ + 1) $(if (!$copies[$_]) { 'not started' } elseif (!$copies[$_].Ended) { "$($copies[$_].Ms) ms, not ended" } else { "$($copies[$_].Ms) ms" })" }) -join ', ')
+        }
+        $seen += "$gen`: $($said -join ' | ')"
+    }
+    foreach ($l in $seen) { Step "$case`: jump $l" }
+    Check "$case`: three jump attacks in a row of one enemy start and end in both games" ($best -ge 3) "longest row $best; $($seen.Count) enemies used it"
+}
+
 function Invoke-Switch([string]$part, [string]$who, [int]$slot, [string]$map) {
     Begin-Part $part
     Mark 'P1', 'P2' 'travel'
     MapJump-And-Follow $map
     Answer-Windows
     $room = Room 'server'
+    # Recording starts before the switch makes the enemies: one already in an attack when a recorder starts would be
+    # listed as starting it then.
+    Start-Follow "g: $part"
     Verify-Switch -Who $who -SlotNum $slot -Kind 1 -Distant $true -ElemPick '' -FullAudit $false
-    Hold 'P1', 'P2'
+    # The server is held too: an attack it starts while the games stand still cannot be played by their copies.
+    Hold 'server', 'P1', 'P2'
     Start-Sleep 2; Wait-Same $room
     $samples = @(Sample "$part-first" 'Living')
     $air = @(Get-SpawnEnemies @(Record 'server') $room | Where-Object { (Get-Field $_ 'position') -like 'fly_*' })
     Check "g: $part, the wave $who's switch starts holds enemies placed in the air" ([bool]$air.Count) "$(@($air | ForEach-Object { "$(Get-Field $_ 'chara') at $(Get-Field $_ 'position') $(Get-Field $_ 'pos')" }) -join '; ')"
-    Release 'P1', 'P2'
+    Release 'P1', 'P2', 'server'
+    # Half a minute of the fight before the clear, so that an enemy with a long skill starts it several times.
+    foreach ($n in 1..10) { Start-Sleep 3; foreach ($w in 'P1', 'P2') { [void](Dev $w 'ai heal') } }
+    Judge-Follow "g: $part" "spawn-$part-follow"
+    if ($part -eq 'switch1') { Check-Jumps "g: $part" "spawn-$part-follow" }
     Clear-Monster $part $room
     Finding "g: $part, $map was cleared by a developer clear on the server"
     Wait-Cleared $room -ByWaves

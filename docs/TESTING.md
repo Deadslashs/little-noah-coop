@@ -2526,12 +2526,12 @@ In 213828 departures 1 to 3 were remade in the same record poll, 4 and 5 after 1
 
 ### v0.5.2-b step 05: keep enemy decisions on the server
 
-**State (27 December 2026, sandbox, one PC).** Rules 1 to 14 each pass in a run ending VERIFIED: the fight part (053029) and the `rest` part (064416), both on mod build `FB84CB141E83`. Driver `16BC0C3B2741` for the runs from 052019 to 062519, `E5012F208DF8` (the `dev ai fps` command added) for 063530 and 064416. Run 050807 was on the earlier mod build `7569E8CF88CD` (driver `28725B166E39`); the only change to the mod since is `NoInlining` on `ServerSteam.Send`. Command: `run-test.ps1 -Part Sandbox -Cases h -Seed 796719460 -RebuildMod`, with `NOAH_AI_PARTS=fight` (the fight only) or `rest` (thief, a player leaving, solo). Checker: `Assert-EnemyAi.ps1`, rules 1 to 14, each with an altered record it must refuse.
+**State (27 December 2026, sandbox, one PC).** Reopened the same day: an outside review found that the one missing attack of run 053029 had been excused wrongly; see "Reopened" below, whose results replace what this section says about rule 7. Now carried, on mod build `E45CC2838728` (the stun fix), by three runs ending VERIFIED: the fight with the four throws ([093828](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-093828)), case c ([095557](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-095557)) and case g `switch1` ([100130](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-100130)). The `rest` part (064416), case d, Link, Exit and Encounter were not repeated: the only change to the mod since `FB84CB141E83` is the stun branch in `EnemyPuppet.Drive`. Before the reopening, rules 1 to 14 each passed in a run ending VERIFIED: the fight part (053029) and the `rest` part (064416), both on mod build `FB84CB141E83`. Driver `16BC0C3B2741` for the runs from 052019 to 062519, `E5012F208DF8` (the `dev ai fps` command added) for 063530 and 064416. Run 050807 was on the earlier mod build `7569E8CF88CD` (driver `28725B166E39`); the only change to the mod since is `NoInlining` on `ServerSteam.Send`. Command: `run-test.ps1 -Part Sandbox -Cases h -Seed 796719460 -RebuildMod`, with `NOAH_AI_PARTS=fight` (the fight only) or `rest` (thief, a player leaving, solo). Checker: `Assert-EnemyAi.ps1`, rules 1 to 14, each with an altered record it must refuse.
 
 **What run [053029](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-053029) shows** (fight part, VERIFIED; rules 4 and 13 belong to the other part).
 
 - The server's AI ran and neither player's game ran a think, from the first frame through the room change into the fight.
-- With the server's messages withheld for 8,006 ms and the players changing places, the server started 4 attacks and changed target 6 times; both games did neither. Afterwards every attack compared followed 22 to 79 ms later, never at the wrong player. One was missing: P1's shooter, which was flinching.
+- With the server's messages withheld for 8,006 ms and the players changing places, the server started 4 attacks and changed target 6 times; both games did neither. Afterwards every attack compared followed 22 to 79 ms later, never at the wrong player. One was missing: P1's shooter. It was first written here that the shooter was flinching; that was wrong (see "Reopened").
 - With no screen reported for 15 s, attacks that need the enemy on screen: 5 before, 0 during, 4 after.
 - 104 target choices, none but the nearest player; each player was chosen while the two were at least 2 units apart.
 - HP matched: 202 samples, 2 enemies lost HP, no difference.
@@ -2590,7 +2590,7 @@ Case e was not run: it measures whom a game deciding for itself targets, which t
 **Not verified.**
 
 - A running skill given another target when its own is gone: seen three times, only inside run 050807, which ended FAIL.
-- An enemy put back after a knock: up to 4.80 units in one frame so far (the known limit under Enemy AI, ends with step 11).
+- An enemy put back after a knock: up to 5.12 units in one frame so far (run 055723; the known limit under Enemy AI, ends with step 11).
 - Bosses (step 13). The boss is given the chosen target, but its test for being near a player still measures to the server's Noah, so it may not stop short of a player.
 - The warning effect of a suicide enemy is not shown in the players' games. No suicide enemy was reached, and who is credited with its damage is untested.
 - An enemy's hit reaction while it replays a server's attack.
@@ -2599,6 +2599,86 @@ Case e was not run: it measures whom a game deciding for itself targets, which t
 - With the two players at nearly the same distance the target switches fast (step 08, below).
 - The driver's `dev speed` command: never run in a game.
 - Two PCs.
+
+#### Reopened, 27 December 2026
+
+**The first explanation was wrong, and an outside review found it.** Run 053029's one missing attack was written up as the shooter flinching. It was not: P1's game refused to start the attack ("could not run"), and rule 7 excused it with the death animation that came 0.5 s later. Run 055723 holds a second refusal and also ended VERIFIED. Looking further also turned up attacks left out because the copy's previous one was still running (055723, the second stage's jump attack), which turned out to be the test's doing (below).
+
+**Fault 1: the refusal is a stun.** A knock from the combo's third Lilliput (ChrJan0) can leave a copy stunned in the game whose player hit it. The game starts no action for a stunned enemy. The server's enemy was not hit and attacks as before. Reproduced in runs 081845, 082705: every refusal came with the stun running, which is what the fix tests (the pose is usually the stun pose; one, C_26 in 082705, was still in the knock's `reactionS`). The ground mark, first suspected, is not the cause: these attacks have no ground or air requirement, and the platform counts as "not on the ground" on the server too.
+
+- A stun ends by itself on a held copy: 4,185 to 4,376 ms from the hit on copies, 4,184 to 4,367 ms in a game alone. Both show two values about 0.18 s apart (about 4.19 s and 4.37 s); why is not established.
+- Were the refused copies of 053029 and 055723 stunned? The records allow it and do not show it: C_23 was refused 2,769 ms after its flinch ended, C_20 about 860 ms after, both inside a 4.2 s stun. Neither record holds the stun's start and end.
+- **The fix** (`EnemyPuppet.cs`): a stunned copy is left alone like a flinching one. It stays where it lies, then rejoins the server's place. An attack the server starts meanwhile is left out after 0.5 s and logged "this game's copy is stunned"; it is not forced. "Could not run" is then a real fault and fails cases c, d, g, h.
+- **The partner** sees the server's enemy attack: the server's enemy is not stunned. That is step 11's known limit (hit reactions), which now names the stun.
+- **Freeze** status: `IsFreeze`, which already holds a copy, reads the flag the game sets from that status (read in the game's code, not seen in a run). **Slow** makes a copy's attack last longer than the server's; a limit for the step that brings status effects.
+
+**The left-out jump attacks are the test's doing, not a fault of the mod.** Case g froze both games (the developer `freeze on`) to count enemies while the server went on attacking. In 055723 the server jumped at 02:09.2, 02:13.9 and 02:18.6 and both games were frozen from 02:11.3 to 02:20.0: the first copy stood mid-jump, and the next two were left out as "another still running". Run 090542 repeated it (the first jump spans the freeze, 7,698 and 6,247 ms), and its next seven jumps ran about 3.8 s in both games against 3.7 s on the server. It was first taken for a landing that a placed copy never makes; that was wrong. Case g now holds the server too while it counts, "another still running" still never excuses an attack, and the mod is unchanged for it.
+
+**Known limit for step 10 (a player's own menu).** By S38 the world runs on behind one player's menu. From the design note and this finding, not tested: the menu stops that game's clocks, so an attack under way there finishes late after the menu closes, and the server's later ones are left out until then. Step 10 compares a personal menu anyway and has to trace what happens when it closes.
+
+**Why the server's rat and Vgl0 attacks end about 0.2 s sooner than a game's.** An attack that lands on a player's Noah runs longer by the game's hit pause (rat: 1,684 ms without a hit, 1,867 with, run 053029; Vgl0: 2,185 and 2,368, run 064416). The server's stand-ins are never hit: its rats take 1,670 ms, as a copy's that misses.
+
+**Rule 7 now.** Over the whole record but for the withheld and drop periods; window -20 to +300 ms; one copy's start counts once; excused only by a flinch or stun running 120 ms after the server's start, or a copy dead or gone by then, from events; "could not run" and "another still running" never excused. A skill already running when a recorder first looked at its enemy is marked `first=1` and is not a start. It refuses ten altered records, among them a death 498 ms later, a flinch or stun that ended before, a start 150 ms early, one start used twice, a copy made before the start that did not play it, a start without the mark that no game plays.
+
+**Two lessons.** An excuse must be true at the moment it excuses. A fault must be checked against what the test itself was doing at that moment before it is put down to the mod or the game.
+
+**Today's recordings, judged again with the final rule** (those up to 064416 hold no flinch or stun events, so only deaths can excuse; "left out" and "refused" are the mod logs' lines):
+
+| Run | Expected P1 / P2 | Started | Excused (dead or gone) | Missing | Left out | Refused | Rule 7 now | First verdict |
+|---|---|---|---|---|---|---|---|---|
+| 045057 | 84 / 84 | 84 / 84 | 0 | 0 | 0 | 0 | fails, 30 wrong aims | FAIL |
+| 050807 | 52 / 50 | 51 / 49 | 1 / 1 | 0 | 0 | 0 | passes | FAIL |
+| 052308 | 63 / 63 | 63 / 63 | 0 | 0 | 0 | 0 | passes | FAIL |
+| 053029 | 57 / 57 | 56 / 57 | 0 | 1 / 0 | 4 lines | 1 | **fails** | VERIFIED, no longer holds |
+| 063530 | 152 / 152 | 152 / 152 | 0 | 0 | 0 | 0 | passes | VERIFIED |
+| 064416 | 17 / 15 | 16 / 14 | 1 / 1 | 0 | 0 | 0 | passes | VERIFIED |
+
+The recordings from the throw step on hold flinch and stun events (excused: flinching / stunned / dead or gone, P1 then P2):
+
+| Run | Expected P1 / P2 | Started | Excused | Missing | Rule 7 now |
+|---|---|---|---|---|---|
+| 081845 | 66 / 66 | 60 / 66 | 3/0/0, 0 | 3 / 0 | **fails** (refused stunned copies) |
+| 082705 | 70 / 70 | 68 / 68 | 2/0/0, 0/2/0 | 0 | **fails** (2 refusals) |
+| 083706 | 79 / 79 | 75 / 76 | 1/1/2, 0/1/2 | 0 | passes |
+| 084612 | 72 / 72 | 69 / 67 | 1/0/2, 1/2/2 | 0 | passes |
+| 085603 | 111 / 111 | 110 / 111 | 0/1/0, 0 | 0 | passes |
+| 091522 | 131 / 131 | 128 / 131 | 2/1/0, 0 | 0 | passes |
+| 090542 (g switch1) | 22 / 22 | 20 / 20 | 0, 0 | 2 / 2 | **fails** (the frozen test) |
+
+The VERIFIED of 055723 (case g) no longer holds either: it has a refusal (a rat, the stun fault). Its left-out jumps are the frozen test's.
+
+**Rule 14's failures in 085603 were a recording fault.** At four instants every enemy changed its target for one frame. The choice (`ai-target`) is one frame before the `target` line that carries the distances, and in between the other player's position arrived; the choice was right with the distances of its own frame. The distances are now written into `ai-target` and rule 14 judges that line (tolerance still 0.02), checks that every change in the game's `target` record has a choice, and refuses an altered choice of a player 0.05 farther. **The checker then crashed, and the record it needed was empty** (091522, 092609: `FAILED` at the end of steps.log, no rule line at all). A variable `$own` overwrote the parameter `$Own`; the driver's list for the new distances did not hold the server's stand-ins, so every `ai-target` line ended in an empty `candidates=`; and the player mapping expected the game's `target` line before the choice, when it comes a frame after. All three are test tools, none the mod. The first report of 091522 said rule 14 had passed: that was inferred from seeing no failed line, and was wrong. Now the choice line carries the chosen handle (`toh`) and the distances from the list the `target` line uses, the run stops in its first minute if they are missing, an exception while judging is a failed check naming the rules not judged, and the altered copies each run in their own process. Offline on 091522 and 092609 (distances filled in from the `target` lines) no change of target lacks a choice.
+
+**Run 094937 (case g) stays FAIL.** Its record predates the mark, so it was judged by hand: in all three records the first `ai-action` of ge_01mns01_022 comes 11 to 12 ms after `ai-setup on` (P1 09:51:58.585, P2 09:51:59.903, server 09:52:01.309), so each recorder listed a shot already under way as a start, and both mod logs have it running 0.01 s after the server. With those three lines left out, 19 of 19 attacks started in each game and rule 7 passes offline.
+
+**For step 08:** while both players run side by side, enemies flip between them for a frame at each position update, because the two positions arrive in different frames. No change now.
+
+**Runs since the first throw step** (all case h but the last, case g; build 51739FDEADC2 is the same mod source as FB84CB141E83, built again after commit 155ab4d9, whose id is stamped into the file; E45CC2838728 has the stun fix):
+
+| Run | Build | Result | Cause |
+|---|---|---|---|
+| 075842 | 51739FDEADC2 | FAIL | the first throw step did not reproduce (knock too short); no withheld period in that part |
+| 080420 | 51739FDEADC2 | FAIL | platform room: nothing refused, not reproduced |
+| 081334 | 51739FDEADC2 | FAIL | the test's own setup (enemies made tough were killed by the server) |
+| 081845 | 51739FDEADC2 | FAIL | **reproduced:** 3 refusals of stunned copies; no trial for P2 |
+| 082705 | 51739FDEADC2 | FAIL | **reproduced:** 2 refusals in P2's game; no solo stun (no Lilliputs); trials not counted |
+| 083706 | E45CC2838728 | FAIL | no refusal; the stays-put check counted the knock's flight; one trial had no unhurt enemy |
+| 084612 | E45CC2838728 | FAIL | no refusal; P1's throw at an attacking enemy was in a room that arrives cleared, where hits take no HP |
+| 085603 | E45CC2838728 | FAIL | two standing throws had no open room left; rule 14 recording fault (above) |
+| 090542 (g) | E45CC2838728 | FAIL | the test froze the games while the server attacked (above) |
+| 091213 | E45CC2838728 | lost | graphics driver (nvlddmkm 153 at 12:12:51); neither pass nor fail |
+| 091522 | E45CC2838728 | FAIL | P1's standing throw, tried last, had one enemy left and it was not stunned; rule 14 **not judged**: the checker crashed (below) |
+| 092609 | E45CC2838728 | FAIL | all four throws counted; rule 14 not judged, the same crash |
+| 093828 | E45CC2838728 | **VERIFIED** | the full fight on the final tools: all four throws counted, rules 1-3, 5-12 and 14 passed (4 and 13 belong to the other parts), 20 altered copies refused |
+| 094937 (g) | E45CC2838728 | FAIL | the jump check passed (7 in a row, both games); one shot listed as missing was already under way when the server's recorder was switched on during the freeze, and both games had played it (their records show it 2.7 and 1.4 s earlier). The recording now starts before the switch makes the enemies |
+| 095557 (c) | E45CC2838728 | **VERIFIED** | case c on the final build |
+| 100130 (g) | E45CC2838728 | **VERIFIED** | `switch1`: 21 of 21 attacks started in each game, rule 7 passed, seven jump attacks in a row started and ended in both |
+
+**The GPU at the start of those runs** (free MiB, lowest load): 075842 4 %, 1,637 (busy); 080420 0 %, 4,107 (busy); 081334 77 %, 2,022 (busy); 081845 100 %, 3,127 (busy); 082705 0 %, 17,048; 083706 90 %, 16,607 (busy); 084612 0 %, 16,995; 085603 0 %, 17,046; 090542 0 %, 16,902; 091213 0 %, 16,964 (the lost run); 093828 0 %, 16,820; 095557 0 %, 16,843; 100130 0 %, 16,844. The cause of lost runs stays unknown.
+
+**Encounter 060503 judged again, as far as it goes.** It holds no combat record, so rule 7 cannot be applied: starts, deaths and flinches are not known. Its mod logs hold no refusal and no "another still running", and one attack left out as 1.11 s old, which the record does explain: P2 came into ma_0102_C_06_01 while the server's enemy was already attacking, its game made the copy (`made ge_0102_C_41 ... old=1`) and left the attack out right after. That is by design. Rule 7 excuses the same only when the game's copy was made after the server's start of that attack (its `spawn` line, with none before). The Encounter scenario itself has since gained the recorder and rule 7: changed, no parse errors, **not run**. Its first run is the next time Encounter is due (the full regression at the latest).
+
+**The attacker with no HP in 064416** was left by the test's developer clear (it sets HP 0 without a death reaction). In all of the day's server records, no enemy killed normally (191 deaths) starts an attack afterwards.
 
 ## Enemy AI (v0.5.2-b)
 
@@ -2615,7 +2695,7 @@ Record the build and evidence. A role check alone does not verify a live packet 
 
 For item 4 (step 08), seen while testing step 05 and not changed: in run 20261227-050807, 256 of 432 target switches came within 50 ms of the previous one. They came with the two distances nearly equal: of 250 quick switches in the `target` lines the distances differed by 0.03 in the middle and 0.31 at most. Both Noahs on one spot gives that, and so do opposite sides of the enemy at the same distance. The target is the nearest player at every choice, with nothing that holds it when the two distances are nearly equal.
 
-**Known limit of step 05, ended by step 11 (hit reactions).** A hit flinches or throws back the enemy only in the attacker's game, while the server's enemy goes on unaffected. That copy is left alone until its reaction ends and then put at the server's place in one frame. In run 20261227-053029 P1's hits threw a rat (C_21) and the shooter (C_23) back in P1's game only: at 05:34:44.9 UTC they stood 4.8 and 4.1 units from the server's place and were placed back 4.80 and 4.33 units. The 0.84 units seen in shorter fights is not a maximum, and 4.80 is only the largest seen.
+**Known limit of step 05, ended by step 11 (hit reactions).** A hit flinches or throws back the enemy only in the attacker's game, while the server's enemy goes on unaffected. That copy is left alone until its reaction ends and then put at the server's place in one frame. In run 20261227-053029 P1's hits threw a rat (C_21) and the shooter (C_23) back in P1's game only: at 05:34:44.9 UTC they stood 4.8 and 4.1 units from the server's place and were placed back 4.80 and 4.33 units. The 0.84 units seen in shorter fights is not a maximum, and nor is the largest seen so far, 5.12 units (run 055723). A knock that ends in a stun does the same: only the game whose player hit sees its copy stunned, the server's enemy is not, so the partner sees it go on attacking. Step 11 has to make the stun the server's too.
 
 ## Hit reactions (v0.5.2-b)
 

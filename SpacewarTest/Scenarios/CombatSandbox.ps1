@@ -40,6 +40,11 @@ function Check-Logs([string]$case) {
         $r = Test-NoahLog $pair[0] (Join-Path $pair[1] 'BepInEx\LogOutput.log') $null
         $observed["logs $case"][$pair[0]] = [ordered]@{ lines = $r.Lines; errors = $r.Errors; exceptions = $r.Exceptions }
         Check "$case`: no unhandled exception or error in $($pair[0])'s log" $r.Ok "$($r.Lines) lines, $($r.Errors) errors, $($r.Exceptions) exception lines $(if (!$r.Ok) { $r.First })"
+        # A skill the server started that a player's game refused to run is an attack its player never saw.
+        if ($pair[0] -ne 'server') {
+            $refused = @(Read-ServerLogLines -Path (Join-Path $pair[1] 'BepInEx\LogOutput.log') | Where-Object { $_ -match '\[enemies\] could not run ' })
+            Check "$case`: $($pair[0])'s game refused no skill the server started" (!$refused.Count) "$($refused.Count) refusals $(if ($refused.Count) { $refused[0] -replace '^.*\[enemies\] ' })"
+        }
     }
 }
 . "$PSScriptRoot\EnemyReplication.ps1"
@@ -55,6 +60,23 @@ function Tell([string]$who, [string]$command, [string]$pattern, [int]$seconds = 
     $reply = @(Traced-Of $who $pattern)[-1]; Step "$who`: $command -> $reply"; return $reply
 }
 function Dev([string]$who, [string]$command, [int]$seconds = 20) { Tell $who "dev $command" '^dev: (done|refused|error)' $seconds }
+# Rule 7 of step 05 over a stretch of a case that is not its own: every skill the server starts from here on is started by
+# both games' copies. Start-Follow turns the recorder on in all three; Judge-Follow judges what it wrote since.
+function Start-Follow([string]$case) { foreach ($w in $all) { [void](Dev $w 'ai off'); $r = Dev $w 'ai on'; Check "$case`: $w records its enemies' skills" ($r -match '^dev: done') $r } }
+function Judge-Follow([string]$case, [string]$tag) {
+    Keep-Records $tag
+    . "$PSScriptRoot\Assert-EnemyAi.ps1"
+    $records = @{}
+    foreach ($w in $all) {
+        $lines = @(@(Get-Content -LiteralPath (Join-Path $ctx.EvidenceDir "combat-$tag-$w.log")) -cmatch ' event=(ai-\S+|speed|hit|target|spawn|death)( |$)')
+        $on = -1; for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match ' event=ai-setup .* on$') { $on = $i } }
+        if ($on -lt 0) { Check "$case`: $w recorded its enemies' skills" $false 'no ai-setup line'; return }
+        $records[$w] = @($lines[$on..($lines.Count - 1)])
+    }
+    $r = Get-EnemyFollow $records
+    foreach ($n in $r.Notes) { Step "$case`: $n" }
+    Check "$case`: the games' copies start the server's skills (rule 7)" $r.Passed "$($r.Failed.Count) failures $(@($r.Failed | Select-Object -First 3) -join '; ')"
+}
 # What a developer command could change in one process, without the things that move by themselves.
 function State([string]$who) {
     $had = @(Traced-Of $who '^combat: state done').Count

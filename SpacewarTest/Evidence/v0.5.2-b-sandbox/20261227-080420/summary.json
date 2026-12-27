@@ -1,0 +1,229 @@
+{
+  "build": {
+    "launcher": "BED7F4D49987",
+    "noahCoop": "51739FDEADC2",
+    "driver": "75D5AEC73690"
+  },
+  "requested": [
+    "h"
+  ],
+  "completed": [
+    "h"
+  ],
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "health": {},
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "51739FDEADC2",
+      "NoahTestDriver.dll": "75D5AEC73690"
+    },
+    "P2": {
+      "NoahCoop.dll": "51739FDEADC2",
+      "NoahTestDriver.dll": "75D5AEC73690"
+    },
+    "server": {
+      "NoahCoop.dll": "51739FDEADC2",
+      "NoahTestDriver.dll": "75D5AEC73690"
+    }
+  },
+  "ai": {
+    "throws": [
+      {
+        "player": "P1",
+        "mode": "standing",
+        "enemy": "ge_0101_C_20",
+        "press": "utc=1798358799924 frame=6870 seq=293 role=P1 event=ai-swing at=stg_0101_n/ma_0101_C_03_01/3 h=21.1 gen=ge_0101_C_20 mode=standing part=press hp=20 busy=0 x=-5.50 y=3.00",
+        "thrown": "[Info   :  NoahCoop] [enemies] rejoined ge_0101_C_20 after a reaction: 0.45 units",
+        "reacted": true,
+        "lost": ""
+      },
+      {
+        "player": "P1",
+        "mode": "attacking",
+        "enemy": "ge_0101_C_21",
+        "press": "utc=1798358814164 frame=7723 seq=450 role=P1 event=ai-swing at=stg_0101_n/ma_0101_C_03_01/3 h=20.1 gen=ge_0101_C_21 mode=attacking part=press hp=20 busy=1 x=-5.98 y=3.00",
+        "thrown": "[Info   :  NoahCoop] [enemies] rejoined ge_0101_C_21 after a reaction: 0.46 units",
+        "reacted": true,
+        "lost": ""
+      },
+      {
+        "player": "P2",
+        "mode": "standing",
+        "enemy": "ge_0101_C_23",
+        "press": "utc=1798358871805 frame=9662 seq=888 role=P2 event=ai-swing at=stg_0101_n/ma_0101_C_03_01/3 h=22.1 gen=ge_0101_C_23 mode=standing part=press hp=20 busy=0 x=-3.95 y=4.50",
+        "thrown": "[Info   :  NoahCoop] [enemies] rejoined ge_0101_C_23 after a reaction: 0.33 units",
+        "reacted": true,
+        "lost": ""
+      }
+    ]
+  },
+  "logs h": {
+    "P1": {
+      "lines": 309,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "P2": {
+      "lines": 287,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "server": {
+      "lines": 266,
+      "errors": 0,
+      "exceptions": 0
+    }
+  },
+  "findings": [
+    "h: only the part 'throw' was repeated; rules 4, 5, 7, 8, 9, 10, 11, 12, 13, 14 belong to the other steps and were not judged in this run"
+  ],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 189192227, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "h: P1 records who decides",
+      "passed": true,
+      "detail": "dev: done ai on"
+    },
+    {
+      "check": "h: P2 records who decides",
+      "passed": true,
+      "detail": "dev: done ai on"
+    },
+    {
+      "check": "h: server records who decides",
+      "passed": true,
+      "detail": "dev: done ai on"
+    },
+    {
+      "check": "h: the server moves to ma_0101_C_03_01",
+      "passed": true,
+      "detail": "dev: done room key=3 map=ma_0101_C_03_01"
+    },
+    {
+      "check": "h: P1 follows into ma_0101_C_03_01",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+    },
+    {
+      "check": "h: P2 follows into ma_0101_C_03_01",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+    },
+    {
+      "check": "h: the fight room holds rats and a shooter",
+      "passed": true,
+      "detail": "4 enemies"
+    },
+    {
+      "check": "h: after P1 hits ge_0101_C_20 while it is standing, it flinches in that game and both games play its next two attacks",
+      "passed": true,
+      "detail": "reacted True; reaction: 0.45 units; not played: none"
+    },
+    {
+      "check": "h: after P1 hits ge_0101_C_21 while it is attacking, it flinches in that game and both games play its next two attacks",
+      "passed": true,
+      "detail": "reacted True; reaction: 0.46 units; not played: none"
+    },
+    {
+      "check": "h: after P2 hits ge_0101_C_23 while it is standing, it flinches in that game and both games play its next two attacks",
+      "passed": true,
+      "detail": "reacted True; reaction: 0.33 units; not played: none"
+    },
+    {
+      "check": "h: P2 could hit an enemy while it was attacking and see two attacks after",
+      "passed": false,
+      "detail": "no enemy served"
+    },
+    {
+      "check": "h: neither game refused a skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "h: the server's room is cleared, so that the session can be stopped",
+      "passed": true,
+      "detail": "dev: done clear 7 enemies"
+    },
+    {
+      "check": "h: rule 1 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 2 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 3 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 6 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: an altered record is refused by rule 1 and passes with it off",
+      "passed": true,
+      "detail": "P1 recorded no second"
+    },
+    {
+      "check": "h: an altered record is refused by rule 2 and passes with it off",
+      "passed": true,
+      "detail": "server never ran think for enemy 19.1"
+    },
+    {
+      "check": "h: an altered record is refused by rule 3 and passes with it off",
+      "passed": true,
+      "detail": "P1 ran think (seq 8)"
+    },
+    {
+      "check": "h: an altered record is refused by rule 6 and passes with it off",
+      "passed": true,
+      "detail": "P1 was still sped up from 1798358825178 in the judged stretch"
+    },
+    {
+      "check": "h: no unhandled exception or error in P1's log",
+      "passed": true,
+      "detail": "309 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "h: P1's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "h: no unhandled exception or error in P2's log",
+      "passed": true,
+      "detail": "287 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "h: P2's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "h: no unhandled exception or error in server's log",
+      "passed": true,
+      "detail": "266 lines, 0 errors, 0 exception lines "
+    }
+  ]
+}

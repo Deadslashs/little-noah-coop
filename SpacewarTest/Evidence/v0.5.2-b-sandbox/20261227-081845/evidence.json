@@ -1,0 +1,404 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-27T08:25:21.8683524Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "51739FDEADC21657CE1CFBF6BCE67463DDD1C4FB9B9E57DB583ED5B4DF6892E0",
+    "noahCoopShort": "51739FDEADC2",
+    "testDriverSha256": "9D436B00EF207DF646F94EDB8684FE7CE52203EF42C11ACC613FD3B9EC13A986",
+    "testDriverShort": "9D436B00EF20",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 53460,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-27T08:18:47.9238871Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 56652,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-27T08:19:23.8369798Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 63168,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-27T08:19:25.8663349Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 33644,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-081845\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-081845\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\62113200c6fe499cb3f4356dac438ebf\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-081845\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-081845\\Watch\\server\"",
+        "startedUtc": "2026-12-27T08:20:06.5209645Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261227-081845 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Developer commands do nothing in normal hosting or without the opt-in file; opted in, one server and two games record a co-op fight, with everything forced marked in each record."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "203562A41CCF",
+      "noahCoop": "51739FDEADC2",
+      "driver": "9D436B00EF20"
+    },
+    "requested": [
+      "h"
+    ],
+    "completed": [
+      "h"
+    ],
+    "saves": {
+      "before": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "53962A1FD655",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      }
+    },
+    "health": {},
+    "copies": {
+      "P1": {
+        "NoahCoop.dll": "51739FDEADC2",
+        "NoahTestDriver.dll": "9D436B00EF20"
+      },
+      "P2": {
+        "NoahCoop.dll": "51739FDEADC2",
+        "NoahTestDriver.dll": "9D436B00EF20"
+      },
+      "server": {
+        "NoahCoop.dll": "51739FDEADC2",
+        "NoahTestDriver.dll": "9D436B00EF20"
+      }
+    },
+    "ai": {
+      "throws": [
+        {
+          "player": "P1",
+          "counted": true,
+          "mode": "standing",
+          "enemy": "ge_0101_C_25",
+          "press": "utc=1798359785031 frame=14093 seq=1398 role=P1 event=ai-swing at=stg_0101_n/ma_0101_C_03_01/3 h=20.1#2 gen=ge_0101_C_25 mode=standing part=press hp=20 busy=0 x=5.46 y=3.00",
+          "thrown": "[Info   :  NoahCoop] [enemies] rejoined ge_0101_C_25 after a reaction: 3.66 units",
+          "reacted": true,
+          "lost": "P1 en_Rat0_atk01 +1898 ms"
+        },
+        {
+          "player": "P1",
+          "counted": true,
+          "mode": "attacking",
+          "enemy": "ge_0101_C_26",
+          "press": "utc=1798359839841 frame=17380 seq=1866 role=P1 event=ai-swing at=stg_0101_n/ma_0101_C_03_01/3 h=17.1 gen=ge_0101_C_26 mode=attacking part=press hp=20 busy=1 x=4.88 y=3.01",
+          "thrown": "[Info   :  NoahCoop] [enemies] rejoined ge_0101_C_26 after a reaction: 3.68 units",
+          "reacted": true,
+          "lost": "P1 en_Rat0_atk01 +4895 ms"
+        }
+      ]
+    },
+    "logs h": {
+      "P1": {
+        "lines": 374,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "P2": {
+        "lines": 428,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "server": {
+        "lines": 376,
+        "errors": 0,
+        "exceptions": 0
+      }
+    },
+    "findings": [
+      "h: only the part 'throw' was repeated; rules 4, 5, 8, 9, 10, 11, 12, 13, 14 belong to the other steps and were not judged in this run"
+    ],
+    "checks": [
+      {
+        "check": "the forced seed is used exactly once and its patch removed",
+        "passed": true,
+        "detail": "seed: the run's seed is forced to 796719460 (drawn 356534615, use 1); seed: the patch is removed after 1 use"
+      },
+      {
+        "check": "h: P1 records who decides",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "h: P2 records who decides",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "h: server records who decides",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "h: the server moves to ma_0101_C_03_01",
+        "passed": true,
+        "detail": "dev: done room key=3 map=ma_0101_C_03_01"
+      },
+      {
+        "check": "h: P1 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "h: P2 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "h: the fight room holds rats and a shooter",
+        "passed": true,
+        "detail": "4 enemies"
+      },
+      {
+        "check": "h: after P1 throws ge_0101_C_25 while it is standing, both games play its next two attacks",
+        "passed": false,
+        "detail": "reacted True; reaction: 3.66 units; not played: P1 en_Rat0_atk01 +1898 ms"
+      },
+      {
+        "check": "h: after P1 throws ge_0101_C_26 while it is attacking, both games play its next two attacks",
+        "passed": false,
+        "detail": "reacted True; reaction: 3.68 units; not played: P1 en_Rat0_atk01 +4895 ms"
+      },
+      {
+        "check": "h: the server's room is cleared, so that the session can be stopped",
+        "passed": true,
+        "detail": "dev: done clear 2 enemies"
+      },
+      {
+        "check": "h: the server moves to ma_0101_C_02_01",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "h: P1 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "h: P2 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "h: the server moves to ma_0101_C_03_01",
+        "passed": true,
+        "detail": "dev: done room key=3 map=ma_0101_C_03_01"
+      },
+      {
+        "check": "h: P1 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "h: P2 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "h: P2 threw an enemy while it was standing and saw two attacks after",
+        "passed": false,
+        "detail": "no trial counted"
+      },
+      {
+        "check": "h: the server's room is cleared, so that the session can be stopped",
+        "passed": false,
+        "detail": "dev: refused: this room is already clear"
+      },
+      {
+        "check": "h: the server moves to ma_0101_C_02_01",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "h: P1 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "h: P2 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "h: the server moves to ma_0101_C_03_01",
+        "passed": true,
+        "detail": "dev: done room key=3 map=ma_0101_C_03_01"
+      },
+      {
+        "check": "h: P1 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "h: P2 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "h: P2 threw an enemy while it was attacking and saw two attacks after",
+        "passed": false,
+        "detail": "no trial counted"
+      },
+      {
+        "check": "h: neither game refused a skill the server started",
+        "passed": false,
+        "detail": "3 refusals P1 [Info   :  NoahCoop] [enemies] could not run en_Rat0_atk01 of ge_0101_C_25 for player 1, 0.01 s after the server | P1 [Info   :  NoahCoop] [enemies] could not run en_Rat0_atk01 of ge_0101_C_27 for player 1, 0.01 s after the server | P1 [Info   :  NoahCoop] [enemies] could not run en_Rat0_atk01 of ge_0101_C_26 for player 1, 0.04 s after the server"
+      },
+      {
+        "check": "h: the server's room is cleared, so that the session can be stopped",
+        "passed": false,
+        "detail": "dev: refused: this room is already clear"
+      },
+      {
+        "check": "h: rule 1 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 2 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 3 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 6 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 7 of Assert-EnemyAi holds",
+        "passed": false,
+        "detail": "6 failures P1 did not start en_Rat0_atk01 of ge_0101_C_25 at 1798359786929 (dead or gone only 66820 ms later); P1 did not start en_Rat0_atk01 of ge_0101_C_27 at 1798359787926 (dead or gone only 52549 ms later); P1 did not start en_Rat0_atk01 of ge_0101_C_26 at 1798359844736 (dead or gone only 9013 ms later)"
+      },
+      {
+        "check": "h: no unhandled exception or error in P1's log",
+        "passed": true,
+        "detail": "374 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "h: P1's game refused no skill the server started",
+        "passed": false,
+        "detail": "3 refusals could not run en_Rat0_atk01 of ge_0101_C_25 for player 1, 0.01 s after the server"
+      },
+      {
+        "check": "h: no unhandled exception or error in P2's log",
+        "passed": true,
+        "detail": "428 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "h: P2's game refused no skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "h: no unhandled exception or error in server's log",
+        "passed": true,
+        "detail": "376 lines, 0 errors, 0 exception lines "
+      }
+    ]
+  },
+  "failures": [
+    "h: after P1 throws ge_0101_C_25 while it is standing, both games play its next two attacks - reacted True; reaction: 3.66 units; not played: P1 en_Rat0_atk01 +1898 ms",
+    "h: after P1 throws ge_0101_C_26 while it is attacking, both games play its next two attacks - reacted True; reaction: 3.68 units; not played: P1 en_Rat0_atk01 +4895 ms",
+    "h: P2 threw an enemy while it was standing and saw two attacks after - no trial counted",
+    "h: the server's room is cleared, so that the session can be stopped - dev: refused: this room is already clear",
+    "h: P2 threw an enemy while it was attacking and saw two attacks after - no trial counted",
+    "h: neither game refused a skill the server started - 3 refusals P1 [Info   :  NoahCoop] [enemies] could not run en_Rat0_atk01 of ge_0101_C_25 for player 1, 0.01 s after the server | P1 [Info   :  NoahCoop] [enemies] could not run en_Rat0_atk01 of ge_0101_C_27 for player 1, 0.01 s after the server | P1 [Info   :  NoahCoop] [enemies] could not run en_Rat0_atk01 of ge_0101_C_26 for player 1, 0.04 s after the server",
+    "h: the server's room is cleared, so that the session can be stopped - dev: refused: this room is already clear",
+    "h: rule 7 of Assert-EnemyAi holds - 6 failures P1 did not start en_Rat0_atk01 of ge_0101_C_25 at 1798359786929 (dead or gone only 66820 ms later); P1 did not start en_Rat0_atk01 of ge_0101_C_27 at 1798359787926 (dead or gone only 52549 ms later); P1 did not start en_Rat0_atk01 of ge_0101_C_26 at 1798359844736 (dead or gone only 9013 ms later)",
+    "h: P1's game refused no skill the server started - 3 refusals could not run en_Rat0_atk01 of ge_0101_C_25 for player 1, 0.01 s after the server"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, P2 let in by the server driver's stand-in, so without the driver on the server only P1 is in the world. A forced action is marked in the other processes by the test script, not by the mod."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-sandbox-bepinex.log",
+      "01-sandbox-driver-trace.log",
+      "01-sandbox-watchdog-status.txt",
+      "01-sandbox-watchdog.log",
+      "01-sandbox-watchdog.txt",
+      "combat-h-P1.log",
+      "combat-h-P2.log",
+      "combat-h-server.log",
+      "combat-last-P1.log",
+      "combat-last-P2.log",
+      "combat-last-server.log",
+      "evidence.json",
+      "h-noah.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "sandbox-p2-hang.log",
+      "sandbox-p2-mod.log",
+      "sandbox-p2-trace.log",
+      "saves.json",
+      "server-01-sandbox.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

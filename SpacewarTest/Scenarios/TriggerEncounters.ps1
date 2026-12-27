@@ -31,6 +31,17 @@ Press (Wait-Id $main 'StartRun') 'Start run'
 [void](Wait-Log 'Room checkpoint: stg_.* saved to slot 1: True' 240 'the first room checkpoint' $n)
 Wait-Clients-Follow
 
+# Step 05's rule 7 over this part too: all three record their enemies' skills (developer commands, opted in for it).
+$recorders = [ordered]@{ P1 = $testRoot; P2 = $guestRoot; server = $serverCopy }
+function Recorder([string]$who, [string]$command, [string]$pattern = '^dev: (done|refused|error)') { if ($who -eq 'server') { Driver $command $pattern } else { Ask $who $command $pattern } }
+foreach ($w in $recorders.Keys) {
+    $dir = Join-Path $recorders[$w] 'SpacewarTest\GameDriver'
+    Remove-Item -LiteralPath (Join-Path $dir 'combat.log') -Force -ErrorAction SilentlyContinue
+    Set-Content -LiteralPath (Join-Path $dir 'combat-dev.txt') ''
+    [void](Recorder $w 'combat track on' '^dev: combat: tracking on')
+    $r = Recorder $w 'dev ai on'; Check "$w records its enemies' skills" ($r -match '^dev: done') $r
+}
+
 $mhCatalog = @(Enc-MhMaps)
 $mnsMaps = @($mhCatalog | Where-Object { $_ -match '_mns_' } | ForEach-Object { Field $_ 'id' })
 $emhMaps = @($mhCatalog | Where-Object { $_ -match '_emh_' } | ForEach-Object { Field $_ 'id' })
@@ -108,10 +119,25 @@ Check 'MonsterHouseMenu handled without unknown-menu server pause' ($paused.Coun
 $nowSaves = Own-Saves
 Check 'the run stays out of both players'' own saves' (($nowSaves -join ',') -eq ($townSaves -join ',')) "unchanged since town: $($nowSaves -join ', ')"
 
+# Rule 7 on what the three recorded
+. "$PSScriptRoot\Assert-EnemyAi.ps1"
+$records = @{}
+foreach ($w in $recorders.Keys) {
+    $dir = Join-Path $recorders[$w] 'SpacewarTest\GameDriver'; $copy = Join-Path $ctx.EvidenceDir "combat-encounter-$w.log"
+    Copy-Item -LiteralPath (Join-Path $dir 'combat.log') -Destination $copy -Force
+    $records[$w] = @(@(Get-Content -LiteralPath $copy) -cmatch ' event=(ai-\S+|speed|hit|target|spawn|death)( |$)')
+    Remove-Item -LiteralPath (Join-Path $dir 'combat-dev.txt') -Force
+}
+$follow = Get-EnemyFollow $records
+foreach ($n in $follow.Notes) { Step $n }
+Check 'the games'' copies start the server''s skills (rule 7)' $follow.Passed "$($follow.Failed.Count) failures $(@($follow.Failed | Select-Object -First 3) -join '; ')"
+
 # Return to town and stop cleanly
 $n = @(ServerLog).Count
 [void](Driver 'endrun giveup' 'endrun: ')
 [void](Wait-Log 'Status ready: Ready: waiting in town' 150 'back in town' $n)
 Return-Home
 Stop-Hosting 'encounter'
+$missed = @(Get-ChildItem -LiteralPath $ctx.EvidenceDir -Filter '*game-mod.log' | Select-String -Pattern '\[enemies\] (could not run|left out .*another still running)')
+Check 'neither game refused a skill of the server''s, or left one out for one still running' (!$missed.Count) "$($missed.Count) lines $(if ($missed.Count) { $missed[0].Line })"
 Check 'no Steam ID reached a log' (!(@(Get-ChildItem -LiteralPath $ctx.EvidenceDir -File | Select-String -Pattern $playerA, '7656119\d{10}').Count)) 'server and game logs name slots only'

@@ -16,6 +16,9 @@ Outside reviews reopened steps 01 and 02 of v0.5.2-b after they had been called 
 10. **Does the cause match the comparison?** Solo against co-op only counts with the same seed, room, builds and entry. Otherwise call it descriptive.
 11. **What else is in the logs?** A script judges only what it was told to look at. *One run reported VERIFIED with 23,962 exceptions in the server's log, another with every part skipped.* `run-report.ps1` counts exceptions; explain them before citing the run.
 12. **Does an allowance hide the answer?** A tolerance must not be wider than the thing it is meant to catch. Name each exception and print it. *A 100 ms allowance passed a wave that started 3 ms before the server's, while the roadmap said that never happens; the notes had it right.*
+13. **Is the excuse true at the moment it excuses?** A missing result may be excused only by a state that held then, taken from events, not by a sample or a second of slack around it. *Step 05's checker excused an attack a game never played with the copy's death animation half a second later; the game had refused to start it, and an outside review found the excuse.*
+14. **Was it judged at all?** A rule that was not judged has not passed. Read the end of steps.log (a `FAILED:` line, an exception), and look for
+    the rule's own `CHECK PASS` line; the absence of a `CHECK FAIL` proves nothing.
 
 ## Ask of every claim
 

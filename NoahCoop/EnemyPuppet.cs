@@ -147,6 +147,14 @@ namespace NoahCoop
                 if (p.Mark) player.CreateExclamationEffect(); else player.EndExclamationEffect();
             }
             if (body.IsReaction() || c.IsFreeze()) { p.Held = true; return; }
+            // A knock of this game's can leave the copy stunned, and a stunned enemy starts nothing: it is left where it
+            // lies until the game's own stun ends, and an attack the server starts meanwhile is not forced on it.
+            if (c.StatusEffect?.IsStatusEffect(StatusEffectType.Stun) == true)
+            {
+                p.Held = true;
+                if (p.Has && p.Number != p.Done && p.Age + (now - p.AgeAt) > TooOld) { p.Done = p.Number; Say($"left out {p.Skill} of {id}: this game's copy is stunned"); }
+                return;
+            }
             if (now - p.Heard > Silent)
             {
                 if (!body.IsSkillAction()) body.SetMove(CharaStateAction.Stand, body.GetCharaWay());

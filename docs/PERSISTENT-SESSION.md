@@ -248,7 +248,8 @@ Result (spawn test, 200 s, bots clearing rooms): enemy counts equal on 33 of 33 
 - **Message 27, game to server:** which enemies are on that player's screen. An attack that needs its enemy on screen starts only when the targeted player's report shows it; a missing or old report counts as not shown.
 - **In a player's game** the enemy makes no decisions while connected. It plays the server's attacks with the game's own actions; an attack's hit on a Noah is resolved in that player's own game (D9).
 - **Without news.** The server keeps an attack in its messages for 1 s after it ended, so that one lost packet loses nothing. A game that has heard nothing for 0.25 s holds its enemies still; an animation already running finishes. It does not retarget or start an attack. An attack older than 0.5 s is not started, and is logged.
-- **After a reaction** (flinch, knock-back) a copy is left alone until it ends, then placed at the server's position. Matching reactions is step 11.
+- **After a reaction** (flinch, knock-back) a copy is left alone until it ends, then placed at the server's position. A stun left by a knock belongs to the reaction: the stunned copy stays where it lies until the game's own stun ends, and an attack the server starts meanwhile is left out and logged, not forced. The server's enemy is not stunned, so the partner sees it attack. Matching reactions and stuns is step 11.
+- **A player's own menu** (S38) stops that game only. Read, not tested: an attack under way there finishes late after the menu closes and later ones are left out until then. Step 10 traces it.
 
 ### Leaving a room (rules added 2026-12-13)
 
