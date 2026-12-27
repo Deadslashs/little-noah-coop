@@ -10,8 +10,11 @@
 #   5 missing    every record the server made is made in each player's game. One exception: the game says it ended it
 #                without making it "because it was gone on the server without dying", and the server's record removes
 #                that enemy without a death (an escaping enemy that had left before the game could make it)
-#   6 early      no player's game makes a record before the server did (100 ms for two clocks' reading of one machine)
-#   7 waves      no wave runs or pops in a player's game before it runs on the server (same 100 ms)
+#   6 early      no player's game makes a record before the server did (no allowance: one machine, one clock)
+#   7 waves      no wave runs or pops in a player's game before it runs on the server (no allowance). One exception, which
+#                is also reported (Get-WaveLeads): the Monster House wave in the game of the player who pressed its switch,
+#                where the game's own switch event starts it. Corrected after an outside review: a 100 ms allowance had let
+#                that pass without a word
 #   8 character  the same record is the same character in all three
 #   9 equal      every settled sample taken while enemies live: the step 02 comparison matches (record, character, wave,
 #                position, HP, max HP)
@@ -30,7 +33,26 @@
 #                check). Rule 4 allows exactly these creations and lines, nothing else
 param([Alias('Evidence')][string]$AssertSpawnEvidence)
 if (!(Get-Command Compare-EnemyThree -ErrorAction SilentlyContinue)) { . "$PSScriptRoot\EnemyReplication.ps1" }
-$script:SpawnSlack = 100
+$script:SpawnSlack = 0
+
+# The one wave a player's game starts itself: that of the switch its own player pressed, by its own log.
+function Test-OwnSwitch([string[]]$Log, [string]$Room, [string]$Wave) {
+    $Wave -ceq 'wav_mns' -and [bool]@($Log | Where-Object { $_ -match '\[encounters\] reported MH_Switch\S* \S+ in (\S+)' -and $Room.Split('/')[1] -ceq $Matches[1] }).Count
+}
+# Not a rule, a measurement: how far each wave's "running" and "popped" flags in a player's game were ahead of the
+# server's. Step 04 gives the server the enemies, not these flags; step 12 settles waves.
+function Get-WaveLeads([System.Collections.IDictionary]$Records, [string]$Room) {
+    foreach ($flag in 'run', 'popped') {
+        $first = @{}
+        foreach ($who in 'server', 'P1', 'P2') {
+            $first[$who] = @{}
+            foreach ($l in Get-SpawnLines $Records[$who] $Room 'wave') { $id = Get-Field $l 'id'; if ((Get-Field $l $flag) -eq '1' -and !$first[$who].ContainsKey($id)) { $first[$who][$id] = [long](Get-Field $l 'utc') } }
+        }
+        foreach ($who in 'P1', 'P2') { foreach ($id in $first[$who].Keys) {
+            if ($first.server.ContainsKey($id) -and $first[$who][$id] -lt $first.server[$id]) { [pscustomobject]@{ Who = $who; Wave = $id; Flag = $flag; Ms = $first.server[$id] - $first[$who][$id] } }
+        } }
+    }
+}
 
 function Get-SpawnLines([string[]]$Lines, [string]$Room, [string]$Event) {
     @($Lines | Where-Object { (Get-Field $_ 'event') -ceq $Event -and (Get-Field $_ 'at') -ceq $Room })
@@ -134,7 +156,7 @@ function Test-Spawn {
             if ((Get-Field $l 'run') -ne '1' -and (Get-Field $l 'popped') -ne '1') { continue }
             $id = Get-Field $l 'id'
             if (!$serverWaves.ContainsKey($id)) { Fail 7 "wave $id runs in $who and never on the server" }
-            elseif ([long](Get-Field $l 'utc') -lt $serverWaves[$id] - $script:SpawnSlack) { Fail 7 "wave $id runs in $who $($serverWaves[$id] - [long](Get-Field $l 'utc')) ms before the server's" }
+            elseif ([long](Get-Field $l 'utc') -lt $serverWaves[$id] - $script:SpawnSlack -and !(Test-OwnSwitch $log[$who] $room $id)) { Fail 7 "wave $id runs in $who $($serverWaves[$id] - [long](Get-Field $l 'utc')) ms before the server's" }
         }
     }
 
@@ -249,7 +271,11 @@ function Test-SpawnControls {
     }
     Case 'a missing creation' 5 { param($r, $l) $r.server = Extra-Enemy $r.server 'zz_missing' }
     Case 'a creation before the server''s' 6 { param($r, $l) $r.P1 = @($r.P1 | ForEach-Object { if ($_ -ceq $spawn) { Set-Field $_ 'utc' "$([long](Get-Field $_ 'utc') - 60000)" } else { $_ } }) }
-    Case 'a wave started locally' 7 { param($r, $l) $w = @(Get-SpawnLines $r.P1 $room 'wave' | Where-Object { (Get-Field $_ 'run') -eq '1' })[0]; $r.P1 = @($r.P1 | ForEach-Object { if ($_ -ceq $w) { Set-Field $_ 'utc' "$([long](Get-Field $_ 'utc') - 60000)" } else { $_ } }) }
+    # 1 ms ahead of the server's, in a game whose player pressed nothing: also what the exception looks like without its press.
+    $serverRun = @(Get-SpawnLines $Records.server $room 'wave' | Where-Object { (Get-Field $_ 'run') -eq '1' })[0]
+    Case 'a wave started locally' 7 { param($r, $l) $l.P1 = @($l.P1 | Where-Object { $_ -notmatch '\[encounters\] reported' }); $id = Get-Field $serverRun 'id'
+        $w = @(Get-SpawnLines $r.P1 $room 'wave' | Where-Object { (Get-Field $_ 'run') -eq '1' -and (Get-Field $_ 'id') -ceq $id })[0]
+        $r.P1 = @($r.P1 | ForEach-Object { if ($_ -ceq $w) { Set-Field $_ 'utc' "$([long](Get-Field $serverRun 'utc') - 1)" } else { $_ } }) }
     Case 'a different character' 8 { param($r, $l) $r.P1 = @($r.P1 | ForEach-Object { if ($_ -ceq $spawn) { Set-Field $_ 'chara' 'ChrZzz0_E' } else { $_ } }) }
     Case 'a different HP' 9 { param($r, $l) $s = @($Spec.Samples)[0]; $row = @($r.P1 | Where-Object { (Get-Field $_ 'event') -eq 'census' -and (Get-Field $_ 'sample') -ceq $s -and (Get-Field $_ 'part') -eq 'row' -and (Get-Field $_ 'alive') -eq '1' })[0]
         $r.P1 = @($r.P1 | ForEach-Object { if ($_ -ceq $row) { Set-Field $_ 'hp' "$([int](Get-Field $_ 'hp') + 1)" } else { $_ } }) }
@@ -298,6 +324,7 @@ if ($AssertSpawnEvidence) {
         if ($k.Spec.Solo) { $r = Test-SpawnSolo $k.Records.P1 $k.Logs.P1 $k.Spec.Room; "$p`: $(if ($r.Ok) { 'pass' } else { 'FAIL' }), $($r.Local) of $($r.Enemies) enemies made locally"; if (!$r.Ok) { $bad = 1 }; continue }
         $r = Test-Spawn -Records $k.Records -Logs $k.Logs -Spec $k.Spec
         "$p`: $(if ($r.Failures.Count) { 'FAIL ' + ($r.Failures -join '; ') } else { "pass, $($r.Server) enemies" })"; if ($r.Failures.Count) { $bad = 1; continue }
+        foreach ($w in Get-WaveLeads $k.Records $k.Spec.Room) { "  note: wave $($w.Wave) is '$($w.Flag)' in $($w.Who) $($w.Ms) ms before the server's" }
         $c = Test-SpawnControls -Records $k.Records -Logs $k.Logs -Spec $k.Spec
         foreach ($n in $c.Keys) { "  control $n`: $(if ($c[$n].refused) { 'refused as it should' } else { 'WRONG' }) ($($c[$n].why))"; if (!$c[$n].refused) { $bad = 1 } }
     }

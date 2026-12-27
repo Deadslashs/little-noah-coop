@@ -15,6 +15,7 @@ Outside reviews reopened steps 01 and 02 of v0.5.2-b after they had been called 
 9. **Did the test cause it?** Forced deaths, a seed that stays set, a target assigned by hand, a player moved next to the enemy. *Assigning a target proves the assignment, not that a player attracts the enemy.*
 10. **Does the cause match the comparison?** Solo against co-op only counts with the same seed, room, builds and entry. Otherwise call it descriptive.
 11. **What else is in the logs?** A script judges only what it was told to look at. *One run reported VERIFIED with 23,962 exceptions in the server's log, another with every part skipped.* `run-report.ps1` counts exceptions; explain them before citing the run.
+12. **Does an allowance hide the answer?** A tolerance must not be wider than the thing it is meant to catch. Name each exception and print it. *A 100 ms allowance passed a wave that started 3 ms before the server's, while the roadmap said that never happens; the notes had it right.*
 
 ## Ask of every claim
 
