@@ -76,6 +76,8 @@ namespace NoahCoop
         internal static ulong Id { get; private set; }
         static IntPtr server;
         internal static IntPtr Server => server;
+        // Kept out of its callers, so that the test driver can hold messages back here.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         internal static void Send(ulong to, byte[] data, bool reliable = true) => SteamAPI_ISteamNetworking_SendP2PPacket(net, to, data, (uint)data.Length, reliable ? 2 : 0, Channel);
         static float started, nextReport, waitingSince;
         static bool tried, reportedTimeout, pumpFailed;
@@ -275,6 +277,7 @@ namespace NoahCoop
                 if (len >= PlayerLook.Head && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 16) { ServerSlots.Look(from, packet, (int)len); continue; }   // looks (step 10)
                 if (len == ServerEncounters.Size && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 18) { ServerSlots.Encounter(from, packet); continue; }   // encounters (step 11)
                 if (len == ServerEnemies.ReportSize && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 25) { ServerSlots.EnemyDamage(from, packet); continue; }   // damage to enemies (v0.5.2-b step 04)
+                if (len >= ServerSlots.ViewHead && len <= ServerSlots.ViewHead + 16 * ServerSlots.ViewMost && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 27) { ServerSlots.EnemyScreen(from, packet, (int)len); continue; }   // the enemies on a player's screen (v0.5.2-b step 05)
                 // Ready and start (step 07).
                 if (len == 25 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 10) { ServerSlots.SetReady(from, packet); continue; }
                 if (len == 24 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 11) { ServerSlots.Start(from, packet); continue; }

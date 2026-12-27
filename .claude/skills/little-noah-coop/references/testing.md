@@ -32,14 +32,23 @@ Follow the code, then say in the notes what you left out and why.
 | `EnemySpawns.cs`, `WorldSync.cs`, `HitOwnership.cs` | First see which hosting mode reaches the changed line (`SteamLobby.PlayingOnline` guards the older one): as of v0.5.2-b step 03 `WorldSync.Tick` runs only there, so `Test-Spawns.ps1` and `Test-RoomClear.ps1` with two games are the real test. Sandbox cases c (fight) and d (lists) and part Encounter then only show that the server mode did not break. `Test-WorldSyncIds.ps1` offline runs a **copy** of the ID logic: put the change into the copy too, or it passes or fails on the old code |
 | `NoahCoopLauncher/` | `Test-LauncherUnits.ps1`, `Test-Launcher.ps1`, part Hosting |
 
+Run sandbox cases c and d separately (`-Cases c`, then `-Cases d`): c clears the room that d needs, so together d times out waiting for P1's enemies.
+
 ## Reading a result
 
 - `run-report.ps1` first. **VERIFIED** means the script's checks passed; **FAIL** may be one unrelated check; **LOST** means the graphics driver ended it, and says nothing about the mod. **NOT EVIDENCE** means somebody found the run worthless and left a note in its folder. Do the same (`NOT-EVIDENCE.txt`, one paragraph why) when you find one: the next reader sees only VERIFIED otherwise.
 - For a failure, decide whose it is before changing anything: the game, the mod, the test, the bot, or load. The answer is nearly always in the logs already. No second run until you can say what it would tell you.
-- **Graphics driver errors** (`nvlddmkm` 13 or 153) freeze or crash a game on both PCs and on several driver versions. Cause unknown. A lost run counts neither way; repeat only the lost part. Three in a row on one item: do something else and tell the user. A crash without such an event is a real finding: look at the crash address in the Windows Application log.
+- **Graphics driver errors** (`nvlddmkm` 13 or 153) freeze or crash a game on both PCs and on several driver versions. Cause unknown. A lost run counts neither way; repeat only the lost part. Three in a row on one item: do something else and tell the user. A crash without such an event is a real finding: look at the crash address in the Windows Application log. Of 25 separate driver-error moments in the 14 days to 2026-12-27, 6 had a ComfyUI output file within 10 minutes and 19 had none (ComfyUI jobs that saved no file are not seen); a 26th, at 09:50:44 that day, came with ComfyUI open. The cause stays unknown and other programs are no reason to wait.
 - **The bot** climbs badly and cannot drop from a ledge. A room it cannot clear proves nothing about the mod.
 - **Other GPU use** by the user is fine. Judge a run by its recorded frame times (`gpu.csv`), not by the fact that something else was running.
 - Never loosen a limit or drop a check to get a pass.
+
+## What step 05 taught
+
+- A small method may be inlined into its callers in IL2CPP or .NET: a driver hook on it then does nothing. Count that the hook fired before judging what follows (`ServerSteam.Send` carries `NoInlining` for this).
+- In a record line `at=` comes before the event's own fields; read the last one. Search logs with the fields in any order.
+- Windows time sync can step the clock during a run (System log, Kernel-General 1). A gap in all three records at once is that.
+- End a case in a cleared room: Save & Quit is refused in an uncleared fight (S26) and the run fails at the stop.
 
 ## Developer commands
 

@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "step": "05",
+  "scenario": "EnemyReplay-solo",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-27T07:02:37.4538887Z",
+  "verificationLevel": "sandbox",
+  "outcome": "EXPLORATION",
+  "build": {
+    "noahCoopSha256": "FB84CB141E835EF9538106F4ACC5796DE45E4CC6C19669122003EE9E21B3D276",
+    "noahCoopShort": "FB84CB141E83",
+    "testDriverSha256": "E5012F208DF8942E53DCD1B550B47D872D94CC8E002834BD1A4DE261232FFF48",
+    "testDriverShort": "E5012F208DF8",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "solo:player"
+    ],
+    "processes": [
+      {
+        "tag": "solo",
+        "role": "player",
+        "pid": 14816,
+        "arguments": "-screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-27T06:58:48.3447249Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261227-065848 (EnemyReplay-solo, step 05). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "An attack started by hand hurts Noah and runs to its end while the controller thinks and acts for no enemy."
+  ],
+  "observed": {
+    "build": {
+      "noahCoop": "FB84CB141E83",
+      "driver": "E5012F208DF8"
+    },
+    "rhythm": {
+      "fps": 59.0,
+      "seconds": 179.0,
+      "pauses": 34,
+      "middle": 3507,
+      "mean": 3504.0,
+      "shortest": 2702,
+      "perMinute": 11.7,
+      "all": "2702 2702 2702 2836 2884 2885 2885 2886 2886 2886 2887 2901 2901 3055 3155 3203 3435 3507 3553 3603 3618 3634 3635 3636 3670 3704 3706 3819 3952 4088 4253 4470 5370 7127"
+    },
+    "checks": []
+  },
+  "failures": [],
+  "coverageGaps": [
+    "The run and the fight room are reached by test commands. Noah is warped beside each enemy and only stands."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "combat.log",
+      "evidence.json",
+      "mod.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt",
+      "trace.log"
+    ]
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "step": "05",
+  "scenario": "EnemyReplay-solo",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-27T04:28:23.0387409Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "A6941CD10397A2DC787C4D4AF4634A0C1582C215A03A89E98A5BA4896B0831C2",
+    "noahCoopShort": "A6941CD10397",
+    "testDriverSha256": "C62C64B7117A6DED4685E06FAFA212052758D136B15CC11FB693D7191ED55C9B",
+    "testDriverShort": "C62C64B7117A",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "solo:player"
+    ],
+    "processes": [
+      {
+        "tag": "solo",
+        "role": "player",
+        "pid": 46384,
+        "arguments": "-screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-27T04:27:37.6997722Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261227-042737 (EnemyReplay-solo, step 05). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "An attack started by hand hurts Noah and runs to its end while the controller thinks and acts for no enemy."
+  ],
+  "observed": {
+    "build": {
+      "noahCoop": "A6941CD10397",
+      "driver": "C62C64B7117A"
+    },
+    "picture-failure": "AD40B2FEBE8D",
+    "checks": []
+  },
+  "failures": [
+    "no rat in the room"
+  ],
+  "coverageGaps": [
+    "The run and the fight room are reached by test commands. Noah is warped beside each enemy and only stands."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "combat.log",
+      "evidence.json",
+      "mod.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt",
+      "trace.log"
+    ]
+  }
+}

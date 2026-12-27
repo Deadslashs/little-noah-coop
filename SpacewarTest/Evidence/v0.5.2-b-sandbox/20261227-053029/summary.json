@@ -1,0 +1,277 @@
+{
+  "build": {
+    "launcher": "7868D1645761",
+    "noahCoop": "FB84CB141E83",
+    "driver": "16BC0C3B2741"
+  },
+  "requested": [
+    "h"
+  ],
+  "completed": [
+    "h"
+  ],
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "health": {},
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "FB84CB141E83",
+      "NoahTestDriver.dll": "16BC0C3B2741"
+    },
+    "P2": {
+      "NoahCoop.dll": "FB84CB141E83",
+      "NoahTestDriver.dll": "16BC0C3B2741"
+    },
+    "server": {
+      "NoahCoop.dll": "FB84CB141E83",
+      "NoahTestDriver.dll": "16BC0C3B2741"
+    }
+  },
+  "ai": {
+    "serverCores": 1.51,
+    "P1 rejoined": {
+      "times": 2,
+      "most": 4.8
+    },
+    "P2 rejoined": {
+      "times": 0,
+      "most": null
+    },
+    "P1 frames": "perf: frames=301 avg_ms=16.7 max_ms=17 over_100ms=0",
+    "P2 frames": "perf: frames=300 avg_ms=16.7 max_ms=17 over_100ms=0",
+    "server frames": "perf: frames=2836 avg_ms=1.8 max_ms=17 over_100ms=0"
+  },
+  "logs h": {
+    "P1": {
+      "lines": 309,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "P2": {
+      "lines": 324,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "server": {
+      "lines": 293,
+      "errors": 0,
+      "exceptions": 0
+    }
+  },
+  "findings": [
+    "h: only the fight was repeated; rules 4, 13 (solo, a player leaving) were not judged in this run"
+  ],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 516224159, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "h: P1 records who decides",
+      "passed": true,
+      "detail": "dev: done ai on"
+    },
+    {
+      "check": "h: P2 records who decides",
+      "passed": true,
+      "detail": "dev: done ai on"
+    },
+    {
+      "check": "h: server records who decides",
+      "passed": true,
+      "detail": "dev: done ai on"
+    },
+    {
+      "check": "h: the server moves to ma_0101_C_03_01",
+      "passed": true,
+      "detail": "dev: done room key=3 map=ma_0101_C_03_01"
+    },
+    {
+      "check": "h: P1 follows into ma_0101_C_03_01",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+    },
+    {
+      "check": "h: P2 follows into ma_0101_C_03_01",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+    },
+    {
+      "check": "h: the fight room holds rats and a shooter",
+      "passed": true,
+      "detail": "4 enemies"
+    },
+    {
+      "check": "h: the server stops hearing what the games show",
+      "passed": true,
+      "detail": "dev: done ai blind 15"
+    },
+    {
+      "check": "h: the server withholds its enemy messages",
+      "passed": true,
+      "detail": "dev: done ai withhold 8"
+    },
+    {
+      "check": "h: both kinds of enemy message were held back",
+      "passed": true,
+      "detail": "utc=1798349660322 frame=135786 seq=1216 role=server event=ai-withhold at=stg_0101_n/ma_0101_C_03_01/3 part=end dropped=24:16,26:320"
+    },
+    {
+      "check": "h: a stand-in's collider is forced on",
+      "passed": true,
+      "detail": "dev: done ai sight force"
+    },
+    {
+      "check": "h: the server's room is cleared, so that the session can be stopped",
+      "passed": true,
+      "detail": "dev: done clear 5 enemies"
+    },
+    {
+      "check": "h: rule 1 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 2 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 3 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 5 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 6 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 7 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 8 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 9 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 10 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 11 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 12 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 14 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: an altered record is refused by rule 1 and passes with it off",
+      "passed": true,
+      "detail": "P1 recorded no second"
+    },
+    {
+      "check": "h: an altered record is refused by rule 2 and passes with it off",
+      "passed": true,
+      "detail": "server never ran think for enemy 19.1"
+    },
+    {
+      "check": "h: an altered record is refused by rule 3 and passes with it off",
+      "passed": true,
+      "detail": "P1 ran think (seq 8)"
+    },
+    {
+      "check": "h: an altered record is refused by rule 5 and passes with it off",
+      "passed": true,
+      "detail": "P2 changed a target: altered to self"
+    },
+    {
+      "check": "h: an altered record is refused by rule 6 and passes with it off",
+      "passed": true,
+      "detail": "P1 was still sped up from 1798349653816 in the judged stretch"
+    },
+    {
+      "check": "h: an altered record is refused by rule 7 and passes with it off",
+      "passed": true,
+      "detail": "P1 did not start en_Rat0_atk01 of ge_0101_C_22 at 1798349661820"
+    },
+    {
+      "check": "h: an altered record is refused by rule 8 and passes with it off",
+      "passed": true,
+      "detail": "no enemy ever went for P2"
+    },
+    {
+      "check": "h: an altered record is refused by rule 9 and passes with it off",
+      "passed": true,
+      "detail": "the server started altered for altered with no screen showing it"
+    },
+    {
+      "check": "h: an altered record is refused by rule 10 and passes with it off",
+      "passed": true,
+      "detail": "P1's record shows HP lost by altered, not its own Noah 3.1"
+    },
+    {
+      "check": "h: an altered record is refused by rule 11 and passes with it off",
+      "passed": true,
+      "detail": "1 physics steps saw a stand-in in the second to 1798349653816"
+    },
+    {
+      "check": "h: an altered record is refused by rule 12 and passes with it off",
+      "passed": true,
+      "detail": "P1 has ge_0101_C_20 at 920 HP, the server at 20, for 2004 ms"
+    },
+    {
+      "check": "h: an altered record is refused by rule 14 and passes with it off",
+      "passed": true,
+      "detail": "altered chose far at 1798349653816, with far:9.00;near:1.00"
+    },
+    {
+      "check": "h: no unhandled exception or error in P1's log",
+      "passed": true,
+      "detail": "309 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "h: no unhandled exception or error in P2's log",
+      "passed": true,
+      "detail": "324 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "h: no unhandled exception or error in server's log",
+      "passed": true,
+      "detail": "293 lines, 0 errors, 0 exception lines "
+    }
+  ]
+}

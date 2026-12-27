@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "step": "05",
+  "scenario": "EnemyReplay-solo",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-27T06:52:38.3776879Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "FB84CB141E835EF9538106F4ACC5796DE45E4CC6C19669122003EE9E21B3D276",
+    "noahCoopShort": "FB84CB141E83",
+    "testDriverSha256": "E5012F208DF8942E53DCD1B550B47D872D94CC8E002834BD1A4DE261232FFF48",
+    "testDriverShort": "E5012F208DF8",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "solo:player"
+    ],
+    "processes": [
+      {
+        "tag": "solo",
+        "role": "player",
+        "pid": 69196,
+        "arguments": "-screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-27T06:50:26.0012071Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261227-065025 (EnemyReplay-solo, step 05). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "An attack started by hand hurts Noah and runs to its end while the controller thinks and acts for no enemy."
+  ],
+  "observed": {
+    "build": {
+      "noahCoop": "FB84CB141E83",
+      "driver": "E5012F208DF8"
+    },
+    "checks": []
+  },
+  "failures": [
+    "Waited 20 s for the reply to 'tryentry 796719460'"
+  ],
+  "coverageGaps": [
+    "The run and the fight room are reached by test commands. Noah is warped beside each enemy and only stands."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "evidence.json",
+      "mod.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt",
+      "trace.log"
+    ]
+  }
+}

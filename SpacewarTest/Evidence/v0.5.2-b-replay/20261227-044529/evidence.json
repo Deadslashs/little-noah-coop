@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "step": "05",
+  "scenario": "EnemyReplay-solo",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-27T04:47:34.2294133Z",
+  "verificationLevel": "sandbox",
+  "outcome": "VERIFIED",
+  "build": {
+    "noahCoopSha256": "A6941CD10397A2DC787C4D4AF4634A0C1582C215A03A89E98A5BA4896B0831C2",
+    "noahCoopShort": "A6941CD10397",
+    "testDriverSha256": "7C58A4F8AA8755AAF9E6613C808B96C0D550E3564F1E89CCEDF11E35F0E5B199",
+    "testDriverShort": "7C58A4F8AA87",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "solo:player"
+    ],
+    "processes": [
+      {
+        "tag": "solo",
+        "role": "player",
+        "pid": 67472,
+        "arguments": "-screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-27T04:45:29.7913345Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261227-044529 (EnemyReplay-solo, step 05). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "An attack started by hand hurts Noah and runs to its end while the controller thinks and acts for no enemy."
+  ],
+  "observed": {
+    "build": {
+      "noahCoop": "A6941CD10397",
+      "driver": "7C58A4F8AA87"
+    },
+    "replays-rat": {
+      "15.1 try 1": {
+        "skill": "en_Rat0_atk01",
+        "hits": 1,
+        "others": 0,
+        "started": true,
+        "ended": true
+      },
+      "17.1 try 1": {
+        "skill": "en_Rat0_atk01",
+        "hits": 1,
+        "others": 0,
+        "started": true,
+        "ended": true
+      }
+    },
+    "replays-shooter": {
+      "18.1 try 1": {
+        "skill": "en_Gag0_atk01",
+        "hits": 1,
+        "others": 0,
+        "started": true,
+        "ended": true
+      }
+    },
+    "picture-replay-end": "BBB574AE6283",
+    "checks": [
+      {
+        "check": "Noah is on camera beside 17.1",
+        "passed": true,
+        "detail": "combat: camera noah=-5.62,3.08 view=-9.94..0.70,0.82..6.80 inview=1 follows=noah"
+      },
+      {
+        "check": "rat: attacks by themselves started and hit Noah first",
+        "passed": true,
+        "detail": "3 attack starts, 1 hits"
+      },
+      {
+        "check": "rat: held 5 s, nothing decides, starts or hits",
+        "passed": true,
+        "detail": "natural=True counted=5 decided=0 hits=0 burn ticks=0"
+      },
+      {
+        "check": "Noah is on camera beside 15.1",
+        "passed": true,
+        "detail": "combat: camera noah=-4.53,3.02 view=-8.85..1.79,0.82..6.80 inview=1 follows=noah"
+      },
+      {
+        "check": "Noah is on camera beside 17.1",
+        "passed": true,
+        "detail": "combat: camera noah=-4.91,3.02 view=-9.23..1.41,0.85..6.83 inview=1 follows=noah"
+      },
+      {
+        "check": "rat: a replayed attack of a held enemy hurts Noah",
+        "passed": true,
+        "detail": "15.1 try 1 en_Rat0_atk01 hits=1 ended=True; 17.1 try 1 en_Rat0_atk01 hits=1 ended=True"
+      },
+      {
+        "check": "rat: every replayed skill ran to its end",
+        "passed": true,
+        "detail": "2 replays"
+      },
+      {
+        "check": "Noah is on camera beside 18.1",
+        "passed": true,
+        "detail": "combat: camera noah=-5.19,3.02 view=-9.51..1.13,0.82..6.81 inview=1 follows=noah"
+      },
+      {
+        "check": "Noah is on camera beside 18.1",
+        "passed": true,
+        "detail": "combat: camera noah=-7.15,3.02 view=-11.46..-0.82,0.83..6.82 inview=1 follows=noah"
+      },
+      {
+        "check": "shooter: attacks by themselves started and hit Noah first",
+        "passed": true,
+        "detail": "4 attack starts, 1 hits by bullet"
+      },
+      {
+        "check": "shooter: held 5 s, nothing decides, starts or hits",
+        "passed": true,
+        "detail": "natural=True counted=5 decided=0 hits=0 burn ticks=0"
+      },
+      {
+        "check": "Noah is on camera beside 18.1",
+        "passed": true,
+        "detail": "combat: camera noah=-4.59,3.02 view=-8.91..1.73,0.84..6.83 inview=1 follows=noah"
+      },
+      {
+        "check": "shooter: a replayed attack of a held enemy hurts Noah with its bullet",
+        "passed": true,
+        "detail": "18.1 try 1 en_Gag0_atk01 hits=1 ended=True"
+      },
+      {
+        "check": "shooter: every replayed skill ran to its end",
+        "passed": true,
+        "detail": "1 replays"
+      }
+    ]
+  },
+  "failures": [],
+  "coverageGaps": [
+    "The run and the fight room are reached by test commands. Noah is warped beside each enemy and only stands."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "combat.log",
+      "evidence.json",
+      "mod.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt",
+      "trace.log"
+    ]
+  }
+}

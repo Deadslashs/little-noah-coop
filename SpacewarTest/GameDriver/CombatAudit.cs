@@ -70,6 +70,7 @@ internal static class CombatAudit
     // For AggroAudit (step 03): a line of this record, and an enemy's name in it.
     internal static void Note(string name, string body) => Here(name, body);
     internal static string Ref(BattleCharaData c) => Id(c);
+    internal static string GeneratorOf(BattleCharaData c) => log == null ? "-" : Know(c).Gen;
     static void Here(string name, string body) { if (log == null) return; Follow(); Emit(name, $"at={Room()} {body}"); if (name is "spawn" or "death" or "removed") changed = true; }
     static bool changed; static int changes;
 
@@ -433,7 +434,7 @@ internal static class CombatAudit
             {
                 if (hit == null) continue;
                 var a = hit.AttackChara;
-                __state.List.Add($"attacker={(a == null ? "-" : H(Key(a)))} attackerName={(a == null ? "-" : S(a.gameObject.name))} attackerType={hit.AttackCharaType} value={F(hit.Value)} crit={(hit.bCritical ? 1 : 0)} damage={hit.DamageType} heal={(hit.bHealEffect ? 1 : 0)} element={hit.AtkElement}");
+                __state.List.Add($"attacker={(a == null ? "-" : H(Key(a)))} attackerName={(a == null ? "-" : S(a.gameObject.name))} attackerType={hit.AttackCharaType} value={F(hit.Value)} crit={(hit.bCritical ? 1 : 0)} damage={hit.DamageType} heal={(hit.bHealEffect ? 1 : 0)} element={hit.AtkElement} bullet={(hit.bBulletSkill ? 1 : 0)}");
             }
         }
         catch (Exception e) { DriverLoop.Log("combat hit: " + e.Message); }
@@ -537,6 +538,8 @@ internal static class CombatAudit
             case "items": Items(filter); return;
             case "passives": Passives(filter); return;
             case "aggro": AggroAudit.Command(w, cmd); return;
+            case "ai": AiAudit.Command(w, cmd); return;
+            case "speed" when w.Length == 3 && w[2] is "1" or "2": Speed(w[2] == "2"); return;
             case "trace": case "noah": TraceAudit.Command(w, cmd); return;
             case "freeze" when w.Length == 3 && w[2] is "on" or "off": Freeze(w[2] == "on", cmd); return;
             case "native" when w.Length == 3 && w[2] is "on" or "off": Native(w[2] == "on", cmd); return;
@@ -1015,8 +1018,24 @@ internal static class CombatAudit
         return FormattableString.Invariant($"frame={Time.frameCount} real={Time.realtimeSinceStartup:F3} game={charaTime:F3} scales={scales} enemies={(enemies.Length == 0 ? "-" : enemies)}");
     }
 
+    // QA only: the whole game at twice the speed, for stretches that prove nothing (waiting, clearing, looking around in one
+    // game alone); combat.log says from when to when, and no judged stretch may overlap one. It is Unity's own time scale,
+    // which the game's clocks (its slow motion and hit stop) multiply their own on top of. Put back to 2 only from 1: a
+    // game that stopped its clock keeps it stopped. Not for co-op: the mod's checks count real seconds.
+    static bool fast;
+    static void Speed(bool on)
+    {
+        var mod = Type.GetType("NoahCoop.ServerMode, NoahCoop", false);
+        var link = Type.GetType("NoahCoop.PlayerLink, NoahCoop", false);
+        if (on && (mod != null && (bool)AccessTools.Property(mod, "Active").GetValue(null) || link != null && (bool)AccessTools.Property(link, "Active").GetValue(null)))
+        { Say("refused: speed is for one game alone"); return; }
+        if (on != fast) { fast = on; Time.timeScale = on ? 2 : 1; Note("speed", on ? "part=begin scale=2" : "part=end scale=1"); }
+        Say($"done speed {(on ? 2 : 1)}");
+    }
+
     internal static void Tick()
     {
+        if (fast && Time.timeScale == 1) Time.timeScale = 2;
         var data = TimeManager.GetCurrent()?.UpdateTimeData;
         if (data != null) charaTime += data.GetDeltaTime(TimeCategory.Chara);
         SpawnTick();

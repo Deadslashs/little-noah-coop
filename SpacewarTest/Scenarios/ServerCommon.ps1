@@ -784,7 +784,7 @@ function Complete-ServerTestContext {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]$Context,
-        [Parameter(Mandatory)][ValidateSet('PASS', 'VERIFIED', 'SEED_RESET', 'RECOVERY_DEFECT', 'KNOWN_DEFECT', 'FAIL')][string]$Outcome,
+        [Parameter(Mandatory)][ValidateSet('PASS', 'VERIFIED', 'SEED_RESET', 'RECOVERY_DEFECT', 'KNOWN_DEFECT', 'FAIL', 'EXPLORATION')][string]$Outcome,
         [string]$ProfileMode = 'isolated',
         [string]$SourceSave = 'none',
         [AllowEmptyCollection()][string[]]$AuditModes = @(),

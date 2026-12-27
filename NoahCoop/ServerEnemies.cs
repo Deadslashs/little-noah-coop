@@ -18,16 +18,16 @@ namespace NoahCoop
     //   server -> game   N S 1 24 + attachment (8) + counter (4) + the last damage report of this player it has dealt with (4)
     //                    + room visit (4) + room (92) + waves (2) + enemies (2)
     //                    + per wave: ID (16), flags (1: 1 run, 2 popped, 4 ended)
-    //                    + per enemy: ID (16), state (1: 1 alive, 2 killed, 3 gone); alive: + CharaId (16) + HP (4) + max (4)
-    //                      + x, y + seconds since the server made it (4)
+    //                    + per enemy: ID (16), state (1: 1 alive, 2 killed, 3 gone, 4 fled, 5 ended by its own action)
+    //                      alive: + CharaId (16) + HP (4) + max (4) + x, y + seconds since the server made it (4)
+    //                      own action: + skill ID (16) + target player (1) + facing (1)
     //                    sent on every change of these (positions aside; at most 10 a second), once a second, and at once
     //                    to a player who has just arrived in the room
     //   game -> server   N S 1 25 + attachment (8) + counter (4) + player number (1) + record ID (16) + damage (4)
     //                    + room visit (4) + room (92)
     // The damage report is a STOPGAP, so that waves and rooms can still be finished: the game says how much HP its copy
     // lost, from whatever source, and the server takes that off its own enemy. Step 06 replaces it with attacks the server
-    // validates; step 05 moves enemy thinking and movement to the server (until then each game's copies act by themselves,
-    // so their positions differ). Drops stay each game's own, on the death of its copy (steps 17-21).
+    // validates. Enemy thinking and movement are the server's since step 05 (ServerEnemyAi, EnemyPuppet). Drops stay each game's own, on the death of its copy (steps 17-21).
     // A death ordered from elsewhere names no killer, on the server and in a player's game: apart from its guards, the
     // game's death handler only runs the attacker's on-kill perks. Naming this game's own Noah would set off its perks for
     // the partner's kills, and naming the server's would let the perks of the save it was seeded from act (S09); a player's
@@ -35,9 +35,10 @@ namespace NoahCoop
     internal static class ServerEnemies
     {
         internal const int Head = 28 + RoomAddress.Size, ReportSize = 41 + RoomAddress.Size;
-        internal const byte Alive = 1, Killed = 2, Gone = 3;
+        internal const byte Alive = 1, Killed = 2, Gone = 3, Fled = 4, OwnEnded = 5;
+        const float OwnLimit = 6;   // a copy that has not ended by its own last action after this long is ended
 
-        sealed class Entry { internal byte State; internal IntKey128 Chara; internal int Hp, Max; internal float X, Y, Age; }
+        sealed class Entry { internal byte State, Target, Way; internal IntKey128 Chara, Skill; internal int Hp, Max; internal float X, Y, Age; }
         sealed class Listed
         {
             internal uint Counter, Applied, Visit; internal RoomAddress Room; internal float At;
@@ -49,6 +50,7 @@ namespace NoahCoop
             internal BattleCharaData Chara; internal long Hdl; internal int Known;
             internal bool Died, Ended;   // Died: here, by this game's own doing. Ended: by the server's word
             internal float LeftAt;       // when it was first seen gone without anyone's word; 0: it has not
+            internal bool Own; internal float OwnAt;   // running its own end: what it loses by it is nobody's damage
         }
 
         static Listed latest;
@@ -153,7 +155,7 @@ namespace NoahCoop
             foreach (var kv in copies)
             {
                 var copy = kv.Value;
-                if (copy.Died || copy.Ended || !data.GenerateList.ContainsKey(kv.Key) || Present(data.GenerateList[kv.Key]) is not { } c || Key(data.GenerateList[kv.Key].CharaHdl) != copy.Hdl) continue;
+                if (copy.Died || copy.Ended || copy.Own || !data.GenerateList.ContainsKey(kv.Key) || Present(data.GenerateList[kv.Key]) is not { } c || Key(data.GenerateList[kv.Key].CharaHdl) != copy.Hdl) continue;
                 int hp = Math.Max(0, c.Parameter.GetHp());
                 if (hp < copy.Known) Report(kv.Key, copy.Known - hp);
                 copy.Known = hp;
@@ -174,7 +176,7 @@ namespace NoahCoop
                     if (d.Data.CharaId != e.Chara) { Once($"{id} is {d.Data.CharaId} here and {e.Chara} on the server; nothing is made (room={Room})"); continue; }
                     if (c != null)
                     {
-                        if (copy == null || copy.Hdl != Key(d.CharaHdl) || copy.Died || copy.Ended) continue;
+                        if (copy == null || copy.Hdl != Key(d.CharaHdl) || copy.Died || copy.Ended || copy.Own) continue;
                         // The server's HP, less what it has not taken off yet. A copy dies here only by this game's own hits.
                         int hp = Math.Max(1, e.Hp - Pending(id));
                         if (c.Parameter.GetHp() != hp) c.Parameter.SetHp(hp);
@@ -204,14 +206,25 @@ namespace NoahCoop
                     Make(gen, gm, d, e, entry || e.Age + waited > 1, wave);
                     continue;
                 }
-                string how = e.State == Killed ? "killed on the server" : "gone on the server without dying";
+                string how = e.State == Killed ? "killed on the server" : e.State == Fled ? "fled on the server" : e.State == OwnEnded ? "ended by its own action on the server" : "gone on the server without dying";
                 if (c != null && copy != null && copy.Hdl == Key(d.CharaHdl))
                 {
+                    // It runs its last skill here too, and ends by it; the server's word is waited for only so long.
+                    if (e.State == OwnEnded && !copy.Ended && !copy.Died)
+                    {
+                        if (!copy.Own)
+                        {
+                            Own(copy);
+                            if (!c.Character.IsSkillAction() || c.BtlSkill.mRunSkillData?.SkillData?.ID != e.Skill) EnemyPuppet.Start(c, id, e.Skill, e.Target, e.Way, null, 0);
+                        }
+                        if (Time.realtimeSinceStartup - copy.OwnAt < OwnLimit) continue;
+                    }
                     if (!copy.Ended && !copy.Died)
                     {
                         copy.Ended = true; copy.Known = 0;
                         Say($"ended {id} chara={d.Data.CharaId} wave={wave} room={Room} because it was {how}");
-                        if (e.State == Killed) Kill(c); else gm.DeadChara(d.CharaHdl);
+                        if (e.State is Killed or OwnEnded) Kill(c); else gm.DeadChara(d.CharaHdl);
+                        if (e.State == Fled) gm.GetUI()?.PlayEscapeEnemyEnd();   // the game's own banner, which its act would have shown
                     }
                 }
                 else if (c == null && d.State != EnemyGenerator.PopState.End)
@@ -272,9 +285,45 @@ namespace NoahCoop
             finally { ending = false; }
         }
 
+        // A copy running its own end (it blows itself up) reports only what others take from it, hit by hit.
+        [HarmonyPrefix, HarmonyPatch(typeof(BattleCharaData), nameof(BattleCharaData.UpdateHit))]
+        static void Hitting(BattleCharaData __instance, out (IntKey128 Id, int Hp) __state)
+        {
+            __state = (default, 0);
+            if (copies.Count == 0 || __instance == null) return;
+            try
+            {
+                foreach (var kv in copies)
+                {
+                    var copy = kv.Value;
+                    if (!copy.Own || copy.Died || copy.Ended || copy.Chara.Pointer != __instance.Pointer || copy.Hdl != Key(__instance.Hdl)) continue;
+                    var hits = __instance.mHitInfo?.Data;
+                    if (hits == null) return;
+                    foreach (var hit in hits)
+                        if (hit != null && !hit.bHealEffect && FromPlayer(hit.AttackChara)) { __state = (kv.Key, Math.Max(0, __instance.Parameter.GetHp())); return; }
+                }
+            }
+            catch (Exception e) { Fault(e); }
+        }
+        [HarmonyFinalizer, HarmonyPatch(typeof(BattleCharaData), nameof(BattleCharaData.UpdateHit))]
+        static void Hitted(BattleCharaData __instance, (IntKey128 Id, int Hp) __state)
+        {
+            if (__state.Hp <= 0 || !copies.TryGetValue(__state.Id, out var copy) || copy.Died) return;
+            try
+            {
+                int hp = Math.Max(0, __instance.Parameter.GetHp());
+                if (hp < __state.Hp) Report(__state.Id, __state.Hp - hp);
+                copy.Known = hp;
+                if (hp == 0) copy.Died = true;
+            }
+            catch (Exception e) { Fault(e); }
+        }
+        static bool FromPlayer(BattleCharaData c) =>
+            c != null && (c.BuildCharaType is BattleCharaData.CharaType.Player or BattleCharaData.CharaType.Ally || CompanionBag.Owns(c));
+
         // A copy that dies by a hit may be gone before the next look: what was left of it is reported here.
         [HarmonyPrefix, HarmonyPatch(typeof(BattleCharaData), nameof(BattleCharaData.OnDead))]
-        static void Died(BattleCharaData __instance)
+        static void Died(BattleCharaData __instance, BattleCharaData __0)
         {
             if (ending || copies.Count == 0 || __instance == null) return;
             try
@@ -285,12 +334,16 @@ namespace NoahCoop
                     var copy = kv.Value;
                     // A copy that left is not this one: the game may give a later enemy its handle and its object.
                     if (copy.Hdl != h || copy.Died || copy.Ended || copy.LeftAt != 0 || copy.Chara.Pointer != __instance.Pointer) continue;
-                    if (copy.Known > 0) Report(kv.Key, copy.Known);
+                    // Running its own end, it is a player's kill only if the game names a player's character as the killer.
+                    if (copy.Known > 0 && (!copy.Own || FromPlayer(__0))) Report(kv.Key, copy.Known);
                     copy.Known = 0; copy.Died = true;
                 }
             }
             catch (Exception e) { Fault(e); }
         }
+
+        static void Own(Copy copy) { copy.Own = true; copy.OwnAt = Time.realtimeSinceStartup; }
+        internal static void Owning(IntKey128 id) { if (copies.TryGetValue(id, out var copy) && !copy.Own) Own(copy); }
 
         static void Report(IntKey128 id, int damage)
         {
@@ -347,6 +400,12 @@ namespace NoahCoop
                     at += 36;
                     if (!float.IsFinite(e.X) || !float.IsFinite(e.Y) || !float.IsFinite(e.Age)) return;
                 }
+                if (e.State == OwnEnded)
+                {
+                    if (at + 18 > size) return;
+                    e.Skill = Read(b, at); e.Target = b[at + 16]; e.Way = b[at + 17];
+                    at += 18;
+                }
                 list.Enemies[id] = e;
             }
             latest = list;
@@ -356,7 +415,7 @@ namespace NoahCoop
 
     internal static partial class ServerSlots
     {
-        sealed class Tracked { internal bool Seen, Died; internal float Since; }
+        sealed class Tracked { internal bool Seen, Died, Reported; internal float Since; internal Act Own; }
         sealed class Reports { internal ulong For; internal uint Last; internal bool Here; }
         static readonly Reports[] reports = { new(), new() };
         static readonly Dictionary<IntKey128, Tracked> enemies = new();
@@ -387,17 +446,21 @@ namespace NoahCoop
         // and not at all with no player connected.
         static void EnemyState(GameManager gm, float now)
         {
-            if (now < nextEnemies || !slots.Any(s => s.Connected)) return;
-            nextEnemies = now + 1f / 30;
+            bool list = now >= nextEnemies, act = now >= nextActions;
+            if (!list && !act || !slots.Any(s => s.Connected)) return;
             var data = haveRoom ? gm.GetEnemyGenerator()?.mCurrentMapData?.ConfigData : null;
             if (data?.GenerateList == null || data.WaveList == null) return;
             if (data.Pointer != enemyConfig || !room.SameRoom(enemyRoom))
             {
                 enemyConfig = data.Pointer; enemyRoom = room; enemyVisit++;
                 enemies.Clear(); enemyList = null;
+                ClearActions();
             }
             var active = new Dictionary<long, BattleCharaData>();
             foreach (var a in gm.GetActiveList()) if (a.Value != null) active[ServerEnemies.Key(a.Key)] = a.Value;
+            if (act) Actions(gm, now, data, active);
+            if (!list) return;
+            nextEnemies = now + 1f / 30;
 
             var body = new List<byte>(1024);
             var change = new List<byte>(1024);   // what counts as a change: positions and ages aside
@@ -425,11 +488,17 @@ namespace NoahCoop
                     if (c.IsDeath() || c.Parameter.GetHp() <= 0) t.Died = true;
                 }
                 bool ended = d.State == EnemyGenerator.PopState.End, died = d.bDead || t is { Died: true };
-                byte state = died ? ServerEnemies.Killed : ended ? ServerEnemies.Gone : c != null ? ServerEnemies.Alive : t is { Seen: true } ? ServerEnemies.Gone : (byte)0;
+                if (died && t is { Reported: false, Own: null }) t.Own = OwnEnd(row.Key, now);
+                byte state = escaped.Contains(row.Key) ? ServerEnemies.Fled : t?.Own != null ? ServerEnemies.OwnEnded : died ? ServerEnemies.Killed : ended ? ServerEnemies.Gone : c != null ? ServerEnemies.Alive : t is { Seen: true } ? ServerEnemies.Gone : (byte)0;
                 if (state == 0) continue;   // not made yet
                 Id(row.Key);
                 Both(new[] { state });
                 count++;
+                if (state == ServerEnemies.OwnEnded)
+                {
+                    ServerEnemies.Put(key, 0, t.Own.Skill); Both(key.ToArray());
+                    Both(new[] { t.Own.Target, t.Own.Way });
+                }
                 if (state != ServerEnemies.Alive) continue;
                 ServerEnemies.Put(key, 0, d.Data.CharaId); Both(key.ToArray());
                 Both(BitConverter.GetBytes(c.Parameter.GetHp()));
@@ -496,7 +565,10 @@ namespace NoahCoop
             int before = c.Parameter.GetHp(), hp = Math.Max(0, before - damage);
             c.Parameter.SetHp(hp);
             nextEnemies = 0;
+            Wake(gm, c);
             if (hp > 0) return;
+            if (!enemies.TryGetValue(id, out t)) enemies[id] = t = new Tracked { Seen = true, Since = now };
+            t.Reported = true;
             var wave = d.Data.WaveGroupId;
             ServerMode.Log($"Enemies: {Name(s)}'s report killed {id} chara={d.Data.CharaId} wave={wave} room={room.Stage}/{room.Map}/{room.Key} damage={damage} hp={before}");
             c.OnDead(null);   // no killer is named (see above)

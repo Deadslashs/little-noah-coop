@@ -2524,6 +2524,82 @@ In 213828 departures 1 to 3 were remade in the same record poll, 4 and 5 after 1
 
 **Not verified.** A cut link while living enemies are on the screen: Link's rooms held none, so it shows the holding and the return; Encounter's 2 s cut around a Monster House press shows the wave's five enemies arriving once after the link was back (step 05 withholds enemy updates; link recovery in live combat is v0.5.5-b). A press the server never accepts, as far as the presser's game goes. Server control of a wave's own flags (step 12; see the correction above). Boss summons (step 13). Two PCs.
 
+### v0.5.2-b step 05: keep enemy decisions on the server
+
+**State (27 December 2026, sandbox, one PC).** Rules 1 to 14 each pass in a run ending VERIFIED: the fight part (053029) and the `rest` part (064416), both on mod build `FB84CB141E83`. Driver `16BC0C3B2741` for the runs from 052019 to 062519, `E5012F208DF8` (the `dev ai fps` command added) for 063530 and 064416. Run 050807 was on the earlier mod build `7569E8CF88CD` (driver `28725B166E39`); the only change to the mod since is `NoInlining` on `ServerSteam.Send`. Command: `run-test.ps1 -Part Sandbox -Cases h -Seed 796719460 -RebuildMod`, with `NOAH_AI_PARTS=fight` (the fight only) or `rest` (thief, a player leaving, solo). Checker: `Assert-EnemyAi.ps1`, rules 1 to 14, each with an altered record it must refuse.
+
+**What run [053029](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-053029) shows** (fight part, VERIFIED; rules 4 and 13 belong to the other part).
+
+- The server's AI ran and neither player's game ran a think, from the first frame through the room change into the fight.
+- With the server's messages withheld for 8,006 ms and the players changing places, the server started 4 attacks and changed target 6 times; both games did neither. Afterwards every attack compared followed 22 to 79 ms later, never at the wrong player. One was missing: P1's shooter, which was flinching.
+- With no screen reported for 15 s, attacks that need the enemy on screen: 5 before, 0 during, 4 after.
+- 104 target choices, none but the nearest player; each player was chosen while the two were at least 2 units apart.
+- HP matched: 202 samples, 2 enemies lost HP, no difference.
+- Frame rate and load: both games 16.7 ms a frame, the server 1.51 cores (step 04: 1.52 to 1.58).
+
+**Do enemies attack more often on the fast server?** Nothing shows it; an effect of up to about half a second a pause is not excluded. All figures are from the end of one attack to the same enemy's next start.
+
+| Shooter's pause | Pauses | Middle | Mean |
+|---|---|---|---|
+| Server, runs 050807, 052308, 053029 | 58 | 4,133, 3,249, 3,165 ms | |
+| Solo, older records (nobody placed beside it) | 40 | 4,338 ms | |
+| Server at 476 and 462 frames a second ([063530](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-063530)) | 23 | 2,953 ms | 3,261 ms |
+| Server held at 59 and 60, same run and schedule | 23 | 3,268 ms | 3,431 ms |
+| Solo, placed beside the shooter and healed every 6 s as P1 was ([065848](../SpacewarTest/Evidence/v0.5.2-b-replay/20261227-065848)) | 34 | 3,507 ms | 3,504 ms |
+
+- The first two rows raised the question: 1.1 s apart, about 6 in 10,000 by chance.
+- The frame rate does not explain it: fast minus 60 lies between -0.68 and +0.30 s in the mean (95 %). The rat: 4,416 ms (45 pauses) and 4,314 ms (48).
+- The setting does: with Noah kept beside the shooter, solo minus the server at 60 is 0.07 s in the mean (95 %: -0.44 to +0.54 s).
+- The shortest pause is 2.70 s everywhere, so the cooldown runs in real time.
+- Commands: `NOAH_AI_PARTS=rhythm` (driver command `dev ai fps`) and `Probe-EnemyReplay.ps1 -Rhythm`.
+
+**Shown only inside run [050807](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-050807), which as a whole ended FAIL** (the withheld messages were not dropped, rule 9 judged an attack that needs no screen, one check was set up wrongly, and the stop timed out in an uncleared room). Judged again offline with the checker, these held, and run [064416](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-064416) (`rest`, VERIFIED) has since repeated the thief, the leaving player (the last enemy turned 321 ms after P2's last line) and solo. Physics and HP are rules of the fight part, VERIFIED in 053029. The running skill re-aimed at another target is shown **only** by 050807. As judged there: the thief leaves both games only on the server's word; after P2's game ended every living enemy went for P1, the last 606 ms after P2's last line; a solo run in the same build has enemies that attack and hit; 11,888 physics steps, none but the forced ones saw a stand-in's collider; 685 HP samples without a difference; a running skill aimed at a character that is gone is given another target. Its one rule 7 line (P1 aimed C_25 at the partner, the server at P1) is the moment the drop test took P2's stand-in away and the server re-aimed.
+
+| Run | What | Result |
+|---|---|---|
+| [041922](../SpacewarTest/Evidence/v0.5.2-b-replay/20261227-041922) | how a held enemy plays a skill (probe, step 04 build) | Failed, test fault: no enemy attacked first |
+| [042124](../SpacewarTest/Evidence/v0.5.2-b-replay/20261227-042124) | same probe | Failed, test fault: the same |
+| [042737](../SpacewarTest/Evidence/v0.5.2-b-replay/20261227-042737) | same probe | Failed, test fault: no rat in the room |
+| [043023](../SpacewarTest/Evidence/v0.5.2-b-replay/20261227-043023) | same probe | No checks: a session held open for hand steps, recorded as FAIL (evidence rejected) |
+| [043428](../SpacewarTest/Evidence/v0.5.2-b-replay/20261227-043428) | same probe | Exploration only |
+| [043953](../SpacewarTest/Evidence/v0.5.2-b-replay/20261227-043953) | same probe | Exploration only |
+| [044529](../SpacewarTest/Evidence/v0.5.2-b-replay/20261227-044529) | same probe | VERIFIED, 14 of 14 |
+| [045057](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-045057) | case h, steps by hand | Failed: exploration, and "Timed out after 120s waiting for the server to stop" (Save & Quit is refused in an uncleared fight, S26) |
+| [050807](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-050807) | case h, whole | Failed, 36 passed, 4 failed (above) |
+| [052019](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-052019) | case h, fight | Lost, graphics driver (nvlddmkm 153 at 08:21:35), no check |
+| [052308](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-052308) | case h, fight | Failed, 23 passed, 3 failed: Windows time sync moved the clock 4.6 s forward at 08:27:31 (rule 1), and two reading errors in the checker (rules 7 and 14), fixed. Judged again offline only rule 1 fails |
+| [053029](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-053029) | case h, fight | VERIFIED, 40 passed |
+| [053812](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-053812) | cases c and d together | Failed: c passed 75 of its checks, then d found no enemies because c had cleared the room it needs (the same as 20261226-160745) |
+| [054414](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-054414) | case c | Lost before any check: P1's game was never started. Only the server's process ran and the launcher showed a "Host Co-op" message box, as in Exit 20261224-155256. A launcher fault, not this step |
+| [054731](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-054731) | case c (fight) | VERIFIED, 79 passed |
+| [055246](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-055246) | case d (enemy lists) | VERIFIED, 21 passed |
+| [055723](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-055723) | case g, waves1 and switch1 (spawning) | VERIFIED, 68 passed |
+| [060503](../SpacewarTest/Evidence/v0.5.1-b-encounter/20261227-060503) | `-Part Encounter` | VERIFIED, 24 passed |
+| [061700](../SpacewarTest/Evidence/v0.5.1-b-link/20261227-061700) | `-Part Link` | VERIFIED, 37 passed. GPU at the start: never below 83 %, 2501 MiB free |
+| [062519](../SpacewarTest/Evidence/v0.5.1-b-exit/20261227-062519) | `-Part Exit` | VERIFIED, 35 passed. GPU at the start: never below 3 %, 2291 MiB free |
+| [063530](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-063530) | case h, rhythm measurement | VERIFIED, 18 passed. GPU at the start: never below 94 %, 16328 MiB free |
+| [064416](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-064416) | case h, thief, leaving, solo | VERIFIED, 40 passed. GPU at the start: never below 36 %, 2191 MiB free |
+| [065025](../SpacewarTest/Evidence/v0.5.2-b-replay/20261227-065025) | solo shooter measurement | Lost, graphics driver (nvlddmkm 153 at 09:50:44) while entering the run. GPU at the start: never below 16 %, 1806 MiB free |
+| [065539](../SpacewarTest/Evidence/v0.5.2-b-replay/20261227-065539) | same | Failed, test fault: the probe could no longer read the enemy list after a field was added to it, and said the room had no shooter. GPU at the start: never below 100 %, 2244 MiB free |
+| [065848](../SpacewarTest/Evidence/v0.5.2-b-replay/20261227-065848) | same | Exploration (a measurement): the figures above. GPU at the start: never below 19 %, 2742 MiB free |
+
+Case e was not run: it measures whom a game deciding for itself targets, which this step stops while connected. Targeting is judged by case h.
+
+**Damage until step 07.** Both games play every attack and each copy can hit only that game's own Noah. The server's stand-ins are never hit; the server learns of a death from a game's HP report. Flinching one game's copy cancels that swing only there.
+
+**Not verified.**
+
+- A running skill given another target when its own is gone: seen three times, only inside run 050807, which ended FAIL.
+- An enemy put back after a knock: up to 4.80 units in one frame so far (the known limit under Enemy AI, ends with step 11).
+- Bosses (step 13). The boss is given the chosen target, but its test for being near a player still measures to the server's Noah, so it may not stop short of a player.
+- The warning effect of a suicide enemy is not shown in the players' games. No suicide enemy was reached, and who is credited with its damage is untested.
+- An enemy's hit reaction while it replays a server's attack.
+- Notice time and patrol speed against solo.
+- A cut link while living enemies are on the screen: Link's rooms held none.
+- With the two players at nearly the same distance the target switches fast (step 08, below).
+- The driver's `dev speed` command: never run in a game.
+- Two PCs.
+
 ## Enemy AI (v0.5.2-b)
 
 **Disconnected character (S52).** Drop each client in turn with recorded HP and gear. Verify immediate disappearance and exclusion from targeting, collisions, damage, attacks and interactions. Check combat restrictions and outstanding loot under S26–27 against the native baseline.
@@ -2536,6 +2612,10 @@ Only the server decides enemy actions. Neither player's game runs its own.
 4. Targeting (D9): let each player approach alone. Both must attract enemies; the server's own Noah never does. Test equal distances, a hit pulling an enemy to the attacker, switching targets and losing a target.
 
 Record the build and evidence. A role check alone does not verify a live packet gap.
+
+For item 4 (step 08), seen while testing step 05 and not changed: in run 20261227-050807, 256 of 432 target switches came within 50 ms of the previous one. They came with the two distances nearly equal: of 250 quick switches in the `target` lines the distances differed by 0.03 in the middle and 0.31 at most. Both Noahs on one spot gives that, and so do opposite sides of the enemy at the same distance. The target is the nearest player at every choice, with nothing that holds it when the two distances are nearly equal.
+
+**Known limit of step 05, ended by step 11 (hit reactions).** A hit flinches or throws back the enemy only in the attacker's game, while the server's enemy goes on unaffected. That copy is left alone until its reaction ends and then put at the server's place in one frame. In run 20261227-053029 P1's hits threw a rat (C_21) and the shooter (C_23) back in P1's game only: at 05:34:44.9 UTC they stood 4.8 and 4.1 units from the server's place and were placed back 4.80 and 4.33 units. The 0.84 units seen in shorter fights is not a maximum, and 4.80 is only the largest seen.
 
 ## Hit reactions (v0.5.2-b)
 

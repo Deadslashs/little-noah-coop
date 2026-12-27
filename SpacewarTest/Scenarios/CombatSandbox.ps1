@@ -279,7 +279,7 @@ try {
         Close-Game 'a'
         Stop-Hosting 'a'
         Complete-Case 'a' $caseMark   # before the return: a run of this case alone ends here
-        if ($Cases -notmatch '[b-g]') { $caseFlow.Stop = $true; return }
+        if ($Cases -notmatch '[b-h]') { $caseFlow.Stop = $true; return }
         Close-Window $main; [void]$launcher.WaitForExit(10000)
         # The next case hosts a new session on fresh copies of the early save.
         Remove-Item -LiteralPath (Join-Path $data 'Sessions') -Recurse -Force
@@ -287,7 +287,7 @@ try {
     }
     if ($Cases -match 'a') { Invoke-CaseA; if ($caseFlow.Stop) { return } }
 
-    if ($Cases -match '[bcdefg]') {
+    if ($Cases -match '[bcdefgh]') {
         Host-Both
         $observed.copies = [ordered]@{}
         foreach ($pair in @(@('P1', $testRoot), @('P2', $guestRoot), @('server', $serverCopy))) {
@@ -343,6 +343,13 @@ try {
         $caseResult = [Collections.Generic.List[string]]::new()
         Invoke-CaseG -AskedParts $env:NOAH_SPAWN_PARTS -Result $caseResult
         $observed.completed.AddRange($caseResult); Check-Logs 'g'
+    }
+
+    function Invoke-CaseH { . "$PSScriptRoot\EnemyAiSandbox.ps1" }
+    if ($Cases -match 'h') {
+        $caseMark = $checks.Count
+        Invoke-CaseH
+        Complete-Case 'h' $caseMark; Check-Logs 'h'
     }
 
     # ---- c: opted in ----
@@ -651,7 +658,7 @@ try {
     $observed.findings = $findings
     [IO.File]::WriteAllText((Join-Path $ctx.EvidenceDir 'saves.json'), (Format-ServerEvidenceText -Context $ctx -Text ($observed.saves | ConvertTo-Json -Depth 5)))
     if ($Cases -match '[bcd]') { Check-Logs 'the sandbox cases' }
-    if ($Cases -match '[bcdefg]') {
+    if ($Cases -match '[bcdefgh]') {
         Close-P2 'sandbox'
         Stop-Hosting 'sandbox'
     }

@@ -1,5 +1,5 @@
 # A Sandbox run passes only if every requested case and part left its own result. No parameters: it is dot-sourced.
-$global:NoahRunKnown = [ordered]@{ a = @(); b = @(); c = @(); d = @(); e = @('own', 'native', 'assign', 'attract', 'noah'); f = @('supply', 'coins', 'door', 'switch'); g = @('waves1', 'waves2', 'fliers', 'mhprobe', 'switch1', 'switch2', 'solo') }
+$global:NoahRunKnown = [ordered]@{ a = @(); b = @(); c = @(); d = @(); e = @('own', 'native', 'assign', 'attract', 'noah'); f = @('supply', 'coins', 'door', 'switch'); g = @('waves1', 'waves2', 'fliers', 'mhprobe', 'switch1', 'switch2', 'solo'); h = @() }
 
 # What was asked for: a case letter each, e, f and g by their parts. $null parts means all. Problems are failures.
 function Get-NoahRunRequest([string]$letters, [string]$aggro, [string]$trigger, [string]$spawn) {
@@ -15,7 +15,7 @@ function Get-NoahRunRequest([string]$letters, [string]$aggro, [string]$trigger, 
     }
     if (!$items.Count) { $problems.Add('run: nothing was requested') }
     # Case e leaves both games making their own enemies, in a room where the server lists ones they have no record of.
-    if ($letters -cmatch 'e' -and $letters -cmatch '[cdfg]') { $problems.Add('run: case e runs on its own since step 04, not with c, d, f or g') }
+    if ($letters -cmatch 'e' -and $letters -cmatch '[cdfgh]') { $problems.Add('run: case e runs on its own since step 04, not with c, d, f or g') }
     [pscustomobject]@{ Items = @($items); Problems = @($problems) }
 }
 function Test-NoahRunCompletion($request, [string[]]$completed) {

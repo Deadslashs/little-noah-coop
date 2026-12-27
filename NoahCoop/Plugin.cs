@@ -54,6 +54,7 @@ namespace NoahCoop
         h.PatchAll(typeof(PlayerLink));
         h.PatchAll(typeof(ServerEncounters));
             h.PatchAll(typeof(ServerEnemies));
+            h.PatchAll(typeof(EnemyPuppet));
             h.PatchAll(typeof(RemoteSummons));
             h.PatchAll(typeof(SecondPlayer));
             PhaseProbe.Init();
@@ -116,6 +117,7 @@ namespace NoahCoop
         void LateUpdate()
         {
             if (!ServerMode.Active) ExitHold.Keep();
+            if (!ServerMode.Active) { Watchdog.At("Enemies"); EnemyPuppet.Render(); Watchdog.Beat(); }
             if (!ServerMode.Active && PlayerLink.Active) { Watchdog.At("Render"); PlayerLink.Render(); Watchdog.Beat(); return; }
             if (ServerMode.Active || !SteamLobby.PlayingOnline) return;
             Watchdog.At("Render"); OnlinePlayers.Render(); Watchdog.Beat();

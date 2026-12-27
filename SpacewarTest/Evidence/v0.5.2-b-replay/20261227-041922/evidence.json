@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "step": "05",
+  "scenario": "EnemyReplay-solo",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-27T04:20:44.2317410Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "A6941CD10397A2DC787C4D4AF4634A0C1582C215A03A89E98A5BA4896B0831C2",
+    "noahCoopShort": "A6941CD10397",
+    "testDriverSha256": "B80B03C9E8FB8CC948A3D1AA1A49D456E06BB5E6CB019D2C18CAC79F1B1C52FD",
+    "testDriverShort": "B80B03C9E8FB",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "solo:player"
+    ],
+    "processes": [
+      {
+        "tag": "solo",
+        "role": "player",
+        "pid": 46412,
+        "arguments": "-screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-27T04:19:22.4176947Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261227-041922 (EnemyReplay-solo, step 05). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "An attack started by hand hurts Noah and runs to its end while the controller thinks and acts for no enemy."
+  ],
+  "observed": {
+    "build": {
+      "noahCoop": "A6941CD10397",
+      "driver": "B80B03C9E8FB"
+    },
+    "natural": [],
+    "replays": {},
+    "picture-replay-end": "41337F138C95",
+    "checks": [
+      {
+        "check": "the enemies attacked by themselves first",
+        "passed": false,
+        "detail": "0 attack starts, 0 times hurt"
+      },
+      {
+        "check": "held, no enemy starts an attack or changes its target",
+        "passed": true,
+        "detail": "6 lines in 5 s"
+      },
+      {
+        "check": "held, the recorder still counts and no think or act runs",
+        "passed": false,
+        "detail": ""
+      },
+      {
+        "check": "a replayed attack of a held enemy hurts Noah",
+        "passed": false,
+        "detail": ""
+      },
+      {
+        "check": "every replayed skill ran to its end",
+        "passed": false,
+        "detail": "0 replays"
+      }
+    ]
+  },
+  "failures": [
+    "the enemies attacked by themselves first - 0 attack starts, 0 times hurt",
+    "held, the recorder still counts and no think or act runs - ",
+    "a replayed attack of a held enemy hurts Noah - ",
+    "every replayed skill ran to its end - 0 replays",
+    "Errors in the logs: dev: error: dev ai on: System.Reflection.AmbiguousMatchException: Ambiguous match found."
+  ],
+  "coverageGaps": [
+    "The run and the fight room are reached by test commands. Noah only stands."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "combat.log",
+      "evidence.json",
+      "mod.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt",
+      "trace.log"
+    ]
+  }
+}

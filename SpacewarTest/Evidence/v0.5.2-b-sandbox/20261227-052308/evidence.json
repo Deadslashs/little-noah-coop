@@ -1,0 +1,328 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-27T05:27:53.3782077Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "FB84CB141E835EF9538106F4ACC5796DE45E4CC6C19669122003EE9E21B3D276",
+    "noahCoopShort": "FB84CB141E83",
+    "testDriverSha256": "16BC0C3B274186A04A9A55BBC16D93E9D90B1A3858DD8976849FFE2CE8DE52B6",
+    "testDriverShort": "16BC0C3B2741",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 26920,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-27T05:23:10.9450107Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 18724,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-27T05:23:45.5258691Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 57288,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-27T05:23:48.0739596Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 54812,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-052308\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-052308\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\f63c6caed7eb417592207acd5a5c5fff\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-052308\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-052308\\Watch\\server\"",
+        "startedUtc": "2026-12-27T05:24:28.2482178Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261227-052308 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Developer commands do nothing in normal hosting or without the opt-in file; opted in, one server and two games record a co-op fight, with everything forced marked in each record."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "87E8DFA3D073",
+      "noahCoop": "FB84CB141E83",
+      "driver": "16BC0C3B2741"
+    },
+    "requested": [
+      "h"
+    ],
+    "completed": [
+      "h"
+    ],
+    "saves": {
+      "before": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "53962A1FD655",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      }
+    },
+    "health": {},
+    "copies": {
+      "P1": {
+        "NoahCoop.dll": "FB84CB141E83",
+        "NoahTestDriver.dll": "16BC0C3B2741"
+      },
+      "P2": {
+        "NoahCoop.dll": "FB84CB141E83",
+        "NoahTestDriver.dll": "16BC0C3B2741"
+      },
+      "server": {
+        "NoahCoop.dll": "FB84CB141E83",
+        "NoahTestDriver.dll": "16BC0C3B2741"
+      }
+    },
+    "ai": {
+      "serverCores": 1.49,
+      "P1 rejoined": {
+        "times": 2,
+        "most": 0.84
+      },
+      "P2 rejoined": {
+        "times": 0,
+        "most": null
+      },
+      "P1 frames": "perf: frames=300 avg_ms=16.7 max_ms=17 over_100ms=0",
+      "P2 frames": "perf: frames=300 avg_ms=16.7 max_ms=20 over_100ms=0",
+      "server frames": "perf: frames=2504 avg_ms=2.0 max_ms=17 over_100ms=0"
+    },
+    "logs h": {
+      "P1": {
+        "lines": 312,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "P2": {
+        "lines": 333,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "server": {
+        "lines": 293,
+        "errors": 0,
+        "exceptions": 0
+      }
+    },
+    "findings": [
+      "h: only the fight was repeated; rules 4, 11, 13 (solo, physics, a player leaving) were not judged in this run"
+    ],
+    "checks": [
+      {
+        "check": "the forced seed is used exactly once and its patch removed",
+        "passed": true,
+        "detail": "seed: the run's seed is forced to 796719460 (drawn 487955974, use 1); seed: the patch is removed after 1 use"
+      },
+      {
+        "check": "h: P1 records who decides",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "h: P2 records who decides",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "h: server records who decides",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "h: the server moves to ma_0101_C_03_01",
+        "passed": true,
+        "detail": "dev: done room key=3 map=ma_0101_C_03_01"
+      },
+      {
+        "check": "h: P1 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "h: P2 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "h: the fight room holds rats and a shooter",
+        "passed": true,
+        "detail": "4 enemies"
+      },
+      {
+        "check": "h: the server stops hearing what the games show",
+        "passed": true,
+        "detail": "dev: done ai blind 15"
+      },
+      {
+        "check": "h: the server withholds its enemy messages",
+        "passed": true,
+        "detail": "dev: done ai withhold 8"
+      },
+      {
+        "check": "h: both kinds of enemy message were held back",
+        "passed": true,
+        "detail": "utc=1798349221773 frame=156476 seq=1270 role=server event=ai-withhold at=stg_0101_n/ma_0101_C_03_01/3 part=end dropped=24:16,26:320"
+      },
+      {
+        "check": "h: a stand-in's collider is forced on",
+        "passed": true,
+        "detail": "dev: done ai sight force"
+      },
+      {
+        "check": "h: rule 1 of Assert-EnemyAi holds",
+        "passed": false,
+        "detail": "3 failures server has a gap of 5586 ms; P1 has a gap of 5577 ms; P2 has a gap of 5580 ms"
+      },
+      {
+        "check": "h: rule 2 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 3 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 5 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 6 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 7 of Assert-EnemyAi holds",
+        "passed": false,
+        "detail": "1 failures only 0 attacks could be compared"
+      },
+      {
+        "check": "h: rule 8 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 9 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 10 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 12 of Assert-EnemyAi holds",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "h: rule 14 of Assert-EnemyAi holds",
+        "passed": false,
+        "detail": "2 failures P1 was never chosen while the players were 2 units apart; P2 was never chosen while the players were 2 units apart"
+      },
+      {
+        "check": "h: no unhandled exception or error in P1's log",
+        "passed": true,
+        "detail": "312 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "h: no unhandled exception or error in P2's log",
+        "passed": true,
+        "detail": "333 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "h: no unhandled exception or error in server's log",
+        "passed": true,
+        "detail": "293 lines, 0 errors, 0 exception lines "
+      }
+    ]
+  },
+  "failures": [
+    "h: rule 1 of Assert-EnemyAi holds - 3 failures server has a gap of 5586 ms; P1 has a gap of 5577 ms; P2 has a gap of 5580 ms",
+    "h: rule 7 of Assert-EnemyAi holds - 1 failures only 0 attacks could be compared",
+    "h: rule 14 of Assert-EnemyAi holds - 2 failures P1 was never chosen while the players were 2 units apart; P2 was never chosen while the players were 2 units apart"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, P2 let in by the server driver's stand-in, so without the driver on the server only P1 is in the world. A forced action is marked in the other processes by the test script, not by the mod."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-sandbox-bepinex.log",
+      "01-sandbox-driver-trace.log",
+      "01-sandbox-watchdog-status.txt",
+      "01-sandbox-watchdog.log",
+      "01-sandbox-watchdog.txt",
+      "combat-h-P1.log",
+      "combat-h-P2.log",
+      "combat-h-server.log",
+      "combat-last-P1.log",
+      "combat-last-P2.log",
+      "combat-last-server.log",
+      "evidence.json",
+      "h-noah.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "sandbox-p2-hang.log",
+      "sandbox-p2-mod.log",
+      "sandbox-p2-trace.log",
+      "saves.json",
+      "server-01-sandbox.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

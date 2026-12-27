@@ -87,7 +87,7 @@ function Assert-ServerEvidence {
         throw "Invalid verificationLevel: $($record.verificationLevel)"
     }
 
-    $validOutcomes = @('PASS', 'VERIFIED', 'SEED_RESET', 'RECOVERY_DEFECT', 'KNOWN_DEFECT', 'FAIL')
+    $validOutcomes = @('PASS', 'VERIFIED', 'SEED_RESET', 'RECOVERY_DEFECT', 'KNOWN_DEFECT', 'FAIL', 'EXPLORATION')
     $outcome = [string]$record.outcome
     if ($validOutcomes -notcontains $outcome) {
         throw "Invalid outcome: $outcome"

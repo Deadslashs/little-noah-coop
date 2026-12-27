@@ -94,6 +94,7 @@ namespace NoahCoop
             steamPort = ushort.TryParse(Arg(args, "-noah-port"), out var port) ? port : (ushort)27035;
             h.PatchAll(typeof(ServerMode));
             h.PatchAll(typeof(ServerNoah));
+            h.PatchAll(typeof(ServerSlots.EnemyAiPatches));
             Redirect();
             Application.quitting += (Action)ServerSteam.Stop;
         }
