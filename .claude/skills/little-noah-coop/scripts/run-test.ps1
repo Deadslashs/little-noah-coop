@@ -1,7 +1,7 @@
 # Starts one test on the hidden desktop, the same safe way every time, and reports it. Takes minutes: start it in the background.
 #   run-test.ps1 -Part Sandbox -Cases d [-Seed 796719460] [-Room <key or map>]      a part of Test-LauncherHosting.ps1
 #   run-test.ps1 -Script Test-CombatBaseline.ps1 [further arguments of that script]
-#   -DryRun        only the checks and the command      -NeedMiB 7000   free video memory it wants
+#   -DryRun        only the checks and the command      -NeedMiB 7000   with less free video memory the GPU is noted as busy
 #   -RebuildMod    also builds NoahCoop (without it only the test driver is rebuilt, when its sources are newer)
 param([string]$Part, [string]$Cases, [string]$Script = 'Test-LauncherHosting.ps1', [string]$Seed, [string]$Room, [int]$NeedMiB = 7000,
     [switch]$RebuildMod, [switch]$DryRun, [Parameter(ValueFromRemainingArguments)][string[]]$Rest)
@@ -17,10 +17,10 @@ else {
     $wrong = foreach ($f in 'NoahCoop.dll', 'NoahTestDriver.dll') { foreach ($c in Get-Copies $f) { if ($c.Hash -ne $known.$f) { "$($c.Copy) $f $($c.Hash)" } } }
     if ($wrong) { $stop += "the copies do not hold their original plugins ($($wrong -join '; ')). Restore them first" }
 }
-if (!$DryRun) {   # Look for five seconds: a gap between other GPU jobs is enough, a pinned card is not
+if (!$DryRun) {   # Noted, never a reason to refuse: no driver crash has been traced to other programs' GPU use (the user's decision)
     $g = 1..5 | ForEach-Object { , ((nvidia-smi --query-gpu=utilization.gpu,memory.free --format=csv,noheader,nounits) -split ',' | ForEach-Object { [int]$_ }); Start-Sleep 1 }
     $use = ($g | ForEach-Object { $_[0] } | Measure-Object -Minimum).Minimum; $free = ($g | ForEach-Object { $_[1] } | Measure-Object -Minimum).Minimum
-    if ($use -ge 90 -or $free -lt $NeedMiB) { $stop += "GPU busy: never below $use %, $free MiB free, $NeedMiB wanted. Do offline work and try again; leave the user's programs alone" }
+    "GPU at the start: never below $use %, $free MiB free$(if ($use -ge 90 -or $free -lt $NeedMiB) { '. BUSY: take no speed figures from this run' })"
 }
 if ($stop) { $stop | ForEach-Object { "REFUSED: $_" }; if (!$DryRun) { exit 3 } }
 $newest = { param($dir) (Get-ChildItem (Join-Path $root $dir) -Filter *.cs | Sort-Object LastWriteTime | Select-Object -Last 1).LastWriteTime }

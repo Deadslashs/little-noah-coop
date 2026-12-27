@@ -26,7 +26,7 @@ They are a snapshot, and another session may start a run a minute later. When th
 | A game class, or who has a member | `native-type.ps1 EnemyController -Grep Think`, `native-type.ps1 -Find SetTarget`. Marks methods that must not be patched |
 | Roadmap page | `roadmap.ps1`, then `-Check` after an edit and `-Verify` after the push |
 
-They refuse when acting would do harm (a run in progress, copies not restored, a full GPU). A refusal is the answer, not something to work around.
+They refuse when acting would do harm (a run in progress, copies not restored). A busy GPU is only noted. A refusal is the answer, not something to work around.
 
 ## Which page to read
 
