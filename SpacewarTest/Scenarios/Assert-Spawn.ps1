@@ -252,7 +252,7 @@ function Test-SpawnControls {
     }
     Case 'an empty log' 1 { param($r, $l) $l.server = @() } (!$Spec.Follow)
     Case 'a missing process' 1 { param($r, $l) $r.P2 = @() } $false
-    Case 'a local creation' 2 { param($r, $l) $l.P1 = @($l.P1 | Where-Object { $_ -cne $made }) }
+    Case 'a local creation' 2 { param($r, $l) $l.P1 = @($l.P1 | Where-Object { $_ -notmatch "\[enemies\] made $([regex]::Escape($gen)) " }) }
     Case 'an enemy the server never made' 3 { param($r, $l) $r.P1 = Extra-Enemy $r.P1 'zz_extra'; $l.P1 = @($l.P1) + ($made -replace [regex]::Escape(" $gen "), ' zz_extra ') }
     Case 'a second creation' 4 { param($r, $l) $l.P1 = @($l.P1) + $made }
     if ($Spec.Left) {

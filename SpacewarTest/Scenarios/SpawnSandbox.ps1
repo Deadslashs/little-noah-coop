@@ -202,13 +202,33 @@ function Invoke-Waves([string]$part, [string]$fighter, [string]$map) {
     Wait-Same $room
     if (!(Cleared 'server' $room)) { $samples += Sample "$part-follow" 'Living' }
     Release 'P1', 'P2'
-    [void](Tell $fighter 'clear 90' '^clear: for')
-    Wait-Cleared $room 100
+    # The follow-up wave must die by the fighter's own hits on the server. Its enemies (and any still to come) are put on
+    # the floor in all three worlds, where the bot reaches them without climbing, and the server holds them there. No
+    # developer clear: a wave the fighter cannot kill fails the part.
+    $slot = [int]$fighter.Substring(1)
+    $wave = @(Get-SpawnEnemies @(Record 'server') $room | Where-Object { $death -and [long](Get-Field $_ 'seq') -gt [long](Get-Field $death 'seq') } | ForEach-Object { Get-Field $_ 'gen' })
+    foreach ($w in 'server', $fighter) { $r = Dev $w 'hit on'; Check "g: $part, $w records its hits" ($r -match '^dev: done') $r }
+    [void](Dev $fighter 'hit keep on')
+    [void](Dev 'server' 'freeze on')
+    $until = (Get-Date).AddSeconds(120)
+    do {
+        $had = @(Traced-Of 'server' '^dev: hit hp gen=').Count
+        [void](Dev 'server' 'hit hps')
+        $x = -3.0
+        foreach ($g in @(@(Traced-Of 'server' '^dev: hit hp gen=') | Select-Object -Skip $had | ForEach-Object { Value $_ 'gen' })) {
+            foreach ($w in $all) { [void](Dev $w "hit move $g $($x.ToString('F1', [Globalization.CultureInfo]::InvariantCulture)) 0.02") }
+            $x += 1.2
+        }
+        [void](Tell $fighter 'clear 12 stay' '^clear: for')
+        Start-Sleep 8
+    } while (!(Cleared 'server' $room) -and (Get-Date) -lt $until)
     [void](Tell $fighter 'clear 0' '^clear: for')
-    $by = 'the bot'
-    # On the server: a developer clear in a player's game is no damage call and is not told (step 06).
-    if (!(Cleared 'server' $room)) { $r = Dev 'server' 'clear' 120; $by = 'the bot and then a developer clear on the server'; Step "g: $r" }
-    Finding "g: $part, $map was cleared by $by ($fighter)"
+    [void](Dev 'server' 'freeze off')
+    $killed = @(@(Record 'server') | Where-Object { $_ -match " event=verdict .* player=$slot refused=- type=hit .* after=0 " } | ForEach-Object { Get-Field $_ 'gen' })
+    $not = @($wave | Where-Object { $killed -cnotcontains $_ })
+    Check "g: $part, every enemy of the follow-up wave dies by $fighter's own hits on the server" ($wave.Count -gt 0 -and !$not.Count) "wave $($wave -join ' '); not killed by its hits: $($not -join ' ')"
+    foreach ($w in 'server', $fighter) { [void](Dev $w 'hit off') }
+    Finding "g: $part, $map was fought by $fighter's bot, the follow-up wave on the floor"
     Wait-Cleared $room
     Start-Sleep 3
     $clear = Sample "$part-clear" 'Clear'

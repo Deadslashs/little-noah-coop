@@ -2,7 +2,7 @@
 #   Get-NoahHits $records [-OwnChanges] [-NoMinimums]   $records = @{ P1 = lines; P2 = lines; server = lines }
 #       -> @{ Failures = 'rule: text' ...; Counts = per player and overall; Notes }
 #   Test-NoahHitControls $records   every rule refused on an altered copy, for that very reason
-# A tick or an accessory's explosion has hit handle 0.0: for those only the packet counter stops a repeat.
+# A tick has hit handle 0.0: only the packet counter stops its repeat. An accessory's explosion has no attack but has a handle.
 # -OwnChanges allows the server's world to take HP itself (a trap); -NoMinimums judges the rules only.
 $global:NoahHitMinimums = [ordered]@{ normal = 30; projectile = 20; multi = 10; skill = 5; status = 10; lingering = 5; dot = 1; passive = 1; overkill = 1; combo = 1 }
 
@@ -18,7 +18,7 @@ function Get-NoahHits($records, [switch]$OwnChanges, [switch]$NoMinimums) {
     $verdicts = @($server | Where-Object { $_.event -eq 'verdict' })
     $byPacket = @{}; foreach ($v in $verdicts) { $k = "$($v.player)|$($v.counter)"; if (!$byPacket.ContainsKey($k)) { $byPacket[$k] = [Collections.Generic.List[object]]::new() }; $byPacket[$k].Add($v) }
     $accepted = @($verdicts | Where-Object { $_.type -eq 'hit' -and $_.refused -eq '-' })
-    $inflight = 0; $notAlive = 0; $seen = @{}
+    $inflight = 0; $inflightBy = [ordered]@{ P1 = 0; P2 = 0 }; $notAlive = 0; $seen = @{}
     foreach ($v in $verdicts) {
         if ($v.refused -ne '-') {
             if ($v.refused -eq 'enemy_not_alive') { $notAlive++ } else { $fail.Add("refused: P$($v.player)'s $($v.type) counter $($v.counter) was refused: $($v.refused)") }
@@ -46,7 +46,7 @@ function Get-NoahHits($records, [switch]$OwnChanges, [switch]$NoMinimums) {
             if ($r.type -eq 'hit' -and $r.refused -eq 'enemy_not_alive') {
                 if (!(($chain.ContainsKey($r.gen) -and $chain[$r.gen] -le 0) -or $gone.ContainsKey($r.gen))) { $fail.Add("alive: P$($r.player)'s hit counter $($r.counter) on $($r.gen) was refused as not alive while the server's enemy had $($chain[$r.gen]) HP") }
                 $k = $killer[$r.gen]
-                if ($k -and $k.player -ne $r.player -and [long]$r.utc - [long]$k.utc -ge 0 -and [long]$r.utc - [long]$k.utc -le 1000) { $inflight++ }
+                if ($k -and $k.player -ne $r.player -and [long]$r.utc - [long]$k.utc -ge 0 -and [long]$r.utc - [long]$k.utc -le 1000) { $inflight++; $inflightBy["P$($r.player)"]++ }
             }
             if ($r.type -ne 'hit' -or $r.refused -ne '-') { continue }
             if ([int]$r.after -le 0) { $killer[$r.gen] = $r }
@@ -167,7 +167,7 @@ function Get-NoahHits($records, [switch]$OwnChanges, [switch]$NoMinimums) {
     }
     $both = 0; $byGen = @{}; foreach ($v in $perPlayer[2]) { if (!$byGen.ContainsKey($v.gen)) { $byGen[$v.gen] = [Collections.Generic.List[long]]::new() }; $byGen[$v.gen].Add([long]$v.utc) }
     foreach ($v in $perPlayer[1]) { if ($byGen.ContainsKey($v.gen)) { $t = [long]$v.utc; if (@($byGen[$v.gen] | Where-Object { [Math]::Abs($_ - $t) -le 500 }).Count) { $both++ } } }
-    $counts.together = $both; $counts.inflight = $inflight; $counts.notAlive = $notAlive
+    $counts.together = $both; $counts.inflight = $inflight; $counts.inflightBy = $inflightBy; $counts.notAlive = $notAlive
     if (!$accepted.Count) { $fail.Add('nothing: no hit was accepted, so no rule had anything to judge') }
     if (!$NoMinimums) {
         if (!$both) { $fail.Add('minimum together: the two players never hit one enemy within 500 ms') }

@@ -17,9 +17,9 @@ namespace NoahCoop
     //                    + impact: the game's hit handle (8) + record ID (16) + damage (4) + element (1) + flags (1: 1 critical, 2 held)
     // Both go reliably and in order, so an attack is there before its hits. A hit is resolved where it was seen: the
     // damage is what the game of the player who made it took off its own copy, after guard, invulnerability, critical and
-    // defence. Attack number 0 is damage of this player's that no attack of its own carries (a tick of a status effect).
-    // Such a hit also has no impact number (handle 0.0), so the "repeat" rule cannot catch it: only the packet counter
-    // ("late") stops it being taken twice, which is enough on a reliable ordered channel.
+    // defence. Attack number 0 is damage of this player's that no attack of its own carries: an accessory's own hit, or a
+    // tick of a status effect. A tick has no impact number either (handle 0.0), so the "repeat" rule cannot catch it: only
+    // the packet counter ("late") stops it being taken twice, which is enough on a reliable ordered channel.
     // Flag 2: the sender's game held its copy alive through the hit (the game's own survive-with-1-HP), so the server does too.
     // Traps, falls and enemies' own damage are never told: the server's own world has them.
     // There is no age limit: a lingering attack's hit counts once whenever its enemy still lives.

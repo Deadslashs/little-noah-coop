@@ -105,9 +105,11 @@ if ($parts -ccontains 'fight') {
     # The end: enemies weakened on the server again and again while both attack. One player's link is 300 ms slow (the
     # driver's "move slow": its real packets, both ways, held and sent on in order; nothing forged), P2's and P1's in
     # turn, so that the other's hit kills while the slow player's hits on that enemy are on their way.
-    foreach ($round in 1..8) {
+    # A refused late hit is wanted from each player: its link is the slow one while the other's hit kills.
+    $late1 = @{ P1 = 0; P2 = 0 }
+    foreach ($round in 1..6) {
         Add-Enemies 6
-        $slow = if ($round % 2) { 'P2' } else { 'P1' }
+        $slow = if ($late1.P2 -and !$late1.P1) { 'P1' } elseif ($late1.P1 -and !$late1.P2) { 'P2' } elseif ($round % 2) { 'P2' } else { 'P1' }
         [void](Tell $slow 'move slow 300 0 0' '^move: ')
         foreach ($w in 'P1', 'P2') { [void](Dev $w 'hit press on'); Send-Driver $w 'clear 14 stay' }
         foreach ($again in 1..4) { Start-Sleep 3; [void](Dev 'server' 'hit weaken 5') }
@@ -117,8 +119,8 @@ if ($parts -ccontains 'fight') {
         Check "i: $slow`'s packets were held and sent on" ([int](Value $st 'delivered') -gt 0) $st
         $now = Get-NoahHits (Hit-Records)
         Step "i: kill round $round ($slow slow), together $($now.Counts.together), inflight $($now.Counts.inflight) of $($now.Counts.notAlive) not alive, kills P1 $($now.Counts.P1.kills) P2 $($now.Counts.P2.kills), overkill P1 $($now.Counts.P1.overkill) P2 $($now.Counts.P2.overkill)"
-        # Both directions at least once.
-        if ($round -ge 2 -and !@($now.Failures -match $late).Count) { break }
+        $late1 = $now.Counts.inflightBy
+        if ($late1.P1 -and $late1.P2 -and !@($now.Failures -match $late).Count) { break }
     }
     Keep-Records 'i-fight'
     $records = Hit-Records
@@ -126,6 +128,7 @@ if ($parts -ccontains 'fight') {
     $observed.hits.fight = [ordered]@{ counts = $judged.Counts; failures = $judged.Failures }
     Step "i: fight counted $($judged.Counts | ConvertTo-Json -Compress -Depth 4)"
     Step "i: kills P1 $($judged.Counts.P1.kills) (killing impacts $($judged.Counts.P1.killingImpacts)), P2 $($judged.Counts.P2.kills) (killing impacts $($judged.Counts.P2.killingImpacts))"
+    foreach ($w in 'P1', 'P2') { Check "i: a hit of $w's on its way past the other's kill is refused" ($judged.Counts.inflightBy[$w] -gt 0) "$($judged.Counts.inflightBy[$w])" }
     Check 'i: every hit of both players counted once on the server, and nothing else took HP' (!$judged.Failures.Count) "$($judged.Failures.Count) failures; $(@($judged.Failures | Select-Object -First 6) -join '; ')"
     foreach ($c in (Test-NoahHitControls $records).GetEnumerator()) { Check "i: the checker refuses $($c.Key)" $c.Value '' }
     $Result.Add('i:fight')
@@ -139,64 +142,79 @@ if ($parts -ccontains 'forge') {
     Stop-Fight
     $early = @(@(Lines-Of 'server' ' event=verdict ') | Select-Object -Skip $first)
     Check 'i: hits sent in the first moments after arriving are taken' (@($early -match ' refused=- type=hit ').Count -gt 0 -and !@($early -match ' refused=(player_not_in_room|from_another_room|unknown_attack) ').Count) "$($early.Count) verdicts, $(@($early -match ' refused=- type=hit ').Count) taken"
-    function Refusals([string]$why) {
+    function Refusals([string]$who, [string]$why) {
+        $slot = $who.Substring(1)
         $had = @(Traced-Of 'server' '^dev: hit refusedcount ').Count
         [void](Dev 'server' 'hit refused')
-        $l = @(@(Traced-Of 'server' '^dev: hit refusedcount ') | Select-Object -Skip $had | Where-Object { $_ -match "p=1 why=$([regex]::Escape($why)) " })
+        $l = @(@(Traced-Of 'server' '^dev: hit refusedcount ') | Select-Object -Skip $had | Where-Object { $_ -match "p=$slot why=$([regex]::Escape($why)) " })
         if ($l.Count) { [int](Value $l[-1] 'n') } else { 0 }
     }
-    # One packet of P1's, altered or not: the server's enemies keep their HP, its counter for that reason rises by one,
-    # and P1's own copies still stand as the server's.
-    function Forge([string]$what, [string]$send, [string]$why) {
+    # One packet of a player's, altered or not: the server's enemies keep their HP, its counter for that reason rises by
+    # one, and that player's own copies still stand as the server's.
+    function Forge([string]$who, [string]$what, [string]$send, [string]$why) {
         # A burn lasts ten seconds after the last hit: nothing may still be ticking.
         $was = $null
         foreach ($i in 1..15) { $now = Show-Hps (Hps 'server'); if ($now -eq $was) { break }; $was = $now; Settle 1500 }
-        $n = Refusals $why; $before = Show-Hps (Hps 'server')
-        $r = Dev 'P1' "hit forge $send"; Settle
-        $after = Show-Hps (Hps 'server'); $rose = (Refusals $why) - $n; $own = Show-Hps (Hps 'P1')
-        Check "i: $what takes no HP and is refused as $why" ($r -match '^dev: done' -and $before -eq $after -and $rose -eq 1) "$send; rose $rose; before [$before] after [$after]"
-        Check "i: P1's copies stay right after $what" ($own -eq $after) "P1 [$own] server [$after]"
+        $n = Refusals $who $why; $before = Show-Hps (Hps 'server')
+        $r = Dev $who "hit forge $send"; Settle
+        $after = Show-Hps (Hps 'server'); $rose = (Refusals $who $why) - $n; $own = Show-Hps (Hps $who)
+        Check "i: $who, $what takes no HP and is refused as $why" ($r -match '^dev: done' -and $before -eq $after -and $rose -eq 1) "$send; rose $rose; before [$before] after [$after]"
+        Check "i: $who's copies stay right after $what" ($own -eq $after) "$who [$own] server [$after]"
     }
-    $mine = Lines-Of 'P1' ' event=sent .* forged=0 '
+    $from = @{}
     $alive = Hps 'server'
-    $hit = @($mine | Where-Object { $_ -match ' type=hit ' -and $_ -notmatch ' hit=0\.0 ' -and $_ -match ' attack=[1-9]' -and $alive.ContainsKey((Value $_ 'gen')) })[-1]
-    $cast = @($mine | Where-Object { $_ -match ' type=attack ' })[-1]
-    $theirs = @(Lines-Of 'P2' ' event=sent .* forged=0 type=attack ')[-1]
-    Check 'i: there is a hit of P1''s on a living enemy, and an attack of each player, to forge from' ($hit -and $cast -and $theirs) "$hit"
-    if ($hit -and $cast -and $theirs) {
-        $k = Value $hit 'k'; $gen = Value $hit 'gen'
-        Forge 'the same hit packet again' "$k same" 'late'
-        # A tick or an explosion has no impact number: the packet counter alone stops its repeat.
-        $tick = @($mine | Where-Object { $_ -match ' type=hit ' -and $_ -match ' attack=0 ' })[-1]
-        Check 'i: there is a tick or explosion hit of P1''s to send again' ([bool]$tick) "$tick"
-        if ($tick) { Forge 'the same tick packet again' "$(Value $tick 'k') same" 'late' }
-        Forge 'the same attack packet again' "$(Value $cast 'k') same" 'late'
-        Forge 'the same impact under a new counter' "$k new" 'repeat'
-        Forge 'a hit of an attack nobody told' "$k new attack=987654321 impact=901" 'unknown_attack'
-        Forge 'a hit naming P2''s attack' "$k new attack=$(Value $theirs 'attack') impact=902" 'unknown_attack'
-        Forge 'a hit for P2''s character' "$k new slot=2 impact=903" 'for_P2''s_character'
-        Enter-Fight 'ma_0101_C_04_01' -Unjudged
-        Forge 'a hit from the previous room' "$k new impact=905" 'from_another_room'
-        Enter-Fight 'ma_0101_C_03_01'
-        Forge 'a hit of the same room before it was left and entered again' "$k new impact=906" 'from_another_room'
+    foreach ($w in 'P1', 'P2') {
+        $mine = Lines-Of $w ' event=sent .* forged=0 '
+        $other = if ($w -eq 'P1') { 'P2' } else { 'P1' }
+        $from[$w] = @{
+            Hit = @($mine | Where-Object { $_ -match ' type=hit ' -and $_ -notmatch ' hit=0\.0 ' -and $_ -match ' attack=[1-9]' -and $alive.ContainsKey((Value $_ 'gen')) })[-1]
+            # A tick has no impact number; an accessory's hit has one and no attack.
+            Tick = @($mine | Where-Object { $_ -match ' type=hit ' -and $_ -match ' attack=0 hit=0\.0 ' })[-1]
+            Accessory = @($mine | Where-Object { $_ -match ' type=hit .* attack=0 ' -and $_ -notmatch ' hit=0\.0 ' -and $alive.ContainsKey((Value $_ 'gen')) })[-1]
+            Cast = @($mine | Where-Object { $_ -match ' type=attack ' })[-1]
+            Theirs = @(Lines-Of $other ' event=sent .* forged=0 type=attack ')[-1]
+            Other = $other; Slot = $w.Substring(1)
+        }
     }
+    foreach ($w in 'P1', 'P2') {
+        $f = $from[$w]; $other = $f.Other
+        Check "i: there is a hit of $w's on a living enemy, and an attack of each player, to forge from" ($f.Hit -and $f.Cast -and $f.Theirs) "$($f.Hit)"
+        Check "i: there is a tick and an accessory hit of $w's to send again" ($f.Tick -and $f.Accessory) "tick: $($f.Tick); accessory: $($f.Accessory)"
+        if ($f.Hit -and $f.Cast -and $f.Theirs) {
+            $k = Value $f.Hit 'k'
+            Forge $w 'the same hit packet again' "$k same" 'late'
+            if ($f.Tick) { Forge $w 'the same tick packet again' "$(Value $f.Tick 'k') same" 'late' }
+            Forge $w 'the same attack packet again' "$(Value $f.Cast 'k') same" 'late'
+            Forge $w 'the same impact under a new counter' "$k new" 'repeat'
+            if ($f.Accessory) { Forge $w 'the same accessory hit under a new counter' "$(Value $f.Accessory 'k') new" 'repeat' }
+            Forge $w 'a hit of an attack nobody told' "$k new attack=987654321 impact=901" 'unknown_attack'
+            Forge $w "a hit naming $other's attack" "$k new attack=$(Value $f.Theirs 'attack') impact=902" 'unknown_attack'
+            Forge $w "a hit for $other's character" "$k new slot=$($other.Substring(1)) impact=903" "for_$($other)'s_character"
+        }
+    }
+    Enter-Fight 'ma_0101_C_04_01' -Unjudged
+    foreach ($w in 'P1', 'P2') { if ($from[$w].Hit) { Forge $w 'a hit from the previous room' "$(Value $from[$w].Hit 'k') new impact=905" 'from_another_room' } }
+    Enter-Fight 'ma_0101_C_03_01'
+    foreach ($w in 'P1', 'P2') { if ($from[$w].Hit) { Forge $w 'a hit of the same room before it was left and entered again' "$(Value $from[$w].Hit 'k') new impact=906" 'from_another_room' } }
     Keep-Records 'i-forge'
 
-    # A new impact of an attack of P1's, after its enemy died of P1's own hits.
-    $since = @(Lines-Of 'P1' ' event=sent .* forged=0 type=hit ').Count
-    $dead = $null
-    # Entered again, the room's enemies can stand on ledges out of reach: all are put on the floor first.
-    $x = -3.0; foreach ($gen in @((Hps 'server').Keys)) { foreach ($w in $all) { [void](Dev $w "hit move $gen $($x.ToString('F1', [Globalization.CultureInfo]::InvariantCulture)) 0.02") }; $x += 1.2 }
-    foreach ($round in 1..4) {
-        foreach ($w in 'P1') { [void](Dev $w 'hit press on'); Send-Driver $w 'clear 8 stay' }
-        foreach ($again in 1..2) { Start-Sleep 3; [void](Dev 'server' 'hit weaken 1') }
-        Stop-Fight
-        $alive = Hps 'server'
-        $dead = @(@(Lines-Of 'P1' ' event=sent .* forged=0 type=hit ') | Select-Object -Skip $since | Where-Object { $_ -notmatch ' hit=0\.0 ' -and $_ -match ' attack=[1-9]' -and !$alive.ContainsKey((Value $_ 'gen')) })[-1]
-        if ($dead) { break }
+    # A new impact of an attack of each player's, after its enemy died of that player's own hits. The enemies are added
+    # ones, on the floor: the room's own can be out of reach, or all dead after the first player's turn.
+    foreach ($w in 'P1', 'P2') {
+        $since = @(Lines-Of $w ' event=sent .* forged=0 type=hit ').Count
+        $dead = $null
+        foreach ($round in 1..3) {
+            Add-Enemies 4
+            [void](Dev $w 'hit press on'); Send-Driver $w 'clear 8 stay'
+            foreach ($again in 1..2) { Start-Sleep 3; [void](Dev 'server' 'hit weaken 1') }
+            Stop-Fight
+            $alive = Hps 'server'
+            $dead = @(@(Lines-Of $w ' event=sent .* forged=0 type=hit ') | Select-Object -Skip $since | Where-Object { $_ -notmatch ' hit=0\.0 ' -and $_ -match ' attack=[1-9]' -and !$alive.ContainsKey((Value $_ 'gen')) })[-1]
+            if ($dead) { break }
+        }
+        Check "i: an enemy $w hit is dead before its late hit" ([bool]$dead) "$dead"
+        if ($dead) { Forge $w 'a hit delayed past the kill' "$(Value $dead 'k') new impact=904" 'enemy_not_alive' }
     }
-    Check 'i: an enemy P1 hit is dead before the late hit' ([bool]$dead) "$dead"
-    if ($dead) { Forge 'a hit delayed past the kill' "$(Value $dead 'k') new impact=904" 'enemy_not_alive' }
     $Result.Add('i:forge')
 }
 

@@ -15,12 +15,15 @@ function Answer-Windows {
     Start-Sleep 3
     foreach ($w in 'P1', 'P2') { if ((Value (Tell $w 'status' '^diag ') 'state') -ne 'Main') { Wait-Play $w } }
 }
-function Enter-Room([string]$map) {
+# -Held: the server holds the new room still from the moment it is there (the caller releases it), so that nothing in it
+# acts while a player is still on its way in.
+function Enter-Room([string]$map, [switch]$Held) {
     $was = Room 'server'
     Mark 'P1', 'P2' 'travel'
     $r = Dev 'server' "room $map"; Check "h: the server moves to $map" ($r -match '^dev: (done|started)') $r
     [void](Wait-ServerCondition -Context $ctx -Description 'the server is in another room' -Seconds 60 -Condition { if ((Room 'server') -ne $was) { $true } else { Start-Sleep 1; $null } })
     $room = Room 'server'
+    if ($Held) { $r = Dev 'server' 'freeze on'; Check "h: the server holds $map still" ($r -match '^dev: done') $r }
     foreach ($w in 'P1', 'P2') { $came = Follows $w $room 90; Check "h: $w follows into $map" $came "$room; it is in $(Room $w)" }
     Answer-Windows
     return $room
@@ -352,11 +355,18 @@ if ($rats.Count) {
 Step 'h: a room change, then the thief'
 Heal
 $r = Dev 'server' 'clear' 120; Step "h: $r"
-$second = Enter-Room 'ma_0101_A_02_01'
+# Held: the thief runs off 13 s after it appears, and a player can be that long in following (run 200912).
+$second = Enter-Room 'ma_0101_A_02_01' -Held
 $thief = @(Foes 'server' | Where-Object Chara -Like 'ChrThi0*')[0]
 Check 'h: the second room holds the thief' ([bool]$thief) "$second"
 if ($thief) {
+    foreach ($w in 'P1', 'P2') {
+        $until = (Get-Date).AddSeconds(30)
+        do { $has = [bool]@(Foes $w | Where-Object Gen -CEQ $thief.Gen).Count; if (!$has) { Start-Sleep 1 } } while (!$has -and (Get-Date) -lt $until)
+        Check "h: $w has the thief before it is let go" $has "$($thief.Gen)"
+    }
     Heal; Beside 'P1' $thief.Gen
+    $r = Dev 'server' 'freeze off'; Check 'h: the server lets the room go' ($r -match '^dev: done') $r
     $fled = $false; $until = (Get-Date).AddSeconds(60)
     do { Start-Sleep 3; Heal; $fled = [bool]@(Mod-Lines 'server' 'Enemies: \S.* fled').Count } while (!$fled -and (Get-Date) -lt $until)
     Check 'h: the thief flees on the server' $fled "$($thief.Gen)"
@@ -366,7 +376,7 @@ if ($thief) {
         $made = @(Mod-Lines $w "\[enemies\] made $($thief.Gen) ")
         Check "h: the thief leaves $w when the server says so, and not by itself" ($ended.Count -eq 1 -and $made.Count -eq 1) "ended $($ended.Count), made $($made.Count) times"
     }
-}
+} else { [void](Dev 'server' 'freeze off') }
 
 Step 'h: a player''s game ends while an enemy is after it'
 $foes = @(Foes 'server' | Where-Object Chara -Like 'ChrRat0*')
