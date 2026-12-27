@@ -129,16 +129,21 @@ internal static class MoveAudit
     // ---- A slow, uneven and lossy link ----
     static int late, jitter, loss, dropped, delivered;
     static readonly System.Random random = new(9);
-    static readonly List<(float Due, byte[] Packet, bool Out)> under = new();
+    static readonly List<(float Due, byte[] Packet, bool Out, bool Reliable)> under = new();
+    static float lastDue;
     static bool passing;
     static byte[] first;
     static bool Hold(byte[] b, int size, bool outward, bool reliable)
     {
         if (outward && first == null && b[3] == 13) { first = new byte[size]; Array.Copy(b, first, size); }
-        if (passing || late + jitter + loss == 0) return true;
+        // What is still held goes first, also after "move slow off".
+        if (passing || late + jitter + loss == 0 && under.Count == 0) return true;
         if (!reliable && random.Next(100) < loss) { dropped++; return false; }
         var copy = new byte[size]; Array.Copy(b, copy, size);
-        under.Add((Time.realtimeSinceStartup + (late + random.Next(jitter + 1)) / 1000f, copy, outward));
+        float due = Time.realtimeSinceStartup + (late + random.Next(jitter + 1)) / 1000f;
+        if (jitter == 0) due = Math.Max(due, lastDue);   // with no unevenness asked for, the order stays
+        lastDue = due;
+        under.Add((due, copy, outward, reliable));
         return false;
     }
     static bool PostPrefix(byte[] __0, bool __1) => Hold(__0, __0.Length, true, __1);
@@ -156,11 +161,11 @@ internal static class MoveAudit
             var p = under[i];
             if (p.Due > now) continue;
             under.RemoveAt(i--); delivered++; passing = true;
-            try { if (p.Out) Post(p.Packet); else AccessTools.Method(Mod("PlayerLink"), "Receive").Invoke(null, new object[] { p.Packet, p.Packet.Length }); }
+            try { if (p.Out) Post(p.Packet, p.Reliable); else AccessTools.Method(Mod("PlayerLink"), "Receive").Invoke(null, new object[] { p.Packet, p.Packet.Length }); }
             finally { passing = false; }
         }
     }
-    static void Post(byte[] b) => AccessTools.Method(Mod("RouteLink"), "Post").Invoke(null, new object[] { b, false });
+    static void Post(byte[] b, bool reliable = false) => AccessTools.Method(Mod("RouteLink"), "Post").Invoke(null, new object[] { b, reliable });
 
     static void Forge()
     {

@@ -129,7 +129,7 @@ try {
         Set-Content -LiteralPath (Join-Path $dry.temp "SpacewarTest\Dual\$copy\SpacewarTest\GameDriver\trace.log") $lines
     }
     if ($Cases -match 'g') {
-        $replaced += @{ 'Begin-Part' = 'Dry-BeginPart'; 'Enter-Room' = 'Dry-EnterRoom'; Room = 'Dry-Room'; Address = 'Dry-Address'; 'Part-Log' = 'Dry-PartLog'; Sample = 'Dry-Sample'; 'Test-Damaged' = 'Dry-Damaged'; 'Enc-MhMaps' = 'Dry-MhMaps'; 'MapJump-And-Follow' = 'Dry-Nothing'; 'Answer-Windows' = 'Dry-Nothing'; 'Verify-Switch' = 'Dry-Nothing' }
+        $replaced += @{ 'Begin-Part' = 'Dry-BeginPart'; 'Enter-Room' = 'Dry-EnterRoom'; Room = 'Dry-Room'; Address = 'Dry-Address'; 'Part-Log' = 'Dry-PartLog'; Sample = 'Dry-Sample'; 'Test-Damaged' = 'Dry-Damaged'; 'Enc-MhMaps' = 'Dry-MhMaps'; 'MapJump-And-Follow' = 'Dry-Nothing'; 'Answer-Windows' = 'Dry-Nothing'; 'Verify-Switch' = 'Dry-Nothing'; 'Use-Room' = 'Dry-Damaged' }
         $dry.spawn = New-DrySpawn 'waves1'
         Set-Content -LiteralPath (Join-Path $dry.temp 'SpacewarTest\Dual\Host\mod.log') $dry.spawn.Logs.P1
         Set-Content -LiteralPath (Join-Path $dry.temp 'SpacewarTest\Dual\Host\SpacewarTest\GameDriver\combat.log') (New-DrySpawn 'solo').Records.P1

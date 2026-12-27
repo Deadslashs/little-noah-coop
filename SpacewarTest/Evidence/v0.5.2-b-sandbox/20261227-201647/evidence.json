@@ -1,0 +1,648 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-27T20:33:32.4566371Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "3FDE652656EC22AD776906B031C18833F9FD5066177264BEAE9373D2BB0FD186",
+    "noahCoopShort": "3FDE652656EC",
+    "testDriverSha256": "EADA817ED8E606C7DFB9C63B2DCBC7557097CF01725B330CFDEB1DB87E030AE0",
+    "testDriverShort": "EADA817ED8E6",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 61668,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-27T20:16:49.9150995Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 72988,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-27T20:17:03.5480872Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 47844,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-27T20:17:29.6502845Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 3368,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-201647\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-201647\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\3ad544e51fbc4613941f6db40f20ef45\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-201647\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-201647\\Watch\\server\"",
+        "startedUtc": "2026-12-27T20:18:10.1027036Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261227-201647 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Developer commands do nothing in normal hosting or without the opt-in file; opted in, one server and two games record a co-op fight, with everything forced marked in each record."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "8F76D4F2CD55",
+      "noahCoop": "3FDE652656EC",
+      "driver": "EADA817ED8E6"
+    },
+    "requested": [
+      "g:waves1",
+      "g:switch1",
+      "g:switch2",
+      "g:solo"
+    ],
+    "completed": [
+      "g:waves1",
+      "g:switch1",
+      "g:switch2",
+      "g:solo"
+    ],
+    "saves": {
+      "before": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "53962A1FD655",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      }
+    },
+    "health": {},
+    "copies": {
+      "P1": {
+        "NoahCoop.dll": "3FDE652656EC",
+        "NoahTestDriver.dll": "EADA817ED8E6"
+      },
+      "P2": {
+        "NoahCoop.dll": "3FDE652656EC",
+        "NoahTestDriver.dll": "EADA817ED8E6"
+      },
+      "server": {
+        "NoahCoop.dll": "3FDE652656EC",
+        "NoahTestDriver.dll": "EADA817ED8E6"
+      }
+    },
+    "spawn": {
+      "parts": "waves1,switch1,switch2,solo",
+      "waves1 server": {
+        "cores": 1.44
+      },
+      "waves1": {
+        "room": "stg_0101_n/ma_0101_C_03_01/3",
+        "enemies": 8,
+        "failures": [
+          "rule 4: P1 made ge_0101_C_25 5 times",
+          "rule 4: P1 made ge_0101_C_26 5 times",
+          "rule 4: P1 made ge_0101_C_27 5 times",
+          "rule 4: P1 made ge_0101_C_28 5 times",
+          "rule 4: P1's log makes ge_0101_C_25 5 times",
+          "rule 4: P1's log makes ge_0101_C_26 5 times",
+          "rule 4: P1's log makes ge_0101_C_27 5 times",
+          "rule 4: P1's log makes ge_0101_C_28 5 times",
+          "rule 4: P1: made again follows: ge_0101_C_25 died here (1), no hit of this game's is waiting and the server still has it (room=stg_0101_n/ma_0101_C_03_01/3)",
+          "rule 4: P1: made again follows: ge_0101_C_26 died here (1), no hit of this game's is waiting and the server still has it (room=stg_0101_n/ma_0101_C_03_01/3)",
+          "rule 4: P1: made again follows: ge_0101_C_27 died here (1), no hit of this game's is waiting and the server still has it (room=stg_0101_n/ma_0101_C_03_01/3)",
+          "rule 4: P1: made again follows: ge_0101_C_28 died here (1), no hit of this game's is waiting and the server still has it (room=stg_0101_n/ma_0101_C_03_01/3)",
+          "rule 4: P1: made again follows: ge_0101_C_25 died here (2), no hit of this game's is waiting and the server still has it (room=stg_0101_n/ma_0101_C_03_01/3)",
+          "rule 4: P1: made again follows: ge_0101_C_26 died here (2), no hit of this game's is waiting and the server still has it (room=stg_0101_n/ma_0101_C_03_01/3)",
+          "rule 4: P1: made again follows: ge_0101_C_27 died here (2), no hit of this game's is waiting and the server still has it (room=stg_0101_n/ma_0101_C_03_01/3)",
+          "rule 4: P1: made again follows: ge_0101_C_28 died here (2), no hit of this game's is waiting and the server still has it (room=stg_0101_n/ma_0101_C_03_01/3)",
+          "rule 4: P1: made again follows: ge_0101_C_25 died here (3), no hit of this game's is waiting and the server still has it (room=stg_0101_n/ma_0101_C_03_01/3)",
+          "rule 4: P1: made again follows: ge_0101_C_26 died here (3), no hit of this game's is waiting and the server still has it (room=stg_0101_n/ma_0101_C_03_01/3)",
+          "rule 4: P1: made again follows: ge_0101_C_27 died here (3), no hit of this game's is waiting and the server still has it (room=stg_0101_n/ma_0101_C_03_01/3)",
+          "rule 4: P1: made again follows: ge_0101_C_28 died here (3), no hit of this game's is waiting and the server still has it (room=stg_0101_n/ma_0101_C_03_01/3)",
+          "rule 4: P1: made again follows: ge_0101_C_25 died here (4), no hit of this game's is waiting and the server still has it (room=stg_0101_n/ma_0101_C_03_01/3)",
+          "rule 4: P1: made again follows: ge_0101_C_26 died here (4), no hit of this game's is waiting and the server still has it (room=stg_0101_n/ma_0101_C_03_01/3)",
+          "rule 4: P1: made again follows: ge_0101_C_27 died here (4), no hit of this game's is waiting and the server still has it (room=stg_0101_n/ma_0101_C_03_01/3)",
+          "rule 4: P1: made again follows: ge_0101_C_28 died here (4), no hit of this game's is waiting and the server still has it (room=stg_0101_n/ma_0101_C_03_01/3)",
+          "rule 10: sample waves1-clear-2 Differ: server: 4 alive where the room should be clear; P1: 4 alive where the room should be clear; P2: 4 alive where the room should be clear",
+          "rule 10: server: ge_0101_C_25 never dies and is never removed",
+          "rule 10: server: ge_0101_C_26 never dies and is never removed",
+          "rule 10: server: ge_0101_C_27 never dies and is never removed",
+          "rule 10: server: ge_0101_C_28 never dies and is never removed",
+          "rule 10: P1: ge_0101_C_27 never dies and is never removed",
+          "rule 10: P1: ge_0101_C_28 never dies and is never removed",
+          "rule 10: P1: ge_0101_C_25 never dies and is never removed",
+          "rule 10: P1: ge_0101_C_26 never dies and is never removed",
+          "rule 10: P2: ge_0101_C_25 never dies and is never removed",
+          "rule 10: P2: ge_0101_C_26 never dies and is never removed",
+          "rule 10: P2: ge_0101_C_27 never dies and is never removed",
+          "rule 10: P2: ge_0101_C_28 never dies and is never removed"
+        ]
+      },
+      "switch1 server": {
+        "cores": 1.55
+      },
+      "switch1": {
+        "room": "stg_0101_n/ma_0102_A_mns_01/ma_0102_A_mns_01",
+        "enemies": 10,
+        "failures": []
+      },
+      "switch2 server": {
+        "cores": 1.58
+      },
+      "switch2": {
+        "room": "stg_0101_n/ma_0102_A_mns_01/ma_0102_A_mns_01",
+        "enemies": 0,
+        "failures": [
+          "rule 1: P1: no log",
+          "rule 1: the server made no enemy in stg_0101_n/ma_0102_A_mns_01/ma_0102_A_mns_01",
+          "rule 7: wave wav_mns runs in P1 1380 ms before the server's",
+          "rule 7: wave wv_0102_mns_01_2 runs in P1 1380 ms before the server's",
+          "rule 7: wave wv_0102_mns_01_2 runs in P2 631 ms before the server's",
+          "rule 9: sample switch2-first-2 Rejected: server: an empty list where living enemies are required; P1: an empty list where living enemies are required; P2: an empty list where living enemies are required"
+        ]
+      }
+    },
+    "logs g": {
+      "P1": {
+        "lines": 576,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "P2": {
+        "lines": 590,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "server": {
+        "lines": 1029,
+        "errors": 0,
+        "exceptions": 0
+      }
+    },
+    "findings": [
+      "g: waves1, ma_0101_C_03_01 was cleared by the bot and then a developer clear in P1's game (P1)",
+      "g: switch1, ma_0102_A_mns_01 was cleared by a developer clear on the server",
+      "g: switch2, ma_0102_A_mns_01 was cleared by a developer clear on the server"
+    ],
+    "checks": [
+      {
+        "check": "the forced seed is used exactly once and its patch removed",
+        "passed": true,
+        "detail": "seed: the run's seed is forced to 796719460 (drawn 550762665, use 1); seed: the patch is removed after 1 use"
+      },
+      {
+        "check": "g: P1 sets up the run's first room without enemies of its own",
+        "passed": true,
+        "detail": "this game makes none of its own here: room=stg_0101_n/ma_0101_A_sta/6 seed=796719460 has 0 records in 0 waves"
+      },
+      {
+        "check": "g: P2 sets up the run's first room without enemies of its own",
+        "passed": true,
+        "detail": "this game makes none of its own here: room=stg_0101_n/ma_0101_A_sta/6 seed=796719460 has 0 records in 0 waves"
+      },
+      {
+        "check": "g: the server moves to ma_0101_C_03_01",
+        "passed": true,
+        "detail": "dev: done room key=3 map=ma_0101_C_03_01"
+      },
+      {
+        "check": "g: P1 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "g: P2 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "g: waves1-first, the three lists match",
+        "passed": true,
+        "detail": "Match after 2: "
+      },
+      {
+        "check": "g: waves1, the server takes HP off its enemies",
+        "passed": true,
+        "detail": "dev: done hit weaken 4"
+      },
+      {
+        "check": "g: waves1-damaged, the three lists match",
+        "passed": true,
+        "detail": "Match after 2: "
+      },
+      {
+        "check": "g: waves1, the enemy is made again in P1 after departure 1",
+        "passed": true,
+        "detail": "ge_0101_C_20 made 2 times"
+      },
+      {
+        "check": "g: waves1, the enemy is made again in P1 after departure 2",
+        "passed": true,
+        "detail": "ge_0101_C_20 made 3 times"
+      },
+      {
+        "check": "g: waves1, the enemy is made again in P1 after departure 3",
+        "passed": true,
+        "detail": "ge_0101_C_20 made 4 times"
+      },
+      {
+        "check": "g: waves1, the enemy is made again in P1 after departure 4",
+        "passed": true,
+        "detail": "ge_0101_C_20 made 5 times"
+      },
+      {
+        "check": "g: waves1, the enemy is made again in P1 after departure 5",
+        "passed": true,
+        "detail": "ge_0101_C_20 made 6 times"
+      },
+      {
+        "check": "g: waves1-left, the three lists match",
+        "passed": true,
+        "detail": "Match after 2: "
+      },
+      {
+        "check": "g: waves1, the server's ge_0101_C_20 keeps its HP while P1's copy leaves",
+        "passed": true,
+        "detail": "15 before, 15 after"
+      },
+      {
+        "check": "g: waves1, a follow-up wave starts after P1's bot killed the first",
+        "passed": true,
+        "detail": "server record"
+      },
+      {
+        "check": "g: waves1, the follow-up wave P1's kills start holds enemies placed in the air",
+        "passed": true,
+        "detail": "ChrGag0_E at fly_0002"
+      },
+      {
+        "check": "g: waves1-follow, the three lists match",
+        "passed": true,
+        "detail": "Match after 2: "
+      },
+      {
+        "check": "g: waves1-clear, the three lists are clear",
+        "passed": false,
+        "detail": "Differ after 2: server: 4 alive where the room should be clear; P1: 4 alive where the room should be clear; P2: 4 alive where the room should be clear"
+      },
+      {
+        "check": "g: waves1 passes Assert-Spawn",
+        "passed": false,
+        "detail": "8 enemies rule 4: P1 made ge_0101_C_25 5 times; rule 4: P1 made ge_0101_C_26 5 times; rule 4: P1 made ge_0101_C_27 5 times; rule 4: P1 made ge_0101_C_28 5 times; rule 4: P1's log makes ge_0101_C_25 5 times"
+      },
+      {
+        "check": "g: switch1: P1 records its enemies' skills",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "g: switch1: P2 records its enemies' skills",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "g: switch1: server records its enemies' skills",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "P1 MH_Switch (distant (beyond server camera)) starts inactive",
+        "passed": true,
+        "detail": "switch=po_mns_02 dist=13.32 inCam=False wave=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/5"
+      },
+      {
+        "check": "P1 activates MH_Switch (distant (beyond server camera), po_mns_02): matches native activation",
+        "passed": true,
+        "detail": "server=wave id=wav_mns cond=None run=True pop=False end=False enemies=0/5; P1=wave id=wav_mns cond=None run=True pop=True end=False enemies=5/5"
+      },
+      {
+        "check": "duplicate MH_Switch activation from P1 is rejected",
+        "passed": true,
+        "detail": "refused1=[encounter-duplicate:1]"
+      },
+      {
+        "check": "g: switch1-first, the three lists match",
+        "passed": true,
+        "detail": "Match after 2: "
+      },
+      {
+        "check": "g: switch1, the wave P1's switch starts holds enemies placed in the air",
+        "passed": true,
+        "detail": "ChrGag0_MH at fly_0001 -2.50,2.00; ChrGag0_MH at fly_0002 2.50,2.50; ChrGag0_MH at fly_0003 -1.00,3.00; ChrGag0_MH at fly_0004 1.00,3.50"
+      },
+      {
+        "check": "g: switch1: the games' copies start the server's skills (rule 7)",
+        "passed": true,
+        "detail": "0 failures "
+      },
+      {
+        "check": "g: switch1: three jump attacks in a row of one enemy start and end in both games",
+        "passed": true,
+        "detail": "longest row 9; 1 enemies used it"
+      },
+      {
+        "check": "g: switch1, the server's developer clear kills the Monster House's wave",
+        "passed": false,
+        "detail": "10 of 10 enemies died; dev: refused: this room is already clear"
+      },
+      {
+        "check": "g: switch1-clear, the three lists are clear",
+        "passed": true,
+        "detail": "Match after 2: "
+      },
+      {
+        "check": "g: switch1 passes Assert-Spawn",
+        "passed": true,
+        "detail": "10 enemies "
+      },
+      {
+        "check": "g: switch1, an altered record is refused: an empty log",
+        "passed": true,
+        "detail": "rule 1: server: no log"
+      },
+      {
+        "check": "g: switch1, an altered record is refused: a missing process",
+        "passed": true,
+        "detail": "rule 1: P2: no record; rule 5: P2 never made the server's ge_01mns01_022"
+      },
+      {
+        "check": "g: switch1, an altered record is refused: a local creation",
+        "passed": true,
+        "detail": "rule 2: P1 made ge_01mns01_020 with no word of the server"
+      },
+      {
+        "check": "g: switch1, an altered record is refused: an enemy the server never made",
+        "passed": true,
+        "detail": "rule 3: P1 made zz_extra, which the server never made"
+      },
+      {
+        "check": "g: switch1, an altered record is refused: a second creation",
+        "passed": true,
+        "detail": "rule 4: P1's log makes ge_01mns01_020 2 times"
+      },
+      {
+        "check": "g: switch1, an altered record is refused: a missing creation",
+        "passed": true,
+        "detail": "rule 5: P1 never made the server's zz_missing; rule 5: P2 never made the server's zz_missing"
+      },
+      {
+        "check": "g: switch1, an altered record is refused: a creation before the server's",
+        "passed": true,
+        "detail": "rule 6: P1 made ge_01mns01_020 59948 ms before the server"
+      },
+      {
+        "check": "g: switch1, an altered record is refused: a wave started locally",
+        "passed": true,
+        "detail": "rule 7: wave wv_0101_C_03_01 runs in P1 1 ms before the server's; rule 7: wave wav_mns runs in P1 8 ms before the server's"
+      },
+      {
+        "check": "g: switch1, an altered record is refused: a different character",
+        "passed": true,
+        "detail": "rule 8: ge_01mns01_020 is ChrZzz0_E in P1 and ChrBlc0_MH on the server"
+      },
+      {
+        "check": "g: switch1, an altered record is refused: a different HP",
+        "passed": true,
+        "detail": "rule 9: sample switch1-first-2 Differ: ge_01mns01_020: Hp differs, server=120 P1=121 P2=120"
+      },
+      {
+        "check": "g: switch1, an altered record is refused: an enemy left over",
+        "passed": true,
+        "detail": "rule 10: sample switch1-clear-2 Rejected: P1: the list disagrees with the record's own spawn and removal lines (listed ; the lines leave 56.1#2=ge_01mns01_029); rule 10: P1: ge_01mns01_029 never dies and is never removed"
+      },
+      {
+        "check": "g: switch1, an altered record is refused: an error in a log",
+        "passed": true,
+        "detail": "rule 11: P2: 1 error or exception lines, first [Error  :  NoahCoop] added"
+      },
+      {
+        "check": "g: switch1, an altered record is refused: a room that arrives cleared is noticed",
+        "passed": true,
+        "detail": "Test-ArrivedCleared"
+      },
+      {
+        "check": "g: switch1, an altered record is refused: an arrival clear is no clear",
+        "passed": true,
+        "detail": "Test-RoomCleared by the flag"
+      },
+      {
+        "check": "g: switch1, an altered record is refused: an arrival clear with a wave running is no clear",
+        "passed": true,
+        "detail": "Test-RoomCleared by waves"
+      },
+      {
+        "check": "g: switch2: P1 records its enemies' skills",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "g: switch2: P2 records its enemies' skills",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "g: switch2: server records its enemies' skills",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "P2 MH_Switch (distant (beyond server camera)) starts inactive",
+        "passed": false,
+        "detail": "switch=po_mns_02 dist=13.32 inCam=False wave=wave id=wav_mns cond=None run=True pop=True end=True enemies=5/5"
+      },
+      {
+        "check": "P2 activates MH_Switch (distant (beyond server camera), po_mns_02): matches native activation",
+        "passed": false,
+        "detail": "server=wave id=wav_mns cond=None run=True pop=True end=True enemies=5/5; P2=wave id=wav_mns cond=None run=True pop=True end=True enemies=5/5"
+      },
+      {
+        "check": "duplicate MH_Switch activation from P2 is rejected",
+        "passed": false,
+        "detail": "refused2=[encounter-duplicate:2]"
+      },
+      {
+        "check": "g: switch2-first, the three lists match",
+        "passed": false,
+        "detail": "Rejected after 2: server: an empty list where living enemies are required; P1: an empty list where living enemies are required; P2: an empty list where living enemies are required"
+      },
+      {
+        "check": "g: switch2, the wave P2's switch starts holds enemies placed in the air",
+        "passed": false,
+        "detail": ""
+      },
+      {
+        "check": "g: switch2: the games' copies start the server's skills (rule 7)",
+        "passed": false,
+        "detail": "1 failures only 0 attacks could be compared"
+      },
+      {
+        "check": "g: switch2, the server's developer clear kills the Monster House's wave",
+        "passed": false,
+        "detail": "0 of 0 enemies died; dev: refused: this room is already clear"
+      },
+      {
+        "check": "g: switch2-clear, the three lists are clear",
+        "passed": true,
+        "detail": "Match after 2: "
+      },
+      {
+        "check": "g: switch2 passes Assert-Spawn",
+        "passed": false,
+        "detail": "0 enemies rule 1: P1: no log; rule 1: the server made no enemy in stg_0101_n/ma_0102_A_mns_01/ma_0102_A_mns_01; rule 7: wave wav_mns runs in P1 1380 ms before the server's; rule 7: wave wv_0102_mns_01_2 runs in P1 1380 ms before the server's; rule 7: wave wv_0102_mns_01_2 runs in P2 631 ms before the server's"
+      },
+      {
+        "check": "g: solo, P1 is in the co-op run before it leaves",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0102_A_mns_01/ma_0102_A_mns_01"
+      },
+      {
+        "check": "g: solo, P1 goes to the fight room",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "g: solo, the run has the co-op run's seed",
+        "passed": true,
+        "detail": "seed 796719460"
+      },
+      {
+        "check": "g: solo, the game out of co-op makes its enemies itself and the checker sees them as local",
+        "passed": true,
+        "detail": "5 local of 5 enemies"
+      },
+      {
+        "check": "g: no unhandled exception or error in P1's log",
+        "passed": true,
+        "detail": "576 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "g: P1's game refused no skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "g: no unhandled exception or error in P2's log",
+        "passed": true,
+        "detail": "590 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "g: P2's game refused no skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "g: no unhandled exception or error in server's log",
+        "passed": true,
+        "detail": "1029 lines, 0 errors, 0 exception lines "
+      }
+    ]
+  },
+  "failures": [
+    "g: waves1-clear, the three lists are clear - Differ after 2: server: 4 alive where the room should be clear; P1: 4 alive where the room should be clear; P2: 4 alive where the room should be clear",
+    "g: waves1 passes Assert-Spawn - 8 enemies rule 4: P1 made ge_0101_C_25 5 times; rule 4: P1 made ge_0101_C_26 5 times; rule 4: P1 made ge_0101_C_27 5 times; rule 4: P1 made ge_0101_C_28 5 times; rule 4: P1's log makes ge_0101_C_25 5 times",
+    "g: switch1, the server's developer clear kills the Monster House's wave - 10 of 10 enemies died; dev: refused: this room is already clear",
+    "P2 MH_Switch (distant (beyond server camera)) starts inactive - switch=po_mns_02 dist=13.32 inCam=False wave=wave id=wav_mns cond=None run=True pop=True end=True enemies=5/5",
+    "P2 activates MH_Switch (distant (beyond server camera), po_mns_02): matches native activation - server=wave id=wav_mns cond=None run=True pop=True end=True enemies=5/5; P2=wave id=wav_mns cond=None run=True pop=True end=True enemies=5/5",
+    "duplicate MH_Switch activation from P2 is rejected - refused2=[encounter-duplicate:2]",
+    "g: switch2-first, the three lists match - Rejected after 2: server: an empty list where living enemies are required; P1: an empty list where living enemies are required; P2: an empty list where living enemies are required",
+    "g: switch2, the wave P2's switch starts holds enemies placed in the air - ",
+    "g: switch2: the games' copies start the server's skills (rule 7) - 1 failures only 0 attacks could be compared",
+    "g: switch2, the server's developer clear kills the Monster House's wave - 0 of 0 enemies died; dev: refused: this room is already clear",
+    "g: switch2 passes Assert-Spawn - 0 enemies rule 1: P1: no log; rule 1: the server made no enemy in stg_0101_n/ma_0102_A_mns_01/ma_0102_A_mns_01; rule 7: wave wav_mns runs in P1 1380 ms before the server's; rule 7: wave wv_0102_mns_01_2 runs in P1 1380 ms before the server's; rule 7: wave wv_0102_mns_01_2 runs in P2 631 ms before the server's"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, P2 let in by the server driver's stand-in, so without the driver on the server only P1 is in the world. A forced action is marked in the other processes by the test script, not by the mod."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-sandbox-bepinex.log",
+      "01-sandbox-driver-trace.log",
+      "01-sandbox-watchdog-status.txt",
+      "01-sandbox-watchdog.log",
+      "01-sandbox-watchdog.txt",
+      "combat-last-P1.log",
+      "combat-last-P2.log",
+      "combat-last-server.log",
+      "combat-spawn-solo-P1.log",
+      "combat-spawn-switch1-follow-P1.log",
+      "combat-spawn-switch1-follow-P2.log",
+      "combat-spawn-switch1-follow-server.log",
+      "combat-spawn-switch1-P1.log",
+      "combat-spawn-switch1-P2.log",
+      "combat-spawn-switch1-server.log",
+      "combat-spawn-switch2-follow-P1.log",
+      "combat-spawn-switch2-follow-P2.log",
+      "combat-spawn-switch2-follow-server.log",
+      "combat-spawn-switch2-P1.log",
+      "combat-spawn-switch2-P2.log",
+      "combat-spawn-switch2-server.log",
+      "combat-spawn-waves1-P1.log",
+      "combat-spawn-waves1-P2.log",
+      "combat-spawn-waves1-server.log",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "sandbox-p2-hang.log",
+      "sandbox-p2-mod.log",
+      "sandbox-p2-trace.log",
+      "saves.json",
+      "server-01-sandbox.log",
+      "spawn-solo-P1-mod.log",
+      "spawn-solo.json",
+      "spawn-switch1-P1-mod.log",
+      "spawn-switch1-P2-mod.log",
+      "spawn-switch1-server-mod.log",
+      "spawn-switch1.json",
+      "spawn-switch2-P1-mod.log",
+      "spawn-switch2-P2-mod.log",
+      "spawn-switch2-server-mod.log",
+      "spawn-switch2.json",
+      "spawn-waves1-P1-mod.log",
+      "spawn-waves1-P2-mod.log",
+      "spawn-waves1-server-mod.log",
+      "spawn-waves1.json",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

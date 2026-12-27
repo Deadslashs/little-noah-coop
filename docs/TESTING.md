@@ -2678,7 +2678,131 @@ The VERIFIED of 055723 (case g) no longer holds either: it has a refusal (a rat,
 
 **Encounter 060503 judged again, as far as it goes.** It holds no combat record, so rule 7 cannot be applied: starts, deaths and flinches are not known. Its mod logs hold no refusal and no "another still running", and one attack left out as 1.11 s old, which the record does explain: P2 came into ma_0102_C_06_01 while the server's enemy was already attacking, its game made the copy (`made ge_0102_C_41 ... old=1`) and left the attack out right after. That is by design. Rule 7 excuses the same only when the game's copy was made after the server's start of that attack (its `spawn` line, with none before). The Encounter scenario itself has since gained the recorder and rule 7: changed, no parse errors, **not run**. Its first run is the next time Encounter is due (the full regression at the latest).
 
-**The attacker with no HP in 064416** was left by the test's developer clear (it sets HP 0 without a death reaction). In all of the day's server records, no enemy killed normally (191 deaths) starts an attack afterwards.
+**The attacker with no HP in 064416** was left by the test's developer clear (it sets HP 0 without a death reaction). In all of the day's server records, no enemy killed normally (191 deaths) starts an attack afterwards. The second outside review, which accepted the step, found the same thing in the closing run 20261227-093828: on the server, ge_0101_C_23 starts an attack 807 ms after the developer clear set it to 0 HP. Both games had removed their copy by then and play nothing. It is a property of the test command. A check that uses the developer clear must not count attacks after it.
+
+### v0.5.2-b step 06: validate attacks from both players
+
+**Result (27 December 2026, sandbox, one PC, build `3FDE652656EC`): both to-dos of the step are met.** Each real hit of either player counts once, and a repeated, late or previous-room report takes nothing. No run on this build found a fault in the mod. Some items are not verified ([list at the end](#not-verified-step-06)). The proof is put together from several runs:
+
+| What | Run |
+|---|---|
+| Each accepted hit counted once, kills of both players, a hit on its way past the other's kill (P1's only), a repeated tick (P1's only), forged packets | [194129](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-194129) |
+| A hit delayed past the enemy's death (forged) | [184849](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-184849), an earlier build; `ServerHits.cs` changed since only in comments |
+| Case c: all three games clear the fight room by fighting, characters reused | [195524](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-195524) |
+| Case g: follow-up wave and clear by the bot | [200230](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-200230), `waves1` |
+| Case g: the server's HP reaching the copies, the trap-room switch for P1, out of co-op | [201647](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-201647), `waves1`, `switch1`, `solo` |
+| Case h, `rest` | [200912](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-200912) |
+
+Command: `run-test.ps1 -Part Sandbox -Cases i -Seed 796719460 -RebuildMod`, parts by `NOAH_HIT_PARTS` (`fight`, `forge`). Checker: `Assert-Hits.ps1`; design in [PERSISTENT-SESSION.md](PERSISTENT-SESSION.md#attacks-and-hits-on-enemies-v052-b-step-06).
+
+**Fight records, judged again with the final checker.** Hits are those the server accepted. "First" is what the run said at the time, with the checker of that moment. 174114 is left out (recorded with `spare` on); 172644 and 173403 are recorder runs from before the mod change and hold no verdicts.
+
+| Run | Mod build | Hits P1 / P2 | Kills P1 / P2 | Refused | Failures now | First |
+|---|---|---|---|---|---|---|
+| [181434](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-181434) | `736918D2C693` | 910 / 958 | 5 / 4 | 3 | 11 | FAIL, 10 |
+| [183250](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-183250) | `83242370CA99` | 3,142 / 3,195 | 8 / 1 | 0 | 2: P2 no overkill; no hit in flight | FAIL, 1,954 |
+| [184849](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-184849) | `83242370CA99` | 1,825 / 1,709 | 5 / 5 | 0 | 1: no hit in flight | FAIL, 1 |
+
+- 181434: 6 failures are the reused-enemy fault below, 4 say neither player had a status tick or accessory explosion (test setup), 1 is the missing hit in flight. Its three "not alive" refusals were that fault, not hits in flight. Its altered copy for a hit with no attack has nothing to alter and does not fail.
+- 183250: the 1,954 were accessory explosions, which carry no attack; the checker did not know that yet.
+- Identity, in all three: every accepted hit with an attack and an impact number belongs to one skill handle and back within its visit, of the announced Lilliput, and a cast of the sender's own (P1 980 and 683, P2 917 and 609 in 183250 and 184849).
+- "In flight" now means refused as not alive while the other player's accepted hit had brought that enemy to 0 at most 1 s before. A refusal as not alive of an enemy the server still has is a failure.
+- Controls: each rule has an altered copy of the records that it refuses, 20 in all, all refused on 183250 and 184849.
+
+**Mod fault found by 181434, fixed.** The game can give a new enemy the object and handle of a dead one. Three hits of P2 on the new enemy were told under the dead one's record. Fixed in `ServerEnemies` (the older copy is retired) before 183250; not seen since.
+
+**Forged and late, run [184849](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-184849)** (all passed): the same hit packet again (`late`), the same attack packet again (`late`), the same impact under a new counter (`repeat`), an attack nobody told and the other player's attack number (`unknown attack`), the other player's slot, a hit from the previous room and one from the same room left and entered again (`from another room`), and a hit after the enemy's death (`enemy not alive`). Each left every server HP as it was, raised its counter by one and left the sender's copies as the server's. Hits sent just after arriving were taken. A repeated tick packet was not run there (see the run on `3FDE652656EC`). A tick or explosion has no impact number, so only the packet counter stops its repeat.
+
+**Later source.** `ServerHits.cs` gained two comment lines after those runs (built without debug information, with and without them, the DLL was byte for byte the same). `ServerEnemies.cs` then changed, giving build `3FDE652656EC`. A clean build of the present source (0 warnings) is that build.
+
+**Traps against enemies: not verified.** The game's Monster House element gimmick found no gimmick object in the room (183250); a trap copied from a trap room and put under an enemy made no impact in any of the three worlds (184849).
+
+**Hits that took no HP in older records are not a mod fault.** Of 893 single hits by Lilliputs, 110 were in rooms already cleared (none takes HP), 19 on enemies under 1 s after their spawn line (19 of 57) and all 726 others took HP. No scenario judges a hit in a cleared room.
+
+**What the server does not refuse** (until step 11, and by design): guard, invulnerability, critical and amount are the hitting game's; there is no age limit; the distance from the server's enemy is recorded only; a forged report naming another living enemy of the same room cannot be told from a true one. A hit of over 9,999 (the game's own limit) is refused. A flag keeps the server's enemy at 1 HP when the calls add up to at least the copy's HP and it lived; a heal in the same batch would set it too, which is then what the sender saw.
+
+**Copies that end without a hit.** The reports by HP difference are gone. A copy that dies or loses HP without a damage call (a fall, a set HP, its own ending) is not told: the server decides for its enemy, and makes the copy again (at most 3 times in 10 s) if it still lives. Thieves and exploding enemies report the player's own hits like any other.
+
+#### P1's game crashing while starting
+
+[190300](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-190300) and [191153](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-191153) stopped before the fight: P1's game ended about a second after the test driver was ready. Both Unity logs held 1,566 "is missing" messages (a normal start has none). Then P1's game alone was started again and again (no server, no P2; isolated saves, personal saves unchanged, original plugins back). "Bad" is a crash in `UnityPlayer.dll` in the Windows event log, `c0000005`; no start showed "is missing".
+
+| Variant | Mod / driver | Starts | Bad |
+|---|---|---|---|
+| A: current | `912B95C0115D` / `141A4B348C2C` | 5 | 4 |
+| B: with the two trap commands back in the driver | `912B95C0115D` / `8D21C42A8B62` | 5 | 2 |
+| C: step 05 as committed (`b34552b5`), no hit code | `569D2BB1B855` / `3C0CC657CD0F` | 5 | 2 |
+| D: current, driver not switching off real controllers | `912B95C0115D` / `E58F3C1E2001` | 10 | 6, five of them after the town was reached |
+
+- Step 06 is not the cause: C crashes too. D shows that switching the controller off inside the game is not what crashes.
+- **The game often crashes when it sees a DualSense itself.** Of 110 runs of 26 and 27 December with a P1 trace, four saw a "DualSense Wireless Controller": 115456 and 120100 of 26 December (`UnityPlayer.dll` crashes at 15:00:07 and 15:01:48 local, offsets ed3d12 and ed3d16), and 190300 and 191153. The other 106 all reached play. From 22:03 on 27 December there were 17 crashes, offset ed3d16 in 8 of them. The last good run (184849) saw only an "Xbox Controller", DS4Windows' stand-in; Windows shows a game controller device arriving at 22:00:36. Whether the unmodified game crashes too is not known.
+- A test run needs the DualSense off, or DS4Windows standing in for it; `run-test.ps1` refuses otherwise. DS4Windows was still listed as a process at 22:27, during the crashes, so the check also asks for its virtual Xbox controller.
+- With the DualSense off, five launches in a row started (194129, 195524, 200230, 200912, 201647), and the Windows event log holds no `UnityPlayer.dll` crash since 22:40.
+- The Windows log also holds seven graphics driver errors (153) between 22:19 and 22:31, during the repeated starts, and none during the five launches after 22:40. Two of them (22:19:46 and 22:19:48) fall together with one of the 17 crashes (22:19:48); the other five are 13 s or more from any. The other 16 crashes had none, so these errors do not explain them. Another game was running at the time.
+- A start now fails as soon as the game's process has gone, instead of after 150 s.
+
+#### Run on build `3FDE652656EC`: the fight and the forged part
+
+[194129](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-194129), with the DualSense off. 114 checks passed, 2 failed, both by the test and not the mod; personal saves unchanged, original plugins restored.
+
+- **Fight.** 1,017 hits taken for P1 and 994 for P2, kills 15 and 6. The run said 32 failures, all `cleared`: the kill stage's second round adds enemies to a room the server has by then cleared, and the checker refused every hit there. The rule now allows such a hit only on the test's own `dev_` enemies (the players' games had not cleared the room, so those hits still pass the "once" rule). Judged again: 0 failures, and all 20 altered copies refused.
+
+Hits by kind, P1 / P2. A hit can be of several kinds, so the rows overlap and do not add up to the total.
+
+| Kind | P1 | P2 | What it means |
+|---|---|---|---|
+| Normal | 357 | 333 | hit of a normal attack |
+| Projectile | 43 | 34 | made by a projectile |
+| Multi-hit | 26 | 16 | times one attack hit one enemy twice or more |
+| Skill | 45 | 34 | hit of an attack other than a normal one |
+| Status | 83 | 52 | hit carrying a status effect |
+| Lingering | 38 | 16 | hit with no attacking character behind it |
+| Damage over time | 358 | 371 | tick of a status effect, no attack |
+| Accessory | 257 | 256 | made by an accessory's own effect |
+| Combos | 51 | 46 | times three different attacks of one Lilliput hit within 4 s |
+| Overkill | 12 | 6 | more damage than the enemy had left |
+| Kills | 15 | 6 | hits that took the last HP |
+
+790 is how often both players hit one enemy within 500 ms of each other.
+
+- **A hit on its way past the other player's kill: once.** P1's hit on `dev_0011` reached the server 150 ms after P2's kill, was refused as not alive and took no HP. None in P2's direction.
+- **Repeated tick packet: once, P1 only**, refused as `late`, no HP taken. The other forged packets passed as in 184849.
+- **The hit delayed past the kill failed to set up**: P1 hit no enemy after the room was entered again, so there was no dead enemy to report a hit on. The evidence for it is 184849, where it passed (`ServerHits.cs` has changed since only in comments), and the real case above. The stage now puts the room's enemies on the floor first (not yet run).
+- **A reused record made again: not reached** in either game.
+
+**The server cleared a room that neither player's game did: the test's own doing.** Room `ma_0101_C_02_01`: the server's game called `ClearContent` as its last enemy died; neither player's game did, although every wave the server also has (both of the room's, the thieves', `dev_wave_0001` and `dev_wave_0007`) was ended there. Disassembly: the clear (`MainState.Update`, `IsEndGenerateGroupAll`) wants every content wave ended; `UpdateWaveGenerate` ends a wave only once it runs, is popped and every record in it has state `End`. The test registers each added enemy in a player's game as a wave of its own (`dev_wave_0002` to `0006`, `0008` to `0012`), which the server never starts, so those never end. It is not the replaced-copy change: a record whose handle is cleared does count as alive until ended, but `Follow` ends it (server dead) or makes it again (server alive) in the next frames.
+
+**Case c, same build: [195524](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-195524)**, 81 checks passed, personal saves unchanged, original plugins restored. All three games cleared `ma_0101_C_02_01` by fighting, with no forced death, and in each two characters had been given to a second enemy.
+
+**Case h, parts `rest`: [200912](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-200912)**, 39 checks passed, 1 failed, personal saves unchanged, original plugins restored. The failed one is the test's timing: P1's game was in a scene of its own when the server changed rooms and followed 10 s later, and the thief had by then run off (13 s after appearing, as in step 05's 093828). The three thief checks it skipped hold on the record: the thief fled on the server, and in each player's game `ge_0101_A_11` was made once, ran `en_Thi0_esc` and ended once "because it was fled on the server".
+
+**Case g, first run: [200230](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-200230)**, 19 passed, 3 failed, none by the mod. The part took HP from a player's copy by a developer command (`dev hurt`), which step 06 by design no longer reports to the server, so there was no sample with a hurt enemy (two failures). It now takes the HP on the server (`hit weaken`), which shows the server's HP reaching the copies. That a player's own loss of HP reaches the server is now case i's job, by real hits. The third: `waves2` uses the same room as `waves1`, so right after it the server cannot "move" there. What passed stays valid on this build: the copy made again after five departures, the follow-up wave (all four of its enemies died by two or three of P1's hits each, on the server and in both games), every list matching and all three games clear.
+
+**Case g, second run: [201647](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-201647)**, parts `waves1`, `switch1`, `switch2`, `solo`; 59 passed, 11 failed, personal saves unchanged, original plugins restored. No failure shows a fault in the mod.
+
+- `waves1` (2 failed): the bot landed no hit on the follow-up wave (why is not known), and the part fell back to a developer clear in P1's game. Such a clear is not told to the server, so P1's copies ended and were made again, as designed. The part now clears on the server there (not yet run). The HP part passed.
+- `switch1` (1 failed): an unfinished wave of the room before stayed listed in the Monster House, so the test waited for it and asked for a clear of a room already clear. The room's own two waves had ended in all three, and `Assert-Spawn.ps1` passed. The check now counts only the judged room's waves; judged again offline, it is clear.
+- `switch2` (8 failed): **not judged**. `switch1` had already used the room. A part now refuses a room used earlier in the same launch with one plain failure (not yet run in a game).
+- `solo` passed.
+
+`waves2` and `switch2` were not rerun. The reason, not a result: they are `waves1` and `switch1` with P2 acting; the switch activation goes through code step 06 did not touch, P2's game made and ended the same enemies in `waves1` and `switch1`, and P2's hits reaching the server are covered by cases i and c.
+
+#### What changed before that run
+
+- The kill stage now spawns six enemies, puts them on the floor in all three worlds (`dev hit move`) and makes one player's link 300 ms slow, P2's and P1's in turn (`move slow`). These are the player's real packets, held both ways and sent on in order, not forged ones. The driver now also keeps a held packet's reliable flag and order.
+- A stale record (its actor given to a later enemy) is now left alone by the ended, removal and "still on its way out" paths of `ServerEnemies.Follow`, and made again if the server's enemy lives. The game's `GenerateEnemy` does nothing for a record that still holds a valid handle, so the handle is cleared before such a record is made again and when a later record takes the character. A record whose character has not appeared when it is made is taken over once it has. This changed the mod after the runs up to 184849, so the fight, the forged part and cases c, g and h ran on the new build. In case c, two characters went to a second enemy and both games cleared the room. Making a reused record again was not reached (case i counts it).
+
+#### Not verified (step 06)
+
+- Trap damage against enemies.
+- P2's hit on its way past P1's kill (seen for P1 only).
+- A repeated tick packet from P2 (seen for P1 only).
+- A reused enemy record made again: not reached in any run.
+- The late-hit forge stage as corrected since 194129, and the case g changes made since (`waves1`'s clear on the server, the used-room refusal, the wave count): not run in a game.
+- `waves2` and `switch2` on this build.
+- A link cut while a fire burns (a player whose link is lost waits without control until safe entry, S41).
+- The older two-game mode (by reading the code only: the new paths need a followed server).
+- Two PCs.
 
 ## Enemy AI (v0.5.2-b)
 

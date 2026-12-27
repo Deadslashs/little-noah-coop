@@ -49,6 +49,13 @@ function Answer-Windows {
         Wait-Play $w
     }
 }
+# A room a part has fought in arrives used up, so a second part of the same launch cannot be judged there.
+$usedRooms = @{}
+function Use-Room([string]$part, [string]$map) {
+    if (!$usedRooms[$map]) { $usedRooms[$map] = $part; return $true }
+    Check "g: $part, $map is unused in this launch" $false "part $($usedRooms[$map]) already used it: run $part in a launch of its own"
+    return $false
+}
 function Enter-Room([string]$map) {
     $was = Room 'server'
     Mark 'P1', 'P2' 'travel'
@@ -144,6 +151,7 @@ function Invoke-Leaving([string]$room) {
     @{ Gen = $gen; Times = 5 }
 }
 function Invoke-Waves([string]$part, [string]$fighter, [string]$map) {
+    if (!(Use-Room $part $map)) { return }
     Begin-Part $part
     $room = Enter-Room $map
     Hold 'P1', 'P2'
@@ -155,10 +163,11 @@ function Invoke-Waves([string]$part, [string]$fighter, [string]$map) {
         if (!$death) { return $false }
         [bool]@(Get-SpawnLines $lines $room 'wave' | Where-Object { (Get-Field $_ 'run') -eq '1' -and [long](Get-Field $_ 'seq') -gt [long](Get-Field $death 'seq') -and (Get-Field $_ 'end') -eq '0' }).Count
     }
-    # One enemy of the fighter's game loses some HP and lives, while both games are still held: the sample that shows the
-    # HP is shared. A developer command does it, not a hit; the bot's hits, which follow, are the fighter's own damage.
+    # The server's enemies lose some HP and live, while both games are still held: the sample that shows the HP is shared.
+    # A developer command does it, not a hit, and on the server: what a player's copy loses without a damage call is not
+    # told (step 06). The bot's hits, which follow, are the fighter's own damage.
     $damaged = ''
-    $r = Dev $fighter 'hurt 5'; Check "g: $part, $fighter's game takes HP off one enemy" ($r -match '^dev: done') $r
+    $r = Dev 'server' 'hit weaken 15'; Check "g: $part, the server takes HP off its enemies" ($r -match '^dev: done hit weaken [1-9]') $r
     $until = (Get-Date).AddSeconds(15); $hit = $false
     do { Start-Sleep -Milliseconds 300; $hit = Test-Damaged } while (!$hit -and (Get-Date) -lt $until)
     if ($hit) { Start-Sleep 1; $damaged = Sample "$part-damaged" 'Living' }
@@ -197,7 +206,8 @@ function Invoke-Waves([string]$part, [string]$fighter, [string]$map) {
     Wait-Cleared $room 100
     [void](Tell $fighter 'clear 0' '^clear: for')
     $by = 'the bot'
-    if (!(Cleared 'server' $room)) { $r = Dev $fighter 'clear' 120; $by = "the bot and then a developer clear in $fighter's game"; Step "g: $r" }
+    # On the server: a developer clear in a player's game is no damage call and is not told (step 06).
+    if (!(Cleared 'server' $room)) { $r = Dev 'server' 'clear' 120; $by = 'the bot and then a developer clear on the server'; Step "g: $r" }
     Finding "g: $part, $map was cleared by $by ($fighter)"
     Wait-Cleared $room
     Start-Sleep 3
@@ -263,6 +273,7 @@ function Check-Jumps([string]$case, [string]$tag) {
 }
 
 function Invoke-Switch([string]$part, [string]$who, [int]$slot, [string]$map) {
+    if (!(Use-Room $part $map)) { return }
     Begin-Part $part
     Mark 'P1', 'P2' 'travel'
     MapJump-And-Follow $map

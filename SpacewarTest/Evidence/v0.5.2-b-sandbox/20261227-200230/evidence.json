@@ -1,0 +1,296 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-27T20:07:43.7017812Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "3FDE652656EC22AD776906B031C18833F9FD5066177264BEAE9373D2BB0FD186",
+    "noahCoopShort": "3FDE652656EC",
+    "testDriverSha256": "EADA817ED8E606C7DFB9C63B2DCBC7557097CF01725B330CFDEB1DB87E030AE0",
+    "testDriverShort": "EADA817ED8E6",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server",
+      "watchdog-5:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 42124,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-27T20:02:32.2822790Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 4948,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-27T20:02:45.8282837Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 66724,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-27T20:03:11.0704053Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 62092,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-200230\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-200230\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\14f18fb5f0794b98af92f61ef7c8a5c2\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-200230\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-200230\\Watch\\server\"",
+        "startedUtc": "2026-12-27T20:03:51.5960588Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-5",
+        "role": "watchdog",
+        "pid": 55096,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-200230\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-27T20:07:37.7951961Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261227-200230 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Developer commands do nothing in normal hosting or without the opt-in file; opted in, one server and two games record a co-op fight, with everything forced marked in each record."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "8F76D4F2CD55",
+      "noahCoop": "3FDE652656EC",
+      "driver": "EADA817ED8E6"
+    },
+    "requested": [
+      "g:waves1",
+      "g:waves2",
+      "g:switch1",
+      "g:switch2",
+      "g:solo"
+    ],
+    "completed": [],
+    "saves": {
+      "before": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "53962A1FD655",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      }
+    },
+    "health": {},
+    "copies": {
+      "P1": {
+        "NoahCoop.dll": "3FDE652656EC",
+        "NoahTestDriver.dll": "EADA817ED8E6"
+      },
+      "P2": {
+        "NoahCoop.dll": "3FDE652656EC",
+        "NoahTestDriver.dll": "EADA817ED8E6"
+      },
+      "server": {
+        "NoahCoop.dll": "3FDE652656EC",
+        "NoahTestDriver.dll": "EADA817ED8E6"
+      }
+    },
+    "spawn": {
+      "parts": "waves1,waves2,switch1,switch2,solo",
+      "waves1 server": {
+        "cores": 1.49
+      },
+      "waves1": {
+        "room": "stg_0101_n/ma_0101_C_03_01/3",
+        "enemies": 8,
+        "failures": [
+          "rule 12: no sample was taken with a living enemy below its maximum HP"
+        ]
+      }
+    },
+    "checks": [
+      {
+        "check": "the forced seed is used exactly once and its patch removed",
+        "passed": true,
+        "detail": "seed: the run's seed is forced to 796719460 (drawn 247307233, use 1); seed: the patch is removed after 1 use"
+      },
+      {
+        "check": "g: P1 sets up the run's first room without enemies of its own",
+        "passed": true,
+        "detail": "this game makes none of its own here: room=stg_0101_n/ma_0101_A_sta/6 seed=796719460 has 0 records in 0 waves"
+      },
+      {
+        "check": "g: P2 sets up the run's first room without enemies of its own",
+        "passed": true,
+        "detail": "this game makes none of its own here: room=stg_0101_n/ma_0101_A_sta/6 seed=796719460 has 0 records in 0 waves"
+      },
+      {
+        "check": "g: the server moves to ma_0101_C_03_01",
+        "passed": true,
+        "detail": "dev: done room key=3 map=ma_0101_C_03_01"
+      },
+      {
+        "check": "g: P1 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "g: P2 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "g: waves1-first, the three lists match",
+        "passed": true,
+        "detail": "Match after 2: "
+      },
+      {
+        "check": "g: waves1, P1's game takes HP off one enemy",
+        "passed": true,
+        "detail": "dev: done hurt h=19.1 hp=15"
+      },
+      {
+        "check": "g: waves1, the enemy is made again in P1 after departure 1",
+        "passed": true,
+        "detail": "ge_0101_C_20 made 2 times"
+      },
+      {
+        "check": "g: waves1, the enemy is made again in P1 after departure 2",
+        "passed": true,
+        "detail": "ge_0101_C_20 made 3 times"
+      },
+      {
+        "check": "g: waves1, the enemy is made again in P1 after departure 3",
+        "passed": true,
+        "detail": "ge_0101_C_20 made 4 times"
+      },
+      {
+        "check": "g: waves1, the enemy is made again in P1 after departure 4",
+        "passed": true,
+        "detail": "ge_0101_C_20 made 5 times"
+      },
+      {
+        "check": "g: waves1, the enemy is made again in P1 after departure 5",
+        "passed": true,
+        "detail": "ge_0101_C_20 made 6 times"
+      },
+      {
+        "check": "g: waves1-left, the three lists match",
+        "passed": true,
+        "detail": "Match after 2: "
+      },
+      {
+        "check": "g: waves1, the server's ge_0101_C_20 keeps its HP while P1's copy leaves",
+        "passed": false,
+        "detail": "not listed in  before, 20 after"
+      },
+      {
+        "check": "g: waves1, a follow-up wave starts after P1's bot killed the first",
+        "passed": true,
+        "detail": "server record"
+      },
+      {
+        "check": "g: waves1, the follow-up wave P1's kills start holds enemies placed in the air",
+        "passed": true,
+        "detail": "ChrGag0_E at fly_0002"
+      },
+      {
+        "check": "g: waves1-follow, the three lists match",
+        "passed": true,
+        "detail": "Match after 2: "
+      },
+      {
+        "check": "g: waves1-clear, the three lists are clear",
+        "passed": true,
+        "detail": "Match after 2: "
+      },
+      {
+        "check": "g: waves1 passes Assert-Spawn",
+        "passed": false,
+        "detail": "8 enemies rule 12: no sample was taken with a living enemy below its maximum HP"
+      },
+      {
+        "check": "g: the server moves to ma_0101_C_03_01",
+        "passed": true,
+        "detail": "dev: done room key=3 map=ma_0101_C_03_01"
+      }
+    ]
+  },
+  "failures": [
+    "g: waves1, the server's ge_0101_C_20 keeps its HP while P1's copy leaves - not listed in  before, 20 after",
+    "g: waves1 passes Assert-Spawn - 8 enemies rule 12: no sample was taken with a living enemy below its maximum HP",
+    "Timed out after 60s waiting for the server is in another room"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, P2 let in by the server driver's stand-in, so without the driver on the server only P1 is in the world. A forced action is marked in the other processes by the test script, not by the mod."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-failure-bepinex.log",
+      "01-failure-driver-trace.log",
+      "01-failure-watchdog-status.txt",
+      "01-failure-watchdog.log",
+      "01-failure-watchdog.txt",
+      "combat-last-P1.log",
+      "combat-last-P2.log",
+      "combat-last-server.log",
+      "combat-spawn-waves1-P1.log",
+      "combat-spawn-waves1-P2.log",
+      "combat-spawn-waves1-server.log",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-failure.log",
+      "spawn-waves1-P1-mod.log",
+      "spawn-waves1-P2-mod.log",
+      "spawn-waves1-server-mod.log",
+      "spawn-waves1.json",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

@@ -19,6 +19,7 @@ Outside reviews reopened steps 01 and 02 of v0.5.2-b after they had been called 
 13. **Is the excuse true at the moment it excuses?** A missing result may be excused only by a state that held then, taken from events, not by a sample or a second of slack around it. *Step 05's checker excused an attack a game never played with the copy's death animation half a second later; the game had refused to start it, and an outside review found the excuse.*
 14. **Was it judged at all?** A rule that was not judged has not passed. Read the end of steps.log (a `FAILED:` line, an exception), and look for
     the rule's own `CHECK PASS` line; the absence of a `CHECK FAIL` proves nothing.
+15. **Is a refusal's reason true?** A forged or late message refused for the expected reason can also hide a real loss: check what was refused. *Hits refused as "not alive" were hits on a new enemy told under a dead one's record: they were lost.*
 
 ## Ask of every claim
 

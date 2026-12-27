@@ -69,7 +69,9 @@ function Test-RoomCleared([string[]]$Lines, [string]$Room, [bool]$ByWaves) {
     $first = @(Get-SpawnEnemies $Lines $Room)[0]
     if (!$first) { return $false }
     if ($ByWaves) {
-        $waves = @{}; foreach ($l in Get-SpawnLines $Lines $Room 'wave') { $waves[(Get-Field $l 'id')] = Get-Field $l 'end' }
+        # An unfinished wave of the room left before stays listed in the next room: only this room's own waves count.
+        $before = @{}; foreach ($l in $Lines) { if ((Get-Field $l 'event') -ceq 'wave' -and (Get-Field $l 'at') -cne $Room -and [long](Get-Field $l 'seq') -lt [long](Get-Field $first 'seq')) { $before[(Get-Field $l 'id')] = 1 } }
+        $waves = @{}; foreach ($l in Get-SpawnLines $Lines $Room 'wave') { $id = Get-Field $l 'id'; if (!$before[$id]) { $waves[$id] = Get-Field $l 'end' } }
         return $waves.Count -gt 0 -and !@($waves.Values | Where-Object { $_ -ne '1' }).Count
     }
     [bool]@(Get-SpawnLines $Lines $Room 'clear' | Where-Object { [long](Get-Field $_ 'seq') -gt [long](Get-Field $first 'seq') }).Count

@@ -541,6 +541,7 @@ internal static class CombatAudit
             case "passives": Passives(filter); return;
             case "aggro": AggroAudit.Command(w, cmd); return;
             case "ai": AiAudit.Command(w, cmd); return;
+            case "hit": HitAudit.Command(w, cmd); return;
             case "speed" when w.Length == 3 && w[2] is "1" or "2": Speed(w[2] == "2"); return;
             case "trace": case "noah": TraceAudit.Command(w, cmd); return;
             case "freeze" when w.Length == 3 && w[2] is "on" or "off": Freeze(w[2] == "on", cmd); return;
@@ -753,6 +754,7 @@ internal static class CombatAudit
             var h = new Harmony("noah.test.native");
             h.Patch(AccessTools.Method(mod, "Theirs"), prefix: new HarmonyMethod(typeof(CombatAudit), nameof(NativeTheirs)));
             h.Patch(AccessTools.Method(mod, "Report"), prefix: new HarmonyMethod(typeof(CombatAudit), nameof(NativeReport)));
+            h.Patch(AccessTools.Method(mod, "Post"), prefix: new HarmonyMethod(typeof(CombatAudit), nameof(NativeReport)));   // step 06: attacks too
             nativePatched = true;
         }
         Force(cmd, "ER");
@@ -1045,6 +1047,7 @@ internal static class CombatAudit
         ArrivalTick();
         Poll();
         TraceAudit.Tick();
+        HitAudit.Tick();
     }
 
     // After "dev room": once play is free in the new room again, Noah has to be on camera there. The goal room's first

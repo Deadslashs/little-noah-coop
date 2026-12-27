@@ -18,6 +18,8 @@ Unity 2020.3, compiled to native code (IL2CPP); the mod is a BepInEx plugin with
 ## Facts that cost time to learn
 
 - **Enemy objects are reused.** A second wave can get a dead enemy's object with the same handle (`index.version`). A handle, a Unity object or an instance ID is not an identity. The enemy's own record is safe: the call that removes the enemy ends the record and clears its handle at once. Anything else that kept the handle (a list of ours, a recorder) has to drop it itself.
+- **The reused object also takes the old handle.** `EnemyGenerator.GenerateEnemy` does nothing for a record that still holds a valid handle, so clear `CharaHdl` before making a record again whose character a later enemy took.
+- **A hit's identity:** `SkillHdl` is new at each skill start, `HitHdl` at each impact. Status ticks and accessory explosions have neither (0.0).
 - **Across processes, an enemy is its generator record** (`gen=ge_0101_C_12`) in the same full room address: stage, map, room key, seed and the rest. Handles and life numbers (`20.1#2`) differ per process. Enemies spawned by an event have no record.
 - **Every enemy, boss summons included, is made by `EnemyGenerator`**: `UpdateWaveCondition` starts the waves and `UpdateCharaGenerate` makes the enemies, on room entry and then every frame. In a co-op run only the server lets them run (`ServerEnemies.cs`, v0.5.2-b step 04).
 - **`BattleCharaData.OnDead(attacker)` runs the attacker's on-kill perks.** Naming a stand-in throws, and naming this game's Noah fires that player's perks for somebody else's kill. A kill ordered from elsewhere names nobody (`null`).

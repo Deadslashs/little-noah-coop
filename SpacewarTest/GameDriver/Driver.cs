@@ -258,6 +258,8 @@ public partial class DriverLoop : MonoBehaviour
         // Stage audit: an enemy flying above is hit with a swing in the air (the jump's rising phases).
         bool airSwing=stageOn && fighting && above && (jumpPhase==1 || jumpPhase==3);
         if(now>=nextSwing && (jumpPhase==0 || airSwing)){ buttons|=1L<<(int)ButtonTypes.X; nextSwing=now+0.35f; }
+        // Step 06: the two skill buttons in turn, when asked for (HitAudit).
+        if(HitAudit.Press && fighting && now%1f<0.1f) buttons|=1L<<(int)(((int)now&1)==0?ButtonTypes.Y:ButtonTypes.B);
         QaInput.Hold(new Vector2(dir,0),buttons);
     }
     float perfNext, frameSum, frameMax; int frames, frameSlow;

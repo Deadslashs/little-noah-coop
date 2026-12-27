@@ -103,11 +103,16 @@ function Open-Launcher {
 function Clear-GameLogs { foreach ($f in $gameLogs.Values) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force } } }
 function Wait-Game([string]$tag) {
     # The driver moves the save folder before the game reads it. Anything else is stopped at once.
+    $script:gameSeen = $false
     [void](Wait-ServerCondition -Context $ctx -Description "$tag`: P1's game on its isolated saves" -Seconds 120 -Condition {
         $t = Read-Shared $gameLogs['trace.log']
         if ($t -match 'Save path verified=False') { foreach ($g in Games) { Stop-Process -Id $g.ProcessId -Force }; throw "P1's game is not on its isolated saves" }
-        if ($t -match 'Native Steam lobby kept' -and $t -match "Save path verified=True .*$session") { return $true }; return $null })
-    [void](Wait-ServerCondition -Context $ctx -Description "$tag`: P1's game in play" -Seconds 150 -Condition { if ((Read-Shared $gameLogs['trace.log']) -match 'Seeded save in play') { return $true }; return $null })
+        if ($t -match 'Native Steam lobby kept' -and $t -match "Save path verified=True .*$session") { return $true }
+        # A game that has gone is not waited for.
+        if (@(Games).Count) { $script:gameSeen = $true } elseif ($script:gameSeen) { throw "P1's game ended while starting" }; return $null })
+    [void](Wait-ServerCondition -Context $ctx -Description "$tag`: P1's game in play" -Seconds 150 -Condition {
+        if ((Read-Shared $gameLogs['trace.log']) -match 'Seeded save in play') { return $true }
+        if (!@(Games).Count) { throw "P1's game ended while starting" }; return $null })
     Start-Sleep 5
     Save-Picture (Get-Process -Id @(Games)[0].ProcessId).MainWindowHandle "$tag-game"
 }

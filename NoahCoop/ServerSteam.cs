@@ -276,7 +276,8 @@ namespace NoahCoop
                 if (len == PlayerLink.Size && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 13) { ServerSlots.Command(from, packet); continue; }   // movement (step 09)
                 if (len >= PlayerLook.Head && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 16) { ServerSlots.Look(from, packet, (int)len); continue; }   // looks (step 10)
                 if (len == ServerEncounters.Size && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 18) { ServerSlots.Encounter(from, packet); continue; }   // encounters (step 11)
-                if (len == ServerEnemies.ReportSize && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 25) { ServerSlots.EnemyDamage(from, packet); continue; }   // damage to enemies (v0.5.2-b step 04)
+                if (len == ServerEnemies.HitSize && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 25) { ServerSlots.EnemyDamage(from, packet); continue; }   // a hit on an enemy (v0.5.2-b step 06)
+                if (len == ServerEnemies.AttackSize && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 28) { ServerSlots.EnemyAttack(from, packet); continue; }   // an attack of a player's (v0.5.2-b step 06)
                 if (len >= ServerSlots.ViewHead && len <= ServerSlots.ViewHead + 16 * ServerSlots.ViewMost && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 27) { ServerSlots.EnemyScreen(from, packet, (int)len); continue; }   // the enemies on a player's screen (v0.5.2-b step 05)
                 // Ready and start (step 07).
                 if (len == 25 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 10) { ServerSlots.SetReady(from, packet); continue; }

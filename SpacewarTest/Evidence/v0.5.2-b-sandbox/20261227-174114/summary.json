@@ -1,0 +1,151 @@
+{
+  "build": {
+    "launcher": "E8C9CB074E57",
+    "noahCoop": "E45CC2838728",
+    "driver": "136AB4556AC5"
+  },
+  "requested": [
+    "i"
+  ],
+  "completed": [
+    "i"
+  ],
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "health": {},
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "E45CC2838728",
+      "NoahTestDriver.dll": "136AB4556AC5"
+    },
+    "P2": {
+      "NoahCoop.dll": "E45CC2838728",
+      "NoahTestDriver.dll": "136AB4556AC5"
+    },
+    "server": {
+      "NoahCoop.dll": "E45CC2838728",
+      "NoahTestDriver.dll": "136AB4556AC5"
+    }
+  },
+  "logs i": {
+    "P1": {
+      "lines": 6276,
+      "errors": 4,
+      "exceptions": 2478
+    },
+    "P2": {
+      "lines": 6316,
+      "errors": 4,
+      "exceptions": 2478
+    },
+    "server": {
+      "lines": 6103,
+      "errors": 0,
+      "exceptions": 2478
+    }
+  },
+  "findings": [],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 382583618, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "i: P1 records its hits",
+      "passed": true,
+      "detail": "dev: done hit on"
+    },
+    {
+      "check": "i: P2 records its hits",
+      "passed": true,
+      "detail": "dev: done hit on"
+    },
+    {
+      "check": "i: server records its hits",
+      "passed": true,
+      "detail": "dev: done hit on"
+    },
+    {
+      "check": "i: P1's Noah is kept alive (the exploration is long)",
+      "passed": true,
+      "detail": "dev: done hit keep on"
+    },
+    {
+      "check": "i: P2's Noah is kept alive (the exploration is long)",
+      "passed": true,
+      "detail": "dev: done hit keep on"
+    },
+    {
+      "check": "i: P1 takes the starting Lilliputs on foot",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "i: P2 takes the starting Lilliputs on foot",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "i: the server moves to a fight room",
+      "passed": true,
+      "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+    },
+    {
+      "check": "i: P1 follows into the fight room",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "i: P2 follows into the fight room",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "i: the server's room is cleared, so that the session can be stopped",
+      "passed": true,
+      "detail": "dev: done clear 7 enemies"
+    },
+    {
+      "check": "i: the judged steps of this case ran",
+      "passed": false,
+      "detail": "exploration only"
+    },
+    {
+      "check": "i: no unhandled exception or error in P1's log",
+      "passed": false,
+      "detail": "6276 lines, 4 errors, 2478 exception lines [Warning:  HarmonyX] AccessTools.GetTypesFromAssembly: assembly UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null => System.Reflection.ReflectionTypeLoadException: Unable to load one or more of the requested types."
+    },
+    {
+      "check": "i: P1's game refused no skill the server started",
+      "passed": false,
+      "detail": "4 refusals could not run en_Htm0_atk02_00 of ge_0203_C_52 for player 1, 0.04 s after the server"
+    },
+    {
+      "check": "i: no unhandled exception or error in P2's log",
+      "passed": false,
+      "detail": "6316 lines, 4 errors, 2478 exception lines [Warning:  HarmonyX] AccessTools.GetTypesFromAssembly: assembly UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null => System.Reflection.ReflectionTypeLoadException: Unable to load one or more of the requested types."
+    },
+    {
+      "check": "i: P2's game refused no skill the server started",
+      "passed": false,
+      "detail": "4 refusals could not run en_Htm0_atk02_00 of ge_0203_C_52 for player 1, 0.04 s after the server"
+    },
+    {
+      "check": "i: no unhandled exception or error in server's log",
+      "passed": false,
+      "detail": "6103 lines, 0 errors, 2478 exception lines [Warning:  HarmonyX] AccessTools.GetTypesFromAssembly: assembly UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null => System.Reflection.ReflectionTypeLoadException: Unable to load one or more of the requested types."
+    }
+  ]
+}
