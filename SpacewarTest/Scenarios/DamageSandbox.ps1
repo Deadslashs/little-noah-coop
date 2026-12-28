@@ -144,18 +144,20 @@ if ($parts -ccontains 'strike') {
         }
     }
     Step 'j: both beside one enemy'
-    $both = $false
+    $both = $false; $one = $null
     foreach ($n in 1..4) {
         Set-Hp 'P1' 100; Set-Hp 'P2' 100
         Put $gen -2; Beside 'P1' $gen 0.8; Beside 'P2' $gen 0.8
         $got = Unleash 20 { param($new) $new.P1.Count -ge 1 -and $new.P2.Count -ge 1 } { param($dx) Beside 'P1' $gen $dx; Beside 'P2' $gen $dx }
         if ($got.P1.Count -and $got.P2.Count) {
-            $gap = [Math]::Abs([long](Value " $($got.P1[0])" 'utc') - [long](Value " $($got.P2[0])" 'utc'))
-            Step "j: try $n`: P1 $($got.P1.Count) and P2 $($got.P2.Count) losses, the first $gap ms apart"
-            if ($gap -le 500) { $both = $true; break }
+            $swings = Lines-Of 'server' ' event=ai-action '
+            $one = Test-NoahOneSwing $got.P1[0] $got.P2[0] $swings
+            Step "j: try $n`: P1 $($got.P1.Count) and P2 $($got.P2.Count) losses; $($one.Text)"
+            if ($one.One) { $both = $true; break }
         }
     }
-    Check 'j: one swing takes HP from both Noahs, each in its own game' $both ''
+    Check 'j: one swing takes HP from both Noahs, each in its own game' $both "$($one.Text)"
+    if ($both) { foreach ($c in (Test-NoahSwingControls $got.P1[0] $got.P2[0] $swings).GetEnumerator()) { Check "j: the one-swing rule, $($c.Key)" $c.Value '' } }
     Step 'j: one Noah among several enemies'
     $gens = @(Arena 'ChrRat0_E' 4)
     foreach ($w in 'P1', 'P2') {

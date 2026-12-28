@@ -2,6 +2,8 @@
 #   Get-NoahDamage $records            $records = @{ P1 = lines; P2 = lines; server = lines }
 #       -> @{ Failures = 'rule: text' ...; Counts; Delays (ms); Windows (ms of protection after a hit) }
 #   Test-NoahDamageControls $records   every rule refused on an altered copy, for that very reason
+#   Test-NoahOneSwing $p1 $p2 $server  whether one attack of one enemy took HP from both Noahs (two nhit lines, the server's lines)
+#   Test-NoahSwingControls             the same, refused on altered copies
 # A loss is one DamageHp call inside UpdateHit on a game's own Noah. A status effect's ticks ignore the protection.
 function ConvertFrom-HurtLine([string]$line) {
     $h = @{}
@@ -27,6 +29,48 @@ function Get-NoahSpans($looks, [string]$id) {
         $on = @("$($l.flash)" -split ',') -contains $id
         if ($on -and $null -eq $from) { $from = [long]$l.utc; $room = $l.at }
         elseif (!$on -and $null -ne $from) { if ([long]$l.utc - $from -ge 200) { [pscustomobject]@{ From = $from; Until = [long]$l.utc; At = $room } }; $from = $null }
+    }
+}
+
+# The attack of this enemy that ran on the server at that moment: the time its last skill started, unless that skill had
+# ended before. A game's copy plays an attack a little later than the server, so an end may lie up to 200 ms back.
+function Get-NoahSwing($server, [string]$enemy, [long]$at) {
+    $start = $null
+    foreach ($line in $server) {
+        if ($line -notmatch ' event=ai-action ') { continue }
+        $l = ConvertFrom-HurtLine $line
+        if ($l.gen -ne $enemy) { continue }
+        if ([long]$l.utc -gt $at) { break }
+        if ($l.skill -ne '-') { $start = [long]$l.utc } elseif ($null -ne $start -and $at - [long]$l.utc -gt 200) { $start = $null }
+    }
+    $start
+}
+# Two losses close together are not enough: both must name the same enemy and fall in the same attack of it on the server.
+function Test-NoahOneSwing([string]$p1, [string]$p2, $server) {
+    $a = ConvertFrom-HurtLine $p1; $b = ConvertFrom-HurtLine $p2
+    $why = if (!$p1 -or !$p2) { 'not both were hit' }
+        elseif ($a.attacker -ne $b.attacker) { "two enemies, $($a.attacker) and $($b.attacker)" }
+        else {
+            $x = Get-NoahSwing $server $a.attacker ([long]$a.utc); $y = Get-NoahSwing $server $b.attacker ([long]$b.utc)
+            if ($null -eq $x -or $null -eq $y) { "no attack of $($a.attacker) ran on the server then" }
+            elseif ($x -ne $y) { "two attacks of $($a.attacker), started at $x and $y" }
+        }
+    [pscustomobject]@{ One = !$why; Text = $(if ($why) { $why } else { "$($a.attacker), one attack started at $x on the server; the losses $($a.utc) and $($b.utc), $([Math]::Abs([long]$a.utc - [long]$b.utc)) ms apart" }) }
+}
+function Test-NoahSwingControls([string]$p1, [string]$p2, $server) {
+    $x = [long](ConvertFrom-HurtLine $p1).utc; $y = [long](ConvertFrom-HurtLine $p2).utc; $enemy = (ConvertFrom-HurtLine $p1).attacker
+    $start = Get-NoahSwing $server $enemy $x
+    $begin = @($server | Where-Object { $_ -match "^utc=$start .* event=ai-action .* gen=$enemy " })[0]
+    # The second loss is put 900 ms later, and a second attack starts between the two and is still running then.
+    $second = if ($y -ge $x) { @($p1, ($p2 -replace "^utc=\d+", "utc=$($x + 900)")) } else { @(($p1 -replace "^utc=\d+", "utc=$($y + 900)"), $p2) }
+    $first = [Math]::Min($x, $y)
+    $between = @($server | Where-Object { [long](ConvertFrom-HurtLine $_).utc -le $first }) + ($begin -replace '^utc=\d+', "utc=$($first + 400)")
+    [ordered]@{
+        'an untouched copy (passes)' = (Test-NoahOneSwing $p1 $p2 $server).One
+        'another enemy hit the second player' = (Test-NoahOneSwing $p1 ($p2 -replace ' attacker=\S+', ' attacker=ge_other') $server).Text -match '^two enemies'
+        'a second attack started between the two losses' = (Test-NoahOneSwing $second[0] $second[1] $between).Text -match '^two attacks'
+        'the server recorded no attack of that enemy' = (Test-NoahOneSwing $p1 $p2 @($server | Where-Object { $_ -notmatch " event=ai-action .* gen=$enemy " })).Text -match '^no attack'
+        'only one player was hit' = (Test-NoahOneSwing $p1 '' $server).Text -match '^not both'
     }
 }
 
