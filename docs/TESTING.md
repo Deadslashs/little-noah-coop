@@ -3078,7 +3078,7 @@ The run itself ended FAIL on two faults of the judges, neither of the game. The 
 | `near` | the distances are swapped, the enemy approached from each side, ties | passed; the enemy kept its target beside a slightly nearer player in 167 records |
 | `moving` | a player walks past the other | **1 check failed on a count, not on a target**: the enemy kept its target beside a slightly nearer player in 11 records (about 1.1 s) where the test asked for 20 ([071108](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-071108) had exactly 20 and passed). The holding itself is shown by `near` of the same run. The minimum was then set to 5 records, what the part has to show at all, since how long walking players stay that close depends on timing; a held target against the rule still fails. Not rerun |
 | `chase` | the player who pulled walks away | target checks passed; P2 9 units off: the enemy was 8.5 from them when the pull ended; P1 9.66 off: 9.66 |
-| `attacks` | the enemy acts: whom each attack starts at and which way it faces, server and both games | passed: 10 attacks in each direction, 5 at each player, facing the same side everywhere |
+| `attacks` | the enemy acts: whom each attack starts at and which way it faces, server and both games | passed: 10 attacks (5 left, 5 right), 5 at each player, facing the same side everywhere |
 | `gone` | the target dies; then the link of a player who has pulled is cut | passed: the other player was taken 0 ms after the target was gone (2 times) |
 
 **The step, sentence by sentence.**
