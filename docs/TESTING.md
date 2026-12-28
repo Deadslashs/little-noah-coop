@@ -3251,6 +3251,72 @@ The run itself ended FAIL on two faults of the judges, neither of the game. The 
 
 - Live return into an active run and S47/S53 encounter resets after disconnect/pause (v0.5.5-b).
 - Downed-player state during safety pauses (v0.5.4-b).
-- Flinches, knockback, and stun transitions across pauses (step 11).
+- Flinches, knockback, and stun transitions across pauses (step 11; mid-pause transitions remain unverified in step 11 as well).
 - Enemy projectiles already spawned in flight before a personal menu opens (only melee/skill actions on `BattleSkill`/`CharacterBehaviour` were exercised in `m:personal`).
 - Boss fights under safety pauses (step 13) and real two-PC network latency / packet loss across pause boundaries (v0.5.6-b).
+
+### v0.5.2-b step 11: match flinches and knockback
+
+**Result: PASS (sandbox verified, 2026-12-28 / 2026-12-29).** The server now decides enemy hit reactions, knockback, attack interruptions, invulnerability refusals, and native stun accumulation for hits from either player, and replays them reliably to both clients while clients suppress unauthorized local reactions on surviving hits. No Harmony hook is placed on `CharacterBehaviour.OnReaction` (avoiding the IL2CPP crash); all observations use state, animation, and mod hook logs.
+
+**Implementation.**
+- `NoahCoop/ServerHits.cs`: expanded Packet 25 (`HitSize` 55 -> 114 bytes) with native hit-reaction and stun metadata (`ReactionId`, `Way`, `PullPos`, `ActionPower`, `SkillWeightType`, `ReactFlags`, `ActionWeightPower`, `BreakValue`, `StatusSetId`, plus Treacherous Gloves `BattlePassiveType.ForceReaction` on back attacks). On clients, `Hitting` mutates `List<BattleCharaData.HitInfo.HitData>._items` in place (`SuppressLocalReaction`) for surviving hits (`estHp > Ceil(hit.Value)`) so unauthorized local reactions and stuns never fire while local killing blows stay on Little Noah's native `OnDead` path. On the server, `EnemyDamage` checks native invulnerability (`c.IsNoHit() || c.mNoHitInterval > 0f || c.BtlSkill.IsInvulnerable()`) and refuses combat hits as `enemy is invulnerable`; accepted surviving hits enqueue reactions drained in the `BattleCharaData.PreUpdateCharacter` postfix (`AfterPreUpdate`), which resolves armor/super-armor/light-attack no-reaction/Treacherous Gloves/guard, calls `body.OnReaction(ref rp)` (with `bRotate = false`) or `body.OnGuardReaction(ref grp)`, `NativeSkill.OnReaction(c)`, and `StatusEffect.OnReaction()`, broadcasts reliable Packet 31 (`EnemyPuppet.ReactionSize = 88`), and accumulates `BreakValue * 100f` into `seset_break`. `AfterPreUpdate` also clears a pre-launch `mRequestGround` false landing on `Blow` reactions if an extra `Update` runs before the first `FixedUpdate`.
+- `NoahCoop/ServerMode.cs`: headless `-batchmode -nographics` disables VSync, which previously let the server spin at ~450 FPS (~7 `Update`s per `FixedUpdate`), causing `CharacterBehaviour.PreUpdateCharacter` to abort `Blow` reactions in 4–6 ms before physics lifted the enemy and snapping clients back 3.57–3.65 units. Server mode now restores Little Noah's native 60 FPS cadence (`QualitySettings.vSyncCount = 0; Application.targetFrameRate = 60;`).
+- `NoahCoop/EnemyPuppet.cs`, `NoahCoop/ServerEnemyAi.cs`, `NoahCoop/ServerRoute.cs`, `NoahCoop/NativeSkill.cs`: Packet 26 adds `Stunned` (bit 32) and `Reacting` (bit 64); Packet 31 is routed to `EnemyPuppet.ReceiveReaction` and drained inside `PreUpdateCharacter`, holding position sync while reacting or stunned and discarding stale reactions after a personal menu (`ClearStale`); `SyncStun` mirrors native `StatusEffectType.Stun` begin/end via `AddStatusEffect`/`RemoveStatusEffect`; `NativeSkill.OnReaction(c)` invokes only `BattleSkill.OnReaction()` in place.
+
+**Builds (closing run).** Launcher `2975B44867D1`, `NoahCoop` `FA20A1E2A962`, `NoahTestDriver` `ACB704F8F3F1` (0 warnings, 0 errors; CRLF preserved on all `NoahCoop/*.cs`).
+
+**Command.**
+```powershell
+pwsh -NoProfile -File .claude\skills\little-noah-coop\scripts\run-test.ps1 -Part Sandbox -Cases n -Seed 796719460 -DirectPad
+```
+
+**Closing run ([222245](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-222245), 01:22–01:31 local): VERIFIED, 48 passed, 0 failed, 21/21 altered-copy negative controls refused, 0 errors/exceptions across all three logs, personal saves unchanged, original plugins restored.**
+
+| Part | Scenario | Observed across server, P1, and P2 |
+|---|---|---|
+| `interrupt` | P1 & P2 interrupt attacking `ChrRat0_E` (`rct_A_S01`, `Normal`) and launch standing rat (`rct_A_F01`, `Blow`) in opposite directions | 5 server reactions (P1 3, P2 2), 2 attack interruptions (P1 1, P2 1) cancelled cleanly in all 3 games, 0 unauthorized client reactions. `Normal` knockback: `+0.44..+0.47` and `-0.44..-0.45` units (`439..483 ms`). `Blow` launches: P1 `-1.63 -> +2.03` (`+3.66`, `834 ms`) on server vs `+1.99` (`+3.62`, `834 ms`) on P1 and P2; P2 `-0.82 -> -4.48` (`-3.66`, `847 ms`) on server vs `-4.43` (`-3.61`, `835/833 ms`) on P1 and P2. Max landing X drift `0.05` units, max duration difference `33 ms`. 8/8 negative controls refused. |
+| `invul` | Server sets native `SetNoHitInterval(3.5f)` on `ge_0101_C_10`; P1 attacks during and after expiry | 2 combat hits refused as `enemy_is_invulnerable`, 0 accepted hits and 0 reactions on server/P1/P2 during window; 2 hits and 2 reactions resumed cleanly after expiry. 3/3 negative controls refused. |
+| `stun` | P1 builds native `seset_break` stun on `ge_0101_C_10` | 1 complete server stun (`1798496919942..1798496924846`, `4.90 s`), mirrored to P1 (`+45 / +18 ms`) and P2 (`+41 / +22 ms`), landing at `x=0.89` across all 3 processes, 0 server attacks while stunned. 3/3 negative controls refused. |
+| `hurt` | Enemy strikes P1 (observed by P2), then enemy strikes P2 (observed by P1) | P1 took 1 hit (`protected=1`, own `reaction*` anim), P2 displayed P1's partner `reaction*` anim (`4` samples) and flash/popup with 0 bystander damage; P2 took 4 hits, P1 displayed P2's partner `reaction*` anim (`16` samples) and flash/popup with 0 bystander damage. 3/3 negative controls refused. |
+| `noflinch` | Heavy-armor `ChrBrw0_E` (`ArmorPower=Lv4`, `dev_0001`): front hits, then back attacks with Treacherous Gloves (`acc_1090`) | 5/5 front hits dealt damage with `kind=0` and 0 reactions on server, P1, and P2. After equipping `acc_1090`, 4/4 back attacks forced reactions on all 3 processes (`-0.00 -> -0.45 -> -0.91 -> -1.38 -> -1.84` on server & P2, `-1.85` on P1; `0.00–0.01` unit drift). 4/4 negative controls refused. |
+
+**Targeted regressions.**
+- Ordinary two-player combat and room clear (`-Part Sandbox -Cases c`, closing build `FA20A1E2A962`): run [221739](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-221739) **VERIFIED**, 81 passed, 0 failed (after fixing `SuppressLocalReaction` to leave local killing blows on Little Noah's native `OnDead` path).
+- Enemy targeting and 3-second damage pull (`-Part Sandbox -Cases k`, build `F37838E3F8E5`, prior to the killing-blow-only guard): run [215348](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-215348) **VERIFIED**, 70 passed, 0 failed.
+- Safety pauses and personal-menu recovery (`-Part Sandbox -Cases m`, build `F37838E3F8E5`): run [220302](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-220302) **VERIFIED**, 30 passed, 0 failed.
+- Attack and hit validation + forged packets (`-Part Sandbox -Cases i`, build `F37838E3F8E5`, after adding test-only `UpdateNoHitInterval` tick during `dev freeze on` in `CombatAudit.cs` and platform-fall recovery in `HitSandbox.ps1`): run [211534](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-211534) passed 179/180 checks — all 2,056 accepted hits (P1 1,000, P2 1,056, 0 failures, 0 `enemy_is_invulnerable` false positives), all forged-packet checks for both players, and all 11,932 targeting samples passed; the lone miss was `Assert-Aim`'s altered-copy `(return)` control because only 1 natural return occurred during the chaotic fight (`-Cases k` verified returns cleanly).
+- Player damage and hurt display (`-Part Sandbox -Cases j`, build `F37838E3F8E5`): run [213315](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-213315) passed 127/133 checks; raw-log audit found zero Step 11 regressions (the 6 misses were pre-existing timing/protection non-occurrences and `dev_0001..0004` not re-registered on P1 when `DamageSandbox.ps1` re-entered `ma_0101_C_02_01`).
+
+**Runs.**
+
+| Run | Local start | Lost to the driver | What happened |
+|---|---|---|---|
+| [180727](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-180727) | 21:07 | no | Native baseline probe (`rct_A_F01` `Blow` moved `-1.62 -> -5.23`, `3.61` units over `818 ms` in solo-like play) |
+| [181551](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-181551) | 21:15 | no | Early Step 11 probe (development build) |
+| [182038](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-182038) | 21:20 | no | Early Step 11 probe (development build) |
+| [183306](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-183306) | 21:33 | no | Early Step 11 probe (development build) |
+| [190520](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-190520) | 22:05 | no | Case `n` (`noflinch`): FAIL — `dev spawn ChrBrw0_E` timed out in `Reserve` because `LoadChara` was not called before `RegistChara`; fixed in `CombatAudit.cs` |
+| [193535](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-193535) | 22:35 | no | Direct `Run-Hidden.ps1` without `NOAH_SANDBOX_SEED=796719460`: `ma_0101_C_02_01` arrived `cleared=1` (0 hits registered) |
+| [194350](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-194350) | 22:43 | no | Case `n` (`interrupt,invul`, build `52DED2C78595`): 28 passed, 0 failed; `ai-react-drop` pinpointed `Blow` exiting in `UpdateMoveSpeedAnim` |
+| [195236](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-195236) | 22:52 | no | Case `n` (`interrupt,noflinch`, build `52DED2C78595`): 33 passed, 0 failed; `ChrBrw0_E` spawned in 2 frames, `PlayActInfo` showed `gndend=1, emx=0` |
+| [200120](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-200120) | 23:01 | no | Full 5-part case `n` (build `A68FB5EB89BC`, old checker): 46 passed, 0 failed — independent raw-log audit caught uncapped ~450 FPS headless server aborting `Blow` in 4–6 ms (`rejoined` snapback `3.57 / 3.65` units); tightened `Assert-Reaction.ps1` rejected `200120` with 14 failures |
+| [201552](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-201552) | 23:15 | no | Full 5-part case `n` (build `3FAC078D5C92`, native 60 FPS server + Blow guard + tightened checker): FAIL, 47 passed, 1 failed — P2 `Blow` matched (`-3.63` vs `-3.60/-3.59`, `0.03–0.04` drift), P1 `standing` swing whiffed without retry (`ReactionSandbox.ps1` only retried `interrupt`) |
+| [202357](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-202357) | 23:23 | no | Full 5-part case `n` (build `3FAC078D5C92`, standing retry added): VERIFIED, 48 passed, 0 failed (`maxEndXDrift=0.04`, `maxDurDiff=27ms`, 21/21 controls) |
+| [203209](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-203209) | 23:32 | no | `-Cases i` regression (`3FAC078D5C92`): FAIL, 157 passed, 3 failed — 35 Wave-2 hits refused as `enemy_is_invulnerable` during `dev freeze on`, plus P2 bot slid off `ma_0101_C_03_01` platform |
+| [205548](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-205548) | 23:55 | no | `-Cases i` regression (`F37838E3F8E5`, after removing `ActionState.IsDisableHit()`): FAIL, 171 passed, 3 failed — proved Wave-2 spawn-in `mNoHitInterval` stayed frozen during test-only `dev freeze on` on server alone (34 refusals) and P2 again slid off `ma_0101_C_03_01` platform |
+| [211534](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-211534) | 00:15 | no | `-Cases i` regression (`F37838E3F8E5`, driver `ACB704F8F3F1`): 179 passed, 1 failed — 0 hit-validation failures across 2,056 hits, all forged packets refused, 11,932 targeting samples passed; only `Assert-Aim` `(return)` control missed due to 1 natural return sample |
+| [213315](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-213315) | 00:33 | no | `-Cases j` regression (`F37838E3F8E5`): 127 passed, 6 failed — pre-existing protection/timing non-occurrences and `dev_0001..0004` re-entry registration note; 0 Step 11 regressions |
+| [215348](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-215348) | 00:53 | no | `-Cases k` regression (`F37838E3F8E5`): **VERIFIED**, 70 passed, 0 failed |
+| [220302](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-220302) | 01:03 | no | `-Cases m` regression (`F37838E3F8E5`): **VERIFIED**, 30 passed, 0 failed |
+| [221020](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-221020) | 01:10 | no | `-Cases c` regression (`F37838E3F8E5`): FAIL, 64 passed, 1 failed — caught killing-blow bug where `SuppressLocalReaction` stripped `ReactionData` on P1's fatal hit against stunned `ge_0101_C_16`, skipping `OnDead` and triggering a 1-frame remake + double coin drop; fixed in `ServerHits.cs` |
+| [221739](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-221739) | 01:17 | no | `-Cases c` regression (`FA20A1E2A962`, after killing-blow fix): **VERIFIED**, 81 passed, 0 failed |
+| [222245](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-222245) | 01:22 | no | Full 5-part case `n`, closing run (`FA20A1E2A962`): **VERIFIED**, 48 passed, 0 failed (21/21 negative controls, 0 errors/exceptions) |
+
+#### Not verified (step 11)
+
+- Resistant boss reactions and boss stun resistance (step 13).
+- Enemy guard reactions (`OnGuardReaction` / guard break): Packet 31 kind 2 and server guard resolution are implemented, but no guarding enemy was exercised in `ma_0101_C_02_01`.
+- Flinch, knockback, and stun transitions spanning shared pauses, safety holds, or personal menus (beyond `EnemyPuppet.ClearStale` discarding stale queued reactions after a personal menu).
+- Reactions triggered by environmental traps or enemy-to-enemy hits (only player and Lilliput hits were exercised).
+- Downed-player hurt and revival animations (v0.5.4-b), live re-entry mid-reaction (v0.5.5-b), and two-PC network latency / packet loss (v0.5.6-b).

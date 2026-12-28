@@ -110,11 +110,12 @@ internal static class AiAudit
             CombatAudit.Note("ai-fps", $"asked={w[3]} target={Application.targetFrameRate} vsync={QualitySettings.vSyncCount}");
             Say($"done ai fps {w[3]} target={Application.targetFrameRate}"); return;
         }
-        if (what == "swing" && w.Length is 5 or 6 && w[4] is "attacking" or "standing" && (w.Length == 5 || w[5] is "left" or "right"))
+        if (what == "swing" && w.Length is 5 or 6 && w[4] is "attacking" or "standing" or "interrupt" && (w.Length == 5 || w[5] is "left" or "right"))
         {
             if (Server) { Say("refused: ai swing is for a game"); return; }
             Watch(); if (Enemied(w[3]) == null) { Say("refused: ai swing: no such enemy"); return; }
-            swingAt = w[3]; swingMode = w[4]; swingUntil = Time.realtimeSinceStartup + 30; swingIdle = 0; swingStep = 0; swingLeft = 3;
+            swingAt = w[3]; swingMode = w[4]; swingUntil = Time.realtimeSinceStartup + 30; swingIdle = 0; swingStep = 0;
+            swingLeft = w[4] == "interrupt" ? 1 : 3;
             swingSide = w.Length == 6 ? (w[5] == "left" ? -1 : 1) : 0;
             Say("done ai swing " + w[3] + " " + w[4]); return;
         }
@@ -193,11 +194,19 @@ internal static class AiAudit
         var body = c.Character;
         bool busy = body.IsSkillAction(), thrown = body.IsReaction() || c.IsFreeze();
         if (busy || thrown) swingIdle = 0; else if (swingIdle == 0) swingIdle = now;
-        if (swingMode == "attacking" ? !busy || thrown : swingIdle == 0 || now - swingIdle < .8f) return;
+        if (swingMode is "attacking" or "interrupt" ? !busy || thrown : swingIdle == 0 || now - swingIdle < .8f) return;
         var me = Gm?.GetPlayerCtrl()?.Character;
         if (me == null) return;
         var at = c.transform.position;
         swingDir = swingSide != 0 ? -swingSide : me.transform.position.x >= at.x ? -1 : 1;
+        if (swingMode == "interrupt")
+        {
+            // Interrupt immediately while the enemy's attack is running: warp beside and strike with the fast 1st hit.
+            Gm.GetPlayerCtrl().Warp(new Vector3(at.x - swingDir * .9f, at.y, me.transform.position.z), false);
+            CombatAudit.Note("ai-swing", FormattableString.Invariant($"h={swingAt} gen={CombatAudit.GeneratorOf(c)} mode={swingMode} part=press hp={c.Parameter.GetHp()} busy={(busy ? 1 : 0)} x={at.x:F2} y={at.y:F2}"));
+            swingAside = true; QaInput.Hold(new Vector2(swingDir, 0), 0); swingStep = 1; swingNext = now + .05f;
+            return;
+        }
         // Out of reach and facing away for the combo's first two presses.
         // Where the room holds no enemy near: a press that reached one would take HP the third one needs.
         var others = new List<float>();
@@ -264,6 +273,46 @@ internal static class AiAudit
     }
     static void RanSkill(BattleCharaData __0, bool __result, string __state) { if (__state != null) CombatAudit.Note("ai-run", $"{__state} ran={(__result ? 1 : 0)} busyafter={(__0.Character?.IsSkillAction() == true ? 1 : 0)}"); }
 
+    static void ServerReacted(int __0, IntKey128 __1, byte __2, IntKey128 __3, bool __4, BattleCharaData __5)
+    {
+        try
+        {
+            var p = __5 != null ? __5.transform.position : Vector3.zero;
+            var body = __5?.Character;
+            var rb = __5?.GetComponent<Rigidbody2D>();
+            var asm = body?.ActionState;
+            var rd = __3.IsValid() ? GameDataManager.GetCurrent()?.BtlReactionData?.Find(__3) : null;
+            float brkAcc = 0f;
+            if (__5?.StatusEffect?.mAccumulatorList is { } accs)
+                foreach (var kv in accs)
+                    if (kv.Key.ToString().Contains("break", StringComparison.OrdinalIgnoreCase)) brkAcc = kv.Value.Accumulator;
+            string extra = "";
+            if (body != null)
+            {
+                var mv = body.mVelocity;
+                var rv = rb != null ? rb.velocity : Vector2.zero;
+                var pi = body.PlayActInfo;
+                float wp = __5.Parameter != null ? __5.Parameter.GetWeightPower() : -1f;
+                float lt = asm != null ? asm.mCurrentData.LoopTime : -1f;
+                int ex = asm != null && asm.mCurrentData.bExit ? 1 : 0;
+                extra = FormattableString.Invariant($" wp={wp:F2} mv={mv.x:F2},{mv.y:F2} rv={rv.x:F2},{rv.y:F2} g={(body.IsGround() ? 1 : 0)} lt={lt:F2} ex={ex} brkacc={brkAcc:F1} pt={pi.Type} rt={pi.ReactionTime:F2} at={pi.ActTime:F2} colend={(pi.bColHitEnd ? 1 : 0)} gndend={(pi.bGoundHitEnd ? 1 : 0)} htg0={pi.HitTimeGround:F2} emx={(pi.EnableMoveX ? 1 : 0)} emy={(pi.EnableMoveY ? 1 : 0)} amsx={pi.ActionMoveSpeedX:F2} amsy={pi.ActionMoveSpeedY:F2}");
+            }
+            if (rd != null)
+                extra += FormattableString.Invariant($" rcat={rd.Category} rmot={rd.MotionType} gx={rd.PowerGroundX:F2} gy={rd.PowerGroundY:F2} ax={rd.PowerAirX:F2} ay={rd.PowerAirY:F2} ht={rd.HitTime:F2} htg={rd.HitTimeGround:F2}");
+            CombatAudit.Note("srv-react", FormattableString.Invariant($"player={__0} gen={__1.ToString().Replace(' ', '_')} kind={__2} react={(__3.IsValid() ? __3.ToString().Replace(' ', '_') : "-")} interrupted={(__4 ? 1 : 0)} x={p.x:F2} y={p.y:F2} armor={__5?.Parameter?.GetArmor()} sa={(__5 != null && __5.BtlSkill.IsSuperArmor() ? 1 : 0)} lightnr={(__5 != null && __5.IsLightAtkNoReaction() ? 1 : 0)} stun={(__5?.StatusEffect?.IsStatusEffect(StatusEffectType.Stun) == true ? 1 : 0)}{extra}"));
+        }
+        catch (Exception e) { DriverLoop.Log("combat tick: ai: " + e.Message); }
+    }
+
+    static void ClientReacted(IntKey128 __0, byte __1, IntKey128 __2, byte __3, bool __4)
+    {
+        try
+        {
+            CombatAudit.Note("cli-react", $"gen={__0.ToString().Replace(' ', '_')} kind={__1} react={(__2.IsValid() ? __2.ToString().Replace(' ', '_') : "-")} attacker={__3} played={(__4 ? 1 : 0)}");
+        }
+        catch (Exception e) { DriverLoop.Log("combat tick: ai: " + e.Message); }
+    }
+
     internal static void Late()
     {
         try { Swing(); } catch (Exception e) { DriverLoop.Log("combat tick: ai: " + e.Message); swingAt = null; }
@@ -321,11 +370,49 @@ internal static class AiAudit
             harmony.Patch(AccessTools.Method(steam, "Send"), prefix: Mine(nameof(Sending)));
         if (Server && Mod("ServerSlots") is { } slots && AccessTools.Method(slots, "EnemyScreen") is { } screen)
             harmony.Patch(screen, prefix: Mine(nameof(Seeing)));
+        if (Server && Mod("ServerSlots") is { } slotsR && AccessTools.Method(slotsR, "Reacted") is { } reacted)
+            harmony.Patch(reacted, prefix: Mine(nameof(ServerReacted)));
+        if (!Server && Mod("EnemyPuppet") is { } puppet && AccessTools.Method(puppet, "AppliedReaction") is { } applied)
+            harmony.Patch(applied, prefix: Mine(nameof(ClientReacted)));
         if (!Server) { said ??= new Said(); BepInEx.Logging.Logger.Listeners.Add(said); }
         if (!Server && Mod("NativeSkill") is { } native)
             harmony.Patch(AccessTools.Method(native, "Run"), prefix: Mine(nameof(Running)), postfix: Mine(nameof(RanSkill)));
+        // Crash-proof primitive-arg tracers for diagnosing early enemy reaction exits.
+        harmony.Patch(AccessTools.Method(typeof(ActionStateMachine), nameof(ActionStateMachine.UpdateAction)), prefix: Mine(nameof(AsmBefore)), postfix: Mine(nameof(AsmAfterUpdate)));
+        harmony.Patch(AccessTools.Method(typeof(ActionStateMachine), nameof(ActionStateMachine.CheckExitAction), new[] { typeof(float), typeof(bool), typeof(bool) }), prefix: Mine(nameof(AsmBefore)), postfix: Mine(nameof(AsmAfterCheckExit)));
+        harmony.Patch(AccessTools.Method(typeof(ActionStateMachine), nameof(ActionStateMachine.ChangeStateAction), new[] { typeof(int), typeof(bool) }), prefix: Mine(nameof(AsmBefore)), postfix: Mine(nameof(AsmAfterChangeState)));
+        harmony.Patch(AccessTools.Method(typeof(ActionStateMachine), nameof(ActionStateMachine.ExitAction), new[] { typeof(bool) }), prefix: Mine(nameof(AsmBefore)), postfix: Mine(nameof(AsmAfterExitBool)));
+        harmony.Patch(AccessTools.Method(typeof(CharacterBehaviour), nameof(CharacterBehaviour.UpdateMoveSpeedAnim), new[] { typeof(float) }), prefix: Mine(nameof(CbBefore)), postfix: Mine(nameof(CbAfterMoveAnim)));
         updates = thinkRan = thinkSkipped = actRan = actSkipped = 0; nextSecond = 0; until = 0; enemies.Clear();
         CombatAudit.Note("ai-setup", "on");
+    }
+
+    static bool IsEnemyAsm(ActionStateMachine asm, out BattleCharaData foe)
+    {
+        foe = null;
+        if (asm == null || Gm == null) return false;
+        foreach (var e in Gm.GetActiveList())
+            if (e.Value is { } c && c.BuildCharaType == BattleCharaData.CharaType.Enemy && c.Character?.ActionState?.Pointer == asm.Pointer) { foe = c; return true; }
+        return false;
+    }
+    static void AsmBefore(ActionStateMachine __instance, out bool __state) => __state = __instance != null && __instance.IsReaction();
+    static void AsmDrop(ActionStateMachine asm, bool was, string where)
+    {
+        if (!was || asm == null || asm.IsReaction()) return;
+        if (!IsEnemyAsm(asm, out var foe)) return;
+        var b = foe.Character;
+        var pi = b.PlayActInfo;
+        CombatAudit.Note("ai-react-drop", FormattableString.Invariant($"where={where} gen={CombatAudit.GeneratorOf(foe)} anim={b.AnimState?.mCurrentAnimData?.AnimData?.AnimName ?? "-"} ground={(b.IsGround() ? 1 : 0)} curtype={asm.mCurrentData.Data.ActionType} nexttype={asm.mNextData.Data.ActionType} ms={b.mMoveSpeed:F2} msv={b.mMoveSpeedValue:F2} mv={b.mVelocity.x:F2},{b.mVelocity.y:F2} pt={pi.Type} rt={pi.ReactionTime:F2} at={pi.ActTime:F2} colend={(pi.bColHitEnd ? 1 : 0)} gndend={(pi.bGoundHitEnd ? 1 : 0)} htg0={pi.HitTimeGround:F2} emx={(pi.EnableMoveX ? 1 : 0)} emy={(pi.EnableMoveY ? 1 : 0)} amsx={pi.ActionMoveSpeedX:F2} amsy={pi.ActionMoveSpeedY:F2}"));
+    }
+    static void AsmAfterUpdate(ActionStateMachine __instance, bool __state) => AsmDrop(__instance, __state, "UpdateAction");
+    static void AsmAfterCheckExit(ActionStateMachine __instance, bool __state) => AsmDrop(__instance, __state, "CheckExitAction");
+    static void AsmAfterChangeState(ActionStateMachine __instance, bool __state) => AsmDrop(__instance, __state, "ChangeStateAction");
+    static void AsmAfterExitBool(ActionStateMachine __instance, bool __state) => AsmDrop(__instance, __state, "ExitActionBool");
+    static void CbBefore(CharacterBehaviour __instance, out bool __state) => __state = __instance != null && __instance.IsReaction();
+    static void CbAfterMoveAnim(CharacterBehaviour __instance, bool __state)
+    {
+        if (!__state || __instance == null || __instance.IsReaction()) return;
+        AsmDrop(__instance.ActionState, true, "UpdateMoveSpeedAnim");
     }
 
     static Said said;

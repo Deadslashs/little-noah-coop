@@ -167,6 +167,22 @@ if ($parts -ccontains 'forge') {
     Stop-Fight
     $early = @(@(Lines-Of 'server' ' event=verdict ') | Select-Object -Skip $first)
     Check 'i: hits sent in the first moments after arriving are taken' (@($early -match ' refused=- type=hit ').Count -gt 0 -and !@($early -match ' refused=(player_not_in_room|from_another_room|unknown_attack) ').Count) "$($early.Count) verdicts, $(@($early -match ' refused=- type=hit ').Count) taken"
+    # ma_0101_C_03_01 has upper platforms: if a bot slid off to y=0 before hitting an enemy, place it beside one and fight briefly.
+    $alive0 = Hps 'server'
+    $needHelp = @('P1', 'P2' | Where-Object {
+        $mine0 = Lines-Of $_ ' event=sent .* forged=0 type=hit '
+        !@($mine0 | Where-Object { $_ -notmatch ' hit=0\.0 ' -and $_ -match ' attack=[1-9]' -and $alive0.ContainsKey((Value $_ 'gen')) }).Count -or
+        !@($mine0 | Where-Object { $_ -match ' attack=0 ' -and $_ -notmatch ' hit=0\.0 ' -and $alive0.ContainsKey((Value $_ 'gen')) }).Count
+    })
+    if ($needHelp.Count -gt 0 -and $alive0.Count -gt 0) {
+        $g0 = @($alive0.Keys)[0]
+        foreach ($w in $needHelp) {
+            $ch = @(Lines-Of $w " event=census .* gen=$([regex]::Escape($g0)) ")
+            if ($ch.Count) { [void](Dev $w "ai near $(Value $ch[-1] 'h') -1.2") }
+        }
+        Fight 8
+        Stop-Fight
+    }
     function Refusals([string]$who, [string]$why) {
         $slot = $who.Substring(1)
         $had = @(Traced-Of 'server' '^dev: hit refusedcount ').Count

@@ -126,6 +126,14 @@ namespace NoahCoop
                 Plugin.L.LogError("[server] This game copy has audio on. Run the server from its own copy (SpacewarTest\\New-ServerCopy.ps1). Quitting.");
                 Application.Quit();
             }
+            if (Application.isBatchMode)
+            {
+                // Headless -batchmode -nographics disables VSync, which otherwise spins Update at ~450 FPS (~7x FixedUpdate)
+                // and breaks CharacterBehaviour ground/Blow-reaction physics timing. Restore the game's native 60 FPS cadence.
+                QualitySettings.vSyncCount = 0;
+                Application.targetFrameRate = 60;
+                Say($"Batch frame rate set to native {Application.targetFrameRate} FPS (vSync={QualitySettings.vSyncCount})");
+            }
         }
 
         [HarmonyPrefix, HarmonyPatch(typeof(SaveSystemWindows), nameof(SaveSystemWindows.Awake))]
@@ -174,6 +182,7 @@ namespace NoahCoop
         {
             if (!Active) return;
             if (!checkedAudio) CheckAudio();
+            if (Application.isBatchMode && Application.targetFrameRate != 60) { QualitySettings.vSyncCount = 0; Application.targetFrameRate = 60; }
             if (MakingTemplate) { TemplateTick(); return; }   // Step 13: the template run does nothing else
             Heartbeat();
             if (StartupStopChoice()) return;   // Step 13 review: P1's stop before a world, decided by this server

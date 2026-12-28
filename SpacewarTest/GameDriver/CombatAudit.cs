@@ -756,7 +756,7 @@ internal static class CombatAudit
     }
 
     // ---- Spawn: the room's own generator, with a record of its own, as a wave's enemy has ----
-    sealed class Spawning { internal IntKey128 Id, Chara; internal int Number, Frames, Index; internal float Since; internal Vector2 At; }
+    sealed class Spawning { internal IntKey128 Id, Chara; internal int Number, Frames, Index; internal float Since; internal Vector2 At; internal bool NeedRegist; }
     static readonly List<Spawning> spawning = new();
     static int spawnCount;
 
@@ -848,33 +848,58 @@ internal static class CombatAudit
         // them pops nothing else.
         var wave = new IntKey128($"dev_wave_{spawnCount + 1:D4}");
         config.WaveList.Add(wave, new EnemyGenerator.WaveGroupData { WaveGroupId = wave, Data = config.WaveList[group].Data });
+        if (at > 0)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var id = new IntKey128($"dev_{++spawnCount:D4}");
+                gen.RegistChara(e1.Chara, e1.Ai);
+                GameMain.GetCurrent()?.GetCharaMng()?.LoadChara(e1.Chara, false);
+                if (!gm.RegistChara(e1.Chara)) pendingRegist.Add(e1.Chara);
+                var data = new EnemyGenerator.GenerateData { GenerateId = id };
+                data.Data = new EnemyGenerator.GenerateData.SpawnData { WaveGroupId = wave, PositionId = position, CharaId = e1.Chara, AiSetId = e1.Ai, bBoss = e1.Boss };
+                data.ParamHdl = gm.CreateParameter(e1.Chara, true, e1.Boss ? DifficultyEnemyType.Boss : DifficultyEnemyType.Enemy);
+                config.GenerateList.Add(id, data);
+                spawned[id] = cmd;
+            }
+            Say($"done register {at} {S(e1.Chara)} ai={S(e1.Ai)}");
+            return;
+        }
         for (int i = 0; i < count; i++)
         {
             var id = new IntKey128($"dev_{++spawnCount:D4}");
             gen.RegistChara(e1.Chara, e1.Ai);
-            gm.RegistChara(e1.Chara);   // one more pooled character of this kind, loading it if the room had none
+            GameMain.GetCurrent()?.GetCharaMng()?.LoadChara(e1.Chara, false);
+            bool need = !gm.RegistChara(e1.Chara);
             // What the room's setup makes for each of its records: the record and the enemy's parameters.
             var data = new EnemyGenerator.GenerateData { GenerateId = id };
             data.Data = new EnemyGenerator.GenerateData.SpawnData { WaveGroupId = wave, PositionId = position, CharaId = e1.Chara, AiSetId = e1.Ai, bBoss = e1.Boss };
             data.ParamHdl = gm.CreateParameter(e1.Chara, true, e1.Boss ? DifficultyEnemyType.Boss : DifficultyEnemyType.Enemy);
             config.GenerateList.Add(id, data);
             spawned[id] = cmd;
-            if (at == 0) spawning.Add(new Spawning { Id = id, Chara = e1.Chara, Number = number, Index = i, Since = Time.realtimeSinceStartup,
+            spawning.Add(new Spawning { Id = id, Chara = e1.Chara, Number = number, Index = i, Since = Time.realtimeSinceStartup, NeedRegist = need,
                 At = w.Length == 6 ? new Vector2(x + i * .8f, y) : new Vector2(Inside(me.x + 3f + i * .8f), me.y + .5f) });
         }
-        if (at > 0) { Say($"done register {at} {S(e1.Chara)} ai={S(e1.Ai)}"); return; }
         gen.GenerateWaveGroup(wave);   // the game's own way of popping a wave
         Say($"started spawn {count} x {S(e1.Chara)} ai={S(e1.Ai)} prefab={e1.Prefab}");
     }
 
+    static readonly List<IntKey128> pendingRegist = new();
     static void SpawnTick()
     {
+        var cm = GameMain.GetCurrent()?.GetCharaMng();
+        if (pendingRegist.Count > 0 && Gm != null && cm != null)
+        {
+            for (int i = pendingRegist.Count - 1; i >= 0; i--)
+                if (!cm.IsLoading(pendingRegist[i]) && Gm.RegistChara(pendingRegist[i])) pendingRegist.RemoveAt(i);
+        }
         if (spawning.Count == 0) return;
         var gm = Gm; var gen = gm?.GetEnemyGenerator(); var list = gen?.mCurrentMapData?.ConfigData?.GenerateList;
         for (int i = spawning.Count - 1; i >= 0; i--)
         {
             var s = spawning[i];
             if (list == null || !list.ContainsKey(s.Id)) { spawning.RemoveAt(i); Say($"error: spawn {S(s.Id)}: the room changed"); continue; }
+            if (s.NeedRegist && cm != null && !cm.IsLoading(s.Chara) && gm.RegistChara(s.Chara)) s.NeedRegist = false;
             var d = list[s.Id];
             var c = d.CharaHdl is null ? null : Actors().FirstOrDefault(a => Key(a) == Key(d.CharaHdl));
             if (c != null)
@@ -1074,6 +1099,11 @@ internal static class CombatAudit
         if (fast && Time.timeScale == 1) Time.timeScale = 2;
         var data = TimeManager.GetCurrent()?.UpdateTimeData;
         if (data != null) charaTime += data.GetDeltaTime(TimeCategory.Chara);
+        // Test-only dev freeze stops TimeGroup.Window on the server alone; let newly spawned enemies' brief
+        // spawn-in mNoHitInterval still count down as on unfrozen clients so Wave 2 does not stay stuck invulnerable.
+        if (stopped is not null && Gm != null)
+            foreach (var c in Foes())
+                if (c.mNoHitInterval > 0f) c.UpdateNoHitInterval(Time.unscaledDeltaTime);
         SpawnTick();
         ClearTick();
         ArrivalTick();

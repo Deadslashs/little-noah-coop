@@ -1,0 +1,382 @@
+{
+  "build": {
+    "launcher": "2975B44867D1",
+    "noahCoop": "FA20A1E2A962",
+    "driver": "ACB704F8F3F1"
+  },
+  "requested": [
+    "n:interrupt",
+    "n:noflinch",
+    "n:invul",
+    "n:stun",
+    "n:hurt"
+  ],
+  "completed": [
+    "n:interrupt",
+    "n:invul",
+    "n:stun",
+    "n:hurt",
+    "n:noflinch"
+  ],
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "health": {},
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "FA20A1E2A962",
+      "NoahTestDriver.dll": "ACB704F8F3F1"
+    },
+    "P2": {
+      "NoahCoop.dll": "FA20A1E2A962",
+      "NoahTestDriver.dll": "ACB704F8F3F1"
+    },
+    "server": {
+      "NoahCoop.dll": "FA20A1E2A962",
+      "NoahTestDriver.dll": "ACB704F8F3F1"
+    }
+  },
+  "reactions": {
+    "interrupt": {
+      "passed": true,
+      "counts": {
+        "srvReacts": 5,
+        "p1Reacts": 3,
+        "p2Reacts": 2,
+        "p1Int": 1,
+        "p2Int": 1,
+        "kbP1": 3,
+        "kbP2": 2,
+        "blowP1": 1,
+        "blowP2": 1,
+        "maxDrift": 0.05,
+        "maxDurDiff": 33
+      },
+      "notes": [
+        "srvReacts=5 (P1=3, P2=2), interrupts=(P1=1, P2=1), matchedKB=(P1=3, P2=2), matchedBlow=(P1=1, P2=1), maxEndXDrift=0.05, maxDurDiff=33ms"
+      ],
+      "failures": []
+    },
+    "invul": {
+      "passed": true,
+      "counts": {
+        "refusedInvul": 2,
+        "acceptedDuring": 0,
+        "acceptedAfter": 2,
+        "reactAfter": 2
+      },
+      "notes": [
+        "gen=ge_0101_C_10 refusedInvul=2 acceptedDuring=0 acceptedAfter=2 reactAfter=2"
+      ],
+      "failures": []
+    },
+    "stun": {
+      "passed": true,
+      "counts": {
+        "srvBegins": 1,
+        "srvEnds": 1,
+        "matchedSpans": 1
+      },
+      "notes": [
+        "srvStunBegins=1 srvStunEnds=1 matchedSpans=1"
+      ],
+      "failures": []
+    },
+    "hurt": {
+      "passed": true,
+      "counts": {
+        "P1Hits": 1,
+        "P1SeenByP2": 4,
+        "P2Hits": 4,
+        "P2SeenByP1": 16
+      },
+      "notes": [
+        "P1Hits=1 P1AnimOnP2=4 P2Hits=4 P2AnimOnP1=16"
+      ],
+      "failures": []
+    },
+    "noflinch": {
+      "passed": true,
+      "counts": {
+        "frontHits": 5,
+        "frontNoReact": 5,
+        "backImpacts": 4,
+        "backForcedReacts": 4
+      },
+      "notes": [
+        "armored=dev_0001 frontHits=5 frontNoReact=5 backImpacts=4 backForcedReacts=4"
+      ],
+      "failures": []
+    }
+  },
+  "logs n": {
+    "P1": {
+      "lines": 271,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "P2": {
+      "lines": 351,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "server": {
+      "lines": 364,
+      "errors": 0,
+      "exceptions": 0
+    }
+  },
+  "findings": [],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 258748914, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "n: P1 takes starting Lilliputs on foot",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "n: P2 takes starting Lilliputs on foot",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "n: the server moves to ma_0101_C_02_01",
+      "passed": true,
+      "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+    },
+    {
+      "check": "n: P1 follows into stg_0101_n/ma_0101_C_02_01/0",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "n: P2 follows into stg_0101_n/ma_0101_C_02_01/0",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "n: room has one rat and is not cleared",
+      "passed": true,
+      "detail": "rat=ge_0101_C_10 dev: done thin killed=4 rats=1 cleared=0 kept=ge_0101_C_10"
+    },
+    {
+      "check": "n: interrupt: all reaction acceptance rules hold",
+      "passed": true,
+      "detail": "0 failures: "
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: P2 missing cli-react)",
+      "passed": true,
+      "detail": "cli-missing: P2 did not apply server reaction rct_A_S01 on ge_0101_C_10 at 1798496728788 (player=1); cli-missing: P2 did not apply server reaction rct_A_S01 on ge_0101_C_10 at 1798496785537 (player=1); cli-missing: P2 did not apply server reaction rct_A_S01 on ge_0101_C_10 at 1798496795197 (player=2); cli-missing: P2 did not apply server reaction rct_A_F01 on ge_0101_C_10 at 1798496815144 (player=1); cli-missing: P2 did not apply server reaction rct_A_F01 on ge_0101_C_10 at 1798496834924 (player=2)"
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: P1 missing ai-reaction)",
+      "passed": true,
+      "detail": "anim-missing: P1 had no ai-reaction begin on ge_0101_C_10 near 1798496728788 (player=1); anim-missing: P1 had no ai-reaction begin on ge_0101_C_10 near 1798496785537 (player=1); anim-missing: P1 had no ai-reaction begin on ge_0101_C_10 near 1798496795197 (player=2); anim-missing: P1 had no ai-reaction begin on ge_0101_C_10 near 1798496815144 (player=1); anim-missing: P1 had no ai-reaction begin on ge_0101_C_10 near 1798496834924 (player=2); kb-p1: no matched knockback >= 0.30 units from P1 (count=0); kb-p2: no matched knockback >= 0.30 units from P2 (count=0); blow-p1: no matched Blow launch >= 1.0 unit from P1 (count=0); blow-p2: no matched Blow launch >= 1.0 unit from P2 (count=0)"
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: unauthorized P2 reaction)",
+      "passed": true,
+      "detail": "unauthorized: P2 played enemy reaction on FAKE_99 at 9999999999999 with no server reaction"
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: flipped P2 knockback direction)",
+      "passed": true,
+      "detail": "kb-dir: P2 knockback direction (-5.00) disagreed with server (0.47) on ge_0101_C_10 at 1798496728788; kb-drift: P2 landed at -7.73 vs server -2.26 (drift 5.47) on ge_0101_C_10 at 1798496728788; kb-dir: P2 knockback direction (-6.96) disagreed with server (0.44) on ge_0101_C_10 at 1798496785537; kb-drift: P2 landed at -8.70 vs server -1.30 (drift 7.40) on ge_0101_C_10 at 1798496785537; kb-drift: P2 landed at -7.74 vs server -2.25 (drift 5.49) on ge_0101_C_10 at 1798496795197; kb-dir: P2 knockback direction (-10.36) disagreed with server (3.66) on ge_0101_C_10 at 1798496815144; kb-drift: P2 landed at -11.99 vs server 2.03 (drift 14.02) on ge_0101_C_10 at 1798496815144; kb-drift: P2 landed at -5.57 vs server -4.48 (drift 1.09) on ge_0101_C_10 at 1798496834924"
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: no P2 interruption)",
+      "passed": true,
+      "detail": "p2-interrupt: server had no P2 attack interruption"
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: P2 skill not cancelled on interrupt)",
+      "passed": true,
+      "detail": "interrupt-client: P2 did not interrupt enemy skill on ge_0101_C_10 near 1798496785537 (player=1); interrupt-client: P2 did not interrupt enemy skill on ge_0101_C_10 near 1798496795197 (player=2)"
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: server Blow exited early)",
+      "passed": true,
+      "detail": "react-dur: P1 duration 834ms vs server 4ms on ge_0101_C_10 (rct_A_F01) at 1798496815144; react-dur: P2 duration 834ms vs server 4ms on ge_0101_C_10 (rct_A_F01) at 1798496815144; blow-dur: server Blow rct_A_F01 lasted only 4ms on ge_0101_C_10 at 1798496815144; react-dur: P1 duration 835ms vs server 4ms on ge_0101_C_10 (rct_A_F01) at 1798496834924; react-dur: P2 duration 833ms vs server 4ms on ge_0101_C_10 (rct_A_F01) at 1798496834924; blow-dur: server Blow rct_A_F01 lasted only 4ms on ge_0101_C_10 at 1798496834924"
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: P2 Blow knockback missing)",
+      "passed": true,
+      "detail": "kb-dir: P2 knockback direction (0.00) disagreed with server (0.47) on ge_0101_C_10 at 1798496728788; kb-dir: P2 knockback direction (0.00) disagreed with server (0.44) on ge_0101_C_10 at 1798496785537; kb-dir: P2 knockback direction (0.00) disagreed with server (-0.44) on ge_0101_C_10 at 1798496795197; blow-kb: P2 Blow rct_A_F01 moved only 0.00 units on ge_0101_C_10 at 1798496815144; kb-dir: P2 knockback direction (0.00) disagreed with server (3.66) on ge_0101_C_10 at 1798496815144; kb-drift: P2 landed at -1.63 vs server 2.03 (drift 3.66) on ge_0101_C_10 at 1798496815144; blow-kb: P2 Blow rct_A_F01 moved only 0.00 units on ge_0101_C_10 at 1798496834924; kb-dir: P2 knockback direction (0.00) disagreed with server (-3.66) on ge_0101_C_10 at 1798496834924; kb-drift: P2 landed at -0.82 vs server -4.48 (drift 3.66) on ge_0101_C_10 at 1798496834924; kb-p1: no matched knockback >= 0.30 units from P1 (count=0); kb-p2: no matched knockback >= 0.30 units from P2 (count=0); blow-p1: no matched Blow launch >= 1.0 unit from P1 (count=0); blow-p2: no matched Blow launch >= 1.0 unit from P2 (count=0)"
+    },
+    {
+      "check": "n: server sets native brief invincibility on ge_0101_C_10",
+      "passed": true,
+      "detail": "dev: done hit nohit ge_0101_C_10 seconds=3.50 nohit=1 interval=3.50"
+    },
+    {
+      "check": "n: invul: all reaction acceptance rules hold",
+      "passed": true,
+      "detail": "0 failures: "
+    },
+    {
+      "check": "n: invul: negative control refused (invul: damage accepted during invul)",
+      "passed": true,
+      "detail": "invul-leaked: server accepted 1 hit(s) on ge_0101_C_10 during invulnerability window"
+    },
+    {
+      "check": "n: invul: negative control refused (invul: client reacted during invul)",
+      "passed": true,
+      "detail": "invul-react: P1 played 1 reaction(s) on ge_0101_C_10 during invulnerability window"
+    },
+    {
+      "check": "n: invul: negative control refused (invul: no refusal recorded during invul)",
+      "passed": true,
+      "detail": "invul-refuse: server did not refuse any hit with enemy_is_invulnerable on ge_0101_C_10 during [1798496850923..1798496853248]"
+    },
+    {
+      "check": "n: stun: all reaction acceptance rules hold",
+      "passed": true,
+      "detail": "0 failures: "
+    },
+    {
+      "check": "n: stun: negative control refused (stun: P2 missed stun begin)",
+      "passed": true,
+      "detail": "stun-client-begin: P2 did not enter Stun on ge_0101_C_10 near 1798496919942; stun-span: no complete server+P1+P2 stun span matched"
+    },
+    {
+      "check": "n: stun: negative control refused (stun: P1 missed stun end)",
+      "passed": true,
+      "detail": "stun-client-end: P1 did not exit Stun on ge_0101_C_10 near 1798496924846; stun-span: no complete server+P1+P2 stun span matched"
+    },
+    {
+      "check": "n: stun: negative control refused (stun: server attacked while stunned)",
+      "passed": true,
+      "detail": "stun-attack: server started 1 attack(s) on ge_0101_C_10 while stunned [1798496919942..1798496924846]"
+    },
+    {
+      "check": "n: hurt: all reaction acceptance rules hold",
+      "passed": true,
+      "detail": "0 failures: "
+    },
+    {
+      "check": "n: hurt: negative control refused (hurt: P2 missed P1 hurt animation)",
+      "passed": true,
+      "detail": "hurt-P1-partner-anim: P2 did not show P1's hurt animation (partner anim=reaction*)"
+    },
+    {
+      "check": "n: hurt: negative control refused (hurt: P1 missed P2 hurt animation)",
+      "passed": true,
+      "detail": "hurt-P2-partner-anim: P1 did not show P2's hurt animation (partner anim=reaction*)"
+    },
+    {
+      "check": "n: hurt: negative control refused (hurt: bystander also took damage)",
+      "passed": true,
+      "detail": "hurt-P1-watcher-hit: bystander P2 took 1 damage while testing P1's hurt"
+    },
+    {
+      "check": "n: Treacherous Gloves found in ItemData",
+      "passed": true,
+      "detail": "acc_1090"
+    },
+    {
+      "check": "n: found a spawnable armored enemy (Lv2+) in shipped tables",
+      "passed": true,
+      "detail": "candidates=8"
+    },
+    {
+      "check": "n: server spawns ChrBrw0_E",
+      "passed": true,
+      "detail": "dev: done spawn h=26.1 name=Pfb_ChrBrw0_E hp=175 at=3.00,5.03 state=Poped after 3 frames"
+    },
+    {
+      "check": "n: server spawned armored enemy ChrBrw0_E (dev_0001)",
+      "passed": true,
+      "detail": "enemies=2 gen=dev_0001"
+    },
+    {
+      "check": "n: P1 equips Treacherous Gloves (acc_1090)",
+      "passed": true,
+      "detail": "dev: done give accessory acc_1090 x1 before [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0] after [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=1 crystals=0] changed=True"
+    },
+    {
+      "check": "n: noflinch: all reaction acceptance rules hold",
+      "passed": true,
+      "detail": "0 failures: "
+    },
+    {
+      "check": "n: noflinch: negative control refused (noflinch: client reacted on front hit)",
+      "passed": true,
+      "detail": "noflinch-unauthorized: P1 played 1 reaction(s) on armored dev_0001 during front hits"
+    },
+    {
+      "check": "n: noflinch: negative control refused (noflinch: server reacted on front hit)",
+      "passed": true,
+      "detail": "noflinch-srv-reacted: server reacted 1 time(s) to front hit on armored enemy dev_0001"
+    },
+    {
+      "check": "n: noflinch: negative control refused (noflinch: Treacherous Gloves back attack did not force reaction)",
+      "passed": true,
+      "detail": "gloves-srv: server did not force a reaction on dev_0001 after Treacherous Gloves back attack"
+    },
+    {
+      "check": "n: noflinch: negative control refused (noflinch: P2 missed Treacherous Gloves forced reaction)",
+      "passed": true,
+      "detail": "gloves-client: P2 did not replay forced back-attack reaction on dev_0001 at 1798497020805 (cli=0 anim=1); gloves-client: P2 did not replay forced back-attack reaction on dev_0001 at 1798497022040 (cli=0 anim=1); gloves-client: P2 did not replay forced back-attack reaction on dev_0001 at 1798497023062 (cli=0 anim=1); gloves-client: P2 did not replay forced back-attack reaction on dev_0001 at 1798497024097 (cli=0 anim=1)"
+    },
+    {
+      "check": "n: the server moves to 2",
+      "passed": true,
+      "detail": "dev: done room key=2 map=ma_0101_alc_smn"
+    },
+    {
+      "check": "n: P1 follows into stg_0101_n/ma_0101_alc_smn/2",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_alc_smn/2; it is in stg_0101_n/ma_0101_alc_smn/2"
+    },
+    {
+      "check": "n: P2 follows into stg_0101_n/ma_0101_alc_smn/2",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_alc_smn/2; it is in stg_0101_n/ma_0101_alc_smn/2"
+    },
+    {
+      "check": "n: moved to a cleared room so hosting stops cleanly",
+      "passed": true,
+      "detail": "key=2"
+    },
+    {
+      "check": "n: no unhandled exception or error in P1's log",
+      "passed": true,
+      "detail": "271 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "n: P1's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "n: no unhandled exception or error in P2's log",
+      "passed": true,
+      "detail": "351 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "n: P2's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "n: no unhandled exception or error in server's log",
+      "passed": true,
+      "detail": "364 lines, 0 errors, 0 exception lines "
+    }
+  ]
+}

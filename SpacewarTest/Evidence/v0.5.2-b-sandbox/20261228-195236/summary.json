@@ -1,0 +1,260 @@
+{
+  "build": {
+    "launcher": "12B30A156028",
+    "noahCoop": "52DED2C78595",
+    "driver": "77801A0654CE"
+  },
+  "requested": [
+    "n:interrupt",
+    "n:noflinch"
+  ],
+  "completed": [
+    "n:interrupt",
+    "n:noflinch"
+  ],
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "health": {},
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "52DED2C78595",
+      "NoahTestDriver.dll": "77801A0654CE"
+    },
+    "P2": {
+      "NoahCoop.dll": "52DED2C78595",
+      "NoahTestDriver.dll": "77801A0654CE"
+    },
+    "server": {
+      "NoahCoop.dll": "52DED2C78595",
+      "NoahTestDriver.dll": "77801A0654CE"
+    }
+  },
+  "reactions": {
+    "interrupt": {
+      "passed": true,
+      "counts": {
+        "srvReacts": 4,
+        "p1Reacts": 2,
+        "p2Reacts": 2,
+        "p1Int": 1,
+        "p2Int": 1,
+        "kbP1": 1,
+        "kbP2": 1,
+        "maxDrift": 0.06
+      },
+      "notes": [
+        "srvReacts=4 (P1=2, P2=2), interrupts=(P1=1, P2=1), matchedKB=(P1=1, P2=1), maxEndXDrift=0.06"
+      ],
+      "failures": []
+    },
+    "noflinch": {
+      "passed": true,
+      "counts": {
+        "frontHits": 5,
+        "frontNoReact": 5,
+        "backImpacts": 4,
+        "backForcedReacts": 4
+      },
+      "notes": [
+        "armored=dev_0001 frontHits=5 frontNoReact=5 backImpacts=4 backForcedReacts=4"
+      ],
+      "failures": []
+    }
+  },
+  "logs n": {
+    "P1": {
+      "lines": 221,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "P2": {
+      "lines": 228,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "server": {
+      "lines": 295,
+      "errors": 0,
+      "exceptions": 0
+    }
+  },
+  "findings": [],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 670926498, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "n: P1 takes starting Lilliputs on foot",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "n: P2 takes starting Lilliputs on foot",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "n: the server moves to ma_0101_C_02_01",
+      "passed": true,
+      "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+    },
+    {
+      "check": "n: P1 follows into stg_0101_n/ma_0101_C_02_01/0",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "n: P2 follows into stg_0101_n/ma_0101_C_02_01/0",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "n: room has one rat and is not cleared",
+      "passed": true,
+      "detail": "rat=ge_0101_C_10 dev: done thin killed=4 rats=1 cleared=0 kept=ge_0101_C_10"
+    },
+    {
+      "check": "n: interrupt: all reaction acceptance rules hold",
+      "passed": true,
+      "detail": "0 failures: "
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: P2 missing cli-react)",
+      "passed": true,
+      "detail": "cli-missing: P2 did not apply server reaction rct_A_S01 on ge_0101_C_10 at 1798487747967 (player=1); cli-missing: P2 did not apply server reaction rct_A_S01 on ge_0101_C_10 at 1798487758133 (player=2); cli-missing: P2 did not apply server reaction rct_A_F01 on ge_0101_C_10 at 1798487770866 (player=1); cli-missing: P2 did not apply server reaction rct_A_F01 on ge_0101_C_10 at 1798487782043 (player=2)"
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: P1 missing ai-reaction)",
+      "passed": true,
+      "detail": "anim-missing: P1 had no ai-reaction begin on ge_0101_C_10 near 1798487747967 (player=1); anim-missing: P1 had no ai-reaction begin on ge_0101_C_10 near 1798487758133 (player=2); anim-missing: P1 had no ai-reaction begin on ge_0101_C_10 near 1798487770866 (player=1); anim-missing: P1 had no ai-reaction begin on ge_0101_C_10 near 1798487782043 (player=2); kb-p1: no matched knockback >= 0.30 units from P1 (count=0); kb-p2: no matched knockback >= 0.30 units from P2 (count=0)"
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: unauthorized P2 reaction)",
+      "passed": true,
+      "detail": "unauthorized: P2 played enemy reaction on FAKE_99 at 9999999999999 with no server reaction"
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: flipped P2 knockback direction)",
+      "passed": true,
+      "detail": "kb-dir: P2 knockback direction (-4.24) disagreed with server (0.40) on ge_0101_C_10 at 1798487747967; kb-drift: P2 landed at -7.35 vs server -2.71 (drift 4.64) on ge_0101_C_10 at 1798487747967; kb-drift: P2 landed at -5.82 vs server -4.21 (drift 1.61) on ge_0101_C_10 at 1798487758133; kb-drift: P2 landed at -10.24 vs server 0.26 (drift 10.50) on ge_0101_C_10 at 1798487770866; kb-drift: P2 landed at -10.61 vs server 0.59 (drift 11.20) on ge_0101_C_10 at 1798487782043"
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: no P2 interruption)",
+      "passed": true,
+      "detail": "p2-interrupt: server had no P2 attack interruption"
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: P2 skill not cancelled on interrupt)",
+      "passed": true,
+      "detail": "interrupt-client: P2 did not interrupt enemy skill on ge_0101_C_10 near 1798487747967 (player=1); interrupt-client: P2 did not interrupt enemy skill on ge_0101_C_10 near 1798487758133 (player=2)"
+    },
+    {
+      "check": "n: Treacherous Gloves found in ItemData",
+      "passed": true,
+      "detail": "acc_1090"
+    },
+    {
+      "check": "n: found a spawnable armored enemy (Lv2+) in shipped tables",
+      "passed": true,
+      "detail": "candidates=8"
+    },
+    {
+      "check": "n: server spawns ChrBrw0_E",
+      "passed": true,
+      "detail": "dev: done spawn h=26.1 name=Pfb_ChrBrw0_E hp=175 at=2.99,5.03 state=Poped after 2 frames"
+    },
+    {
+      "check": "n: server spawned armored enemy ChrBrw0_E (dev_0001)",
+      "passed": true,
+      "detail": "enemies=2 gen=dev_0001"
+    },
+    {
+      "check": "n: P1 equips Treacherous Gloves (acc_1090)",
+      "passed": true,
+      "detail": "dev: done give accessory acc_1090 x1 before [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0] after [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=1 crystals=0] changed=True"
+    },
+    {
+      "check": "n: noflinch: all reaction acceptance rules hold",
+      "passed": true,
+      "detail": "0 failures: "
+    },
+    {
+      "check": "n: noflinch: negative control refused (noflinch: client reacted on front hit)",
+      "passed": true,
+      "detail": "noflinch-unauthorized: P1 played 1 reaction(s) on armored dev_0001 during front hits"
+    },
+    {
+      "check": "n: noflinch: negative control refused (noflinch: server reacted on front hit)",
+      "passed": true,
+      "detail": "noflinch-srv-reacted: server reacted 1 time(s) to front hit on armored enemy dev_0001"
+    },
+    {
+      "check": "n: noflinch: negative control refused (noflinch: Treacherous Gloves back attack did not force reaction)",
+      "passed": true,
+      "detail": "gloves-srv: server did not force a reaction on dev_0001 after Treacherous Gloves back attack"
+    },
+    {
+      "check": "n: noflinch: negative control refused (noflinch: P2 missed Treacherous Gloves forced reaction)",
+      "passed": true,
+      "detail": "gloves-client: P2 did not replay forced back-attack reaction on dev_0001 at 1798487828723 (cli=0 anim=1); gloves-client: P2 did not replay forced back-attack reaction on dev_0001 at 1798487829983 (cli=0 anim=1); gloves-client: P2 did not replay forced back-attack reaction on dev_0001 at 1798487830832 (cli=0 anim=1); gloves-client: P2 did not replay forced back-attack reaction on dev_0001 at 1798487831848 (cli=0 anim=1)"
+    },
+    {
+      "check": "n: the server moves to 2",
+      "passed": true,
+      "detail": "dev: done room key=2 map=ma_0101_alc_smn"
+    },
+    {
+      "check": "n: P1 follows into stg_0101_n/ma_0101_alc_smn/2",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_alc_smn/2; it is in stg_0101_n/ma_0101_alc_smn/2"
+    },
+    {
+      "check": "n: P2 follows into stg_0101_n/ma_0101_alc_smn/2",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_alc_smn/2; it is in stg_0101_n/ma_0101_alc_smn/2"
+    },
+    {
+      "check": "n: moved to a cleared room so hosting stops cleanly",
+      "passed": true,
+      "detail": "key=2"
+    },
+    {
+      "check": "n: no unhandled exception or error in P1's log",
+      "passed": true,
+      "detail": "221 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "n: P1's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "n: no unhandled exception or error in P2's log",
+      "passed": true,
+      "detail": "228 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "n: P2's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "n: no unhandled exception or error in server's log",
+      "passed": true,
+      "detail": "295 lines, 0 errors, 0 exception lines "
+    }
+  ]
+}

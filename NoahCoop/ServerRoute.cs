@@ -715,6 +715,11 @@ namespace NoahCoop
                     if (buffer.AsSpan(4, 8).SequenceEqual(hello.AsSpan(4, 8))) EnemyPuppet.Receive(buffer, (int)size);
                     continue;
                 }
+                if (from == Target && size == EnemyPuppet.ReactionSize && buffer[0] == 78 && buffer[1] == 83 && buffer[2] == 1 && buffer[3] == 31)   // enemy reactions (v0.5.2-b step 11)
+                {
+                    if (buffer.AsSpan(4, 8).SequenceEqual(hello.AsSpan(4, 8))) EnemyPuppet.ReceiveReaction(buffer, (int)size);
+                    continue;
+                }
                 if (from == Target && size == 16 && buffer[0] == 78 && buffer[1] == 83 && buffer[2] == 1 && buffer[3] == 19)
                 {
                     if (buffer.AsSpan(4, 8).SequenceEqual(hello.AsSpan(4, 8))) ServerEncounters.Answered(BitConverter.ToUInt32(buffer, 12));

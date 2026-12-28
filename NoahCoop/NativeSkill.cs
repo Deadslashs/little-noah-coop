@@ -59,23 +59,35 @@ namespace NoahCoop
             return *(bool*)IL2CPP.il2cpp_object_unbox(result);
         }
 
-        // Cleanly aborts an outdated local skill on a puppet (e.g. after a personal menu while the server moved on),
-        // invoking the game's own BattleSkill.OnReaction and ResetData on the struct field in place.
-        internal static unsafe void Cancel(BattleCharaData c)
+        // Invokes only the game's own BattleSkill.OnReaction on the struct field in place, matching native UpdateHit.
+        internal static unsafe void OnReaction(BattleCharaData c)
         {
             EnsureField();
             if (onReaction == IntPtr.Zero)
             {
                 var cls = Il2CppClassPointerStore<BattleSkill>.NativeClassPtr;
                 onReaction = IL2CPP.il2cpp_class_get_method_from_name(cls, "OnReaction", 0);
-                resetData = IL2CPP.il2cpp_class_get_method_from_name(cls, "ResetData", 0);
-                if (onReaction == IntPtr.Zero || resetData == IntPtr.Zero)
-                    throw new InvalidOperationException("the game's BattleSkill.OnReaction or ResetData was not found");
+                if (onReaction == IntPtr.Zero)
+                    throw new InvalidOperationException("the game's BattleSkill.OnReaction was not found");
             }
             IntPtr error = IntPtr.Zero;
             IL2CPP.il2cpp_runtime_invoke(onReaction, c.Pointer + offset, null, ref error);
             Il2CppException.RaiseExceptionIfNecessary(error);
-            error = IntPtr.Zero;
+        }
+
+        // Cleanly aborts an outdated local skill on a puppet (e.g. after a personal menu while the server moved on),
+        // invoking the game's own BattleSkill.OnReaction and ResetData on the struct field in place.
+        internal static unsafe void Cancel(BattleCharaData c)
+        {
+            OnReaction(c);
+            if (resetData == IntPtr.Zero)
+            {
+                var cls = Il2CppClassPointerStore<BattleSkill>.NativeClassPtr;
+                resetData = IL2CPP.il2cpp_class_get_method_from_name(cls, "ResetData", 0);
+                if (resetData == IntPtr.Zero)
+                    throw new InvalidOperationException("the game's BattleSkill.ResetData was not found");
+            }
+            IntPtr error = IntPtr.Zero;
             IL2CPP.il2cpp_runtime_invoke(resetData, c.Pointer + offset, null, ref error);
             Il2CppException.RaiseExceptionIfNecessary(error);
         }

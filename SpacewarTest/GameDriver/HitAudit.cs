@@ -67,8 +67,61 @@ internal static class HitAudit
         else if (what == "traps") Traps();
         else if (what == "weaken" && w.Length is 4 or 5 && int.TryParse(w[3], out int low) && low > 0) Weaken(low, w.Length == 5 ? w[4] : null);
         else if (what == "refused") Refused();
+        else if (what == "armors") Armors();
+        else if (what == "stuns") Stuns();
+        else if (what == "nohit" && w.Length == 5 && float.TryParse(w[4], NumberStyles.Float, Inv, out float nhs) && nhs > 0 && nhs <= 15) NoHit(w[3], nhs);
         else if (what == "forge" && w.Length >= 5) Forge(w);
         else Say("refused: unknown command " + cmd);
+    }
+
+    static void NoHit(string gen, float seconds)
+    {
+        if (!Server) { Say("refused: no server here"); return; }
+        foreach (var c in Enemies())
+            if (Alive(c) && CombatAudit.GeneratorOf(c) == gen)
+            {
+                c.SetNoHitInterval(seconds);
+                CombatAudit.Force($"hit nohit {gen} {F(seconds)}", "ER");
+                Say($"done hit nohit {gen} seconds={F(seconds)} nohit={(c.IsNoHit() || c.mNoHitInterval > 0f ? 1 : 0)} interval={F(c.mNoHitInterval)}");
+                return;
+            }
+        Say("refused: no such enemy " + gen);
+    }
+
+    static void Stuns()
+    {
+        var db = GameDataManager.GetCurrent();
+        if (db?.BattleStatusEffectData?.Rows == null || db.StatusEffectSetData?.Rows == null) { Say("refused: the game's tables are not loaded"); return; }
+        var stunIds = new HashSet<string>();
+        foreach (var r in db.BattleStatusEffectData.Rows)
+            if (r != null && r.Type == StatusEffectType.Stun) { stunIds.Add(r.StatusId.ToString()); Say($"hit stunstatus id={S(r.StatusId)} time={F(r.Time)} sum={F(r.SumAccumulator)}"); }
+        var setIds = new HashSet<string>();
+        foreach (var s in db.StatusEffectSetData.Rows)
+            if (s != null && stunIds.Contains(s.StatusEffectId.ToString())) { setIds.Add(s.ID.ToString()); Say($"hit stunset id={S(s.ID)} status={S(s.StatusEffectId)} accum={F(s.Accumulator)}"); }
+        int n = 0;
+        if (db.BtlSkillEffectData?.Rows != null)
+            foreach (var e in db.BtlSkillEffectData.Rows)
+                if (e != null && setIds.Contains(e.StatusEffectSetId.ToString())) { n++; Say($"hit stuneffect id={S(e.ID)} set={S(e.StatusEffectSetId)} element={e.Element}"); }
+        Say($"done hit stuns {n}");
+    }
+
+    static void Armors()
+    {
+        var db = GameDataManager.GetCurrent();
+        if (db?.BtlCharaParamData?.Rows == null) { Say("refused: the game's tables are not loaded"); return; }
+        int n = 0;
+        foreach (var r in db.BtlCharaParamData.Rows)
+        {
+            if (r == null) continue;
+            string id = S(r.ID);
+            if (!id.EndsWith("_E", StringComparison.OrdinalIgnoreCase) && !id.EndsWith("_B", StringComparison.OrdinalIgnoreCase)) continue;
+            if (r.ArmorPower != BattleCharaData.ArmorPower.None || r.WeightPower > 0f)
+            {
+                n++;
+                Say($"hit armor chara={id} armor={r.ArmorPower} weight={F(r.WeightPower)} breakRate={F(r.BreakRate)} resistStun={F(r.ResistStun)} hp={r.Hp}");
+            }
+        }
+        Say($"done hit armors {n}");
     }
 
     static void Statuses()
@@ -162,7 +215,8 @@ internal static class HitAudit
     static IntKey128 Id(byte[] b, int at) => new() { Value0 = BitConverter.ToUInt64(b, at), Value1 = BitConverter.ToUInt64(b, at + 8) };
     static string Packet(byte[] b) => b[3] == 28
         ? $"type=attack counter={U(b, 12)} slot={b[16]} visit={U(b, 17)} attack={U(b, 21)} actor={b[25]} smn={S(Id(b, 26))} data={S(Id(b, 42))} idx={I(b, 58)} ax={F(BitConverter.ToSingle(b, 62))} ay={F(BitConverter.ToSingle(b, 66))} way={b[70]}"
-        : $"type=hit counter={U(b, 12)} slot={b[16]} visit={U(b, 17)} attack={U(b, 21)} hit={I(b, 25)}.{I(b, 29)} gen={S(Id(b, 33))} amount={I(b, 49)} element={b[53]} flags={b[54]}";
+        : $"type=hit counter={U(b, 12)} slot={b[16]} visit={U(b, 17)} attack={U(b, 21)} hit={I(b, 25)}.{I(b, 29)} gen={S(Id(b, 33))} amount={I(b, 49)} element={b[53]} flags={b[54]}"
+          + (b.Length >= 114 ? $" react={(Id(b, 55).IsValid() ? S(Id(b, 55)) : "-")} ap={b[87]} sw={b[88]} rflags={b[89]} stun={(Id(b, 98).IsValid() ? S(Id(b, 98)) : "-")}" : "");
 
     static void Sent(byte[] __0)
     {
@@ -387,13 +441,13 @@ internal static class HitAudit
             var batch = new Batch { Who = __instance, Hp = __instance.Parameter.GetHp() };
             var skill = __instance.BtlSkill;
             var body = __instance.Character;
-            string state = $"guard={(skill.IsGuard() ? 1 : 0)} invul={(skill.IsInvulnerable() ? 1 : 0)} nohit={(__instance.bNoHit ? 1 : 0)} bodynohit={(body != null && body.IsNoHit() ? 1 : 0)} autoguard={(__instance.bAutoGurad ? 1 : 0)} acting={(body != null && body.IsSkillAction() ? 1 : 0)}";
+            string state = $"guard={(skill.IsGuard() ? 1 : 0)} invul={(skill.IsInvulnerable() ? 1 : 0)} nohit={(__instance.bNoHit ? 1 : 0)} bodynohit={(body != null && body.IsNoHit() ? 1 : 0)} autoguard={(__instance.bAutoGurad ? 1 : 0)} acting={(body != null && body.IsSkillAction() ? 1 : 0)} armor={__instance.Parameter.GetArmor()} sa={(skill.IsSuperArmor() ? 1 : 0)} lightnr={(__instance.IsLightAtkNoReaction() ? 1 : 0)} nohitint={F(__instance.mNoHitInterval)}";
             foreach (var hit in data)
             {
                 if (hit == null) continue;
                 var a = hit.AttackChara;
                 var set = hit.StatusEffectSetData;
-                batch.Hits.Add($"from={Side(a)} attacker={(a == null ? "-" : H(a.Hdl))} attackerName={(a == null ? "-" : S(a.gameObject.name))} attackerType={hit.AttackCharaType} smn={(hit.SmnId.IsValid() ? S(hit.SmnId) : "-")} skill={H(hit.SkillHdl)} hit={H(hit.HitHdl)} idx={hit.SkillAtkIdx} value={F(hit.Value)} dtype={hit.DamageType} heal={(hit.bHealEffect ? 1 : 0)} element={hit.AtkElement} bullet={(hit.bBulletSkill ? 1 : 0)} passive={(hit.bPassiveSkill ? 1 : 0)} gimmick={(hit.bStageGimmick ? 1 : 0)} status={(set == null || !set.StatusEffectId.IsValid() ? "-" : S(set.StatusEffectId))} crit={(hit.bCritical ? 1 : 0)} part={(hit.PartId.IsValid() ? S(hit.PartId) : "-")} {state}");
+                batch.Hits.Add($"from={Side(a)} attacker={(a == null ? "-" : H(a.Hdl))} attackerName={(a == null ? "-" : S(a.gameObject.name))} attackerType={hit.AttackCharaType} smn={(hit.SmnId.IsValid() ? S(hit.SmnId) : "-")} skill={H(hit.SkillHdl)} hit={H(hit.HitHdl)} idx={hit.SkillAtkIdx} value={F(hit.Value)} dtype={hit.DamageType} heal={(hit.bHealEffect ? 1 : 0)} element={hit.AtkElement} bullet={(hit.bBulletSkill ? 1 : 0)} passive={(hit.bPassiveSkill ? 1 : 0)} gimmick={(hit.bStageGimmick ? 1 : 0)} status={(set == null || !set.StatusEffectId.IsValid() ? "-" : S(set.StatusEffectId))} crit={(hit.bCritical ? 1 : 0)} part={(hit.PartId.IsValid() ? S(hit.PartId) : "-")} react={(hit.ReactionData == null ? "-" : S(hit.ReactionData.ID))} ap={hit.ActionPower} sw={hit.SkillWeightType} back={(hit.bBackAttack ? 1 : 0)} wp={F(hit.ActionWeightPower)} brk={F(hit.BreakValue)} way={F(hit.Way.x)},{F(hit.Way.y)} {state}");
             }
             current = batch;
         }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game;
+using Game.Database;
 using GR;
 using HarmonyLib;
 using UnityEngine;
@@ -12,25 +13,41 @@ namespace NoahCoop
     // controller's routines are held, from the room's first frame and whether or not anything was heard. What the server
     // says they do is carried out with the game's own calls: place (drawn 100 ms behind), facing, stand/walk/run, the
     // warning mark, and each new skill through the game's own BattleSkill.RunSkill, so that its hits, shots and sounds
-    // are the game's. An action older than half a second is not started. A copy in its own flinch or freeze is left alone
-    // (step 11) and then joins the server's place again. The message forms are in ServerEnemyAi.cs.
+    // are the game's. An action older than half a second is not started.
+    // v0.5.2-b step 11 (D9): hit reactions, attack interruptions, knockback and stun are decided natively by the server
+    // and sent reliably (packet 31) and in packet 26 (bit 32 stun, bit 64 reacting); both clients replay the exact
+    // server-chosen ReactionParam / GuardReactionParam and keep stun synced with the server. The message forms are in
+    // ServerEnemyAi.cs and ServerHits.cs.
     internal static class EnemyPuppet
     {
+        internal const int ReactionSize = 88;
         const float Delay = .1f, Silent = .25f, TooOld = .5f;
         struct Place { internal float Sent; internal Vector2 At; internal byte Way, Move; }
+        struct PendingReaction
+        {
+            internal float Received;
+            internal byte Kind, Flags, Attacker, EnemyWay;
+            internal IntKey128 ReactionId;
+            internal Vector2 Way, PullPos;
+            internal float ActionWeightPower, WeightPower, EnemyX, EnemyY;
+        }
         sealed class Puppet
         {
             internal readonly List<Place> Places = new();
+            internal readonly Queue<PendingReaction> Reactions = new();
             internal float Heard, Age, AgeAt;
-            internal ushort Number, Done, StartedNumber; internal bool Known, Has, Running, LocalPaused, Follows, Own, Aim, Mark, Marked, Held;
+            internal ushort Number, Done, StartedNumber; internal bool Known, Has, Running, Stunned, ServerReacting, LocalPaused, Follows, Own, Aim, Mark, Marked, Held;
             internal IntKey128 Skill; internal byte Target; internal byte Way; internal readonly float[] At = new float[9];
         }
         static readonly Dictionary<IntKey128, Puppet> puppets = new();
-        static uint visit, heard, sent;
+        static readonly Dictionary<IntPtr, IntKey128> ptrToId = new();
+        static uint visit, heard, reactHeard, sent;
         static float offset, nextView, fault;
+        static IntKey128 cachedStunId;
+        static bool stunLookedUp;
 
         static void Say(string what) => Plugin.L.LogInfo("[enemies] " + what);
-        internal static void Forget() { puppets.Clear(); visit = 0; }
+        internal static void Forget() { puppets.Clear(); ptrToId.Clear(); visit = 0; }
 
         // This controller is this game's copy of the server's run. Never in solo play, the two-game mode or on the server.
         static bool Theirs(EnemyController controller)
@@ -56,7 +73,7 @@ namespace NoahCoop
             float time = BitConverter.ToSingle(b, 20), now = Time.realtimeSinceStartup;
             int count = BitConverter.ToUInt16(b, 24), at = 26;
             if (!float.IsFinite(time) || count > 64) return;
-            if (seen != visit) { puppets.Clear(); visit = seen; offset = now - time; }
+            if (seen != visit) { puppets.Clear(); ptrToId.Clear(); visit = seen; offset = now - time; }
             offset = Math.Min(offset + .001f, now - time);
             for (int i = 0; i < count; i++)
             {
@@ -77,6 +94,8 @@ namespace NoahCoop
                 p.Number = number;
                 p.Has = (flags & 1) != 0;
                 p.Running = (flags & 16) != 0;
+                p.Stunned = (flags & 32) != 0;
+                p.ServerReacting = (flags & 64) != 0;
                 if (!p.Has) continue;
                 p.Follows = (flags & 4) != 0; p.Own = (flags & 8) != 0;
                 p.Skill = ServerEnemies.Read(b, at); p.Target = b[at + 16]; p.Way = b[at + 17];
@@ -85,6 +104,39 @@ namespace NoahCoop
                 for (int k = 0; k < 9; k++) p.At[k] = BitConverter.ToSingle(b, at + 23 + 4 * k);
                 at += ServerSlots.ActionExtra;
             }
+        }
+
+        // v0.5.2-b step 11 (D9): server-chosen hit reaction or guard reaction (reliable packet 31).
+        internal static void ReceiveReaction(byte[] b, int size)
+        {
+            if (size != ReactionSize) return;
+            uint counter = BitConverter.ToUInt32(b, 12);
+            if (reactHeard != 0 && unchecked((int)(counter - reactHeard)) <= 0) return;
+            reactHeard = counter;
+            uint seen = BitConverter.ToUInt32(b, 16);
+            if (visit != 0 && seen != visit) return;
+            if (visit == 0) visit = seen;
+            var id = ServerEnemies.Read(b, 20);
+            var r = new PendingReaction
+            {
+                Received = Time.realtimeSinceStartup,
+                Kind = b[36],
+                ReactionId = ServerEnemies.Read(b, 37),
+                Way = new Vector2(BitConverter.ToSingle(b, 53), BitConverter.ToSingle(b, 57)),
+                PullPos = new Vector2(BitConverter.ToSingle(b, 61), BitConverter.ToSingle(b, 65)),
+                ActionWeightPower = BitConverter.ToSingle(b, 69),
+                WeightPower = BitConverter.ToSingle(b, 73),
+                EnemyX = BitConverter.ToSingle(b, 77),
+                EnemyY = BitConverter.ToSingle(b, 81),
+                Flags = b[85],
+                Attacker = b[86],
+                EnemyWay = b[87],
+            };
+            if (!float.IsFinite(r.EnemyX) || !float.IsFinite(r.EnemyY) || !float.IsFinite(r.Way.x) || !float.IsFinite(r.Way.y) ||
+                !float.IsFinite(r.PullPos.x) || !float.IsFinite(r.PullPos.y) || !float.IsFinite(r.ActionWeightPower) || !float.IsFinite(r.WeightPower)) return;
+            if (!puppets.TryGetValue(id, out var p)) puppets[id] = p = new Puppet();
+            while (p.Reactions.Count >= 8) p.Reactions.Dequeue();
+            p.Reactions.Enqueue(r);
         }
 
         // Every frame, after the game has moved everything.
@@ -115,11 +167,13 @@ namespace NoahCoop
             bool serverHold = PauseVote.Stands || HostDecision.Holds || LinkHold.Holding || LinkHold.Paused;
             bool localMenu = !serverHold && gm.mState.state == GameStateType.Menu && battleDt <= 0f;
             bool frozen = battleDt <= 0f || serverHold;
+            ptrToId.Clear();
             foreach (var row in controller.Enemies)
             {
                 var ai = row.Value?.TryCast<AiCompornent>();
                 var c = row.Value?.GetCharaData();
                 if (c?.Character == null || c.Parameter == null || c.IsDeath() || !records.TryGetValue(ServerEnemies.Key(c.Hdl), out var id)) continue;
+                ptrToId[c.Pointer] = id;
                 if (ai != null && ai.IsInCamera())
                 {
                     view.Add(id);
@@ -174,6 +228,152 @@ namespace NoahCoop
                 p.Done = p.Number;
                 Say(FormattableString.Invariant($"left out {p.Skill} of {id}: missed during personal menu"));
             }
+            while (p.Reactions.Count > 0 && now - p.Reactions.Peek().Received > TooOld)
+            {
+                var dropped = p.Reactions.Dequeue();
+                Say(FormattableString.Invariant($"left out reaction {dropped.ReactionId} of {id}: missed during personal menu"));
+            }
+        }
+
+        static IntKey128 StunId()
+        {
+            if (stunLookedUp) return cachedStunId;
+            var rows = GameDataManager.GetCurrent()?.BattleStatusEffectData?.Rows;
+            if (rows == null) return default;
+            foreach (var r in rows)
+                if (r != null && r.Type == StatusEffectType.Stun && r.StatusId.IsValid()) { cachedStunId = r.StatusId; break; }
+            stunLookedUp = true;
+            return cachedStunId;
+        }
+
+        static void SyncStun(BattleCharaData c, IntKey128 id, Puppet p)
+        {
+            var se = c.StatusEffect;
+            if (se == null) return;
+            bool localStun = se.IsStatusEffect(StatusEffectType.Stun);
+            if (p.Stunned && !localStun)
+            {
+                var sid = StunId();
+                if (sid.IsValid())
+                {
+                    var zero = new CharaStatus();
+                    se.AddStatusEffect(sid, ref zero);
+                }
+            }
+            else if (!p.Stunned && localStun)
+            {
+                var list = se.mStatusList;
+                if (list != null)
+                {
+                    var remove = new List<IntKey128>();
+                    foreach (var item in list)
+                        if (item.Value?.Data != null && item.Value.Data.Type == StatusEffectType.Stun) remove.Add(item.Key);
+                    foreach (var sid in remove) se.RemoveStatusEffect(sid);
+                }
+                else
+                {
+                    var sid = StunId();
+                    if (sid.IsValid()) se.RemoveStatusEffect(sid);
+                }
+            }
+        }
+
+        static void ApplyReaction(BattleCharaData c, IntKey128 id, Puppet p, PendingReaction r)
+        {
+            var body = c.Character;
+            if (body == null) return;
+            bool played = false;
+            if (r.Kind == 1)
+            {
+                var rdata = r.ReactionId.IsValid() ? GameDataManager.GetCurrent()?.BtlReactionData?.Find(r.ReactionId) : null;
+                if (rdata == null) { AppliedReaction(id, r.Kind, r.ReactionId, r.Attacker, false); return; }
+                if (body.IsSkillAction() || (r.Flags & 128) != 0)
+                {
+                    NativeSkill.OnReaction(c);
+                    p.StartedNumber = 0;
+                }
+                body.SetPosition(new Vector2(r.EnemyX, r.EnemyY));
+                var eway = (ActionWay)r.EnemyWay;
+                if (eway is ActionWay.Left or ActionWay.Right) body.SetWay(eway);
+                var rp = new CharacterBehaviour.ReactionParam
+                {
+                    ReactionData = rdata,
+                    Way = r.Way,
+                    PullPos = r.PullPos,
+                    ActionWeightPower = r.ActionWeightPower,
+                    WeightPower = r.WeightPower,
+                    bGuard = (r.Flags & 1) != 0,
+                    bDisableAction = (r.Flags & 2) != 0,
+                    bRotate = (r.Flags & 4) != 0,
+                    bLoopReaction = (r.Flags & 8) != 0,
+                    bNoHit = (r.Flags & 16) != 0,
+                    bFreezeHit = (r.Flags & 32) != 0,
+                    bBoss = (r.Flags & 64) != 0,
+                    bDead = false,
+                    bPlayerDeadBlow = false,
+                    AttachChara = null,
+                };
+                played = body.OnReaction(ref rp);
+                if (played)
+                {
+                    NativeSkill.OnReaction(c);
+                    c.StatusEffect?.OnReaction();
+                }
+                p.Held = true;
+            }
+            else if (r.Kind == 2)
+            {
+                var grp = new CharacterBehaviour.GuardReactionParam
+                {
+                    bSlow = (r.Flags & 1) != 0,
+                    bDisableSkillCancel = (r.Flags & 2) != 0,
+                    bFall = (r.Flags & 4) != 0,
+                    bKnockBack = (r.Flags & 8) != 0,
+                    Target = null,
+                };
+                played = body.OnGuardReaction(ref grp);
+                p.Held = true;
+            }
+            AppliedReaction(id, r.Kind, r.ReactionId, r.Attacker, played);
+        }
+
+        // For the test driver: every server-chosen reaction applied on a puppet.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void AppliedReaction(IntKey128 id, byte kind, IntKey128 reactionId, byte attacker, bool played) { }
+
+        // Step 11 (D9): replay server-chosen reactions in the game's own frame slot — after
+        // CharacterBehaviour.PreUpdateCharacter and before CharacterBehaviour.UpdateCharacter (ActionCtrl) —
+        // so Blow reactions launch identically to native solo play instead of triggering a frame-1 landing.
+        internal static void DrainReactions(BattleCharaData c)
+        {
+            if (ServerMode.Active || puppets.Count == 0 || c == null || c.IsDeath() || c.Character == null) return;
+            var gm = ProbeBehaviour.Manager;
+            if (gm == null || gm.WasCollected) return;
+            float battleDt = TimeManager.GetCurrent()?.UpdateTimeData?.GetDeltaTime(TimeCategory.Battle) ?? 0f;
+            bool serverHold = PauseVote.Stands || HostDecision.Holds || LinkHold.Holding || LinkHold.Paused;
+            if (battleDt <= 0f || serverHold || gm.mState.state == GameStateType.Menu) return;
+            if (!ptrToId.TryGetValue(c.Pointer, out var id))
+            {
+                var data = gm.GetEnemyGenerator()?.mCurrentMapData?.ConfigData;
+                if (data?.GenerateList == null) return;
+                long hdl = ServerEnemies.Key(c.Hdl);
+                bool found = false;
+                foreach (var row in data.GenerateList)
+                    if (row.Value?.CharaHdl is { } h && h.IsValid() && ServerEnemies.Key(h) == hdl) { id = row.Key; ptrToId[c.Pointer] = id; found = true; break; }
+                if (!found) return;
+            }
+            if (!puppets.TryGetValue(id, out var p) || p.Reactions.Count == 0) return;
+            float now = Time.realtimeSinceStartup;
+            while (p.Reactions.Count > 0)
+            {
+                var r = p.Reactions.Dequeue();
+                if (now - r.Received > TooOld)
+                {
+                    Say(FormattableString.Invariant($"left out reaction {r.ReactionId} of {id}: {now - r.Received:F2} s old"));
+                    continue;
+                }
+                ApplyReaction(c, id, p, r);
+            }
         }
 
         static void Drive(BattleCharaData c, AiCompornent ai, IntKey128 id, Puppet p, float now)
@@ -190,9 +390,8 @@ namespace NoahCoop
                 p.Marked = p.Mark;
                 if (p.Mark) player.CreateExclamationEffect(); else player.EndExclamationEffect();
             }
-            if (body.IsReaction() || c.IsFreeze()) { p.Held = true; return; }
-            // A knock of this game's can leave the copy stunned, and a stunned enemy starts nothing: it is left where it
-            // lies until the game's own stun ends, and an attack the server starts meanwhile is not forced on it.
+            SyncStun(c, id, p);
+            if (p.Reactions.Count > 0 || body.IsReaction() || c.IsFreeze()) { p.Held = true; return; }
             if (c.StatusEffect?.IsStatusEffect(StatusEffectType.Stun) == true)
             {
                 p.Held = true;

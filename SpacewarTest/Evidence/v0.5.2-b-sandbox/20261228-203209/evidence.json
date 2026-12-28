@@ -1,0 +1,1126 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-28T20:49:33.4736818Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "3FAC078D5C92233B5113E2DAB9E3B7D721CA3C592D141EAB59351FD9DDDE3BC7",
+    "noahCoopShort": "3FAC078D5C92",
+    "testDriverSha256": "E79903BCE0E5B1E6423FCD2D392BA3AB54F76FA7033B83B4429655E3266DD17C",
+    "testDriverShort": "E79903BCE0E5",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 28892,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-28T20:32:12.6828481Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 43204,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-28T20:32:26.3311810Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 69256,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-28T20:32:51.0382260Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 74104,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-203209\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-203209\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\98d7e5212c8447699de29cc8969f243a\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-203209\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-203209\\Watch\\server\"",
+        "startedUtc": "2026-12-28T20:33:32.0087469Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261228-203209 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Developer commands do nothing in normal hosting or without the opt-in file; opted in, one server and two games record a co-op fight, with everything forced marked in each record."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "2C0543437F5F",
+      "noahCoop": "3FAC078D5C92",
+      "driver": "E79903BCE0E5"
+    },
+    "requested": [
+      "i:fight",
+      "i:forge"
+    ],
+    "completed": [
+      "i:fight",
+      "i:forge"
+    ],
+    "saves": {
+      "before": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "53962A1FD655",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      }
+    },
+    "health": {},
+    "copies": {
+      "P1": {
+        "NoahCoop.dll": "3FAC078D5C92",
+        "NoahTestDriver.dll": "E79903BCE0E5"
+      },
+      "P2": {
+        "NoahCoop.dll": "3FAC078D5C92",
+        "NoahTestDriver.dll": "E79903BCE0E5"
+      },
+      "server": {
+        "NoahCoop.dll": "3FAC078D5C92",
+        "NoahTestDriver.dll": "E79903BCE0E5"
+      }
+    },
+    "hits": {
+      "fight": {
+        "counts": {
+          "ownChanges": 0,
+          "heals": 0,
+          "P1": {
+            "impacts": 901,
+            "killingImpacts": 30,
+            "clearedSkipped": 0,
+            "batchesByOrder": 7,
+            "normal": 323,
+            "projectile": 25,
+            "multi": 25,
+            "skill": 25,
+            "status": 75,
+            "lingering": 50,
+            "dot": 322,
+            "passive": 211,
+            "overkill": 10,
+            "combo": 63,
+            "kills": 12,
+            "unjoined": 0,
+            "identified": 348,
+            "accepted": 881
+          },
+          "P2": {
+            "impacts": 918,
+            "killingImpacts": 25,
+            "clearedSkipped": 0,
+            "batchesByOrder": 5,
+            "normal": 348,
+            "projectile": 46,
+            "multi": 37,
+            "skill": 16,
+            "status": 79,
+            "lingering": 61,
+            "dot": 325,
+            "passive": 212,
+            "overkill": 9,
+            "combo": 61,
+            "kills": 9,
+            "unjoined": 0,
+            "identified": 364,
+            "accepted": 901
+          },
+          "together": 756,
+          "inflight": 2,
+          "inflightBy": {
+            "P1": 1,
+            "P2": 1
+          },
+          "notAlive": 2
+        },
+        "failures": [
+          "refused: P1's hit counter 1312 was refused: enemy_is_invulnerable",
+          "refused: P1's hit counter 1313 was refused: enemy_is_invulnerable",
+          "refused: P1's hit counter 1314 was refused: enemy_is_invulnerable",
+          "refused: P1's hit counter 1317 was refused: enemy_is_invulnerable",
+          "refused: P1's hit counter 1318 was refused: enemy_is_invulnerable",
+          "refused: P1's hit counter 1321 was refused: enemy_is_invulnerable",
+          "refused: P2's hit counter 1322 was refused: enemy_is_invulnerable",
+          "refused: P2's hit counter 1325 was refused: enemy_is_invulnerable",
+          "refused: P2's hit counter 1326 was refused: enemy_is_invulnerable",
+          "refused: P1's hit counter 1322 was refused: enemy_is_invulnerable",
+          "refused: P1's hit counter 1323 was refused: enemy_is_invulnerable",
+          "refused: P2's hit counter 1329 was refused: enemy_is_invulnerable",
+          "refused: P1's hit counter 1328 was refused: enemy_is_invulnerable",
+          "refused: P1's hit counter 1329 was refused: enemy_is_invulnerable",
+          "refused: P1's hit counter 1330 was refused: enemy_is_invulnerable",
+          "refused: P1's hit counter 1332 was refused: enemy_is_invulnerable",
+          "refused: P1's hit counter 1335 was refused: enemy_is_invulnerable",
+          "refused: P2's hit counter 1332 was refused: enemy_is_invulnerable",
+          "refused: P1's hit counter 1338 was refused: enemy_is_invulnerable",
+          "refused: P1's hit counter 1341 was refused: enemy_is_invulnerable",
+          "refused: P2's hit counter 1335 was refused: enemy_is_invulnerable",
+          "refused: P2's hit counter 1338 was refused: enemy_is_invulnerable",
+          "refused: P2's hit counter 1341 was refused: enemy_is_invulnerable",
+          "refused: P2's hit counter 1342 was refused: enemy_is_invulnerable",
+          "refused: P2's hit counter 1343 was refused: enemy_is_invulnerable",
+          "refused: P1's hit counter 1344 was refused: enemy_is_invulnerable",
+          "refused: P1's hit counter 1345 was refused: enemy_is_invulnerable",
+          "refused: P1's hit counter 1348 was refused: enemy_is_invulnerable",
+          "refused: P1's hit counter 1351 was refused: enemy_is_invulnerable",
+          "refused: P2's hit counter 1348 was refused: enemy_is_invulnerable",
+          "refused: P2's hit counter 1351 was refused: enemy_is_invulnerable",
+          "refused: P2's hit counter 1352 was refused: enemy_is_invulnerable",
+          "refused: P2's hit counter 1355 was refused: enemy_is_invulnerable",
+          "refused: P2's hit counter 1356 was refused: enemy_is_invulnerable",
+          "refused: P2's hit counter 1357 was refused: enemy_is_invulnerable"
+        ]
+      },
+      "targets": {
+        "counts": {
+          "enemies": 21,
+          "samples": 13056,
+          "toP1": 34,
+          "toP2": 40,
+          "held": 1814,
+          "pullsP1": 72,
+          "pullsP2": 68,
+          "returnsP1": 1,
+          "returnsP2": 6,
+          "weakP1": 427,
+          "weakP2": 435,
+          "overP1": 45,
+          "overP2": 34,
+          "agedP1": 21,
+          "agedP2": 34,
+          "takeovers": 140,
+          "withheld": 35,
+          "goneDead": 0,
+          "goneAway": 0,
+          "gonePulled": 0,
+          "farPullsP1": 0,
+          "farPullsP2": 0,
+          "burnOnlyP1": 27,
+          "burnOnlyP2": 144,
+          "burnHeldP1": 31,
+          "burnHeldP2": 206,
+          "outburnP1": 2,
+          "outburnP2": 0,
+          "attacksP1": 0,
+          "attacksP2": 0,
+          "attacksAtP1": 0,
+          "attacksAtP2": 0
+        },
+        "notes": [
+          "from a hit to the enemy turning to the attacker (ms): min 0, middle 1, max 185 over 85",
+          "from the last hit to the enemy turning back to the nearer player (ms): min 3001, middle 3133, max 3991 over 7",
+          "from a target being gone to the other taken (ms): none",
+          "between two changes of one enemy by a pull (ms): min 1000, middle 2537, max 37343 over 134",
+          "attacks not facing the side their target stood on, by process and skill: none"
+        ],
+        "failures": []
+      },
+      "reusedRecords": {
+        "P1": 0,
+        "P2": 0
+      }
+    },
+    "logs i": {
+      "P1": {
+        "lines": 1401,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "P2": {
+        "lines": 1404,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "server": {
+        "lines": 561,
+        "errors": 0,
+        "exceptions": 0
+      }
+    },
+    "findings": [],
+    "checks": [
+      {
+        "check": "the forced seed is used exactly once and its patch removed",
+        "passed": true,
+        "detail": "seed: the run's seed is forced to 796719460 (drawn 307879039, use 1); seed: the patch is removed after 1 use"
+      },
+      {
+        "check": "i: P1 records its hits",
+        "passed": true,
+        "detail": "dev: done hit on"
+      },
+      {
+        "check": "i: P2 records its hits",
+        "passed": true,
+        "detail": "dev: done hit on"
+      },
+      {
+        "check": "i: server records its hits",
+        "passed": true,
+        "detail": "dev: done hit on"
+      },
+      {
+        "check": "i: P1's Noah is kept alive",
+        "passed": true,
+        "detail": "dev: done hit keep on"
+      },
+      {
+        "check": "i: P2's Noah is kept alive",
+        "passed": true,
+        "detail": "dev: done hit keep on"
+      },
+      {
+        "check": "i: P1 takes the starting Lilliputs on foot",
+        "passed": true,
+        "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+      },
+      {
+        "check": "i: P2 takes the starting Lilliputs on foot",
+        "passed": true,
+        "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+      },
+      {
+        "check": "i: P1 is given Arc0",
+        "passed": true,
+        "detail": "dev: done hit give sm_ChrArc0 slot=1 stock=4"
+      },
+      {
+        "check": "i: P1 is given Bma0",
+        "passed": true,
+        "detail": "dev: done hit give sm_ChrBma0 slot=1 stock=5"
+      },
+      {
+        "check": "i: P1 is given Png0",
+        "passed": true,
+        "detail": "dev: done hit give sm_ChrPng0 slot=1 stock=6"
+      },
+      {
+        "check": "i: P2 is given Arc0",
+        "passed": true,
+        "detail": "dev: done hit give sm_ChrArc0 slot=1 stock=4"
+      },
+      {
+        "check": "i: P2 is given Bma0",
+        "passed": true,
+        "detail": "dev: done hit give sm_ChrBma0 slot=1 stock=5"
+      },
+      {
+        "check": "i: P2 is given Png0",
+        "passed": true,
+        "detail": "dev: done hit give sm_ChrPng0 slot=1 stock=6"
+      },
+      {
+        "check": "i: the game has an accessory for Explode01",
+        "passed": true,
+        "detail": "acc_0390 acc_0391 acc_0392"
+      },
+      {
+        "check": "i: P1 gets Explode01 (acc_0392)",
+        "passed": true,
+        "detail": "dev: done give accessory acc_0392 x1 before [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0] after [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=1 crystals=0] changed=True"
+      },
+      {
+        "check": "i: P2 gets Explode01 (acc_0392)",
+        "passed": true,
+        "detail": "dev: done give accessory acc_0392 x1 before [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0] after [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=1 crystals=0] changed=True"
+      },
+      {
+        "check": "i: the game has an accessory for StatusEffectRateFire",
+        "passed": true,
+        "detail": "acc_0220 acc_0221 acc_0222"
+      },
+      {
+        "check": "i: P1 gets StatusEffectRateFire (acc_0222)",
+        "passed": true,
+        "detail": "dev: done give accessory acc_0222 x1 before [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=1 crystals=0] after [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=2 crystals=0] changed=True"
+      },
+      {
+        "check": "i: P2 gets StatusEffectRateFire (acc_0222)",
+        "passed": true,
+        "detail": "dev: done give accessory acc_0222 x1 before [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=1 crystals=0] after [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=2 crystals=0] changed=True"
+      },
+      {
+        "check": "i: P1 records its enemies' targets",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "i: P2 records its enemies' targets",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "i: server records its enemies' targets",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "i: the server moves to ma_0101_C_02_01",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "i: P1 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "i: P2 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "i: the server holds ma_0101_C_02_01 still",
+        "passed": true,
+        "detail": "dev: done freeze on"
+      },
+      {
+        "check": "i: ma_0101_C_02_01 has living enemies and is not cleared",
+        "passed": true,
+        "detail": "cleared=0 ge_0101_C_10=30000 ge_0101_C_11=30000 ge_0101_C_12=30000"
+      },
+      {
+        "check": "i: the server spawns 6 more enemies",
+        "passed": true,
+        "detail": "dev: done spawn h=35.1 name=Pfb_ChrRat0_E hp=20 at=4.59,5.03 state=Poped after 15 frames"
+      },
+      {
+        "check": "i: P1 has dev_0001 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0001 -3.00,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0001 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0001 -3.00,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0002 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0002 -1.80,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0002 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0002 -1.80,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0003 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0003 -0.60,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0003 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0003 -0.60,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0004 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0004 0.60,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0004 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0004 0.60,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0005 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0005 1.80,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0005 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0005 1.80,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0006 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0006 3.00,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0006 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0006 3.00,0.02"
+      },
+      {
+        "check": "i: P2's packets were held and sent on",
+        "passed": true,
+        "detail": "move: game me=P2 own=-1.550,0.025,Left other=-2.543,0.005,Left noahs=2 place=ma_0101_C_02_01/796719460 state=Main free=True delay=0.315 colliders=0 clip=stand otherclip=stand testkeys=0 dropped=0 delivered=3239"
+      },
+      {
+        "check": "i: the server spawns 6 more enemies",
+        "passed": true,
+        "detail": "dev: done spawn h=46.1 name=Pfb_ChrRat0_E hp=20 at=5.40,5.03 state=Poped after 25 frames"
+      },
+      {
+        "check": "i: P1 has dev_0007 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0007 -3.00,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0007 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0007 -3.00,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0008 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0008 -1.80,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0008 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0008 -1.80,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0009 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0009 -0.60,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0009 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0009 -0.60,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0010 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0010 0.60,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0010 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0010 0.60,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0011 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0011 1.80,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0011 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0011 1.80,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0012 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0012 3.00,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0012 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0012 3.00,0.02"
+      },
+      {
+        "check": "i: P1's packets were held and sent on",
+        "passed": true,
+        "detail": "move: game me=P1 own=-0.982,0.025,Left other=-1.325,0.005,Left noahs=2 place=ma_0101_C_02_01/796719460 state=Main free=True delay=0.318 colliders=0 clip=idling02 otherclip=idling02 testkeys=0 dropped=0 delivered=2862"
+      },
+      {
+        "check": "i: a hit of P1's on its way past the other's kill is refused",
+        "passed": true,
+        "detail": "1"
+      },
+      {
+        "check": "i: a hit of P2's on its way past the other's kill is refused",
+        "passed": true,
+        "detail": "1"
+      },
+      {
+        "check": "i: every hit of both players counted once on the server, and nothing else took HP",
+        "passed": false,
+        "detail": "35 failures; refused: P1's hit counter 1312 was refused: enemy_is_invulnerable; refused: P1's hit counter 1313 was refused: enemy_is_invulnerable; refused: P1's hit counter 1314 was refused: enemy_is_invulnerable; refused: P1's hit counter 1317 was refused: enemy_is_invulnerable; refused: P1's hit counter 1318 was refused: enemy_is_invulnerable; refused: P1's hit counter 1321 was refused: enemy_is_invulnerable"
+      },
+      {
+        "check": "i: the checker refuses an impact that was not told",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a second impact with damage on one hit",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a hit told that no impact made",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a hit that reached no verdict",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses one impact taken twice",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a wrong amount taken",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses another refusal",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a hit in a cleared room",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses HP gone by nothing recorded",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a hit of an attack never told",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses no projectile",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a hit with no attack that is neither tick nor passive",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a hit taken with another amount than its impact",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses HP before a hit not what was left",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses the players never on one enemy at once",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a hit naming another attack of the same player",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses an attack told with another Lilliput",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a hit of a skill nobody of its own cast",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a hit refused as not alive while the enemy lives",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses only its own kill before a late hit",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses nothing accepted",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: every enemy went for the player the rule gives",
+        "passed": true,
+        "detail": "0 failures; "
+      },
+      {
+        "check": "i: the target checker refuses an altered copy (data)",
+        "passed": true,
+        "detail": "no ai-aim line"
+      },
+      {
+        "check": "i: the target checker refuses an altered copy (nearest)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 still went for P1 205 ms after it was due to turn, at 1798490096341 (d1 3.073, d2 1.802)"
+      },
+      {
+        "check": "i: the target checker refuses an altered copy (hold)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 turned to P2 at 1798490096069, allowed: 1 (d1 2.427, d2 2.282)"
+      },
+      {
+        "check": "i: the target checker refuses an altered copy (pull)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 still went for P2 215 ms after it was due to turn, at 1798490111270 (d1 1.097, d2 1.26)"
+      },
+      {
+        "check": "i: the target checker refuses an altered copy (pull, amounts swapped)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 turned to P1 at 1798490111055, allowed: 2 (d1 1.598, d2 1.319)"
+      },
+      {
+        "check": "i: the target checker refuses an altered copy (pull, newest attacker)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 still went for P1 233 ms after it was due to turn, at 1798490113170 (d1 1.029, d2 2.796)"
+      },
+      {
+        "check": "i: the target checker refuses an altered copy (pull, without ticks)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 turned to P1 at 1798490129650, allowed: 2 (d1 3.157, d2 3.171)"
+      },
+      {
+        "check": "i: the target checker refuses an altered copy (return)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 still went for P2 219 ms after it was due to turn, at 1798490330504 (d1 0.116, d2 1.869)"
+      },
+      {
+        "check": "i: the target checker refuses an altered copy (takeover)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 turned to P2 at 1798490111385, allowed: 1 (d1 0.755, d2 0.948)"
+      },
+      {
+        "check": "i: the target checker refuses an altered copy (require)",
+        "passed": true,
+        "detail": "takeovers is 140, at least 1000000 is needed"
+      },
+      {
+        "check": "i: the server moves to ma_0101_C_03_01",
+        "passed": true,
+        "detail": "dev: done room key=3 map=ma_0101_C_03_01"
+      },
+      {
+        "check": "i: P1 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "i: P2 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "i: the server holds ma_0101_C_03_01 still",
+        "passed": true,
+        "detail": "dev: done freeze on"
+      },
+      {
+        "check": "i: ma_0101_C_03_01 has living enemies and is not cleared",
+        "passed": true,
+        "detail": "cleared=0 ge_0101_C_20=30000 ge_0101_C_21=30000 ge_0101_C_22=30000 ge_0101_C_23=30000"
+      },
+      {
+        "check": "i: hits sent in the first moments after arriving are taken",
+        "passed": true,
+        "detail": "115 verdicts, 63 taken"
+      },
+      {
+        "check": "i: there is a hit of P1's on a living enemy, and an attack of each player, to forge from",
+        "passed": true,
+        "detail": "utc=1798490703796 frame=44724 seq=9298 role=P1 event=sent at=stg_0101_n/ma_0101_C_03_01/3 k=1458 forged=0 type=hit counter=1459 slot=1 visit=3755335225 attack=268435959 hit=1493.0 gen=ge_0101_C_20 amount=12 element=1 flags=0 react=rct_A_F01 ap=1 sw=0 rflags=65 stun=- cleared=0"
+      },
+      {
+        "check": "i: there is a tick and an accessory hit of P1's to send again",
+        "passed": true,
+        "detail": "tick: utc=1798490709316 frame=45054 seq=9367 role=P1 event=sent at=stg_0101_n/ma_0101_C_03_01/3 k=1466 forged=0 type=hit counter=1467 slot=1 visit=3755335225 attack=0 hit=0.0 gen=ge_0101_C_20 amount=5 element=0 flags=0 react=- ap=0 sw=0 rflags=0 stun=- cleared=0; accessory: utc=1798490703912 frame=44731 seq=9310 role=P1 event=sent at=stg_0101_n/ma_0101_C_03_01/3 k=1460 forged=0 type=hit counter=1461 slot=1 visit=3755335225 attack=0 hit=1494.0 gen=ge_0101_C_20 amount=19 element=2 flags=0 react=rct_P_N01 ap=0 sw=1 rflags=65 stun=- cleared=0"
+      },
+      {
+        "check": "i: P1, the same hit packet again takes no HP and is refused as late",
+        "passed": true,
+        "detail": "1458 same; rose 1; before [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845] after [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845]"
+      },
+      {
+        "check": "i: P1's copies stay right after the same hit packet again",
+        "passed": true,
+        "detail": "P1 [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845] server [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845]"
+      },
+      {
+        "check": "i: P1, the same tick packet again takes no HP and is refused as late",
+        "passed": true,
+        "detail": "1466 same; rose 1; before [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845] after [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845]"
+      },
+      {
+        "check": "i: P1's copies stay right after the same tick packet again",
+        "passed": true,
+        "detail": "P1 [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845] server [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845]"
+      },
+      {
+        "check": "i: P1, the same attack packet again takes no HP and is refused as late",
+        "passed": true,
+        "detail": "1455 same; rose 1; before [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845] after [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845]"
+      },
+      {
+        "check": "i: P1's copies stay right after the same attack packet again",
+        "passed": true,
+        "detail": "P1 [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845] server [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845]"
+      },
+      {
+        "check": "i: P1, the same impact under a new counter takes no HP and is refused as repeat",
+        "passed": true,
+        "detail": "1458 new; rose 1; before [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845] after [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845]"
+      },
+      {
+        "check": "i: P1's copies stay right after the same impact under a new counter",
+        "passed": true,
+        "detail": "P1 [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845] server [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845]"
+      },
+      {
+        "check": "i: P1, the same accessory hit under a new counter takes no HP and is refused as repeat",
+        "passed": true,
+        "detail": "1460 new; rose 1; before [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845] after [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845]"
+      },
+      {
+        "check": "i: P1's copies stay right after the same accessory hit under a new counter",
+        "passed": true,
+        "detail": "P1 [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845] server [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845]"
+      },
+      {
+        "check": "i: P1, a hit of an attack nobody told takes no HP and is refused as unknown_attack",
+        "passed": true,
+        "detail": "1458 new attack=987654321 impact=901; rose 1; before [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845] after [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845]"
+      },
+      {
+        "check": "i: P1's copies stay right after a hit of an attack nobody told",
+        "passed": true,
+        "detail": "P1 [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845] server [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845]"
+      },
+      {
+        "check": "i: P1, a hit naming P2's attack takes no HP and is refused as unknown_attack",
+        "passed": true,
+        "detail": "1458 new attack=536871399 impact=902; rose 1; before [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845] after [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845]"
+      },
+      {
+        "check": "i: P1's copies stay right after a hit naming P2's attack",
+        "passed": true,
+        "detail": "P1 [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845] server [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845]"
+      },
+      {
+        "check": "i: P1, a hit for P2's character takes no HP and is refused as for_P2's_character",
+        "passed": true,
+        "detail": "1458 new slot=2 impact=903; rose 1; before [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845] after [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845]"
+      },
+      {
+        "check": "i: P1's copies stay right after a hit for P2's character",
+        "passed": true,
+        "detail": "P1 [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845] server [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845]"
+      },
+      {
+        "check": "i: there is a hit of P2's on a living enemy, and an attack of each player, to forge from",
+        "passed": false,
+        "detail": ""
+      },
+      {
+        "check": "i: there is a tick and an accessory hit of P2's to send again",
+        "passed": false,
+        "detail": "tick: utc=1798490288404 frame=18441 seq=6166 role=P2 event=sent at=stg_0101_n/ma_0101_C_02_01/0 k=1281 forged=0 type=hit counter=1282 slot=2 visit=3755335223 attack=0 hit=0.0 gen=ge_0101_C_10 amount=5 element=0 flags=0 react=- ap=0 sw=0 rflags=0 stun=- cleared=0; accessory: "
+      },
+      {
+        "check": "i: the server moves to ma_0101_C_04_01",
+        "passed": true,
+        "detail": "dev: done room map=ma_0101_C_04_01 (not a room of this stage: the game's map jump to its first door)"
+      },
+      {
+        "check": "i: P1 follows into ma_0101_C_04_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_04_01/ma_0101_C_04_01; it is in stg_0101_n/ma_0101_C_04_01/ma_0101_C_04_01"
+      },
+      {
+        "check": "i: P2 follows into ma_0101_C_04_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_04_01/ma_0101_C_04_01; it is in stg_0101_n/ma_0101_C_04_01/ma_0101_C_04_01"
+      },
+      {
+        "check": "i: the server holds ma_0101_C_04_01 still",
+        "passed": true,
+        "detail": "dev: done freeze on"
+      },
+      {
+        "check": "i: P1, a hit from the previous room takes no HP and is refused as from_another_room",
+        "passed": true,
+        "detail": "1458 new impact=905; rose 1; before [ge_0101_C_29=30000 ge_0101_C_30=30000 ge_0101_C_32=30000] after [ge_0101_C_29=30000 ge_0101_C_30=30000 ge_0101_C_32=30000]"
+      },
+      {
+        "check": "i: P1's copies stay right after a hit from the previous room",
+        "passed": true,
+        "detail": "P1 [ge_0101_C_29=30000 ge_0101_C_30=30000 ge_0101_C_32=30000] server [ge_0101_C_29=30000 ge_0101_C_30=30000 ge_0101_C_32=30000]"
+      },
+      {
+        "check": "i: the server moves to ma_0101_C_03_01",
+        "passed": true,
+        "detail": "dev: done room key=3 map=ma_0101_C_03_01"
+      },
+      {
+        "check": "i: P1 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "i: P2 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "i: the server holds ma_0101_C_03_01 still",
+        "passed": true,
+        "detail": "dev: done freeze on"
+      },
+      {
+        "check": "i: ma_0101_C_03_01 has living enemies and is not cleared",
+        "passed": true,
+        "detail": "cleared=0 ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845"
+      },
+      {
+        "check": "i: P1, a hit of the same room before it was left and entered again takes no HP and is refused as from_another_room",
+        "passed": true,
+        "detail": "1458 new impact=906; rose 1; before [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845] after [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845]"
+      },
+      {
+        "check": "i: P1's copies stay right after a hit of the same room before it was left and entered again",
+        "passed": true,
+        "detail": "P1 [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845] server [ge_0101_C_20=29756 ge_0101_C_21=29954 ge_0101_C_22=29925 ge_0101_C_23=29845]"
+      },
+      {
+        "check": "i: the server spawns 4 more enemies",
+        "passed": true,
+        "detail": "dev: done spawn h=59.1 name=Pfb_ChrRat0_E hp=20 at=5.40,0.52 state=Poped after 26 frames"
+      },
+      {
+        "check": "i: P1 has dev_0013 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0013 -3.00,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0013 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0013 -3.00,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0014 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0014 -1.80,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0014 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0014 -1.80,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0015 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0015 -0.60,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0015 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0015 -0.60,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0016 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0016 0.60,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0016 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0016 0.60,0.02"
+      },
+      {
+        "check": "i: an enemy P1 hit is dead before its late hit",
+        "passed": true,
+        "detail": "utc=1798490884364 frame=55492 seq=11024 role=P1 event=sent at=stg_0101_n/ma_0101_C_03_01/3 k=1501 forged=0 type=hit counter=1499 slot=1 visit=3755335229 attack=268435977 hit=1523.0 gen=ge_0101_C_22 amount=12 element=1 flags=0 react=rct_A_F01 ap=1 sw=0 rflags=73 stun=- cleared=0"
+      },
+      {
+        "check": "i: P1, a hit delayed past the kill takes no HP and is refused as enemy_not_alive",
+        "passed": true,
+        "detail": "1501 new impact=904; rose 1; before [ge_0101_C_23=1] after [ge_0101_C_23=1]"
+      },
+      {
+        "check": "i: P1's copies stay right after a hit delayed past the kill",
+        "passed": true,
+        "detail": "P1 [ge_0101_C_23=1] server [ge_0101_C_23=1]"
+      },
+      {
+        "check": "i: the server spawns 4 more enemies",
+        "passed": true,
+        "detail": "dev: done spawn h=63.1 name=Pfb_ChrRat0_E hp=20 at=5.40,0.52 state=Poped after 26 frames"
+      },
+      {
+        "check": "i: P1 has dev_0017 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0017 -3.00,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0017 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0017 -3.00,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0018 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0018 -1.80,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0018 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0018 -1.80,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0019 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0019 -0.60,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0019 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0019 -0.60,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0020 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0020 0.60,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0020 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0020 0.60,0.02"
+      },
+      {
+        "check": "i: an enemy P2 hit is dead before its late hit",
+        "passed": true,
+        "detail": "utc=1798490936609 frame=57119 seq=11068 role=P2 event=sent at=stg_0101_n/ma_0101_C_03_01/3 k=1423 forged=0 type=hit counter=1424 slot=2 visit=3755335229 attack=536871415 hit=1538.0 gen=dev_0018 amount=10 element=1 flags=0 react=rct_A_S01 ap=1 sw=0 rflags=73 stun=- cleared=0"
+      },
+      {
+        "check": "i: P2, a hit delayed past the kill takes no HP and is refused as enemy_not_alive",
+        "passed": true,
+        "detail": "1423 new impact=904; rose 1; before [dev_0017=1 ge_0101_C_23=1] after [dev_0017=1 ge_0101_C_23=1]"
+      },
+      {
+        "check": "i: P2's copies stay right after a hit delayed past the kill",
+        "passed": true,
+        "detail": "P2 [dev_0017=1 ge_0101_C_23=1] server [dev_0017=1 ge_0101_C_23=1]"
+      },
+      {
+        "check": "i: the server's room is cleared, so that the session can be stopped",
+        "passed": true,
+        "detail": "dev: done clear 6 enemies"
+      },
+      {
+        "check": "i: no unhandled exception or error in P1's log",
+        "passed": true,
+        "detail": "1401 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "i: P1's game refused no skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "i: no unhandled exception or error in P2's log",
+        "passed": true,
+        "detail": "1404 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "i: P2's game refused no skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "i: no unhandled exception or error in server's log",
+        "passed": true,
+        "detail": "561 lines, 0 errors, 0 exception lines "
+      }
+    ]
+  },
+  "failures": [
+    "i: every hit of both players counted once on the server, and nothing else took HP - 35 failures; refused: P1's hit counter 1312 was refused: enemy_is_invulnerable; refused: P1's hit counter 1313 was refused: enemy_is_invulnerable; refused: P1's hit counter 1314 was refused: enemy_is_invulnerable; refused: P1's hit counter 1317 was refused: enemy_is_invulnerable; refused: P1's hit counter 1318 was refused: enemy_is_invulnerable; refused: P1's hit counter 1321 was refused: enemy_is_invulnerable",
+    "i: there is a hit of P2's on a living enemy, and an attack of each player, to forge from - ",
+    "i: there is a tick and an accessory hit of P2's to send again - tick: utc=1798490288404 frame=18441 seq=6166 role=P2 event=sent at=stg_0101_n/ma_0101_C_02_01/0 k=1281 forged=0 type=hit counter=1282 slot=2 visit=3755335223 attack=0 hit=0.0 gen=ge_0101_C_10 amount=5 element=0 flags=0 react=- ap=0 sw=0 rflags=0 stun=- cleared=0; accessory: "
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, P2 let in by the server driver's stand-in, so without the driver on the server only P1 is in the world. A forced action is marked in the other processes by the test script, not by the mod."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-sandbox-bepinex.log",
+      "01-sandbox-driver-trace.log",
+      "01-sandbox-watchdog-status.txt",
+      "01-sandbox-watchdog.log",
+      "01-sandbox-watchdog.txt",
+      "combat-i-fight-P1.log",
+      "combat-i-fight-P2.log",
+      "combat-i-fight-server.log",
+      "combat-i-forge-P1.log",
+      "combat-i-forge-P2.log",
+      "combat-i-forge-server.log",
+      "combat-last-P1.log",
+      "combat-last-P2.log",
+      "combat-last-server.log",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "sandbox-p2-hang.log",
+      "sandbox-p2-mod.log",
+      "sandbox-p2-trace.log",
+      "saves.json",
+      "server-01-sandbox.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

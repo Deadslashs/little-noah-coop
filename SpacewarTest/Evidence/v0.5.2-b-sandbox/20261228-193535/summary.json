@@ -1,0 +1,252 @@
+{
+  "build": {
+    "launcher": "A91F9A71B154",
+    "noahCoop": "52DED2C78595",
+    "driver": "6BC9F99696B8"
+  },
+  "requested": [
+    "n:interrupt",
+    "n:invul",
+    "n:noflinch"
+  ],
+  "completed": [
+    "n:interrupt",
+    "n:invul",
+    "n:noflinch"
+  ],
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "health": {},
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "52DED2C78595",
+      "NoahTestDriver.dll": "6BC9F99696B8"
+    },
+    "P2": {
+      "NoahCoop.dll": "52DED2C78595",
+      "NoahTestDriver.dll": "6BC9F99696B8"
+    },
+    "server": {
+      "NoahCoop.dll": "52DED2C78595",
+      "NoahTestDriver.dll": "6BC9F99696B8"
+    }
+  },
+  "reactions": {
+    "interrupt": {
+      "passed": false,
+      "counts": {
+        "srvReacts": 0,
+        "p1Reacts": 0,
+        "p2Reacts": 0,
+        "p1Int": 0,
+        "p2Int": 0,
+        "kbP1": 0,
+        "kbP2": 0,
+        "maxDrift": 0.0
+      },
+      "notes": [
+        "srvReacts=0 (P1=0, P2=0), interrupts=(P1=0, P2=0), matchedKB=(P1=0, P2=0), maxEndXDrift=0.00"
+      ],
+      "failures": [
+        "p1-react: server had no P1-triggered hit reaction",
+        "p2-react: server had no P2-triggered hit reaction",
+        "p1-interrupt: server had no P1 attack interruption",
+        "p2-interrupt: server had no P2 attack interruption",
+        "kb-p1: no matched knockback >= 0.30 units from P1 (count=0)",
+        "kb-p2: no matched knockback >= 0.30 units from P2 (count=0)"
+      ]
+    },
+    "invul": {
+      "passed": false,
+      "counts": {
+        "refusedInvul": 0,
+        "acceptedDuring": 0,
+        "acceptedAfter": 0,
+        "reactAfter": 0
+      },
+      "notes": [
+        "gen=ge_0101_C_10 refusedInvul=0 acceptedDuring=0 acceptedAfter=0 reactAfter=0"
+      ],
+      "failures": [
+        "invul-refuse: server did not refuse any hit with enemy_is_invulnerable on ge_0101_C_10 during [1798486797764..1798486800114]",
+        "invul-resume: hits/reactions did not resume on ge_0101_C_10 after invulnerability expired (accepted=0 react=0)"
+      ]
+    }
+  },
+  "logs n": {
+    "P1": {
+      "lines": 209,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "P2": {
+      "lines": 216,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "server": {
+      "lines": 277,
+      "errors": 0,
+      "exceptions": 0
+    }
+  },
+  "findings": [],
+  "checks": [
+    {
+      "check": "n: P1 takes starting Lilliputs on foot",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "n: P2 takes starting Lilliputs on foot",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "n: the server moves to ma_0101_C_02_01",
+      "passed": true,
+      "detail": "dev: done room map=ma_0101_C_02_01 (not a room of this stage: the game's map jump to its first door)"
+    },
+    {
+      "check": "n: P1 follows into stg_0101_n/ma_0101_C_02_01/ma_0101_C_02_01",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/ma_0101_C_02_01; it is in stg_0101_n/ma_0101_C_02_01/ma_0101_C_02_01"
+    },
+    {
+      "check": "n: P2 follows into stg_0101_n/ma_0101_C_02_01/ma_0101_C_02_01",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/ma_0101_C_02_01; it is in stg_0101_n/ma_0101_C_02_01/ma_0101_C_02_01"
+    },
+    {
+      "check": "n: room has one rat and is not cleared",
+      "passed": true,
+      "detail": "rat=ge_0101_C_10 dev: done thin killed=4 rats=1 cleared=1 kept=ge_0101_C_10"
+    },
+    {
+      "check": "n: interrupt: all reaction acceptance rules hold",
+      "passed": false,
+      "detail": "6 failures: p1-react: server had no P1-triggered hit reaction; p2-react: server had no P2-triggered hit reaction; p1-interrupt: server had no P1 attack interruption; p2-interrupt: server had no P2 attack interruption"
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: P2 missing cli-react)",
+      "passed": false,
+      "detail": "p1-react: server had no P1-triggered hit reaction; p2-react: server had no P2-triggered hit reaction; p1-interrupt: server had no P1 attack interruption; p2-interrupt: server had no P2 attack interruption; kb-p1: no matched knockback >= 0.30 units from P1 (count=0); kb-p2: no matched knockback >= 0.30 units from P2 (count=0)"
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: P1 missing ai-reaction)",
+      "passed": false,
+      "detail": "p1-react: server had no P1-triggered hit reaction; p2-react: server had no P2-triggered hit reaction; p1-interrupt: server had no P1 attack interruption; p2-interrupt: server had no P2 attack interruption; kb-p1: no matched knockback >= 0.30 units from P1 (count=0); kb-p2: no matched knockback >= 0.30 units from P2 (count=0)"
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: unauthorized P2 reaction)",
+      "passed": true,
+      "detail": "p1-react: server had no P1-triggered hit reaction; p2-react: server had no P2-triggered hit reaction; p1-interrupt: server had no P1 attack interruption; p2-interrupt: server had no P2 attack interruption; kb-p1: no matched knockback >= 0.30 units from P1 (count=0); kb-p2: no matched knockback >= 0.30 units from P2 (count=0); unauthorized: P2 played enemy reaction on FAKE_99 at 9999999999999 with no server reaction"
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: flipped P2 knockback direction)",
+      "passed": false,
+      "detail": "p1-react: server had no P1-triggered hit reaction; p2-react: server had no P2-triggered hit reaction; p1-interrupt: server had no P1 attack interruption; p2-interrupt: server had no P2 attack interruption; kb-p1: no matched knockback >= 0.30 units from P1 (count=0); kb-p2: no matched knockback >= 0.30 units from P2 (count=0)"
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: no P2 interruption)",
+      "passed": true,
+      "detail": "p1-react: server had no P1-triggered hit reaction; p2-react: server had no P2-triggered hit reaction; p1-interrupt: server had no P1 attack interruption; p2-interrupt: server had no P2 attack interruption; kb-p1: no matched knockback >= 0.30 units from P1 (count=0); kb-p2: no matched knockback >= 0.30 units from P2 (count=0)"
+    },
+    {
+      "check": "n: interrupt: negative control refused (interrupt: P2 skill not cancelled on interrupt)",
+      "passed": false,
+      "detail": "p1-react: server had no P1-triggered hit reaction; p2-react: server had no P2-triggered hit reaction; p1-interrupt: server had no P1 attack interruption; p2-interrupt: server had no P2 attack interruption; kb-p1: no matched knockback >= 0.30 units from P1 (count=0); kb-p2: no matched knockback >= 0.30 units from P2 (count=0)"
+    },
+    {
+      "check": "n: server sets native brief invincibility on ge_0101_C_10",
+      "passed": true,
+      "detail": "dev: done hit nohit ge_0101_C_10 seconds=3.50 nohit=1 interval=3.50"
+    },
+    {
+      "check": "n: invul: all reaction acceptance rules hold",
+      "passed": false,
+      "detail": "2 failures: invul-refuse: server did not refuse any hit with enemy_is_invulnerable on ge_0101_C_10 during [1798486797764..1798486800114]; invul-resume: hits/reactions did not resume on ge_0101_C_10 after invulnerability expired (accepted=0 react=0)"
+    },
+    {
+      "check": "n: invul: negative control refused (invul: damage accepted during invul)",
+      "passed": true,
+      "detail": "invul-refuse: server did not refuse any hit with enemy_is_invulnerable on ge_0101_C_10 during [1798486797764..1798486800114]; invul-leaked: server accepted 1 hit(s) on ge_0101_C_10 during invulnerability window; invul-resume: hits/reactions did not resume on ge_0101_C_10 after invulnerability expired (accepted=0 react=0)"
+    },
+    {
+      "check": "n: invul: negative control refused (invul: client reacted during invul)",
+      "passed": true,
+      "detail": "invul-refuse: server did not refuse any hit with enemy_is_invulnerable on ge_0101_C_10 during [1798486797764..1798486800114]; invul-react: P1 played 1 reaction(s) on ge_0101_C_10 during invulnerability window; invul-resume: hits/reactions did not resume on ge_0101_C_10 after invulnerability expired (accepted=0 react=0)"
+    },
+    {
+      "check": "n: invul: negative control refused (invul: no refusal recorded during invul)",
+      "passed": true,
+      "detail": "invul-refuse: server did not refuse any hit with enemy_is_invulnerable on ge_0101_C_10 during [1798486797764..1798486800114]; invul-resume: hits/reactions did not resume on ge_0101_C_10 after invulnerability expired (accepted=0 react=0)"
+    },
+    {
+      "check": "n: Treacherous Gloves found in ItemData",
+      "passed": true,
+      "detail": "acc_1090"
+    },
+    {
+      "check": "n: found a native Init-wave armored enemy (Lv2+) and map in shipped tables",
+      "passed": false,
+      "detail": "chara= map="
+    },
+    {
+      "check": "n: the server moves to 1",
+      "passed": true,
+      "detail": "dev: done room key=1 map=ma_0101_A_cry_3"
+    },
+    {
+      "check": "n: P1 follows into stg_0101_n/ma_0101_A_cry_3/1",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_A_cry_3/1; it is in stg_0101_n/ma_0101_A_cry_3/1"
+    },
+    {
+      "check": "n: P2 follows into stg_0101_n/ma_0101_A_cry_3/1",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_A_cry_3/1; it is in stg_0101_n/ma_0101_A_cry_3/1"
+    },
+    {
+      "check": "n: moved to a cleared room so hosting stops cleanly",
+      "passed": true,
+      "detail": "key=1"
+    },
+    {
+      "check": "n: no unhandled exception or error in P1's log",
+      "passed": true,
+      "detail": "209 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "n: P1's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "n: no unhandled exception or error in P2's log",
+      "passed": true,
+      "detail": "216 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "n: P2's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "n: no unhandled exception or error in server's log",
+      "passed": true,
+      "detail": "277 lines, 0 errors, 0 exception lines "
+    }
+  ]
+}
