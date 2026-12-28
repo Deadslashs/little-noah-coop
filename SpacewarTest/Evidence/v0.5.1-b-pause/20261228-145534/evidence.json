@@ -1,0 +1,291 @@
+{
+  "schemaVersion": 1,
+  "step": "16",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S38",
+    "S39"
+  ],
+  "timestampUtc": "2026-12-28T15:02:08.1998440Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "0A1FF4B398FA17DE9B9A7EDA4D6E35CBABDF6C850052319E1710C6731FF60D70",
+    "noahCoopShort": "0A1FF4B398FA",
+    "testDriverSha256": "51AC8A6941D692193CFAEA7EEC7E08B5CE6B81FC9FB936536B79AB9F9A5ADFEF",
+    "testDriverShort": "51AC8A6941D6",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "watchdog-4:watchdog",
+      "server-5:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 71384,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-28T14:55:36.0266556Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 15652,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-28T14:55:51.1880012Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 76804,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-28T14:56:16.3575071Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-4",
+        "role": "watchdog",
+        "pid": 28892,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-145534\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-28T15:02:04.2594984Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-5",
+        "role": "server",
+        "pid": 53132,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-145534\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-145534\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\645e089fd14e46a29bfa5b72cbc72adc\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-145534\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-145534\\Watch\\server\"",
+        "startedUtc": "2026-12-28T15:02:04.5799980Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261228-145534 (LauncherHosting, step 16). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "The world stands still once everyone who takes part agrees, and goes on three seconds after everyone is ready. Own menus hold only their player. A player who waits or is lost has no vote. Safety pauses come first."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "A918BE01328B",
+      "noahCoop": "0A1FF4B398FA",
+      "driver": "51AC8A6941D6"
+    },
+    "checks": [
+      {
+        "check": "P1's own menu (Plus, town) holds only P1",
+        "passed": true,
+        "detail": "MainWindow+PlayerInfoMenu; P1 stood at 10.640,0.025, in P2's game at 10.640,0.005,Right; P2 walked 2.87; the server's world ran"
+      },
+      {
+        "check": "P2's own menu (Plus, town) holds only P2",
+        "passed": true,
+        "detail": "MainWindow+PlayerInfoMenu; P2 stood at 7.773,0.025, in P1's game at 7.773,0.005,Left; P1 walked 2.87; the server's world ran"
+      },
+      {
+        "check": "P1's own menu (SystemMenu, town) holds only P1",
+        "passed": true,
+        "detail": "SystemMenu; P1 stood at 13.507,0.025, in P2's game at 13.507,0.005,Right; P2 walked 2.87; the server's world ran"
+      },
+      {
+        "check": "P2's own menu (SystemMenu, town) holds only P2",
+        "passed": true,
+        "detail": "SystemMenu; P2 stood at 4.907,0.025, in P1's game at 4.907,0.005,Left; P1 walked 2.87; the server's world ran"
+      },
+      {
+        "check": "one player alone does not pause the other",
+        "passed": true,
+        "detail": "P2 walked 2.87 after P1 asked; P1 read 'You asked to pause. F2 takes it back.'; P2 read 'The host asks to pause. F2 pauses for both.'"
+      },
+      {
+        "check": "the request can be taken back",
+        "passed": true,
+        "detail": "The pause request was taken back."
+      },
+      {
+        "check": "both ask: the world and both games stand still",
+        "passed": true,
+        "detail": "after 0.2 s; pushing the sticks moved nobody"
+      },
+      {
+        "check": "the launcher says so",
+        "passed": true,
+        "detail": "Hosting slot server: ready - Shared pause: waiting for the players to go on (ready: nobody)"
+      },
+      {
+        "check": "closing the menu does not end the pause",
+        "passed": true,
+        "detail": "P1's game stands still again"
+      },
+      {
+        "check": "one player alone does not end the pause",
+        "passed": true,
+        "detail": "P1 read 'You are ready. Waiting for your friend. F2 takes it back.'; P2 read 'The host is ready. Press F2 when you are too.'"
+      },
+      {
+        "check": "a player stops the countdown",
+        "passed": true,
+        "detail": "Shared pause: the countdown stops; ready: P2, taking part: 2"
+      },
+      {
+        "check": "both ready: play goes on after three seconds",
+        "passed": true,
+        "detail": "3.00 s on the server; P1 walked 2.87 afterwards; P1 read 'Play goes on in 3... F2 stops it.'"
+      },
+      {
+        "check": "the co-op panel has the button too",
+        "passed": true,
+        "detail": "asked and taken back"
+      },
+      {
+        "check": "votes of the last question do not answer the next",
+        "passed": true,
+        "detail": "asked with number 724727929, now 724727930"
+      },
+      {
+        "check": "an older vote does not replace a newer one",
+        "passed": true,
+        "detail": "P2's earlier yes arrived after its no"
+      },
+      {
+        "check": "when the voter who was missing leaves, the other's word is enough",
+        "passed": true,
+        "detail": "Shared pause: all 1 who take part are ready; play goes on in 3 s"
+      },
+      {
+        "check": "a player alone pauses at once",
+        "passed": true,
+        "detail": "Shared pause: all 1 who take part want it"
+      },
+      {
+        "check": "a player who comes in during the pause has a say in ending it",
+        "passed": true,
+        "detail": "P2 came into the paused town and has not said yes"
+      },
+      {
+        "check": "a voter who leaves during the countdown does not stop it",
+        "passed": true,
+        "detail": "Shared pause: play goes on 3.0 s after everyone was ready"
+      },
+      {
+        "check": "players who come back to their pause end it themselves",
+        "passed": true,
+        "detail": "S11: a player is back after 4 s; the session is no longer empty"
+      },
+      {
+        "check": "a failed save comes before the players' pause",
+        "passed": true,
+        "detail": "P1 read 'Play pauses as soon as it can. First: the server could not save, and the host decides in the launcher.'"
+      },
+      {
+        "check": "nobody goes on while a failed save waits for the host",
+        "passed": true,
+        "detail": "P1 read 'Play cannot go on yet: the server could not save, and the host decides in the launcher.'"
+      },
+      {
+        "check": "a menu the server does not know is left to the host",
+        "passed": true,
+        "detail": "both players agreed, and nothing was pressed"
+      },
+      {
+        "check": "then the players' pause begins",
+        "passed": true,
+        "detail": "Shared pause: play stands still in /Town0001 (the game's system menu, its own pause)"
+      },
+      {
+        "check": "losing Steam changes neither the pause nor who is ready",
+        "passed": true,
+        "detail": "yes=1 hold="
+      },
+      {
+        "check": "without Steam both go on from their pause",
+        "passed": true,
+        "detail": "3.00 s after both were ready; the launcher: Hosting slot server: unavailable - Steam login lost: waiting for Steam to reconnect"
+      },
+      {
+        "check": "without Steam players pause, and stop the countdown",
+        "passed": true,
+        "detail": "Shared pause: play stands still in /Town0001 (the game's system menu, its own pause)"
+      },
+      {
+        "check": "Steam coming back changes neither the pause nor who is ready",
+        "passed": true,
+        "detail": "Steam: reconnected 21.2 s after the login was lost, without a restart (after 2 logon attempt(s)); new server ID: False"
+      },
+      {
+        "check": "losing Steam during the countdown does not stop it",
+        "passed": true,
+        "detail": "Steam was lost 2.0 s before play went on, 3.00 s after both were ready"
+      },
+      {
+        "check": "nobody lost a place to the outages",
+        "passed": true,
+        "detail": "link: server part1=True waiting1=False lost1=False kept1=True attached1=True part2=True waiting2=False lost2=False kept2=True attached2=True leader=1 connected=2 empty=False frozen=False state=Main dt=0.0015 runs=Battle+Player+Object+Chara+Effect+Map+Camera+HUD+Popup+Window ready=True left=none shared=Play yes=0 turn=724727954 hold= menus="
+      },
+      {
+        "check": "P1's own menu (Plus, run) holds only P1",
+        "passed": true,
+        "detail": "MainWindow+PlayerInfoMenu; P1 stood at -2.000,0.025, in P2's game at -2.000,0.005,Right; P2 walked 2.38; the server's world ran"
+      },
+      {
+        "check": "P1's own menu (Minus, run) holds only P1",
+        "passed": true,
+        "detail": "MapWindow; P1 stood at -2.000,0.025, in P2's game at -2.000,0.005,Right; P2 walked 2.87; the server's world ran"
+      }
+    ]
+  },
+  "failures": [
+    "Timed out after 12s waiting for the server: P2's link is lost, so P1's word is enough"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "The failed save was stood in for by its flag on the server, and the key by the reading of it inside the game. P1 leaving during a request is step 17."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-failure-bepinex.log",
+      "01-failure-driver-trace.log",
+      "01-failure-watchdog-status.txt",
+      "01-failure-watchdog.log",
+      "01-failure-watchdog.txt",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-failure.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

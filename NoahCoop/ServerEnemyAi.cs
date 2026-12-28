@@ -89,13 +89,36 @@ namespace NoahCoop
             return aim;
         }
 
+        // v0.5.2-b step 10 (S07, S17, S38, S39): combat time advances only while no safety
+        // or shared pause holds play, so damage pulls and running enemy attack ages do not
+        // expire during pauses, while staying 1:1 with wall-clock time during live play.
+        static double combatTime;
+        static float combatReal;
+        static int combatFrame = -1;
+        static float CombatTime()
+        {
+            int f = Time.frameCount;
+            if (f != combatFrame)
+            {
+                combatFrame = f;
+                float real = Time.realtimeSinceStartup;
+                if (combatReal > 0f && !ServerMode.CombatHeld)
+                {
+                    float step = real - combatReal;
+                    if (step > 0f && step < 1f) combatTime += step;
+                }
+                combatReal = real;
+            }
+            return (float)combatTime;
+        }
+
         // Whom this enemy goes for now.
         static Slot Choose(BattleCharaData enemy)
         {
-            float now = Time.realtimeSinceStartup, best = float.MaxValue, kept = float.MaxValue;
+            float now = Time.realtimeSinceStartup, cnow = CombatTime(), best = float.MaxValue, kept = float.MaxValue;
             var aim = AimOf(enemy);
             // One who may no longer be targeted loses what they dealt, at once.
-            aim.Hits.RemoveAll(h => now - h.At >= PullSeconds || !Eligible(slots[h.Player - 1], now));
+            aim.Hits.RemoveAll(h => cnow - h.At >= PullSeconds || !Eligible(slots[h.Player - 1], now));
             Slot nearest = null, held = null;
             foreach (var s in slots)
             {
@@ -115,7 +138,7 @@ namespace NoahCoop
                 {
                     int mine = held.Number == 1 ? one : two, theirs = held.Number == 1 ? two : one;
                     chosen = held;
-                    if (theirs > mine * (1 + LeadShare) && now - aim.TakenAt >= TakeoverSeconds) { chosen = slots[2 - held.Number]; aim.TakenAt = now; }
+                    if (theirs > mine * (1 + LeadShare) && cnow - aim.TakenAt >= TakeoverSeconds) { chosen = slots[2 - held.Number]; aim.TakenAt = cnow; }
                 }
             }
             aim.Held = chosen?.Number ?? 0;
@@ -126,7 +149,7 @@ namespace NoahCoop
         static void Pull(BattleCharaData enemy, Slot s, int amount)
         {
             float now = Time.realtimeSinceStartup;
-            if (amount > 0 && Eligible(s, now)) AimOf(enemy).Hits.Add((now, s.Number, amount));
+            if (amount > 0 && Eligible(s, now)) AimOf(enemy).Hits.Add((CombatTime(), s.Number, amount));
         }
 
         // The stand-ins' colliders lie on a layer no enemy searches (step 03): each takes the layer of the server Noah's
@@ -200,6 +223,7 @@ namespace NoahCoop
         static bool Routine(EnemyController controller)
         {
             if (!Deciding) return true;
+            if (ServerMode.CombatHeld) return false;
             Retarget(controller);
             if (!AnyEligible()) { Stand(controller); return false; }
             standing = false;
@@ -274,7 +298,7 @@ namespace NoahCoop
             {
                 var c = __instance.CharaData;
                 if (!Deciding || c?.Character == null || !recordOf.TryGetValue(c.Pointer, out var id)) return;
-                if (acts.TryGetValue(id, out var act) && act.Running && !c.Character.IsSkillAction()) { act.Running = false; act.Ended = Time.realtimeSinceStartup; }
+                if (acts.TryGetValue(id, out var act) && act.Running && !c.Character.IsSkillAction()) { act.Running = false; act.Ended = CombatTime(); }
             }
 
             // The new skill is seen at once; and an enemy that fled is noted before the controller removes it.
@@ -284,7 +308,7 @@ namespace NoahCoop
                 var c = __instance.CharaData;
                 if (!Deciding || c?.Character == null || !recordOf.TryGetValue(c.Pointer, out var id)) return;
                 aiOf[c.Pointer] = __instance;
-                Watch(id, c, Time.realtimeSinceStartup);
+                Watch(id, c, CombatTime());
                 if (__instance.IsEscape() && escaped.Add(id)) ServerMode.Log($"Enemies: {id} fled");
             }
         }
@@ -299,8 +323,11 @@ namespace NoahCoop
         }
 
         // Whether the enemy of this record ended by its own last action (it blew itself up), so each game's copy must run it.
-        static Act OwnEnd(IntKey128 id, float now) =>
-            acts.TryGetValue(id, out var act) && act.Own && (act.Running || now - act.Ended < ActionKept) ? act : null;
+        static Act OwnEnd(IntKey128 id, float now)
+        {
+            float cnow = CombatTime();
+            return acts.TryGetValue(id, out var act) && act.Own && (act.Running || cnow - act.Ended < ActionKept) ? act : null;
+        }
 
         internal static void EnemyScreen(ulong from, byte[] packet, int size)
         {
@@ -361,6 +388,7 @@ namespace NoahCoop
             if (gm.GetEnemyCtrl()?.Enemies is { } ais)
                 foreach (var row in ais)
                     if (row.Value?.TryCast<AiCompornent>() is { } ai && ai.CharaData != null) aiOf[ai.CharaData.Pointer] = ai;
+            float cnow = CombatTime();
             foreach (var row in data.GenerateList)
             {
                 var d = row.Value;
@@ -368,7 +396,7 @@ namespace NoahCoop
                 recordOf[c.Pointer] = row.Key;
                 if (c.IsDeath() || c.Parameter.GetHp() <= 0) continue;
                 alive.Add((row.Key, c));
-                Watch(row.Key, c, now);
+                Watch(row.Key, c, cnow);
             }
             nextActions += .05f;   // kept in step, so that the rate holds whatever the frame times are
             if (nextActions < now) nextActions = now + .05f;
@@ -382,7 +410,7 @@ namespace NoahCoop
                 e.AddRange(BitConverter.GetBytes(p.x)); e.AddRange(BitConverter.GetBytes(p.y));
                 e.Add((byte)c.Character.GetCharaWay()); e.Add((byte)c.Character.GetCmnState());
                 acts.TryGetValue(id, out var act);
-                bool say = act != null && (act.Running || now - act.Ended < ActionKept);
+                bool say = act != null && (act.Running || cnow - act.Ended < ActionKept);
                 bool mark = Mark(c);
                 e.Add((byte)((say ? 1 : 0) | (mark ? 2 : 0) | (say && act.Follows ? 4 : 0) | (say && act.Own ? 8 : 0)));
                 e.AddRange(BitConverter.GetBytes(act?.Number ?? 0));
@@ -390,7 +418,7 @@ namespace NoahCoop
                 {
                     ServerEnemies.Put(key, 0, act.Skill); e.AddRange(key);
                     e.Add(act.Target); e.Add(act.Way);
-                    e.AddRange(BitConverter.GetBytes(now - act.Started));
+                    e.AddRange(BitConverter.GetBytes(Math.Max(0f, cnow - act.Started)));
                     e.Add((byte)(act.Aim ? 1 : 0));
                     foreach (var v in act.At) e.AddRange(BitConverter.GetBytes(v));
                 }

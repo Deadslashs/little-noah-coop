@@ -281,6 +281,7 @@ namespace NoahCoop
             var r = Accept(s, packet, now, true, out string reason);
             if (r != null) r.Hit = r.Last;
             if (r == null) { Refuse(reason); return; }
+            if (ServerMode.CombatHeld) { Refuse("world is paused"); return; }
             Announced attack = null;
             if (number != 0 && !r.Attacks.TryGetValue(number, out attack)) { Refuse("unknown attack"); return; }
             var gm = Manager;

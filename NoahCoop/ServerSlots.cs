@@ -159,6 +159,7 @@ namespace NoahCoop
         internal static void Tick(bool hearing)
         {
             float now = Time.realtimeSinceStartup;
+            CombatTime();
             var gm = Manager;
             FollowRun(gm, now);
             bool town = !run && InTown(gm);

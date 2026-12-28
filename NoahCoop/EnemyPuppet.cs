@@ -110,6 +110,8 @@ namespace NoahCoop
                 if (row.Value?.CharaHdl is { } h && h.IsValid()) records[ServerEnemies.Key(h)] = row.Key;
             var view = new List<IntKey128>();
             var gauges = EnemyHpGaugeManager.GetInstance();
+            float battleDt = TimeManager.GetCurrent()?.UpdateTimeData?.GetDeltaTime(TimeCategory.Battle) ?? 0f;
+            bool frozen = battleDt <= 0f || PauseVote.Stands || HostDecision.Holds || LinkHold.Holding;
             foreach (var row in controller.Enemies)
             {
                 var ai = row.Value?.TryCast<AiCompornent>();
@@ -120,7 +122,7 @@ namespace NoahCoop
                     view.Add(id);
                     gauges?.ShowHpGauge(c);
                 }
-                if (puppets.TryGetValue(id, out var p)) Drive(c, ai, id, p, now);
+                if (!frozen && puppets.TryGetValue(id, out var p)) Drive(c, ai, id, p, now);
             }
             if (now >= nextView && PlayerLink.Active && !RouteLink.Cut && visit != 0)
             {

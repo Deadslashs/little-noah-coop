@@ -184,6 +184,7 @@ namespace NoahCoop
         // marks itself unavailable and presses nothing until the menu closes. In 250 logged server reports of
         // play held in a dungeon, no other menu was open during ordinary play, so every open menu counts.
         static string pausedMenu;
+        static bool knownPromptSeen;
 
         static string Text(TMPro.TMP_Text t)
         {
@@ -235,15 +236,32 @@ namespace NoahCoop
             return false;
         }
 
-        // S17 (v0.5.1-b step 20): whether a menu stops time is a setting of that menu in the game's data (MenuData.bDisableTimeStop); under
-        // the tutorial window the server's world ran on. So while an unknown menu is open the server stops the game's clocks itself,
-        // with the call the menu state uses. The windows' own clocks go on, so the menu can still close.
+        // S17 (v0.5.1-b step 20) & S07 (v0.5.2-b step 10): whether a menu stops time is a setting of that menu in the game's data (MenuData.bDisableTimeStop); under
+        // the tutorial window the server's world ran on, and during a failed-save retry SystemMenu must lift so Checkpoint can save.
+        // Stop the game's clocks directly with the call MenuState uses; windows' own clocks go on so menus and saves still finish.
         static Game.Core.Handle<TimeTag> menuClocks;   // compared with "is null" only: the game's own == reads both sides
+        static string clockHoldWhy;
         static void HoldClocks()
         {
-            if ((pausedMenu is not null) == (menuClocks is not null) || TimeManager.GetCurrent() is not { } clocks) return;
-            if (menuClocks is null) { menuClocks = clocks.Stop(TimeGroup.Window, 0); Say("Unknown menu: the world's clocks stand still"); }
-            else { clocks.SlowEnd(menuClocks, true); menuClocks = null; Say("Unknown menu: the world's clocks go on"); }
+            string want = pausedMenu != null ? "Unknown menu" : (savePaused || saveRetrying) ? "Failed save" : null;
+            if ((want != null) == (menuClocks is not null) || TimeManager.GetCurrent() is not { } clocks)
+            {
+                if (want != null && menuClocks is not null) clockHoldWhy = want;
+                return;
+            }
+            if (menuClocks is null)
+            {
+                menuClocks = clocks.Stop(TimeGroup.Window, 0);
+                clockHoldWhy = want;
+                Say($"{want}: the world's clocks stand still");
+            }
+            else
+            {
+                clocks.SlowEnd(menuClocks, true);
+                menuClocks = null;
+                Say($"{clockHoldWhy ?? "Unknown menu"}: the world's clocks go on");
+                clockHoldWhy = null;
+            }
         }
 
         static void ClosePrompts(GameManager gm, float now)
@@ -251,10 +269,9 @@ namespace NoahCoop
             if (!gm.IsGameStarted() || gm.mState.state != GameStateType.Menu)
             {
                 if (pausedMenu != null) Say($"The unknown menu closed; resuming ({pausedMenu})");
-                pausedMenu = null; menuSince = 0; promptMenu = IntPtr.Zero; return;
+                pausedMenu = null; knownPromptSeen = false; menuSince = 0; promptMenu = IntPtr.Zero; return;
             }
-            if (menuSince == 0) { menuSince = now; return; }
-            if (now - menuSince < 1) return;
+            if (menuSince == 0) menuSince = now;
             var open = new System.Collections.Generic.List<BaseMenu>();
             foreach (var m in UnityEngine.Object.FindObjectsOfType<BaseMenu>())
                 if (m != null && m.state != BaseMenu.State.Closed) open.Add(m);
@@ -274,6 +291,7 @@ namespace NoahCoop
             if (unknown.Count > 0)
             {
                 string ids = string.Join("; ", unknown);
+                knownPromptSeen = false;
                 if (pausedMenu != ids)
                 {
                     pausedMenu = ids;
@@ -283,6 +301,8 @@ namespace NoahCoop
                 return;
             }
             if (pausedMenu != null) { Say($"The unknown menu closed; resuming ({pausedMenu})"); pausedMenu = null; }
+            if (tutorial != null || notice != null || runEnd) knownPromptSeen = true;
+            if (now - menuSince < 1) return;
             // Step 10: the results screen after any run end, and the menu Give Up leaves open, are pressed through.
             if (runEnd) { PressRunEnd(open, now); return; }
             if (tutorial == null && notice == null)

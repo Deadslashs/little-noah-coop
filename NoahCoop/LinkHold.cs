@@ -49,15 +49,14 @@ namespace NoahCoop
                 if (!hold)
                 {
                     // Released while the menu is only on its way: it is closed once it stands open, not left to the player.
-                    if (Menu() is { } m && m.state == BaseMenu.State.Opened) { opened = false; GameMain.GetCurrent().GetMenuMng().Close(m.MenuId, false); }
-                    else if (now - askedAt > 2 && gm.mState.state == GameStateType.Main && !gm.GetStateTarget().IsReserve()) opened = false;   // it never came, or is closed already
+                    if (Menu() is { } m && m.state == BaseMenu.State.Opened) { opened = false; nextLook = 0; GameMain.GetCurrent().GetMenuMng().Close(m.MenuId, false); }
+                    else if (now - askedAt > 2 && gm.mState.state == GameStateType.Main && !gm.GetStateTarget().IsReserve()) { opened = false; nextLook = 0; }   // it never came, or is closed already
                     return;
                 }
                 if (on && now >= nextSay && !HostDecision.Speaks) { nextSay = now + 10; SteamLobby.Remind(text); }
                 if (now < nextLook || gm.IsLoading() || gm.mState.state != GameStateType.Main || !gm.IsFreePlay() || gm.IsEventState() || gm.GetStateTarget().IsReserve()) return;
-                nextLook = now + .1f;
                 if (!on && (RouteLink.InRun ? !PlayerLink.InServerRoom : stage.GetDungeonId().IsValid())) return;   // on its way to the others first
-                if (Menu() is not { } menu) return;
+                if (Menu() is not { } menu) { nextLook = now + .1f; return; }
                 gm.GetStateTarget().Reserve(new MenuTarget(menu.MenuId));
                 opened = true; askedAt = now; nextLook = now + 1;
             }

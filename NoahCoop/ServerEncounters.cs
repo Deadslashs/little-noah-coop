@@ -272,6 +272,7 @@ namespace NoahCoop
             if (kind is not (ServerEncounters.KindSwitch or ServerEncounters.KindSwitchSuper)) { Refuse("unknown trigger kind"); return; }
             if (!haveRoom || !room.Dungeon.IsValid()) { Refuse("not in a run room"); return; }
             if (!InRoom(s, now)) { Refuse("player not in room"); return; }
+            if (ServerMode.CombatHeld) { Refuse("world is paused"); return; }
             if (!RoomAddress.Read(packet.AsSpan(58)).SameRoom(room)) { Refuse("from another room"); return; }
 
             float x = BitConverter.ToSingle(packet, 18), y = BitConverter.ToSingle(packet, 22);

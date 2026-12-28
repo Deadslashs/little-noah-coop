@@ -1,0 +1,329 @@
+{
+  "build": {
+    "launcher": "A918BE01328B",
+    "noahCoop": "0A1FF4B398FA",
+    "driver": "51AC8A6941D6"
+  },
+  "requested": [
+    "m:personal",
+    "m:shared",
+    "m:unknown",
+    "m:failsave",
+    "m:solo-depart"
+  ],
+  "completed": [
+    "m:personal",
+    "m:shared",
+    "m:unknown",
+    "m:failsave",
+    "m:solo-depart"
+  ],
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "health": {},
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "0A1FF4B398FA",
+      "NoahTestDriver.dll": "51AC8A6941D6"
+    },
+    "P2": {
+      "NoahCoop.dll": "0A1FF4B398FA",
+      "NoahTestDriver.dll": "51AC8A6941D6"
+    },
+    "server": {
+      "NoahCoop.dll": "0A1FF4B398FA",
+      "NoahTestDriver.dll": "51AC8A6941D6"
+    }
+  },
+  "pause": {
+    "personal": {
+      "passed": true,
+      "counts": {
+        "aimDuring": 59,
+        "p2HitsDuring": 3,
+        "p1DmgDuring": 0,
+        "p1HitsAfter": 3,
+        "refusedSkills": 0,
+        "dups": 0
+      },
+      "failed": [],
+      "controls": {
+        "duplicate accepted hit": true,
+        "P1 not frozen in personal menu": true,
+        "P1 damaged while personal menu open": true,
+        "no P2 hits during personal menu": true,
+        "P1 stranded after personal menu": true
+      }
+    },
+    "shared": {
+      "passed": true,
+      "counts": {
+        "holdMs": 14394,
+        "actsHold": 0,
+        "accHold": 0,
+        "hpHold": 0,
+        "dmgHold": 0,
+        "rejPaused": 1,
+        "hitsAfter": 2,
+        "dups": 0
+      },
+      "failed": [],
+      "controls": {
+        "duplicate accepted hit": true,
+        "single ask paused world": true,
+        "client stayed running during shared pause": true,
+        "enemy attacked during shared pause": true,
+        "forged hit not refused during shared pause": true,
+        "damage pull expired during shared pause": true,
+        "puller was already closer after resume": true,
+        "no hits after shared pause resume": true
+      }
+    },
+    "unknown": {
+      "passed": true,
+      "counts": {
+        "detectMs": 25,
+        "actsHold": 0,
+        "accHold": 0,
+        "hpHold": 0,
+        "dmgHold": 0,
+        "rejPaused": 1,
+        "hitsAfter": 3,
+        "dups": 0
+      },
+      "failed": [],
+      "controls": {
+        "duplicate accepted hit": true,
+        "unknown detection slower than 1000 ms": true,
+        "server clocks ran under unknown window": true,
+        "enemy HP changed during unknown window": true,
+        "forged hit not refused during unknown window": true,
+        "client stayed stuck after unknown window closed": true
+      }
+    },
+    "failsave": {
+      "passed": true,
+      "counts": {
+        "retrySrv": 4,
+        "retryCli": 8,
+        "actsHold": 0,
+        "accHold": 0,
+        "hpHold": 0,
+        "dmgHold": 0,
+        "rejPaused": 1,
+        "hitsAfter": 4,
+        "dups": 0
+      },
+      "failed": [],
+      "controls": {
+        "duplicate accepted hit": true,
+        "server unfroze during failed-save retry": true,
+        "loaded P2 did not pause in failsave hold": true,
+        "player damaged during failsave hold or load": true,
+        "forged hit not refused during failsave hold": true,
+        "checkpoint not saved on resume": true
+      }
+    },
+    "solo-depart": {
+      "passed": true,
+      "counts": {
+        "actsSolo": 0,
+        "rejSolo": 1,
+        "soloHitsAfter": 4,
+        "actsHandoff": 0,
+        "hpHandoff": 0,
+        "dups": 0
+      },
+      "failed": [],
+      "controls": {
+        "duplicate accepted hit": true,
+        "departing P2 stranded in SystemMenu": true,
+        "solo pause went through Asked": true,
+        "enemy attacked during solo pause": true,
+        "empty-session handoff not frozen": true,
+        "enemy attacked during empty handoff": true
+      }
+    }
+  },
+  "logs m": {
+    "P1": {
+      "lines": 334,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "P2": {
+      "lines": 301,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "server": {
+      "lines": 453,
+      "errors": 0,
+      "exceptions": 0
+    }
+  },
+  "findings": [],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 439220346, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "m: P1 takes the starting Lilliputs on foot",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "m: P2 takes the starting Lilliputs on foot",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "m: the server moves to ma_0101_C_02_01",
+      "passed": true,
+      "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+    },
+    {
+      "check": "m: P1 follows into stg_0101_n/ma_0101_C_02_01/0",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "m: P2 follows into stg_0101_n/ma_0101_C_02_01/0",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "m: the room has its one enemy and is not cleared",
+      "passed": true,
+      "detail": "ge_0101_C_10 dev: done thin killed=4 rats=1 cleared=0 kept=ge_0101_C_10"
+    },
+    {
+      "check": "m:personal: checker rules hold",
+      "passed": true,
+      "detail": "aimDuring=59 p2HitsDuring=3 p1DmgDuring=0 p1HitsAfter=3 refusedSkills=0 dups=0 "
+    },
+    {
+      "check": "m:personal: altered-copy controls refused (5/5)",
+      "passed": true,
+      "detail": "failed controls: "
+    },
+    {
+      "check": "m:shared: P1 has a hit packet ready to forge during pause",
+      "passed": true,
+      "detail": "k=11"
+    },
+    {
+      "check": "m:shared: checker rules hold",
+      "passed": true,
+      "detail": "holdMs=14394 actsHold=0 accHold=0 hpHold=0 dmgHold=0 rejPaused=1 hitsAfter=2 dups=0 "
+    },
+    {
+      "check": "m:shared: altered-copy controls refused (8/8)",
+      "passed": true,
+      "detail": "failed controls: "
+    },
+    {
+      "check": "m:unknown: P1 has a hit packet ready to forge during unknown hold",
+      "passed": true,
+      "detail": "k=21"
+    },
+    {
+      "check": "m:unknown: checker rules hold",
+      "passed": true,
+      "detail": "detectMs=25 actsHold=0 accHold=0 hpHold=0 dmgHold=0 rejPaused=1 hitsAfter=3 dups=0 "
+    },
+    {
+      "check": "m:unknown: altered-copy controls refused (6/6)",
+      "passed": true,
+      "detail": "failed controls: "
+    },
+    {
+      "check": "m:failsave: found a second fight room in stage",
+      "passed": true,
+      "detail": "cur=stg_0101_n/ma_0101_C_02_01/0 next=ma_0101_A_02_01/1"
+    },
+    {
+      "check": "m:failsave: server jumped to room 2",
+      "passed": true,
+      "detail": "dev: done room key=1 map=ma_0101_A_02_01"
+    },
+    {
+      "check": "m:failsave: P1 followed into room 2 during auto-retries",
+      "passed": true,
+      "detail": "room2=stg_0101_n/ma_0101_A_02_01/1 P1=stg_0101_n/ma_0101_A_02_01/1"
+    },
+    {
+      "check": "m:failsave: P1 landed a hit in room 2 during auto-retries",
+      "passed": true,
+      "detail": "k=36"
+    },
+    {
+      "check": "m:failsave: checker rules hold",
+      "passed": true,
+      "detail": "retrySrv=4 retryCli=8 actsHold=0 accHold=0 hpHold=0 dmgHold=0 rejPaused=1 hitsAfter=4 dups=0 "
+    },
+    {
+      "check": "m:failsave: altered-copy controls refused (6/6)",
+      "passed": true,
+      "detail": "failed controls: "
+    },
+    {
+      "check": "m:solo-depart: P1 has a hit packet ready to forge during solo pause",
+      "passed": true,
+      "detail": "k=51"
+    },
+    {
+      "check": "m:solo-depart: checker rules hold",
+      "passed": true,
+      "detail": "actsSolo=0 rejSolo=1 soloHitsAfter=4 actsHandoff=0 hpHandoff=0 dups=0 "
+    },
+    {
+      "check": "m:solo-depart: altered-copy controls refused (6/6)",
+      "passed": true,
+      "detail": "failed controls: "
+    },
+    {
+      "check": "m: the room is left cleared, so that the session can be stopped",
+      "passed": true,
+      "detail": "dev: done clear 4 enemies"
+    },
+    {
+      "check": "m: no unhandled exception or error in P1's log",
+      "passed": true,
+      "detail": "334 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "m: P1's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "m: no unhandled exception or error in P2's log",
+      "passed": true,
+      "detail": "301 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "m: P2's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "m: no unhandled exception or error in server's log",
+      "passed": true,
+      "detail": "453 lines, 0 errors, 0 exception lines "
+    }
+  ]
+}

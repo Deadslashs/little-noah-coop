@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-28T14:09:27.4429195Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "F5EEFE071FE9883A902E5A202A69226EFBB3E61BD113E9E83B47C99AC09D07CD",
+    "noahCoopShort": "F5EEFE071FE9",
+    "testDriverSha256": "814C48AAF8A0F9DFC5FD7E681C4F104E04F6A3896A4C70A062BA1216D613DA14",
+    "testDriverShort": "814C48AAF8A0",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server",
+      "watchdog-5:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 57436,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-28T14:06:10.9254076Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 44532,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-28T14:06:26.0187475Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 73840,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-28T14:06:50.8637370Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 51004,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-140608\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-140608\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\65f60894681b48a6b620dfe0fcfc5edb\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-140608\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-140608\\Watch\\server\"",
+        "startedUtc": "2026-12-28T14:07:32.0061275Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-5",
+        "role": "watchdog",
+        "pid": 66856,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-140608\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-28T14:09:21.3342121Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261228-140608 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Developer commands do nothing in normal hosting or without the opt-in file; opted in, one server and two games record a co-op fight, with everything forced marked in each record."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "B6F327BC9CB8",
+      "noahCoop": "F5EEFE071FE9",
+      "driver": "814C48AAF8A0"
+    },
+    "requested": [
+      "m:personal",
+      "m:shared",
+      "m:unknown",
+      "m:failsave",
+      "m:solo-depart"
+    ],
+    "completed": [],
+    "saves": {
+      "before": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "53962A1FD655",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      }
+    },
+    "health": {},
+    "copies": {
+      "P1": {
+        "NoahCoop.dll": "F5EEFE071FE9",
+        "NoahTestDriver.dll": "814C48AAF8A0"
+      },
+      "P2": {
+        "NoahCoop.dll": "F5EEFE071FE9",
+        "NoahTestDriver.dll": "814C48AAF8A0"
+      },
+      "server": {
+        "NoahCoop.dll": "F5EEFE071FE9",
+        "NoahTestDriver.dll": "814C48AAF8A0"
+      }
+    },
+    "pause": {
+      "personal": {
+        "passed": false,
+        "counts": {
+          "aimDuring": 60,
+          "p2HitsDuring": 1,
+          "p1DmgDuring": 0,
+          "p1HitsAfter": 3,
+          "refusedSkills": 0,
+          "dups": 0
+        },
+        "failed": [
+          "personal-isolation: personal menu did not isolate P1 (p1Held=True worldRuns=False; p1=' link: game waits=nothing cut=False world=Admitted slot=1 holding=False paused=False own=1.260,0.025 state=Menu free=False dt=0.0000 scale=1.00 focus=True menus=MainWindow+PlayerInfoMenu pause=play votes= turn=724724960 '; p2=' link: game waits=nothing cut=False world=Admitted slot=2 holding=False paused=False own=4.815,0.025 state=Main free=True dt=0.0167 scale=1.00 focus=True menus= pause=play votes= turn=724724960 '; srv=' link: server part1=True waiting1=False lost1=False kept1=True attached1=True part2=True waiting2=False lost2=False kept2=True attached2=True leader=1 connected=2 empty=False frozen=False state=Main dt=0.0018 runs=Battle+Player+Object+Chara+Effect+Map+Camera+HUD+Popup+Window ready=True left=none shared=Play yes=0 turn=724724960 hold= menus= ')"
+        ],
+        "controls": {
+          "duplicate accepted hit": true,
+          "P1 not frozen in personal menu": true,
+          "P1 damaged while personal menu open": true,
+          "no P2 hits during personal menu": true,
+          "P1 stranded after personal menu": true
+        }
+      }
+    },
+    "checks": [
+      {
+        "check": "the forced seed is used exactly once and its patch removed",
+        "passed": true,
+        "detail": "seed: the run's seed is forced to 796719460 (drawn 109240772, use 1); seed: the patch is removed after 1 use"
+      },
+      {
+        "check": "m: P1 takes the starting Lilliputs on foot",
+        "passed": true,
+        "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+      },
+      {
+        "check": "m: P2 takes the starting Lilliputs on foot",
+        "passed": true,
+        "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+      },
+      {
+        "check": "m: the server moves to ma_0101_C_02_01",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "m: P1 follows into stg_0101_n/ma_0101_C_02_01/0",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "m: P2 follows into stg_0101_n/ma_0101_C_02_01/0",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "m: the room has its one enemy and is not cleared",
+        "passed": true,
+        "detail": "ge_0101_C_10 dev: done thin killed=4 rats=1 cleared=0 kept=ge_0101_C_10"
+      },
+      {
+        "check": "m:personal: checker rules hold",
+        "passed": false,
+        "detail": "aimDuring=60 p2HitsDuring=1 p1DmgDuring=0 p1HitsAfter=3 refusedSkills=0 dups=0 personal-isolation: personal menu did not isolate P1 (p1Held=True worldRuns=False; p1=' link: game waits=nothing cut=False world=Admitted slot=1 holding=False paused=False own=1.260,0.025 state=Menu free=False dt=0.0000 scale=1.00 focus=True menus=MainWindow+PlayerInfoMenu pause=play votes= turn=724724960 '; p2=' link: game waits=nothing cut=False world=Admitted slot=2 holding=False paused=False own=4.815,0.025 state=Main free=True dt=0.0167 scale=1.00 focus=True menus= pause=play votes= turn=724724960 '; srv=' link: server part1=True waiting1=False lost1=False kept1=True attached1=True part2=True waiting2=False lost2=False kept2=True attached2=True leader=1 connected=2 empty=False frozen=False state=Main dt=0.0018 runs=Battle+Player+Object+Chara+Effect+Map+Camera+HUD+Popup+Window ready=True left=none shared=Play yes=0 turn=724724960 hold= menus= ')"
+      },
+      {
+        "check": "m:personal: altered-copy controls refused (5/5)",
+        "passed": true,
+        "detail": "failed controls: "
+      },
+      {
+        "check": "m:shared: P1 has a hit packet ready to forge during pause",
+        "passed": true,
+        "detail": "k=11"
+      }
+    ]
+  },
+  "failures": [
+    "m:personal: checker rules hold - aimDuring=60 p2HitsDuring=1 p1DmgDuring=0 p1HitsAfter=3 refusedSkills=0 dups=0 personal-isolation: personal menu did not isolate P1 (p1Held=True worldRuns=False; p1=' link: game waits=nothing cut=False world=Admitted slot=1 holding=False paused=False own=1.260,0.025 state=Menu free=False dt=0.0000 scale=1.00 focus=True menus=MainWindow+PlayerInfoMenu pause=play votes= turn=724724960 '; p2=' link: game waits=nothing cut=False world=Admitted slot=2 holding=False paused=False own=4.815,0.025 state=Main free=True dt=0.0167 scale=1.00 focus=True menus= pause=play votes= turn=724724960 '; srv=' link: server part1=True waiting1=False lost1=False kept1=True attached1=True part2=True waiting2=False lost2=False kept2=True attached2=True leader=1 connected=2 empty=False frozen=False state=Main dt=0.0018 runs=Battle+Player+Object+Chara+Effect+Map+Camera+HUD+Popup+Window ready=True left=none shared=Play yes=0 turn=724724960 hold= menus= ')",
+    "Exception calling \"Parse\" with \"1\" argument(s): \"The string 'Shared' was not recognized as a valid DateTime. There is an unknown word starting at index '0'.\""
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, P2 let in by the server driver's stand-in, so without the driver on the server only P1 is in the world. A forced action is marked in the other processes by the test script, not by the mod."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-failure-bepinex.log",
+      "01-failure-driver-trace.log",
+      "01-failure-watchdog-status.txt",
+      "01-failure-watchdog.log",
+      "01-failure-watchdog.txt",
+      "combat-last-P1.log",
+      "combat-last-P2.log",
+      "combat-last-server.log",
+      "combat-m-personal-P1.log",
+      "combat-m-personal-P2.log",
+      "combat-m-personal-server.log",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-failure.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

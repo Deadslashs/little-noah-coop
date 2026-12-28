@@ -156,6 +156,20 @@ namespace NoahCoop
             return null;
         }
 
+        internal static bool CombatHeld =>
+            pauseOurs || SharedStands || savePaused || saveRetrying || pausedMenu != null ||
+            holdReason != null || suspendHold != null || blocked ||
+            (ProbeBehaviour.Manager is { } gm && !gm.WasCollected && gm.mState.state == GameStateType.Menu);
+
+        static bool UrgentPause(GameManager gm, float now) =>
+            SharedPause == PauseStep.Agreed || votePausing || voteLifting ||
+            (savePaused && (!pauseOurs || !pauseSeen)) || (saveHeld && !savePaused) ||
+            (pausedMenu != null && gm.mState.state != GameStateType.Menu) ||
+            ((pausedMenu != null || savePaused || saveRetrying) != (menuClocks is not null)) ||
+            (emptySince != 0 && !pauseOurs && !frozen && !emptyStopping && now >= freezeTries && NotNow(gm, false) == null && !RoomCheckpointDue(gm)) ||
+            (initialized && !blocked && stopStep == StopStep.None && !quitting && !pauseOurs && pausedMenu == null &&
+                gm.IsGameStarted() && gm.mState.state == GameStateType.Menu && (menuSince == 0 || (!knownPromptSeen && now - menuSince < .25f)));
+
         internal static void Tick()
         {
             if (!Active) return;
@@ -176,6 +190,7 @@ namespace NoahCoop
             PressStory();
             try { ServerNoah.HoldPin(); } catch (Exception e) { Plugin.L.LogWarning("[server] pin: " + e.Message); }
             float now = Time.realtimeSinceStartup;
+            { var g2 = ProbeBehaviour.Manager; if (g2 != null && !g2.WasCollected && UrgentPause(g2, now)) next = 0; }
             if (now < next) return;
             next = now + .5f;
             try
@@ -201,16 +216,19 @@ namespace NoahCoop
                 // S17: an unknown menu that is gone no longer holds anything, whoever acts next. The empty session below keeps play from here on.
                 if (pausedMenu != null && gm.mState.state != GameStateType.Menu) { ClosePrompts(gm, now); HoldClocks(); }
                 LateTick(now);   // Step 14 review: a late write of a retried checkpoint (S36), also while frozen (S11)
-                if (StopChoices(gm, now)) return;   // Step 10: the server's own Stop Hosting flow owns the menus
-                if (EmptySession(gm, now)) return;   // Step 13 (S11): an empty session holds play frozen
-                if (SharedPauseHolds(gm, now)) return;   // v0.5.1-b step 16 (S38): so do players who paused together
+                if (StopChoices(gm, now)) { HoldClocks(); return; }   // Step 10: the server's own Stop Hosting flow owns the menus
+                if (EmptySession(gm, now)) { HoldClocks(); FollowVotes(); SayWaits(); return; }   // Step 13 (S11): an empty session holds play frozen
+                if (SharedPauseHolds(gm, now)) { HoldClocks(); FollowVotes(); SayWaits(); return; }   // v0.5.1-b step 16 (S38): so do players who paused together
                 ClosePrompts(gm, now);
                 HoldClocks();
-                if (pausedMenu != null) return;   // S17: nothing else acts while an unknown menu holds play
+                if (pausedMenu != null) { FollowVotes(); SayWaits(); return; }   // S17: nothing else acts while an unknown menu holds play
                 EnterDungeon(gm, now);
                 TownRecord(gm, now);
                 if (!initialized) return;
                 Checkpoint(gm, now);
+                HoldClocks();
+                FollowVotes();
+                SayWaits();
                 StoryScenes(gm, now);
                 ReportStuck(gm, now);
             }
