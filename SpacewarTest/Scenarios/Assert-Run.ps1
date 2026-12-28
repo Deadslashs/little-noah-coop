@@ -1,14 +1,14 @@
 # A Sandbox run passes only if every requested case and part left its own result. No parameters: it is dot-sourced.
-$global:NoahRunKnown = [ordered]@{ a = @(); b = @(); c = @(); d = @(); e = @('own', 'native', 'assign', 'attract', 'noah'); f = @('supply', 'coins', 'door', 'switch'); g = @('waves1', 'waves2', 'fliers', 'mhprobe', 'switch1', 'switch2', 'solo'); h = @(); i = @('fight', 'forge'); j = @('strike', 'status', 'heal', 'lethal', 'solo') }
+$global:NoahRunKnown = [ordered]@{ a = @(); b = @(); c = @(); d = @(); e = @('own', 'native', 'assign', 'attract', 'noah'); f = @('supply', 'coins', 'door', 'switch'); g = @('waves1', 'waves2', 'fliers', 'mhprobe', 'switch1', 'switch2', 'solo'); h = @(); i = @('fight', 'forge'); j = @('strike', 'status', 'heal', 'lethal', 'solo'); k = @('near', 'moving', 'pull', 'chase', 'attacks', 'gone') }
 
 # What was asked for: a case letter each, e, f and g by their parts. $null parts means all. Problems are failures.
-function Get-NoahRunRequest([string]$letters, [string]$aggro, [string]$trigger, [string]$spawn, [string]$hit, [string]$dmg) {
+function Get-NoahRunRequest([string]$letters, [string]$aggro, [string]$trigger, [string]$spawn, [string]$hit, [string]$dmg, [string]$targets) {
     $items = [Collections.Generic.List[string]]::new(); $problems = [Collections.Generic.List[string]]::new()
     foreach ($c in [string[]][char[]]$letters) {
         if (!$global:NoahRunKnown.Contains($c)) { $problems.Add("run: unknown case '$c'"); continue }
         $known = $global:NoahRunKnown[$c]
         if (!$known.Count) { $items.Add($c); continue }
-        $asked = if ($c -ceq 'e') { $aggro } elseif ($c -ceq 'g') { $spawn } elseif ($c -ceq 'i') { $hit } elseif ($c -ceq 'j') { $dmg } else { $trigger }
+        $asked = if ($c -ceq 'e') { $aggro } elseif ($c -ceq 'g') { $spawn } elseif ($c -ceq 'i') { $hit } elseif ($c -ceq 'j') { $dmg } elseif ($c -ceq 'k') { $targets } else { $trigger }
         $parts = @(if ($asked) { $asked -split ',' | Where-Object { $_ } } else { $known })
         if (!$parts.Count) { $problems.Add("run: case $c has an empty list of parts") }
         foreach ($p in $parts) { if ($known -cnotcontains $p) { $problems.Add("run: case $c has no part '$p'") } else { $items.Add("$($c):$p") } }

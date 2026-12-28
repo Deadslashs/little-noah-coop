@@ -4,7 +4,8 @@
 # NOAH_AGGRO_PARTS and NOAH_TRIGGER_PARTS are read as a live run reads them. It passes when the script reaches its end,
 # every requested case and part has left its own result, and nothing a case set has reached the caller. It does not judge
 # the recorded game behaviour: failed checks are listed, not counted.
-# Not covered: the bodies of cases a to d (they start and drive real processes); only e, f and g can be asked for,
+# Case k has no made answers: its body runs on empty ones, which shows that it reaches its end and leaves its parts.
+# Not covered: the bodies of cases a to d (they start and drive real processes); only e, f, g and k can be asked for,
 # and e on its own (as live): run it once as it is and once with -Cases e.
 # Case g has no finished runs: its records are made by DrySpawn.ps1.
 # Without NOAH_AGGRO_PARTS and NOAH_TRIGGER_PARTS it asks only for what the default records hold: attract and noah of
@@ -14,7 +15,7 @@ param([string]$Cases = 'fg', [string]$AggroEvidence, [string]$TriggerEvidence, [
 $ErrorActionPreference = 'Stop'
 if (!$env:NOAH_AGGRO_PARTS) { $env:NOAH_AGGRO_PARTS = 'attract,noah' }
 if (!$env:NOAH_TRIGGER_PARTS) { $env:NOAH_TRIGGER_PARTS = 'switch,coins' }
-if ($Cases -notmatch '^[efg]+$') { throw "dry run: only cases e, f and g are covered, not '$Cases'" }
+if ($Cases -notmatch '^[efgk]+$') { throw "dry run: only cases e, f, g and k are covered, not '$Cases'" }
 . "$PSScriptRoot\DrySpawn.ps1"
 $evidence = Join-Path $PSScriptRoot '..\Evidence\v0.5.2-b-sandbox'
 $dry = @{
@@ -74,13 +75,14 @@ function Dry-ServerLog { $dry.pins++; @($dry.pinLines | Select-Object -First ($d
 function Dry-True { $true }
 function Dry-Empty { @() }
 function Dry-Hashes { @{} }
+function Dry-False { $false }
 function Dry-LogCheck { [pscustomobject]@{ Lines = 1; Errors = 0; Exceptions = 0; Ok = $true; First = '' } }
 function Dry-Text { param($Context, $Text) $Text }
 function Dry-ReadLog { param($Path)
     # P2's game log is cleared when the second game is set up, so its lines come from the part's made ones.
     if ($dry.spawn -and $Path -like '*Dual\Guest\BepInEx\LogOutput.log') { return $dry.spawn.Logs.P2 }
     if (Test-Path -LiteralPath $Path) { Get-Content -LiteralPath $Path } }
-$replaced = @{ Tell = 'Dry-Tell'; Record = 'Dry-Record'; 'Keep-Records' = 'Dry-Keep'; Check = 'Dry-Check'; 'Test-NoahLog' = 'Dry-LogCheck'; 'Save-Hashes' = 'Dry-Hashes'
+$replaced = @{ Tell = 'Dry-Tell'; Record = 'Dry-Record'; 'Keep-Records' = 'Dry-Keep'; Check = 'Dry-Check'; 'Test-NoahLog' = 'Dry-LogCheck'; 'Failed-Since' = 'Dry-False'; 'Save-Hashes' = 'Dry-Hashes'
     Follows = 'Dry-True'; 'Format-ServerEvidenceText' = 'Dry-Text'; 'Read-ServerLogLines' = 'Dry-ReadLog'; Games = 'Dry-Empty'; Servers = 'Dry-Empty'; ServerLog = 'Dry-ServerLog' }
 foreach ($n in 'Send-Driver', 'Capture-Sandbox', 'Wait-ServerCondition', 'Wait-Play', 'Start-Sleep', 'Step', 'Host-Both', 'Start-Run', 'Close-P2', 'Stop-Hosting', 'Clear-Drivers', 'Restore-Drivers') { $replaced[$n] = 'Dry-Nothing' }
 
@@ -128,6 +130,7 @@ try {
         $lines = @(foreach ($folder in $wanted) { $f = Join-Path $folder $traces[$copy]; if (Test-Path -LiteralPath $f) { Get-Content -LiteralPath $f } })
         Set-Content -LiteralPath (Join-Path $dry.temp "SpacewarTest\Dual\$copy\SpacewarTest\GameDriver\trace.log") $lines
     }
+    if ($Cases -match 'k') { $replaced.Settle = 'Dry-Nothing' }
     if ($Cases -match 'g') {
         $replaced += @{ 'Begin-Part' = 'Dry-BeginPart'; 'Enter-Room' = 'Dry-EnterRoom'; Room = 'Dry-Room'; Address = 'Dry-Address'; 'Part-Log' = 'Dry-PartLog'; Sample = 'Dry-Sample'; 'Test-Damaged' = 'Dry-Damaged'; 'Enc-MhMaps' = 'Dry-MhMaps'; 'MapJump-And-Follow' = 'Dry-Nothing'; 'Answer-Windows' = 'Dry-Nothing'; 'Verify-Switch' = 'Dry-Nothing'; 'Use-Room' = 'Dry-Damaged' }
         $dry.spawn = New-DrySpawn 'waves1'

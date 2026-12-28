@@ -35,9 +35,12 @@
 #               that stretch. How far apart the places are is printed, not judged
 #  13 left      when P2's game ends (its last line), no enemy goes for P2 later than 3 s after: the 2 s a silent player
 #               stays in the room, and 1 s because that last line may be up to a second early
-#  14 nearest   every choice of a target on the server, by the distances written with it: never the server's own Noah,
-#               and no other player more than 0.02 nearer. Each player is chosen at least once while 2 units nearer or
-#               farther than the other
+#  14 nearest   every choice of a target on the server, by the distances written with it: never the server's own Noah.
+#               A first choice goes to the nearer player (0.02). A change from one player who is still listed to the other
+#               wants the other more than 0.48 nearer (step 08: a target is kept until the other is 0.5 closer). Either may
+#               go farther only after an accepted hit or status tick of that player's own on that enemy in the 3 s before (the pull, step
+#               08; case k judges who of two hitters has it, how long and how often). Each player is chosen at least once
+#               while 2 units nearer or farther than the other
 # Printed, not judged: how long from one attack's start to the same enemy's next, on the server and in solo (condition A).
 # -Skip leaves rules out of a run of part of the case; a run without "solo" among its records is one.
 param([string]$ServerLog, [string]$P1Log, [string]$P2Log, [string]$SoloLog, [string]$Noah1, [string]$Noah2, [string]$ControlDir, [string]$Only)
@@ -391,16 +394,26 @@ function Test-EnemyAi {
     $framed = [bool]@($choices | Where-Object { $_ -cmatch ' toh=' }).Count
     if ($choices.Count -and !$framed) { Fail 14 "none of $($choices.Count) recorded choices has its distances" }
     if (!$framed) { $choices = @(Get-AiLines $server 'target'); $notes.Add('nearest: this record has the distances on the target line only') }
+    # The accepted hits and status ticks: both pull.
+    $pulls = @($server -cmatch ' event=verdict .* refused=- type=hit ')
+    $had = @{}
     foreach ($l in $choices) {
         $to = Get-AiField $l $(if ($framed) { 'toh' } else { 'to' })
         $players = Distances $l
         if ($to -ceq $ServerNoah -or $to -ceq 'noah') { Fail 14 "$(Get-AiField $l 'h') chose the server's own Noah at $(Get-AiField $l 'utc')"; continue }
         if (!$players.Count) { $unlisted++; continue }
-        if ($to -in '-', '') { continue }
+        $h = Get-AiField $l 'h'; $before = $had[$h]
+        if ($to -in '-', '') { $had[$h] = $null; continue }
+        $had[$h] = $to
         $judged++
         $near = ($players.Values | Measure-Object -Minimum -Maximum)
-        if (!$players.Contains($to) -or $players[$to] -gt $near.Minimum + 0.02) { Fail 14 "$(Get-AiField $l 'h') chose $to at $(Get-AiField $l 'utc'), with $(Get-AiField $l 'candidates')"; continue }
         $who = $said[$to]
+        $byDistance = $players.Contains($to) -and $players[$to] -le $near.Minimum + 0.02 -and (!$before -or $before -ceq $to -or !$players.Contains($before) -or $players[$before] - $players[$to] -gt 0.48)
+        if (!$byDistance) {
+            $t = At $l; $gen = Get-AiField $l 'gen'
+            $hit = $who -in 'P1', 'P2' -and @($pulls | Where-Object { (Get-AiField $_ 'gen') -ceq $gen -and "P$(Get-AiField $_ 'player')" -eq $who -and (At $_) -le $t -and (At $_) -ge $t - 3100 }).Count
+            if (!$hit) { Fail 14 "$h chose $to at $t, with $(Get-AiField $l 'candidates'), from $(if ($before) { $before } else { 'nobody' })"; continue }
+        }
         if ($who -in 'P1', 'P2' -and $near.Maximum - $near.Minimum -ge 2) { $far[$who]++ }
     }
     # No change of target that the game's own record shows may be missing from the judged lines.

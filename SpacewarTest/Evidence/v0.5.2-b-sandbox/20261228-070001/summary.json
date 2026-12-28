@@ -1,0 +1,376 @@
+{
+  "build": {
+    "launcher": "3A52A43710A8",
+    "noahCoop": "D4D1BFF0E11C",
+    "driver": "2493226AC804"
+  },
+  "requested": [
+    "h"
+  ],
+  "completed": [
+    "h"
+  ],
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "health": {},
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "D4D1BFF0E11C",
+      "NoahTestDriver.dll": "2493226AC804"
+    },
+    "P2": {
+      "NoahCoop.dll": "D4D1BFF0E11C",
+      "NoahTestDriver.dll": "2493226AC804"
+    },
+    "server": {
+      "NoahCoop.dll": "D4D1BFF0E11C",
+      "NoahTestDriver.dll": "2493226AC804"
+    }
+  },
+  "ai": {
+    "serverCores": 1.37,
+    "P1 rejoined": {
+      "times": 3,
+      "most": 0.45
+    },
+    "P2 rejoined": {
+      "times": 0,
+      "most": null
+    },
+    "P1 frames": "perf: frames=300 avg_ms=16.7 max_ms=19 over_100ms=0",
+    "P2 frames": "perf: frames=300 avg_ms=16.7 max_ms=18 over_100ms=0",
+    "server frames": "perf: frames=3053 avg_ms=1.6 max_ms=18 over_100ms=0",
+    "throws": [
+      {
+        "player": "P1",
+        "mode": "attacking",
+        "enemy": "ge_0101_C_23",
+        "press": "utc=1798441475101 frame=14840 seq=1463 role=P1 event=ai-swing at=stg_0101_n/ma_0101_C_03_01/3 h=22.1 gen=ge_0101_C_23 mode=attacking part=press hp=20 busy=1 x=7.65 y=4.50",
+        "stunMs": 4185,
+        "copyMoved": 0.0,
+        "serverMoved": 0.0,
+        "recoveredAfterMs": 4834,
+        "arrivedMeanwhile": 1,
+        "leftOut": 1,
+        "lost": ""
+      },
+      {
+        "player": "P2",
+        "mode": "attacking",
+        "enemy": "ge_0101_C_12",
+        "press": "utc=1798441564648 frame=18654 seq=2066 role=P2 event=ai-swing at=stg_0101_n/ma_0101_C_02_01/0 h=20.1#3 gen=ge_0101_C_12 mode=attacking part=press hp=20 busy=1 x=9.28 y=0.00",
+        "stunMs": 4378,
+        "copyMoved": 0.0,
+        "serverMoved": 0.2,
+        "recoveredAfterMs": 5012,
+        "arrivedMeanwhile": 1,
+        "leftOut": 0,
+        "lost": ""
+      },
+      {
+        "player": "P2",
+        "mode": "standing",
+        "enemy": "ge_0101_C_10",
+        "press": "utc=1798441594167 frame=20423 seq=2394 role=P2 event=ai-swing at=stg_0101_n/ma_0101_C_02_01/0 h=27.1 gen=ge_0101_C_10 mode=standing part=press hp=20 busy=0 x=8.78 y=0.00",
+        "stunMs": 4188,
+        "copyMoved": 0.0,
+        "serverMoved": 0.95,
+        "recoveredAfterMs": 4820,
+        "arrivedMeanwhile": 1,
+        "leftOut": 1,
+        "lost": ""
+      },
+      {
+        "player": "P1",
+        "mode": "standing",
+        "enemy": "ge_0101_A_10",
+        "press": "utc=1798441660851 frame=25828 seq=3166 role=P1 event=ai-swing at=stg_0101_n/ma_0101_A_02_01/1 h=21.1#5 gen=ge_0101_A_10 mode=standing part=press hp=20 busy=0 x=2.99 y=0.00",
+        "stunMs": 4368,
+        "copyMoved": 0.0,
+        "serverMoved": 0.0,
+        "recoveredAfterMs": 5217,
+        "arrivedMeanwhile": 0,
+        "leftOut": 0,
+        "lost": ""
+      }
+    ]
+  },
+  "logs h": {
+    "P1": {
+      "lines": 547,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "P2": {
+      "lines": 563,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "server": {
+      "lines": 419,
+      "errors": 0,
+      "exceptions": 0
+    }
+  },
+  "findings": [
+    "h: only the part 'fight' was repeated; rules 4, 13 belong to the other steps and were not judged in this run"
+  ],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 1067058790, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "h: P1 records who decides",
+      "passed": true,
+      "detail": "dev: done ai on"
+    },
+    {
+      "check": "h: P2 records who decides",
+      "passed": true,
+      "detail": "dev: done ai on"
+    },
+    {
+      "check": "h: server records who decides",
+      "passed": true,
+      "detail": "dev: done ai on"
+    },
+    {
+      "check": "h: the server records its verdicts on hits",
+      "passed": true,
+      "detail": "dev: done hit on"
+    },
+    {
+      "check": "h: the server moves to ma_0101_C_03_01",
+      "passed": true,
+      "detail": "dev: done room key=3 map=ma_0101_C_03_01"
+    },
+    {
+      "check": "h: P1 follows into ma_0101_C_03_01",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+    },
+    {
+      "check": "h: P2 follows into ma_0101_C_03_01",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+    },
+    {
+      "check": "h: the fight room holds rats and a shooter",
+      "passed": true,
+      "detail": "4 enemies"
+    },
+    {
+      "check": "h: the server records each player's distance with a choice of target",
+      "passed": true,
+      "detail": "4 choices, 0 without distances"
+    },
+    {
+      "check": "h: the server stops hearing what the games show",
+      "passed": true,
+      "detail": "dev: done ai blind 15"
+    },
+    {
+      "check": "h: the server withholds its enemy messages",
+      "passed": true,
+      "detail": "dev: done ai withhold 8"
+    },
+    {
+      "check": "h: both kinds of enemy message were held back",
+      "passed": true,
+      "detail": "utc=1798441437244 frame=161268 seq=6786 role=server event=ai-withhold at=stg_0101_n/ma_0101_C_03_01/3 part=end dropped=24:16,26:320"
+    },
+    {
+      "check": "h: a stand-in's collider is forced on",
+      "passed": true,
+      "detail": "dev: done ai sight force"
+    },
+    {
+      "check": "h: P1's stunned copy of ge_0101_C_23 stays where it lies from its landing to the stun's end",
+      "passed": true,
+      "detail": "the copy got 0 units from where the stun found it, the server's enemy 0 units, in the 3085 ms after landing"
+    },
+    {
+      "check": "h: after P1 throws ge_0101_C_23 while it is attacking, both games play its next two attacks",
+      "passed": true,
+      "detail": "stunned 4185 ms, recovered 4834 ms after the press; 1 attacks while down, 1 left out as stunned; not played: none"
+    },
+    {
+      "check": "h: the server's room is cleared, so that the session can be stopped",
+      "passed": true,
+      "detail": "dev: done clear 5 enemies"
+    },
+    {
+      "check": "h: the server moves to ma_0101_C_02_01",
+      "passed": true,
+      "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+    },
+    {
+      "check": "h: P1 follows into ma_0101_C_02_01",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "h: P2 follows into ma_0101_C_02_01",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "h: P2's stunned copy of ge_0101_C_12 stays where it lies from its landing to the stun's end",
+      "passed": true,
+      "detail": "the copy got 0 units from where the stun found it, the server's enemy 0.2 units, in the 3270 ms after landing"
+    },
+    {
+      "check": "h: after P2 throws ge_0101_C_12 while it is attacking, both games play its next two attacks",
+      "passed": true,
+      "detail": "stunned 4378 ms, recovered 5012 ms after the press; 1 attacks while down, 0 left out as stunned; not played: none"
+    },
+    {
+      "check": "h: P2's stunned copy of ge_0101_C_10 stays where it lies from its landing to the stun's end",
+      "passed": true,
+      "detail": "the copy got 0 units from where the stun found it, the server's enemy 0.95 units, in the 3087 ms after landing"
+    },
+    {
+      "check": "h: after P2 throws ge_0101_C_10 while it is standing, both games play its next two attacks",
+      "passed": true,
+      "detail": "stunned 4188 ms, recovered 4820 ms after the press; 1 attacks while down, 1 left out as stunned; not played: none"
+    },
+    {
+      "check": "h: the server's room is cleared, so that the session can be stopped",
+      "passed": true,
+      "detail": "dev: done clear 6 enemies"
+    },
+    {
+      "check": "h: the server moves to ma_0101_A_02_01",
+      "passed": true,
+      "detail": "dev: done room key=1 map=ma_0101_A_02_01"
+    },
+    {
+      "check": "h: P1 follows into ma_0101_A_02_01",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_A_02_01/1; it is in stg_0101_n/ma_0101_A_02_01/1"
+    },
+    {
+      "check": "h: P2 follows into ma_0101_A_02_01",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_A_02_01/1; it is in stg_0101_n/ma_0101_A_02_01/1"
+    },
+    {
+      "check": "h: P1's stunned copy of ge_0101_A_10 stays where it lies from its landing to the stun's end",
+      "passed": true,
+      "detail": "the copy got 0 units from where the stun found it, the server's enemy 0 units, in the 3251 ms after landing"
+    },
+    {
+      "check": "h: after P1 throws ge_0101_A_10 while it is standing, both games play its next two attacks",
+      "passed": true,
+      "detail": "stunned 4368 ms, recovered 5217 ms after the press; 0 attacks while down, 0 left out as stunned; not played: none"
+    },
+    {
+      "check": "h: neither game refused a skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "h: the server's room is cleared, so that the session can be stopped",
+      "passed": true,
+      "detail": "dev: done clear 3 enemies"
+    },
+    {
+      "check": "h: rule 1 of Assert-EnemyAi holds",
+      "passed": false,
+      "detail": "3 failures server has a gap of 3071 ms; P1 has a gap of 3070 ms; P2 has a gap of 3070 ms"
+    },
+    {
+      "check": "h: rule 2 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 3 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 5 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 6 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 7 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 8 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 9 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 10 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 11 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 12 of Assert-EnemyAi holds",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "h: rule 14 of Assert-EnemyAi holds",
+      "passed": false,
+      "detail": "7 failures 19.1 chose 23.1 at 1798441460077, with 3.1:7.29;23.1:1.60;24.1:1.59, from 24.1; 17.1 chose 29.1 at 1798441565271, with 3.1:9.58;28.1:0.80;29.1:0.90, from 28.1; 20.1#3 chose 29.1 at 1798441565274, with 3.1:10.05;28.1:0.33;29.1:1.37, from 28.1"
+    },
+    {
+      "check": "h: no unhandled exception or error in P1's log",
+      "passed": true,
+      "detail": "547 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "h: P1's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "h: no unhandled exception or error in P2's log",
+      "passed": true,
+      "detail": "563 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "h: P2's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "h: no unhandled exception or error in server's log",
+      "passed": true,
+      "detail": "419 lines, 0 errors, 0 exception lines "
+    }
+  ]
+}

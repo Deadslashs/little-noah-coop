@@ -12,7 +12,13 @@ namespace NoahCoop
 {
     // v0.5.2-b step 05, the server: the game's own enemy AI decides, for the players' characters.
     //   who counts    a player whose slot takes part (S51), who is heard in this room, and whose HP is above 0
-    //   target        the nearest of them (Choose: step 08 changes it there); never the server's Noah, never none
+    //   target        step 08, D9 (Choose): the player pulling it; else the one it already goes for, until another is nearer
+    //                 by more than TieMargin; else the nearest. Never the server's Noah, never none. One who may no longer be
+    //                 targeted is dropped at once, pull or not
+    //   pull          what a player's hits and status ticks took off the enemy in the last PullSeconds pulls
+    //                 the enemy. The one it goes for keeps it until the other took more than LeadShare more HP off it in
+    //                 that time, or has no such hit left. A pull takes an enemy over from the other player at most once in
+    //                 TakeoverSeconds, and does so when that second is over
     //   nobody        neither routine runs and the enemies stand; an action already running finishes
     //   gone          before the game acts, an enemy (or its running skill) still holding a character that may no longer
     //                 be targeted is given the chosen one
@@ -68,18 +74,59 @@ namespace NoahCoop
             return Eligible(slots[0], now) || Eligible(slots[1], now);
         }
 
-        // Whom an enemy at this place goes for. Step 08 (pull on hit, ties) changes this function.
-        static Slot Choose(Vector3 from)
+        // D9's numbers. How long a hit counts is to be settled by playtesting; the others with it.
+        const float PullSeconds = 3f, TakeoverSeconds = 1f, TieMargin = .5f, LeadShare = .25f;
+        // What one enemy holds on to, by its character: Held is a player's number, 0 for none; Hits are the accepted ones
+        // still counting. TakenAt: when a pull last changed its target from one player to the other.
+        sealed class Aim { internal int Held; internal float TakenAt = float.NegativeInfinity; internal bool Dead; internal readonly List<(float At, int Player, int Amount)> Hits = new(); }
+        static readonly Dictionary<IntPtr, Aim> aims = new();
+        static Aim AimOf(BattleCharaData enemy)
         {
-            float now = Time.realtimeSinceStartup, best = float.MaxValue;
-            Slot chosen = null;
+            // A dead enemy keeps what it held while it falls. The game gives a later enemy its object: alive again, it is new.
+            bool dead = enemy.IsDeath();
+            if (!aims.TryGetValue(enemy.Pointer, out var aim) || aim.Dead && !dead) aims[enemy.Pointer] = aim = new Aim();
+            aim.Dead = dead;
+            return aim;
+        }
+
+        // Whom this enemy goes for now.
+        static Slot Choose(BattleCharaData enemy)
+        {
+            float now = Time.realtimeSinceStartup, best = float.MaxValue, kept = float.MaxValue;
+            var aim = AimOf(enemy);
+            // One who may no longer be targeted loses what they dealt, at once.
+            aim.Hits.RemoveAll(h => now - h.At >= PullSeconds || !Eligible(slots[h.Player - 1], now));
+            Slot nearest = null, held = null;
             foreach (var s in slots)
             {
                 if (!Eligible(s, now)) continue;
-                float d = ((Vector2)(s.Chara.transform.position - from)).sqrMagnitude;
-                if (d < best) { best = d; chosen = s; }
+                float d = Vector2.Distance(s.Chara.transform.position, enemy.transform.position);
+                if (d < best) { best = d; nearest = s; }
+                if (s.Number == aim.Held) { kept = d; held = s; }
             }
+            Slot chosen;
+            if (aim.Hits.Count == 0) chosen = held != null && kept - best <= TieMargin ? held : nearest;
+            else
+            {
+                int one = 0, two = 0;
+                foreach (var h in aim.Hits) if (h.Player == 1) one += h.Amount; else two += h.Amount;
+                if (held == null) chosen = one > two ? slots[0] : two > one ? slots[1] : nearest;
+                else
+                {
+                    int mine = held.Number == 1 ? one : two, theirs = held.Number == 1 ? two : one;
+                    chosen = held;
+                    if (theirs > mine * (1 + LeadShare) && now - aim.TakenAt >= TakeoverSeconds) { chosen = slots[2 - held.Number]; aim.TakenAt = now; }
+                }
+            }
+            aim.Held = chosen?.Number ?? 0;
             return chosen;
+        }
+
+        // An accepted hit or status tick of this player's own on this enemy, with the HP it really took.
+        static void Pull(BattleCharaData enemy, Slot s, int amount)
+        {
+            float now = Time.realtimeSinceStartup;
+            if (amount > 0 && Eligible(s, now)) AimOf(enemy).Hits.Add((now, s.Number, amount));
         }
 
         // The stand-ins' colliders lie on a layer no enemy searches (step 03): each takes the layer of the server Noah's
@@ -118,6 +165,7 @@ namespace NoahCoop
             if (ais == null) return;
             float now = Time.realtimeSinceStartup;
             foreach (var s in slots) if (s.Chara != null) stood.Add(s.Chara.Pointer);
+            living.Clear();
             // One enemy's fault is its own: the others are still looked after, and both routines still run.
             foreach (var row in ais)
                 try
@@ -126,7 +174,8 @@ namespace NoahCoop
                 var boss = ai == null ? row.Value?.TryCast<BossAiCompornent>() : null;
                 var c = row.Value?.GetCharaData();
                 if (c?.Character == null) continue;
-                var chosen = Choose(c.transform.position)?.Chara;
+                living.Add(c.Pointer);
+                var chosen = Choose(c)?.Chara;
                 var target = ai != null ? ai.Target : boss?.target;
                 if (chosen != null && !(target is not null && slots.Any(s => Eligible(s, now) && s.Chara.Pointer == target.Pointer)))
                 {
@@ -143,8 +192,10 @@ namespace NoahCoop
                 {
                     if (faulted.Add(e.Message)) ServerMode.Log("Enemies: a target could not be replaced: " + e);
                 }
+            foreach (var gone in aims.Keys.Where(k => !living.Contains(k)).ToList()) aims.Remove(gone);
         }
         static readonly HashSet<string> faulted = new();
+        static readonly HashSet<IntPtr> living = new();
 
         static bool Routine(EnemyController controller)
         {
@@ -165,6 +216,7 @@ namespace NoahCoop
                 if (c?.Character == null || c.Character.IsSkillAction() || c.Character.IsReaction()) continue;
                 c.Character.SetMove(CharaStateAction.Stand, c.Character.GetCharaWay());
             }
+            aims.Clear();
             if (!standing) { standing = true; ServerMode.Log("Enemies: no player to go for in this room; they stand"); }
         }
 
@@ -188,7 +240,7 @@ namespace NoahCoop
             static void BossActing(BossAiCompornent __instance) => BossTarget(__instance);
             static void BossTarget(BossAiCompornent boss)
             {
-                if (Deciding && boss.charaData != null && Choose(boss.charaData.transform.position) is { } s) boss.target = s.Chara;
+                if (Deciding && boss.charaData != null && Choose(boss.charaData) is { } s) boss.target = s.Chara;
             }
 
             // The game gives every enemy this machine's own Noah at every think; here it gets the chosen player's character.
@@ -196,7 +248,7 @@ namespace NoahCoop
             static void Targeting(AiCompornent __instance, ref BattleCharaData __0)
             {
                 if (!Deciding || __instance.CharaData == null) return;
-                if (Choose(__instance.CharaData.transform.position) is { } s) __0 = s.Chara;
+                if (Choose(__instance.CharaData) is { } s) __0 = s.Chara;
             }
 
             // The game's own test is its camera. Here it is the screen of the player the enemy is after.
@@ -364,6 +416,6 @@ namespace NoahCoop
             }
         }
         static bool Mark(BattleCharaData c) => aiOf.TryGetValue(c.Pointer, out var ai) && ai.mActionPlayer?.mExclamationEffect != null;
-        static void ClearActions() { acts.Clear(); recordOf.Clear(); aiOf.Clear(); escaped.Clear(); stood.Clear(); foreach (var v in screens) v.Ids.Clear(); }
+        static void ClearActions() { acts.Clear(); recordOf.Clear(); aiOf.Clear(); escaped.Clear(); stood.Clear(); aims.Clear(); foreach (var v in screens) v.Ids.Clear(); }
     }
 }

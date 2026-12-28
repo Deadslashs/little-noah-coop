@@ -292,6 +292,7 @@ namespace NoahCoop
             c.Parameter.SetHp(hp);
             nextEnemies = 0;
             Wake(gm, c);
+            Pull(c, s, before - hp);   // D9: what was really taken off counts, a status tick's too
             Judged(s.Number, packet, null, seen, c);
             if (hp > 0) return;
             if (!enemies.TryGetValue(id, out t)) enemies[id] = t = new Tracked { Seen = true, Since = now };

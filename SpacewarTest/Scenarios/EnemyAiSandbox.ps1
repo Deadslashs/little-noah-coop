@@ -6,6 +6,8 @@ Step '==== case h: only the server decides what enemies do ===='
 Clear-Drivers
 foreach ($w in $all) { Set-Content -LiteralPath (Join-Path $drivers[$w] 'combat-dev.txt') ''; [void](Tell $w 'combat track on' '^dev: combat: tracking on') }
 foreach ($w in $all) { $r = Dev $w 'ai on'; Check "h: $w records who decides" ($r -match '^dev: done') $r }
+# The server's verdicts on hits: rule 14 lets an enemy go for a farther player who has just hit it.
+$r = Dev 'server' 'hit on'; Check 'h: the server records its verdicts on hits' ($r -match '^dev: done') $r
 . "$PSScriptRoot\Assert-EnemyAi.ps1"
 $logFiles = @{ P1 = $gameLogs['mod.log']; P2 = $guestLogs['mod.log']; server = (Join-Path $serverCopy 'BepInEx\LogOutput.log') }
 $observed.ai = [ordered]@{}

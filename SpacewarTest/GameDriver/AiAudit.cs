@@ -17,6 +17,7 @@ using UnityEngine;
 //                            physics steps seeing one can count
 //   dev ai drop <slot>       server: within 20 s, the first moment an enemy's running skill is aimed at that player's
 //                            stand-in, take the stand-in away as a lost player's is (NoahCoop's RemoveCharacter)
+//   dev ai params          every AI set of the game with the two settings step 08 cares about: prioritize move, search area
 //   dev ai off
 //   dev ai hold on|off     hold both of the controller's routines (think and act), as a player's game does
 //   dev ai list            each enemy of the room, the skills of its AI, the last skill it was seen to run, its target and
@@ -46,6 +47,10 @@ using UnityEngine;
 //   ai-enemy    once a second per enemy: its own think and act calls since the last one, place, HP, action, target
 //   ai-first    the first time an enemy's own think or act runs
 //   ai-target   the enemy's target changed; on the server with each player's distance in that frame
+//   ai-aim      server, v0.5.2-b step 08: an enemy's target and, for each player, what there is to choose by: distance,
+//               and whether the player takes part (conn), how long ago it was last heard here (age) and its HP. Written
+//               when the target or who can be chosen changes, and ten times a second otherwise
+//               A skill line of ai-action has way= (where the enemy faces) and side= (where its target stands)
 //   ai-action   the enemy's action or running skill changed, with the skill it replaced; first=1: already running when first seen
 //   ai-withhold begin and end, with the messages dropped by type
 //   ai-blind    begin and end, with the reports dropped
@@ -70,7 +75,7 @@ internal static class AiAudit
     static bool swingAside;
     static float forced, dropUntil;
     static readonly Dictionary<byte, int> dropped = new();
-    sealed class Enemy { internal int Think, Act; internal bool SaidThink, SaidAct; internal string Action = "-", Skill = "-", Target = "-"; internal bool Reaction, Stun, Gone, Looked; internal string Name; }
+    sealed class Enemy { internal int Think, Act; internal bool SaidThink, SaidAct; internal string Action = "-", Skill = "-", Target = "-"; internal bool Reaction, Stun, Gone, Looked; internal string Name, Aimed; internal float AimedAt; }
     static readonly Dictionary<string, Enemy> enemies = new();
 
     static void Say(string s) => DriverLoop.Log("dev: " + s);
@@ -85,6 +90,7 @@ internal static class AiAudit
         if (what == "off" && w.Length == 3) { Off(); Say("done ai off"); return; }
         if (what == "hold" && w.Length == 4 && w[3] is "on" or "off") { Watch(); Hold(w[3] == "on"); Say("done ai hold " + w[3]); return; }
         if (what == "list" && w.Length == 3) { Watch(); List(); return; }
+        if (what == "params" && w.Length == 3) { Params(); return; }
         if (what == "heal" && w.Length == 3)
         {
             var me = Gm?.GetPlayerCtrl()?.Character;
@@ -503,6 +509,52 @@ internal static class AiAudit
         return "other";
     }
 
+    static void Aims(List<(string Name, Enemy E, BattleCharaData C)> found, Dictionary<IntPtr, BattleCharaData> targets)
+    {
+        if (Mod("ServerSlots") is not { } t) return;
+        float now = Time.realtimeSinceStartup;
+        var motions = (Array)AccessTools.Field(t, "motions").GetValue(null);
+        var players = new List<(int Number, BattleCharaData Chara, bool Conn, float Age, int Hp, int Max)>();
+        foreach (var s in StandIns())
+        {
+            var m = motions.GetValue(s.Number - 1);
+            object Of(string n) => AccessTools.Field(m.GetType(), n).GetValue(m);
+            float at = (float)Of("At");
+            players.Add((s.Number, s.Chara, (bool)AccessTools.Field(s.Slot.GetType(), "Connected").GetValue(s.Slot), at > 0 ? now - at : 999, (int)Of("Hp"), (int)Of("MaxHp")));
+        }
+        foreach (var (name, e, c) in found)
+        {
+            if (c.IsDeath() || c.Parameter.GetHp() <= 0 || !targets.TryGetValue(c.Pointer, out var target)) continue;
+            string to = Who(target), key = to;
+            var parts = new System.Text.StringBuilder();
+            foreach (var p in players)
+            {
+                float d = Vector2.Distance(p.Chara.transform.position, c.transform.position);
+                parts.Append(FormattableString.Invariant($" p{p.Number}={(p.Conn ? 1 : 0)},{p.Age:F2},{p.Hp},{p.Max} d{p.Number}={d:F3}"));
+                key += $" {p.Number}{(p.Conn ? 1 : 0)}{(p.Age < 2 ? 1 : 0)}{(p.Max <= 0 || p.Hp > 0 ? 1 : 0)}";
+            }
+            if (key == e.Aimed && now - e.AimedAt < .1f) continue;
+            e.Aimed = key; e.AimedAt = now;
+            CombatAudit.Note("ai-aim", $"{name} to={to}{parts}");
+        }
+    }
+
+    static void Params()
+    {
+        var data = GameDataManager.GetCurrent();
+        if (data?.BtlAiSet?.Rows == null || data.BtlAiParam?.Rows == null) { Say("refused: the game's tables are not loaded"); return; }
+        var first = new Dictionary<string, bool>();
+        foreach (var p in data.BtlAiParam.Rows) if (p != null) first[p.ID.ToString()] = p.bPrioritizeMove;
+        int n = 0;
+        foreach (var s in data.BtlAiSet.Rows)
+        {
+            if (s == null) continue;
+            n++;
+            Say($"ai param set={s.ID.ToString().Replace(' ', '_')} param={s.ParamId.ToString().Replace(' ', '_')} movefirst={(first.TryGetValue(s.ParamId.ToString(), out var f) ? (f ? "1" : "0") : "?")} search={s.DiscoveryCollisionPath}");
+        }
+        Say("done ai params " + n);
+    }
+
     // Once a frame, whether or not the think and act were skipped.
     static void Updated()
     {
@@ -562,12 +614,15 @@ internal static class AiAudit
                 if (skill != "-")
                 {
                     how += $" type={running.SkillType} idx={running.SkillAtkIdx} aim={(running.bTargetPos ? 1 : 0)} at={Who(running.Target)} base={running.BaseSkillId.ToString().Replace(' ', '_')}";
+                    var aimed = running.Target;
+                    how += $" way={c.Character.GetCharaWay()} side={(aimed == null ? "-" : aimed.transform.position.x < c.transform.position.x ? "Left" : "Right")}";
                     last[CombatAudit.Ref(c)] = (running.SkillData.ID, running.bTargetPos);
                 }
                 var mine = Gm.GetPlayerCtrl()?.Character;
                 CombatAudit.Note("ai-action", $"{name} action={act.Replace(' ', '_')} skill={skill.Replace(' ', '_')} was={e.Action.Replace(' ', '_')} wasskill={e.Skill.Replace(' ', '_')}{how} noahhp={mine?.Parameter?.GetHp()} camera={(gated.Contains(c.Pointer) ? 1 : 0)}");
                 e.Action = act; e.Skill = skill;
             }
+            if (Server) Aims(found, targets);
             var here = new HashSet<string>(found.Select(f => f.Item1));
             foreach (var (name, e) in enemies)
                 if (!e.Gone && e.Name != null && !here.Contains(name)) { CombatAudit.Note("ai-gone", name); e.Gone = true; }

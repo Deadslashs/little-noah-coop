@@ -29,6 +29,7 @@ Follow the code, then say in the notes what you left out and why.
 | `GameDriver/` | The part that uses that command or recorder. If the bot's movement or fighting changed, a strict fight too |
 | `RunStart.cs`, `LinkHold.cs`, `ExitHold.cs` | Parts Start, Move, Link, Exit and `Test-StartCommand.ps1` |
 | `Server*.cs` | The part named after the subject (Slots, Access, Reserve, Empty, Pause, Steam, Decide) and `Test-StageRun.ps1` if rooms or saving are involved |
+| `ServerEnemyAi.cs` (`Choose`, `Pull`) | Sandbox case k (`NOAH_TARGET_PARTS`: pull, near, moving, chase, attacks, gone), case i with `NOAH_HIT_PARTS=fight` (both players on the same enemies, with explosions and fire), case h |
 | `ServerEnemies.cs` | Sandbox case g (`NOAH_SPAWN_PARTS`: waves1, waves2, switch1, switch2, solo), then c, d and e, and parts Encounter, Link and Exit. Case e runs on its own |
 | `EnemySpawns.cs`, `WorldSync.cs`, `HitOwnership.cs` | First see which hosting mode reaches the changed line (`SteamLobby.PlayingOnline` guards the older one): as of v0.5.2-b step 03 `WorldSync.Tick` runs only there, so `Test-Spawns.ps1` and `Test-RoomClear.ps1` with two games are the real test. Sandbox cases c (fight) and d (lists) and part Encounter then only show that the server mode did not break. `Test-WorldSyncIds.ps1` offline runs a **copy** of the ID logic: put the change into the copy too, or it passes or fails on the old code |
 | `NoahCoopLauncher/` | `Test-LauncherUnits.ps1`, `Test-Launcher.ps1`, part Hosting |
@@ -49,6 +50,7 @@ Run sandbox cases c and d separately (`-Cases c`, then `-Cases d`): c clears the
 - A small method may be inlined into its callers in IL2CPP or .NET: a driver hook on it then does nothing. Count that the hook fired before judging what follows (`ServerSteam.Send` carries `NoInlining` for this).
 - In a record line `at=` comes before the event's own fields; read the last one. Search logs with the fields in any order.
 - Windows time sync can step the clock during a run (System log, Kernel-General 1). A gap in all three records at once is that.
+- Do not stage hits of both players on one enemy: each swing walks the character about 0.3 units forward, so after three or four it has passed the enemy. Two runs were lost to that. The fight of case i brings every such situation by itself.
 - End a case in a cleared room: Save & Quit is refused in an uncleared fight (S26) and the run fails at the stop.
 
 ## Developer commands

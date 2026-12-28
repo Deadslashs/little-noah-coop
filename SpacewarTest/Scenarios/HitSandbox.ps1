@@ -1,7 +1,9 @@
 # Case i of the Sandbox part (the body of its Invoke-CaseI): v0.5.2-b step 06, attacks from both players and the server's
 # verdict on each hit. Parts, by NOAH_HIT_PARTS (all when empty); each makes its own fight and can be run alone:
 #   fight   both players fight one room's enemies, made long-lived on the server; then the enemies are weakened and killed.
-#           Judged by Assert-Hits.ps1 over the three records, with its altered copies
+#           Judged by Assert-Hits.ps1 over the three records, with its altered copies; and, since v0.5.2-b step 08, whom
+#           each enemy went for by Assert-Aim.ps1 over the same fight. Only a target against the rule fails that; the
+#           situations two attackers and fire can make are counted, and one that did not happen is named, not failed
 #   forge   packets the player's game really sent are sent again, altered, or too late
 # Traps against enemies are not here: two ways of bringing one to an enemy reached nothing (docs/TESTING.md, step 06).
 . "$PSScriptRoot\Assert-Hits.ps1"
@@ -92,6 +94,7 @@ foreach ($l in @(Traced-Of 'server' '^dev: hit statusrow ')) { Step "i: $($l -re
 
 if ($parts -ccontains 'fight') {
     Step '== i: fight =='
+    foreach ($w in $all) { $r = Dev $w 'ai on'; Check "i: $w records its enemies' targets" ($r -match '^dev: done') $r }
     Enter-Fight 'ma_0101_C_02_01'
     $late = 'overkill|together|inflight'
     foreach ($round in 1..5) {
@@ -131,6 +134,28 @@ if ($parts -ccontains 'fight') {
     foreach ($w in 'P1', 'P2') { Check "i: a hit of $w's on its way past the other's kill is refused" ($judged.Counts.inflightBy[$w] -gt 0) "$($judged.Counts.inflightBy[$w])" }
     Check 'i: every hit of both players counted once on the server, and nothing else took HP' (!$judged.Failures.Count) "$($judged.Failures.Count) failures; $(@($judged.Failures | Select-Object -First 6) -join '; ')"
     foreach ($c in (Test-NoahHitControls $records).GetEnumerator()) { Check "i: the checker refuses $($c.Key)" $c.Value '' }
+    & {
+        . "$PSScriptRoot\Assert-Aim.ps1"
+        $aim = @{}; foreach ($w in $all) { $aim[$w] = Lines-Of $w ' event=(ai-\S+|verdict|spawn|death|left|removed|forced) ' }
+        $x = Test-Aim -Records $aim -NoAttacks
+        $n = $x.Counts
+        $observed.hits.targets = [ordered]@{ counts = $n; notes = @($x.Notes); failures = @($x.Failed | Select-Object -First 40) }
+        Step "i: targets counted $($n | ConvertTo-Json -Compress)"
+        foreach ($note in $x.Notes) { Step "i: targets MEASURE $note" }
+        Check 'i: every enemy went for the player the rule gives' $x.Passed "$($x.Failed.Count) failures; $(@($x.Failed | Select-Object -First 5 | ForEach-Object { "$($_.Kind): $($_.What)" }) -join '; ')"
+        $live = [ordered]@{
+            'P1 stronger while both hit' = $n.weakP1 + $n.overP1; 'P2 stronger while both hit' = $n.weakP2 + $n.overP2
+            'P1 took it as P2''s hits ran out' = $n.agedP1; 'P2 took it as P1''s hits ran out' = $n.agedP2
+            'fire alone held an enemy (samples)' = $n.burnHeldP1 + $n.burnHeldP2; 'real hits outdid a fire' = $n.outburnP1 + $n.outburnP2
+            'changes of target by a pull' = $n.takeovers
+        }
+        foreach ($k in $live.Keys) { Step "i: $(if ($live[$k]) { "SHOWN $($live[$k])" } else { 'NOT SHOWN in this run' }): $k" }
+        $copies = @(Test-AimControls -Records $aim -NoAttacks)
+        foreach ($c in $copies) {
+            if (!$c.Judged) { if ($c.Name -notlike 'attack*') { Step "i: nothing to alter for the checker's copy ($($c.Name))" }; continue }
+            Check "i: the target checker refuses an altered copy ($($c.Name))" $c.Refused "$($c.Why)"
+        }
+    }
     $Result.Add('i:fight')
 }
 

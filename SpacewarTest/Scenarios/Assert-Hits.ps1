@@ -78,10 +78,14 @@ function Get-NoahHits($records, [switch]$OwnChanges, [switch]$NoMinimums) {
         }
         # What this player's game took off its copies, against what it told: once each, the same amount.
         $took = @{}; $odd = @{}; $made = @{}; $skipped = 0; $killing = 0
+        # A copy made again just after its killing hit, the kill not yet judged by the server, is touched by the same impact
+        # once more and takes nothing: no damage was called. Where the same impact did take damage, only that one counts.
+        $damaged = @{}; foreach ($i in $impacts) { if ($i.dmg -ne '-') { $damaged["$($i.gen)|$($i.hit)"] = 1 } }
         foreach ($i in $impacts) {
             if ($i.from -eq 'partner' -or $i.heal -eq '1' -or $i.gimmick -eq '1' -or $i.attackerType -match '^(Enemy|Boss|Gimmick)') { continue }
             if ($i.cleared -ne '0') { $skipped++; continue }
             $k = "$($i.gen)|$($i.hit)"
+            if ($i.dmg -eq '-' -and $damaged.ContainsKey($k)) { continue }
             $calls = @(if ($i.dmg -ne '-') { $i.dmg -split ',' | ForEach-Object { [int]($_ -split '@')[0] } })
             $n, $of = $i.of -split '/'
             if ($calls.Count -ne [int]$of) { if (!$odd.ContainsKey($i.frame + '|' + $i.gen)) { $odd[$i.frame + '|' + $i.gen] = @{ Keys = @{}; Sum = ($calls | Measure-Object -Sum).Sum } }; $odd[$i.frame + '|' + $i.gen].Keys[$k] = 1; continue }
@@ -193,6 +197,9 @@ function Test-NoahHitControls($records) {
     $told = ' event=sent .* forged=0 type=hit '
     $out = [ordered]@{}
     $out['an impact that was not told'] = Refused (Alter 'P1' { param($l) Edit-First $l $told { param($x) $null } }) 'once'
+    $first = ConvertFrom-HitLine (@($records.P1 -match "$told.* cleared=0" -notmatch ' hit=0\.0 ')[0])
+    $again = " event=impact .* gen=$($first.gen) .* hit=$([regex]::Escape($first.hit)) .* dmg=\d"
+    $out['a second impact with damage on one hit'] = Refused (Alter 'P1' { param($l) Edit-First $l $again { param($x) $x; $x } }) 'once'
     $out['a hit told that no impact made'] = Refused (Alter 'P2' { param($l) Edit-First $l $told { param($x) $x; $x -replace ' hit=\S+', ' hit=999999.1' } }) 'once'
     $out['a hit that reached no verdict'] = Refused (Alter 'server' { param($l) Edit-First $l $hit { param($x) $null } }) 'lost'
     $out['one impact taken twice'] = Refused (Alter 'server' { param($l) Edit-First $l ' refused=- type=hit .* hit=(?!0\.0 )' { param($x) $x; $x } }) 'twice'

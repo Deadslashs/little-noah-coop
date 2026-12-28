@@ -1,0 +1,917 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-28T08:01:40.6721424Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "D4D1BFF0E11C8AC2339F49DFBA0C6E6C533C4485ED1D14477470088BEDE32003",
+    "noahCoopShort": "D4D1BFF0E11C",
+    "testDriverSha256": "8D0D2512D9762F509B1E466A1E49F67E0AE44A5820B9655DD1E3F15829C72AA6",
+    "testDriverShort": "8D0D2512D976",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 70920,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-28T07:47:35.5379218Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 35540,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-28T07:47:50.4619956Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 63612,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-28T07:48:17.9066969Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 41616,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-074732\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-074732\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\66c7499cb7cd4b7d84986298e5bc28be\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-074732\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-074732\\Watch\\server\"",
+        "startedUtc": "2026-12-28T07:48:58.3054904Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261228-074732 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Developer commands do nothing in normal hosting or without the opt-in file; opted in, one server and two games record a co-op fight, with everything forced marked in each record."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "3A52A43710A8",
+      "noahCoop": "D4D1BFF0E11C",
+      "driver": "8D0D2512D976"
+    },
+    "requested": [
+      "i:fight"
+    ],
+    "completed": [
+      "i:fight"
+    ],
+    "saves": {
+      "before": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "53962A1FD655",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      }
+    },
+    "health": {},
+    "copies": {
+      "P1": {
+        "NoahCoop.dll": "D4D1BFF0E11C",
+        "NoahTestDriver.dll": "8D0D2512D976"
+      },
+      "P2": {
+        "NoahCoop.dll": "D4D1BFF0E11C",
+        "NoahTestDriver.dll": "8D0D2512D976"
+      },
+      "server": {
+        "NoahCoop.dll": "D4D1BFF0E11C",
+        "NoahTestDriver.dll": "8D0D2512D976"
+      }
+    },
+    "hits": {
+      "fight": {
+        "counts": {
+          "ownChanges": 0,
+          "heals": 0,
+          "P1": {
+            "impacts": 1133,
+            "killingImpacts": 21,
+            "clearedSkipped": 0,
+            "batchesByOrder": 4,
+            "normal": 379,
+            "projectile": 40,
+            "multi": 28,
+            "skill": 31,
+            "status": 80,
+            "lingering": 47,
+            "dot": 422,
+            "passive": 299,
+            "overkill": 20,
+            "combo": 44,
+            "kills": 21,
+            "unjoined": 0,
+            "identified": 410,
+            "accepted": 1131
+          },
+          "P2": {
+            "impacts": 1184,
+            "killingImpacts": 10,
+            "clearedSkipped": 0,
+            "batchesByOrder": 0,
+            "normal": 387,
+            "projectile": 30,
+            "multi": 18,
+            "skill": 38,
+            "status": 68,
+            "lingering": 28,
+            "dot": 430,
+            "passive": 323,
+            "overkill": 9,
+            "combo": 46,
+            "kills": 12,
+            "unjoined": 0,
+            "identified": 425,
+            "accepted": 1178
+          },
+          "together": 911,
+          "inflight": 3,
+          "inflightBy": {
+            "P1": 1,
+            "P2": 2
+          },
+          "notAlive": 8
+        },
+        "failures": [
+          "once: P1's game took 0 in a batch and told 19",
+          "once: P1's game took 0 in a batch and told 3",
+          "once: P1's game took [3] for dev_0021|733.2000 and told []",
+          "once: P1's game took [19] for dev_0007|669.0 and told []"
+        ]
+      },
+      "targets": {
+        "counts": {
+          "enemies": 33,
+          "samples": 16071,
+          "toP1": 30,
+          "toP2": 33,
+          "held": 1082,
+          "pullsP1": 69,
+          "pullsP2": 79,
+          "returnsP1": 1,
+          "returnsP2": 2,
+          "weakP1": 444,
+          "weakP2": 543,
+          "overP1": 39,
+          "overP2": 34,
+          "agedP1": 28,
+          "agedP2": 41,
+          "takeovers": 151,
+          "withheld": 41,
+          "goneDead": 0,
+          "goneAway": 0,
+          "gonePulled": 0,
+          "farPullsP1": 0,
+          "farPullsP2": 0,
+          "burnOnlyP1": 16,
+          "burnOnlyP2": 1,
+          "burnHeldP1": 160,
+          "burnHeldP2": 258,
+          "outburnP1": 2,
+          "outburnP2": 3,
+          "attacksP1": 0,
+          "attacksP2": 0,
+          "attacksAtP1": 0,
+          "attacksAtP2": 0
+        },
+        "notes": [
+          "from a hit to the enemy turning to the attacker (ms): min 0, middle 1, max 194 over 79",
+          "from the last hit to the enemy turning back to the nearer player (ms): min 3224, middle 3486, max 3487 over 3",
+          "from a target being gone to the other taken (ms): none",
+          "between two changes of one enemy by a pull (ms): min 999, middle 2981, max 37307 over 143",
+          "attacks not facing the side their target stood on, by process and skill: P1 en_Rat0_atk01 x3; P2 en_Rat0_atk01 x3"
+        ],
+        "failures": [
+          {
+            "Kind": "pull",
+            "What": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_11 turned to P1 at 1798444314231, allowed: 2 (d1 1.328, d2 1.734)"
+          },
+          {
+            "Kind": "pull",
+            "What": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_12 turned to P1 at 1798444347540, allowed: 2 (d1 0.615, d2 0.362)"
+          },
+          {
+            "Kind": "pull",
+            "What": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_14 turned to P1 at 1798444310540, allowed: 2 (d1 2.873, d2 3.257)"
+          }
+        ]
+      },
+      "reusedRecords": {
+        "P1": 0,
+        "P2": 0
+      }
+    },
+    "logs i": {
+      "P1": {
+        "lines": 946,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "P2": {
+        "lines": 1027,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "server": {
+        "lines": 368,
+        "errors": 0,
+        "exceptions": 0
+      }
+    },
+    "findings": [],
+    "checks": [
+      {
+        "check": "the forced seed is used exactly once and its patch removed",
+        "passed": true,
+        "detail": "seed: the run's seed is forced to 796719460 (drawn 269981866, use 1); seed: the patch is removed after 1 use"
+      },
+      {
+        "check": "i: P1 records its hits",
+        "passed": true,
+        "detail": "dev: done hit on"
+      },
+      {
+        "check": "i: P2 records its hits",
+        "passed": true,
+        "detail": "dev: done hit on"
+      },
+      {
+        "check": "i: server records its hits",
+        "passed": true,
+        "detail": "dev: done hit on"
+      },
+      {
+        "check": "i: P1's Noah is kept alive",
+        "passed": true,
+        "detail": "dev: done hit keep on"
+      },
+      {
+        "check": "i: P2's Noah is kept alive",
+        "passed": true,
+        "detail": "dev: done hit keep on"
+      },
+      {
+        "check": "i: P1 takes the starting Lilliputs on foot",
+        "passed": true,
+        "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+      },
+      {
+        "check": "i: P2 takes the starting Lilliputs on foot",
+        "passed": true,
+        "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+      },
+      {
+        "check": "i: P1 is given Arc0",
+        "passed": true,
+        "detail": "dev: done hit give sm_ChrArc0 slot=1 stock=4"
+      },
+      {
+        "check": "i: P1 is given Bma0",
+        "passed": true,
+        "detail": "dev: done hit give sm_ChrBma0 slot=1 stock=5"
+      },
+      {
+        "check": "i: P1 is given Png0",
+        "passed": true,
+        "detail": "dev: done hit give sm_ChrPng0 slot=1 stock=6"
+      },
+      {
+        "check": "i: P2 is given Arc0",
+        "passed": true,
+        "detail": "dev: done hit give sm_ChrArc0 slot=1 stock=4"
+      },
+      {
+        "check": "i: P2 is given Bma0",
+        "passed": true,
+        "detail": "dev: done hit give sm_ChrBma0 slot=1 stock=5"
+      },
+      {
+        "check": "i: P2 is given Png0",
+        "passed": true,
+        "detail": "dev: done hit give sm_ChrPng0 slot=1 stock=6"
+      },
+      {
+        "check": "i: the game has an accessory for Explode01",
+        "passed": true,
+        "detail": "acc_0390 acc_0391 acc_0392"
+      },
+      {
+        "check": "i: P1 gets Explode01 (acc_0392)",
+        "passed": true,
+        "detail": "dev: done give accessory acc_0392 x1 before [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0] after [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=1 crystals=0] changed=True"
+      },
+      {
+        "check": "i: P2 gets Explode01 (acc_0392)",
+        "passed": true,
+        "detail": "dev: done give accessory acc_0392 x1 before [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=0 crystals=0] after [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=1 crystals=0] changed=True"
+      },
+      {
+        "check": "i: the game has an accessory for StatusEffectRateFire",
+        "passed": true,
+        "detail": "acc_0220 acc_0221 acc_0222"
+      },
+      {
+        "check": "i: P1 gets StatusEffectRateFire (acc_0222)",
+        "passed": true,
+        "detail": "dev: done give accessory acc_0222 x1 before [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=1 crystals=0] after [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=2 crystals=0] changed=True"
+      },
+      {
+        "check": "i: P2 gets StatusEffectRateFire (acc_0222)",
+        "passed": true,
+        "detail": "dev: done give accessory acc_0222 x1 before [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=1 crystals=0] after [gold=0 keys=0 potions=0/0 items=0:0 mana=0 accessories=2 crystals=0] changed=True"
+      },
+      {
+        "check": "i: P1 records its enemies' targets",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "i: P2 records its enemies' targets",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "i: server records its enemies' targets",
+        "passed": true,
+        "detail": "dev: done ai on"
+      },
+      {
+        "check": "i: the server moves to ma_0101_C_02_01",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "i: P1 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "i: P2 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "i: the server holds ma_0101_C_02_01 still",
+        "passed": true,
+        "detail": "dev: done freeze on"
+      },
+      {
+        "check": "i: ma_0101_C_02_01 has living enemies and is not cleared",
+        "passed": true,
+        "detail": "cleared=0 ge_0101_C_10=30000 ge_0101_C_11=30000 ge_0101_C_12=30000 ge_0101_C_13=30000 ge_0101_C_14=30000"
+      },
+      {
+        "check": "i: the server spawns 6 more enemies",
+        "passed": true,
+        "detail": "dev: done spawn h=35.1 name=Pfb_ChrRat0_E hp=20 at=4.60,5.03 state=Poped after 94 frames"
+      },
+      {
+        "check": "i: P1 has dev_0001 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0001 -3.00,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0001 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0001 -3.00,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0002 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0002 -1.80,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0002 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0002 -1.80,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0003 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0003 -0.60,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0003 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0003 -0.60,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0004 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0004 0.60,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0004 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0004 0.60,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0005 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0005 1.80,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0005 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0005 1.80,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0006 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0006 3.00,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0006 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0006 3.00,0.02"
+      },
+      {
+        "check": "i: P2's packets were held and sent on",
+        "passed": true,
+        "detail": "move: game me=P2 own=1.813,0.025,Right other=-2.585,0.005,Left noahs=2 place=ma_0101_C_02_01/796719460 state=Main free=True delay=0.305 colliders=0 clip=idling02 otherclip=idling02 testkeys=0 dropped=0 delivered=2730"
+      },
+      {
+        "check": "i: the server spawns 6 more enemies",
+        "passed": true,
+        "detail": "dev: done spawn h=46.1 name=Pfb_ChrRat0_E hp=20 at=5.40,5.03 state=Poped after 214 frames"
+      },
+      {
+        "check": "i: P1 has dev_0007 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0007 -3.00,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0007 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0007 -3.00,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0008 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0008 -1.80,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0008 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0008 -1.80,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0009 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0009 -0.60,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0009 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0009 -0.60,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0010 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0010 0.60,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0010 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0010 0.60,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0011 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0011 1.80,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0011 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0011 1.80,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0012 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0012 3.00,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0012 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0012 3.00,0.02"
+      },
+      {
+        "check": "i: P1's packets were held and sent on",
+        "passed": true,
+        "detail": "move: game me=P1 own=0.972,0.025,Right other=2.950,0.005,Right noahs=2 place=ma_0101_C_02_01/796719460 state=Main free=True delay=0.308 colliders=0 clip=idling03 otherclip=idling03 testkeys=0 dropped=0 delivered=2588"
+      },
+      {
+        "check": "i: the server spawns 6 more enemies",
+        "passed": true,
+        "detail": "dev: done spawn h=59.1 name=Pfb_ChrRat0_E hp=20 at=4.60,5.03 state=Poped after 137 frames"
+      },
+      {
+        "check": "i: P1 has dev_0013 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0013 -3.00,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0013 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0013 -3.00,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0014 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0014 -1.80,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0014 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0014 -1.80,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0015 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0015 -0.60,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0015 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0015 -0.60,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0016 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0016 0.60,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0016 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0016 0.60,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0017 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0017 1.80,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0017 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0017 1.80,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0018 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0018 3.00,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0018 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0018 3.00,0.02"
+      },
+      {
+        "check": "i: P2's packets were held and sent on",
+        "passed": true,
+        "detail": "move: game me=P2 own=-1.574,0.025,Left other=-2.954,0.005,Left noahs=2 place=ma_0101_C_02_01/796719460 state=Main free=True delay=0.290 colliders=0 clip=stand otherclip=idling02 testkeys=0 dropped=0 delivered=5382"
+      },
+      {
+        "check": "i: the server spawns 6 more enemies",
+        "passed": true,
+        "detail": "dev: done spawn h=71.1 name=Pfb_ChrRat0_E hp=20 at=4.59,5.03 state=Poped after 116 frames"
+      },
+      {
+        "check": "i: P1 has dev_0019 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0019 -3.00,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0019 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0019 -3.00,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0020 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0020 -1.80,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0020 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0020 -1.80,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0021 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0021 -0.60,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0021 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0021 -0.60,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0022 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0022 0.60,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0022 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0022 0.60,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0023 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0023 1.80,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0023 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0023 1.80,0.02"
+      },
+      {
+        "check": "i: P1 has dev_0024 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0024 3.00,0.02"
+      },
+      {
+        "check": "i: P2 has dev_0024 on the floor",
+        "passed": true,
+        "detail": "dev: done hit move dev_0024 3.00,0.02"
+      },
+      {
+        "check": "i: P1's packets were held and sent on",
+        "passed": true,
+        "detail": "move: game me=P1 own=1.770,0.025,Right other=1.461,0.005,Right noahs=2 place=ma_0101_C_02_01/796719460 state=Main free=True delay=0.310 colliders=0 clip=idling03 otherclip=idling01 testkeys=0 dropped=0 delivered=5513"
+      },
+      {
+        "check": "i: a hit of P1's on its way past the other's kill is refused",
+        "passed": true,
+        "detail": "1"
+      },
+      {
+        "check": "i: a hit of P2's on its way past the other's kill is refused",
+        "passed": true,
+        "detail": "2"
+      },
+      {
+        "check": "i: every hit of both players counted once on the server, and nothing else took HP",
+        "passed": false,
+        "detail": "4 failures; once: P1's game took 0 in a batch and told 19; once: P1's game took 0 in a batch and told 3; once: P1's game took [3] for dev_0021|733.2000 and told []; once: P1's game took [19] for dev_0007|669.0 and told []"
+      },
+      {
+        "check": "i: the checker refuses an impact that was not told",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a hit told that no impact made",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a hit that reached no verdict",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses one impact taken twice",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a wrong amount taken",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses another refusal",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a hit in a cleared room",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses HP gone by nothing recorded",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a hit of an attack never told",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses no projectile",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a hit with no attack that is neither tick nor passive",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a hit taken with another amount than its impact",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses HP before a hit not what was left",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses the players never on one enemy at once",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a hit naming another attack of the same player",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses an attack told with another Lilliput",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a hit of a skill nobody of its own cast",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses a hit refused as not alive while the enemy lives",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses only its own kill before a late hit",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: the checker refuses nothing accepted",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "i: every enemy went for the player the rule gives",
+        "passed": false,
+        "detail": "3 failures; pull: stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_11 turned to P1 at 1798444314231, allowed: 2 (d1 1.328, d2 1.734); pull: stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_12 turned to P1 at 1798444347540, allowed: 2 (d1 0.615, d2 0.362); pull: stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_14 turned to P1 at 1798444310540, allowed: 2 (d1 2.873, d2 3.257)"
+      },
+      {
+        "check": "i: the target checker refuses an altered copy (data)",
+        "passed": true,
+        "detail": "no ai-aim line"
+      },
+      {
+        "check": "i: the target checker refuses an altered copy (nearest)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 still went for P2 201 ms after it was due to turn, at 1798444291762 (d1 0.286, d2 1.741)"
+      },
+      {
+        "check": "i: the target checker refuses an altered copy (hold)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 turned to P2 at 1798444220922, allowed: 1 (d1 2.955, d2 2.848)"
+      },
+      {
+        "check": "i: the target checker refuses an altered copy (pull)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 still went for P2 202 ms after it was due to turn, at 1798444241829 (d1 1.213, d2 2.217)"
+      },
+      {
+        "check": "i: the target checker refuses an altered copy (pull, amounts swapped)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 still went for P1 211 ms after it was due to turn, at 1798444233290 (d1 1.114, d2 2.208)"
+      },
+      {
+        "check": "i: the target checker refuses an altered copy (pull, newest attacker)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 turned to P2 at 1798444233492, allowed: 1 (d1 1.046, d2 1.843)"
+      },
+      {
+        "check": "i: the target checker refuses an altered copy (pull, without ticks)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 turned to P1 at 1798444249838, allowed: 2 (d1 0.144, d2 2.272)"
+      },
+      {
+        "check": "i: the target checker refuses an altered copy (takeover)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 turned to P1 at 1798444236305, allowed: 2 (d1 3.413, d2 1.828)"
+      },
+      {
+        "check": "i: the target checker refuses an altered copy (require)",
+        "passed": true,
+        "detail": "takeovers is 151, at least 1000000 is needed"
+      },
+      {
+        "check": "i: the server's room is cleared, so that the session can be stopped",
+        "passed": true,
+        "detail": "dev: refused: this room is already clear"
+      },
+      {
+        "check": "i: no unhandled exception or error in P1's log",
+        "passed": true,
+        "detail": "946 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "i: P1's game refused no skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "i: no unhandled exception or error in P2's log",
+        "passed": true,
+        "detail": "1027 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "i: P2's game refused no skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "i: no unhandled exception or error in server's log",
+        "passed": true,
+        "detail": "368 lines, 0 errors, 0 exception lines "
+      }
+    ]
+  },
+  "failures": [
+    "i: every hit of both players counted once on the server, and nothing else took HP - 4 failures; once: P1's game took 0 in a batch and told 19; once: P1's game took 0 in a batch and told 3; once: P1's game took [3] for dev_0021|733.2000 and told []; once: P1's game took [19] for dev_0007|669.0 and told []",
+    "i: every enemy went for the player the rule gives - 3 failures; pull: stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_11 turned to P1 at 1798444314231, allowed: 2 (d1 1.328, d2 1.734); pull: stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_12 turned to P1 at 1798444347540, allowed: 2 (d1 0.615, d2 0.362); pull: stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_14 turned to P1 at 1798444310540, allowed: 2 (d1 2.873, d2 3.257)"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, P2 let in by the server driver's stand-in, so without the driver on the server only P1 is in the world. A forced action is marked in the other processes by the test script, not by the mod."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-sandbox-bepinex.log",
+      "01-sandbox-driver-trace.log",
+      "01-sandbox-watchdog-status.txt",
+      "01-sandbox-watchdog.log",
+      "01-sandbox-watchdog.txt",
+      "combat-i-fight-P1.log",
+      "combat-i-fight-P2.log",
+      "combat-i-fight-server.log",
+      "combat-last-P1.log",
+      "combat-last-P2.log",
+      "combat-last-server.log",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "sandbox-p2-hang.log",
+      "sandbox-p2-mod.log",
+      "sandbox-p2-trace.log",
+      "saves.json",
+      "server-01-sandbox.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

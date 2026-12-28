@@ -1,0 +1,384 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-28T07:36:08.9500127Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "D4D1BFF0E11C8AC2339F49DFBA0C6E6C533C4485ED1D14477470088BEDE32003",
+    "noahCoopShort": "D4D1BFF0E11C",
+    "testDriverSha256": "8D0D2512D9762F509B1E466A1E49F67E0AE44A5820B9655DD1E3F15829C72AA6",
+    "testDriverShort": "8D0D2512D976",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 63320,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-28T07:30:38.6071833Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 37060,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-28T07:30:54.5630533Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 17348,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-28T07:31:21.3570005Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 49020,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-073035\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-073035\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\dc139b88ac8746b3bade77783e635982\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-073035\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-073035\\Watch\\server\"",
+        "startedUtc": "2026-12-28T07:32:03.8276074Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261228-073035 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Developer commands do nothing in normal hosting or without the opt-in file; opted in, one server and two games record a co-op fight, with everything forced marked in each record."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "3A52A43710A8",
+      "noahCoop": "D4D1BFF0E11C",
+      "driver": "8D0D2512D976"
+    },
+    "requested": [
+      "k:near",
+      "k:moving",
+      "k:pull",
+      "k:chase",
+      "k:burn",
+      "k:attacks",
+      "k:gone"
+    ],
+    "completed": [
+      "k:pull"
+    ],
+    "saves": {
+      "before": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "53962A1FD655",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      }
+    },
+    "health": {},
+    "copies": {
+      "P1": {
+        "NoahCoop.dll": "D4D1BFF0E11C",
+        "NoahTestDriver.dll": "8D0D2512D976"
+      },
+      "P2": {
+        "NoahCoop.dll": "D4D1BFF0E11C",
+        "NoahTestDriver.dll": "8D0D2512D976"
+      },
+      "server": {
+        "NoahCoop.dll": "D4D1BFF0E11C",
+        "NoahTestDriver.dll": "8D0D2512D976"
+      }
+    },
+    "targets": {
+      "moveFirst": [
+        "set=AI_Kma0_01_Uq param=en_Kma0_Prm2 movefirst=1 search=Assets/Data/System/Prefab/SearchCollision/DscRange_Kma0.prefab"
+      ],
+      "pull": {
+        "counts": {
+          "enemies": 1,
+          "samples": 1383,
+          "toP1": 7,
+          "toP2": 7,
+          "held": 40,
+          "pullsP1": 5,
+          "pullsP2": 5,
+          "returnsP1": 4,
+          "returnsP2": 4,
+          "weakP1": 2,
+          "weakP2": 3,
+          "overP1": 0,
+          "overP2": 1,
+          "agedP1": 1,
+          "agedP2": 0,
+          "takeovers": 10,
+          "withheld": 0,
+          "goneDead": 0,
+          "goneAway": 0,
+          "gonePulled": 0,
+          "farPullsP1": 3,
+          "farPullsP2": 3,
+          "burnOnlyP1": 0,
+          "burnOnlyP2": 0,
+          "attacksP1": 0,
+          "attacksP2": 0,
+          "attacksAtP1": 0,
+          "attacksAtP2": 0
+        },
+        "notes": [
+          "from a hit to the enemy turning to the attacker (ms): min 0, middle 1, max 1 over 9",
+          "from the last hit to the enemy turning back to the nearer player (ms): min 3000, middle 3001, max 3004 over 8",
+          "from a target being gone to the other taken (ms): none",
+          "attacks not facing the side their target stood on, by process and skill: none"
+        ],
+        "failures": [
+          {
+            "Kind": "require",
+            "What": "overP1 is 0, at least 1 is needed"
+          },
+          {
+            "Kind": "require",
+            "What": "agedP2 is 0, at least 1 is needed"
+          }
+        ]
+      }
+    },
+    "logs k": {
+      "P1": {
+        "lines": 250,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "P2": {
+        "lines": 259,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "server": {
+        "lines": 270,
+        "errors": 0,
+        "exceptions": 0
+      }
+    },
+    "findings": [],
+    "checks": [
+      {
+        "check": "the forced seed is used exactly once and its patch removed",
+        "passed": true,
+        "detail": "seed: the run's seed is forced to 796719460 (drawn 153575434, use 1); seed: the patch is removed after 1 use"
+      },
+      {
+        "check": "k: P1 takes the starting Lilliputs on foot",
+        "passed": true,
+        "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+      },
+      {
+        "check": "k: P1 is given Arc0",
+        "passed": true,
+        "detail": "dev: done hit give sm_ChrArc0 slot=1 stock=4"
+      },
+      {
+        "check": "k: P1's Noah is kept alive",
+        "passed": true,
+        "detail": "dev: done hit keep on"
+      },
+      {
+        "check": "k: P2 takes the starting Lilliputs on foot",
+        "passed": true,
+        "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+      },
+      {
+        "check": "k: P2 is given Arc0",
+        "passed": true,
+        "detail": "dev: done hit give sm_ChrArc0 slot=1 stock=4"
+      },
+      {
+        "check": "k: P2's Noah is kept alive",
+        "passed": true,
+        "detail": "dev: done hit keep on"
+      },
+      {
+        "check": "k: the server moves to ma_0101_C_02_01",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "k: P1 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "k: P2 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "k: the room has its one enemy and is not cleared",
+        "passed": true,
+        "detail": "ge_0101_C_10 dev: done thin killed=4 rats=1 cleared=0 kept=ge_0101_C_10"
+      },
+      {
+        "check": "k: the server holds the room still",
+        "passed": true,
+        "detail": "dev: done freeze on"
+      },
+      {
+        "check": "k: pull: every target is the one the rule gives, and what the part has to show happened",
+        "passed": false,
+        "detail": "2 failures; require: overP1 is 0, at least 1 is needed; require: agedP2 is 0, at least 1 is needed"
+      },
+      {
+        "check": "k: pull: the checker refuses an altered copy (data)",
+        "passed": true,
+        "detail": "no ai-aim line"
+      },
+      {
+        "check": "k: pull: the checker refuses an altered copy (nearest)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 still went for P1 202 ms after it was due to turn, at 1798443230487 (d1 2, d2 0.5)"
+      },
+      {
+        "check": "k: pull: the checker refuses an altered copy (hold)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 turned to P1 at 1798443263266, allowed: 2 (d1 0.955, d2 1.2)"
+      },
+      {
+        "check": "k: pull: the checker refuses an altered copy (pull)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 still went for P1 202 ms after it was due to turn, at 1798443208836 (d1 0.5, d2 1.733)"
+      },
+      {
+        "check": "k: pull: the checker refuses an altered copy (pull, amounts swapped)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 turned to P2 at 1798443208634, allowed: 1 (d1 0.5, d2 1.734)"
+      },
+      {
+        "check": "k: pull: the checker refuses an altered copy (pull, newest attacker)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 turned to P2 at 1798443264918, allowed: 1 (d1 0.158, d2 0.936)"
+      },
+      {
+        "check": "k: pull: the checker refuses an altered copy (return)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 still went for P2 201 ms after it was due to turn, at 1798443211936 (d1 0.5, d2 1.733)"
+      },
+      {
+        "check": "k: pull: the checker refuses an altered copy (takeover)",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0|ge_0101_C_10 turned to P1 at 1798443208937, allowed: 2 (d1 0.5, d2 1.733)"
+      },
+      {
+        "check": "k: pull: the checker refuses an altered copy (require)",
+        "passed": true,
+        "detail": "takeovers is 10, at least 1000000 is needed"
+      },
+      {
+        "check": "k: the room is left cleared, so that the session can be stopped",
+        "passed": true,
+        "detail": "dev: done clear 5 enemies"
+      },
+      {
+        "check": "k: no unhandled exception or error in P1's log",
+        "passed": true,
+        "detail": "250 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "k: P1's game refused no skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "k: no unhandled exception or error in P2's log",
+        "passed": true,
+        "detail": "259 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "k: P2's game refused no skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "k: no unhandled exception or error in server's log",
+        "passed": true,
+        "detail": "270 lines, 0 errors, 0 exception lines "
+      }
+    ]
+  },
+  "failures": [
+    "k: pull: every target is the one the rule gives, and what the part has to show happened - 2 failures; require: overP1 is 0, at least 1 is needed; require: agedP2 is 0, at least 1 is needed",
+    "run: k:near was requested and left no result",
+    "run: k:moving was requested and left no result",
+    "run: k:chase was requested and left no result",
+    "run: k:burn was requested and left no result",
+    "run: k:attacks was requested and left no result",
+    "run: k:gone was requested and left no result"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, P2 let in by the server driver's stand-in, so without the driver on the server only P1 is in the world. A forced action is marked in the other processes by the test script, not by the mod."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-sandbox-bepinex.log",
+      "01-sandbox-driver-trace.log",
+      "01-sandbox-watchdog-status.txt",
+      "01-sandbox-watchdog.log",
+      "01-sandbox-watchdog.txt",
+      "combat-k-pull-P1.log",
+      "combat-k-pull-P2.log",
+      "combat-k-pull-server.log",
+      "combat-last-P1.log",
+      "combat-last-P2.log",
+      "combat-last-server.log",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "sandbox-p2-hang.log",
+      "sandbox-p2-mod.log",
+      "sandbox-p2-trace.log",
+      "saves.json",
+      "server-01-sandbox.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}
