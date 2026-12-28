@@ -22,7 +22,7 @@ namespace NoahCoop
         {
             internal readonly List<Place> Places = new();
             internal float Heard, Age, AgeAt;
-            internal ushort Number, Done; internal bool Known, Has, Follows, Own, Aim, Mark, Marked, Held;
+            internal ushort Number, Done, StartedNumber; internal bool Known, Has, Running, LocalPaused, Follows, Own, Aim, Mark, Marked, Held;
             internal IntKey128 Skill; internal byte Target; internal byte Way; internal readonly float[] At = new float[9];
         }
         static readonly Dictionary<IntKey128, Puppet> puppets = new();
@@ -76,6 +76,7 @@ namespace NoahCoop
                 if (p.Has && p.Number != p.Done && p.Number != number) Say($"left out {p.Skill} of {id}: the next action came before it could start");
                 p.Number = number;
                 p.Has = (flags & 1) != 0;
+                p.Running = (flags & 16) != 0;
                 if (!p.Has) continue;
                 p.Follows = (flags & 4) != 0; p.Own = (flags & 8) != 0;
                 p.Skill = ServerEnemies.Read(b, at); p.Target = b[at + 16]; p.Way = b[at + 17];
@@ -111,7 +112,9 @@ namespace NoahCoop
             var view = new List<IntKey128>();
             var gauges = EnemyHpGaugeManager.GetInstance();
             float battleDt = TimeManager.GetCurrent()?.UpdateTimeData?.GetDeltaTime(TimeCategory.Battle) ?? 0f;
-            bool frozen = battleDt <= 0f || PauseVote.Stands || HostDecision.Holds || LinkHold.Holding;
+            bool serverHold = PauseVote.Stands || HostDecision.Holds || LinkHold.Holding || LinkHold.Paused;
+            bool localMenu = !serverHold && gm.mState.state == GameStateType.Menu && battleDt <= 0f;
+            bool frozen = battleDt <= 0f || serverHold;
             foreach (var row in controller.Enemies)
             {
                 var ai = row.Value?.TryCast<AiCompornent>();
@@ -122,7 +125,11 @@ namespace NoahCoop
                     view.Add(id);
                     gauges?.ShowHpGauge(c);
                 }
-                if (!frozen && puppets.TryGetValue(id, out var p)) Drive(c, ai, id, p, now);
+                if (puppets.TryGetValue(id, out var p))
+                {
+                    if (localMenu) { p.LocalPaused = true; ClearStale(c, id, p, now); }
+                    else if (!frozen) Drive(c, ai, id, p, now);
+                }
             }
             if (now >= nextView && PlayerLink.Active && !RouteLink.Cut && visit != 0)
             {
@@ -139,10 +146,45 @@ namespace NoahCoop
             }
         }
 
+        // Step 10 (S38): a personal menu freezes only this game's battle clock while the server keeps fighting.
+        // Cancel any local enemy skill that has already ended or fallen > TooOld behind on the server before
+        // snapping the enemy to its new server position, so an outdated attack never resumes and deals phantom damage.
+        static void ClearStale(BattleCharaData c, IntKey128 id, Puppet p, float now)
+        {
+            var body = c.Character;
+            if (body.IsSkillAction())
+            {
+                var run = c.BtlSkill.mRunSkillData;
+                float localElapsed = run?.ElapsedTime ?? 0f;
+                string skillName = run?.SkillData?.ID.ToString() ?? "-";
+                bool movedOn = !p.Running || (p.StartedNumber != 0 && p.Number != p.StartedNumber);
+                bool fellBehind = p.Has && p.Running && p.Number == p.StartedNumber && (p.Age + (now - p.AgeAt) - localElapsed) > TooOld;
+                if (movedOn || fellBehind)
+                {
+                    NativeSkill.Cancel(c);
+                    body.ExitAction();
+                    body.ResetRequestAction();
+                    body.SetMove(CharaStateAction.Stand, body.GetCharaWay());
+                    p.StartedNumber = 0;
+                    Say(FormattableString.Invariant($"ended stale {skillName} of {id} after personal menu ({(movedOn ? "server moved on" : "fell behind")})"));
+                }
+            }
+            if (p.Has && p.Number != p.Done && (!p.Running || p.Age + (now - p.AgeAt) > TooOld))
+            {
+                p.Done = p.Number;
+                Say(FormattableString.Invariant($"left out {p.Skill} of {id}: missed during personal menu"));
+            }
+        }
+
         static void Drive(BattleCharaData c, AiCompornent ai, IntKey128 id, Puppet p, float now)
         {
             var body = c.Character;
             var player = ai?.mActionPlayer;
+            if (p.LocalPaused)
+            {
+                p.LocalPaused = false;
+                ClearStale(c, id, p, now);
+            }
             if (player != null && p.Mark != p.Marked)
             {
                 p.Marked = p.Mark;
@@ -195,6 +237,7 @@ namespace NoahCoop
             // The tail of the same skill, this copy running a little behind: the new one waits for it to end.
             if (run != null && run.ID == p.Skill) return;
             p.Done = p.Number;
+            p.StartedNumber = p.Number;
             Start(c, id, p.Skill, p.Target, p.Way, p.Aim ? p.At : null, age);
         }
 

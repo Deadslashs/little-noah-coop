@@ -78,7 +78,66 @@ function Test-Pause {
         $refusedSkills = @($P1Lines | Where-Object { " $_ " -match ' event=ai-say ' -and " $_ " -match ' part=refused ' })
         if (!$p1Free -or !$p1HitsAfter.Count -or $refusedSkills.Count) { Fail 'resume-clean' "clean resume failed after personal menu (free=$p1Free p1HitsAfter=$($p1HitsAfter.Count) refusedSkills=$($refusedSkills.Count))" }
 
-        $counts = [ordered]@{ aimDuring = $aimDuring.Count; p2HitsDuring = $p2HitsDuring.Count; p1DmgDuring = $p1DmgDuring.Count; p1HitsAfter = $p1HitsAfter.Count; refusedSkills = $refusedSkills.Count; dups = $dups.Count }
+        # Build server enemy attack windows (start..end per gen) across the entire recording.
+        $srvWindows = [Collections.Generic.List[object]]::new()
+        $openAtk = @{}
+        foreach ($l in $ServerLines) {
+            if (" $l " -notmatch ' event=ai-action ') { continue }
+            $u = Get-PauseVal $l 'utc'; $g = Get-PauseVal $l 'gen'; $sk = Get-PauseVal $l 'skill'; $ws = Get-PauseVal $l 'wasskill'
+            if (!$u -or !$g) { continue }
+            $t = [long]$u
+            if ($ws -and $ws -ne '-' -and $openAtk.ContainsKey($g)) {
+                $openAtk[$g].EndUtc = $t
+                $openAtk.Remove($g)
+            }
+            if ($sk -and $sk -ne '-') {
+                $w = [pscustomobject]@{ Gen = $g; Skill = $sk; StartUtc = $t; EndUtc = [long]::MaxValue }
+                $srvWindows.Add($w)
+                $openAtk[$g] = $w
+            }
+        }
+
+        # 5. No stale pre-menu attack lingering past menu closure on P1, and every post-menu P1 attack matches a server attack.
+        $p1AfterLines = Get-PauseWindow $P1Lines $closeUtc 0
+        $p1PostStarted = @{}
+        $staleEnds = 0; $unmatchedStarts = 0
+        foreach ($l in $p1AfterLines) {
+            if (" $l " -notmatch ' event=ai-action ') { continue }
+            $u = Get-PauseVal $l 'utc'; $g = Get-PauseVal $l 'gen'; $sk = Get-PauseVal $l 'skill'; $ws = Get-PauseVal $l 'wasskill'
+            if (!$u -or !$g) { continue }
+            $t = [long]$u
+            if ($ws -and $ws -ne '-' -and !$p1PostStarted.ContainsKey($g)) {
+                $staleEnds++
+            }
+            if ($sk -and $sk -ne '-') {
+                $p1PostStarted[$g] = $true
+                $matchSrv = @($srvWindows | Where-Object { $_.Gen -eq $g -and $_.Skill -eq $sk -and [Math]::Abs($t - $_.StartUtc) -le 600 })
+                if (!$matchSrv.Count) { $unmatchedStarts++ }
+            }
+        }
+        if ($staleEnds -or $unmatchedStarts) { Fail 'stale-attack-cleared' "stale or unmatched enemy attack on P1 after personal menu closed (staleEnds=$staleEnds unmatchedStarts=$unmatchedStarts)" }
+
+        # 6. Zero phantom enemy damage on P1 after menu closure: any post-menu enemy damage must fall inside a current server attack that had NOT already ended before menu close.
+        $p1DmgAfter = @($p1AfterLines | Where-Object { " $_ " -match ' event=nhit ' -and " $_ " -match ' who=own ' -and " $_ " -match ' attackerType=Enemy ' -and " $_ " -match ' calls=.*damage:' })
+        $phantomDmg = 0
+        foreach ($l in $p1DmgAfter) {
+            $t = [long](Get-PauseVal $l 'utc'); $g = Get-PauseVal $l 'attacker'
+            $liveSrv = @($srvWindows | Where-Object { $_.Gen -eq $g -and $_.EndUtc -gt $closeUtc -and $t -ge ($_.StartUtc - 150) -and $t -le ($_.EndUtc + 500) })
+            if (!$liveSrv.Count) { $phantomDmg++ }
+        }
+        if ($phantomDmg) { Fail 'no-phantom-dmg' "$phantomDmg post-menu enemy damage event(s) on P1 occurred without a current server attack" }
+
+        # 7. Post-menu attack sync: at least one fresh server attack started after menu closure (+500 ms settle), and P1 reproduced every such attack within 600 ms.
+        $srvPostStarts = @($srvWindows | Where-Object { $_.StartUtc -ge ($closeUtc + 500) })
+        $p1PostActionLines = @($p1AfterLines | Where-Object { " $_ " -match ' event=ai-action ' -and " $_ " -match ' skill=[^-]' })
+        $missedPost = 0
+        foreach ($sw in $srvPostStarts) {
+            $hitP1 = @($p1PostActionLines | Where-Object { (Get-PauseVal $_ 'gen') -eq $sw.Gen -and (Get-PauseVal $_ 'skill') -eq $sw.Skill -and [Math]::Abs([long](Get-PauseVal $_ 'utc') - $sw.StartUtc) -le 600 })
+            if (!$hitP1.Count) { $missedPost++ }
+        }
+        if (!$srvPostStarts.Count -or $missedPost) { Fail 'post-menu-sync' "post-menu server attacks did not stay in sync on P1 (srvPost=$($srvPostStarts.Count) missedOnP1=$missedPost)" }
+
+        $counts = [ordered]@{ aimDuring = $aimDuring.Count; p2HitsDuring = $p2HitsDuring.Count; p1DmgDuring = $p1DmgDuring.Count; p1HitsAfter = $p1HitsAfter.Count; staleEnds = $staleEnds; phantomDmg = $phantomDmg; srvPostAtk = $srvPostStarts.Count; missedPost = $missedPost; refusedSkills = $refusedSkills.Count; dups = $dups.Count }
         return [pscustomobject]@{ Passed = !$failed.Count; Failed = @($failed); Counts = $counts; Notes = @($notes) }
     }
 
@@ -294,10 +353,16 @@ function Test-PauseControls {
 
     if ($Mode -eq 'personal') {
         $mid = [long](($Snap.OpenUtc + $Snap.CloseUtc) / 2)
+        $afterSoon = [long]$Snap.CloseUtc + 50
+        $maxUtc = [long]$Snap.CloseUtc + 5000
+        foreach ($l in @($ServerLines + $P1Lines)) { $u = Get-PauseVal $l 'utc'; if ($u -ne '' -and [long]$u -gt $maxUtc) { $maxUtc = [long]$u } }
         Alter 'P1 not frozen in personal menu' 'personal-isolation' { param($s,$a,$b,$sn) $sn.P1During = 'state=Main dt=0.0167 free=True' }
         Alter 'P1 damaged while personal menu open' 'no-dmg-while-menu' { param($s,$a,$b,$sn) $a.Value = @($a.Value) + @("utc=$mid role=P1 event=nhit who=own calls=damage:10@70 hpBefore=70 hpAfter=60") }
         Alter 'no P2 hits during personal menu' 'world-kept-running' { param($s,$a,$b,$sn) $s.Value = @($s.Value | Where-Object { !(" $_ " -match ' event=verdict ' -and " $_ " -match ' player=2 ') }) }
         Alter 'P1 stranded after personal menu' 'resume-clean' { param($s,$a,$b,$sn) $sn.P1After = 'state=Menu free=False dt=0.0000' }
+        Alter 'stale pre-menu attack ended late after personal menu' 'stale-attack-cleared' { param($s,$a,$b,$sn) $a.Value = @("utc=$afterSoon role=P1 event=ai-action gen=ge_0101_C_10 skill=- wasskill=en_Rat0_atk01") + @($a.Value) }
+        Alter 'phantom enemy damage after personal menu while server idle' 'no-phantom-dmg' { param($s,$a,$b,$sn) $a.Value = @($a.Value) + @("utc=$($maxUtc + 6000) role=P1 event=nhit who=own attackerType=Enemy attacker=ge_0101_C_10 calls=damage:10@100 hpBefore=100 hpAfter=90") }
+        Alter 'post-menu server attack missed on P1' 'post-menu-sync' { param($s,$a,$b,$sn) $a.Value = @($a.Value | Where-Object { $u = Get-PauseVal $_ 'utc'; !($u -ne '' -and [long]$u -ge [long]$sn.CloseUtc -and " $_ " -match ' event=ai-action ' -and " $_ " -match ' skill=[^-]') }) }
         return $out
     }
     if ($Mode -eq 'shared') {

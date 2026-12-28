@@ -8,8 +8,16 @@ namespace NoahCoop
     // interop wrapper's getter hands out a copy of it, so the game's method is called on the field itself.
     internal static class NativeSkill
     {
-        static IntPtr method;
+        static IntPtr method, onReaction, resetData;
         static int offset;
+
+        static void EnsureField()
+        {
+            if (offset != 0) return;
+            var field = IL2CPP.il2cpp_class_get_field_from_name(Il2CppClassPointerStore<BattleCharaData>.NativeClassPtr, "BtlSkill");
+            if (field == IntPtr.Zero) throw new InvalidOperationException("the game's BtlSkill was not found");
+            offset = (int)IL2CPP.il2cpp_field_get_offset(field);
+        }
 
         // Puts another target into the running skill. The wrapper's getters hand out copies here too, so the field is
         // written in place, and only if it holds what the caller read there.
@@ -36,12 +44,12 @@ namespace NoahCoop
 
         internal static unsafe bool Run(BattleCharaData c, BattleSkill.RunSkillParam p)
         {
+            EnsureField();
             if (method == IntPtr.Zero)
             {
-                var field = IL2CPP.il2cpp_class_get_field_from_name(Il2CppClassPointerStore<BattleCharaData>.NativeClassPtr, "BtlSkill");
                 var found = IL2CPP.il2cpp_class_get_method_from_name(Il2CppClassPointerStore<BattleSkill>.NativeClassPtr, "RunSkill", 1);
-                if (field == IntPtr.Zero || found == IntPtr.Zero) throw new InvalidOperationException("the game's BtlSkill or RunSkill was not found");
-                offset = (int)IL2CPP.il2cpp_field_get_offset(field); method = found;
+                if (found == IntPtr.Zero) throw new InvalidOperationException("the game's RunSkill was not found");
+                method = found;
             }
             void** args = stackalloc void*[1];
             args[0] = (void*)IL2CPP.il2cpp_object_unbox(p.Pointer);
@@ -49,6 +57,27 @@ namespace NoahCoop
             IntPtr result = IL2CPP.il2cpp_runtime_invoke(method, c.Pointer + offset, args, ref error);
             Il2CppException.RaiseExceptionIfNecessary(error);
             return *(bool*)IL2CPP.il2cpp_object_unbox(result);
+        }
+
+        // Cleanly aborts an outdated local skill on a puppet (e.g. after a personal menu while the server moved on),
+        // invoking the game's own BattleSkill.OnReaction and ResetData on the struct field in place.
+        internal static unsafe void Cancel(BattleCharaData c)
+        {
+            EnsureField();
+            if (onReaction == IntPtr.Zero)
+            {
+                var cls = Il2CppClassPointerStore<BattleSkill>.NativeClassPtr;
+                onReaction = IL2CPP.il2cpp_class_get_method_from_name(cls, "OnReaction", 0);
+                resetData = IL2CPP.il2cpp_class_get_method_from_name(cls, "ResetData", 0);
+                if (onReaction == IntPtr.Zero || resetData == IntPtr.Zero)
+                    throw new InvalidOperationException("the game's BattleSkill.OnReaction or ResetData was not found");
+            }
+            IntPtr error = IntPtr.Zero;
+            IL2CPP.il2cpp_runtime_invoke(onReaction, c.Pointer + offset, null, ref error);
+            Il2CppException.RaiseExceptionIfNecessary(error);
+            error = IntPtr.Zero;
+            IL2CPP.il2cpp_runtime_invoke(resetData, c.Pointer + offset, null, ref error);
+            Il2CppException.RaiseExceptionIfNecessary(error);
         }
     }
 }

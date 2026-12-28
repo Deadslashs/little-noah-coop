@@ -156,6 +156,9 @@ try {
         [void](Dev 'server' 'freeze off')
         $atk = Wait-AttackStart $actsBefore 20
         Step "m:personal: timed attack started -> $atk"
+        # Wait briefly so P1's local puppet is also actively mid-swing before P1 opens its personal menu.
+        $endWait = (Get-Date).AddMilliseconds(800)
+        while ((Get-Date) -lt $endWait -and !@(Lines-Of 'P1' ' event=ai-action .* skill=[^-]').Count) { Start-Sleep -Milliseconds 50 }
         # Open P1's personal equipment/status menu (Plus) right during the attack.
         for ($try = 0; $try -lt 3 -and (Link 'P1') -notmatch 'state=Menu'; $try++) {
             Send-Driver 'P1' 'seq 0 0 120 Plus; 0 0 100'; Start-Sleep 1
@@ -163,16 +166,19 @@ try {
         Wait-Link 'P1' 'state=Menu .*dt=0\.0000' 'P1 personal menu open' 10
         $openUtc = Now-Utc
         $p1During = Link 'P1'; $p2During = Link 'P2'; $srvDuring = Links
-        # While P1's personal menu is open, P2 moves/swings and lands real hits on the rat.
+        # While P1's personal menu is open, P2 moves/swings and lands real hits on the rat (meanwhile pre-menu attack finishes on server).
         Beside 'P2' $gen 0.9; Settle 400
         for ($i = 0; $i -lt 3; $i++) { Swing 'P2' -1; Settle 900 }
         $closeUtc = Now-Utc
         Close-PersonalMenu 'P1'
-        Settle 1500
         $p1After = Running-Link 'P1'
-        # Confirm P1 can fight and land a real hit after closing personal menu.
-        Beside 'P1' $gen -0.9; Settle 400
-        for ($i = 0; $i -lt 3; $i++) { Swing 'P1' 1; Settle 800 }
+        # Wait for at least one fresh post-menu server attack so we verify P1 reproduces current attacks in sync (with no stale pre-menu attack).
+        $actsPost = @(Lines-Of 'server' ' event=ai-action .* skill=[^-]').Count
+        $postAtk = Wait-AttackStart $actsPost 12
+        Step "m:personal: post-menu server attack -> $postAtk"
+        Settle 1000
+        # Confirm P1 can fight and land real hits after closing personal menu.
+        Land-PostResumeHits 'P1' $gen
         [void](Dev 'server' 'freeze on'); [void](Dev 'P1' 'hit keep on')
         Judge-Part 'personal' 'personal' @{
             OpenUtc = $openUtc; CloseUtc = $closeUtc
@@ -227,8 +233,8 @@ try {
         $resumedSrv = Links; $resumedP1 = Running-Link 'P1'; $resumedP2 = Running-Link 'P2'
         # Wait ~4.5 s after resume so we capture both immediate pull preservation (to=P2) and return to nearest (to=P1).
         Settle 4500
-        # Confirm both can still hit after resume.
-        Beside 'P1' $gen -0.7; Swing 'P1' 1; Settle 700; Swing 'P1' 1; Settle 700
+        # Confirm P1 can still hit after resume.
+        Land-PostResumeHits 'P1' $gen
         [void](Dev 'server' 'freeze on')
         Judge-Part 'shared' 'shared' @{
             HoldStartUtc = $holdStart; HoldEndUtc = $holdEnd; PullPlayer = 2

@@ -34,7 +34,7 @@ namespace NoahCoop
     //                      with flag 1: skill ID (16) + target player (1) + facing (1) + seconds since it started (4)
     //                      + aimed (1) + aim point (36)
     //                    flags: 1 an action follows, 2 the warning mark is up, 4 it followed the action before it by itself,
-    //                    8 the action is the enemy's own end. 20 a second, unreliable, in packets of at most 1100 bytes;
+    //                    8 the action is the enemy's own end, 16 the action is currently running on the server. 20 a second, unreliable, in packets of at most 1100 bytes;
     //                    the last action is repeated for a second after it ended
     //   game -> server   N S 1 27 + attachment (8) + counter (4) + player number (1) + room visit (4) + count (1)
     //                    + per enemy on that game's screen: record ID (16); 10 a second, at most 48
@@ -411,8 +411,9 @@ namespace NoahCoop
                 e.Add((byte)c.Character.GetCharaWay()); e.Add((byte)c.Character.GetCmnState());
                 acts.TryGetValue(id, out var act);
                 bool say = act != null && (act.Running || cnow - act.Ended < ActionKept);
+                bool running = act != null && act.Running;
                 bool mark = Mark(c);
-                e.Add((byte)((say ? 1 : 0) | (mark ? 2 : 0) | (say && act.Follows ? 4 : 0) | (say && act.Own ? 8 : 0)));
+                e.Add((byte)((say ? 1 : 0) | (mark ? 2 : 0) | (say && act.Follows ? 4 : 0) | (say && act.Own ? 8 : 0) | (running ? 16 : 0)));
                 e.AddRange(BitConverter.GetBytes(act?.Number ?? 0));
                 if (say)
                 {

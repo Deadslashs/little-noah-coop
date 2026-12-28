@@ -18,6 +18,7 @@ namespace NoahCoop
         static float nextLook, nextSay, askedAt;
         static string text;
         internal static bool Holding => on;
+        internal static bool Paused => on || opened;
 
         internal static void Begin(string say) { if (!on) Plugin.L.LogInfo("[link] this game stands still"); on = true; Say(say); }
         internal static void Say(string say) { if (text == say) return; text = say; nextSay = Time.realtimeSinceStartup + 10; SteamLobby.Report(say); }
