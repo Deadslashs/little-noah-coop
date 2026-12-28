@@ -542,6 +542,7 @@ internal static class CombatAudit
             case "aggro": AggroAudit.Command(w, cmd); return;
             case "ai": AiAudit.Command(w, cmd); return;
             case "hit": HitAudit.Command(w, cmd); return;
+            case "dmg": HurtAudit.Command(w, cmd); return;
             case "speed" when w.Length == 3 && w[2] is "1" or "2": Speed(w[2] == "2"); return;
             case "trace": case "noah": TraceAudit.Command(w, cmd); return;
             case "freeze" when w.Length == 3 && w[2] is "on" or "off": Freeze(w[2] == "on", cmd); return;
@@ -553,6 +554,7 @@ internal static class CombatAudit
         if (what == "room" && w.Length is 3 or 4) GoTo(w[2], w.Length == 4 ? w[3] : null, cmd);
         else if (what == "spawn" && w.Length is 3 or 4 or 6) Spawn(w, cmd);
         else if (what == "clear" && w.Length == 2) StartClear(cmd);
+        else if (what == "thin" && w.Length == 3 && int.TryParse(w[2], out int keep) && keep > 0) Thin(keep, cmd);
         else if (what == "leave" && w.Length is 2 or 3) Leave(w.Length == 3 ? w[2] : null, cmd);
         else if (what == "hurt" && w.Length == 3 && int.TryParse(w[2], out int harm) && harm > 0) Hurt(harm, cmd);
         else if (what == "register" && w.Length == 4 && int.TryParse(w[3], out int number) && number > 0) Spawn(new[] { w[0], w[1], w[2], "1" }, cmd, number);
@@ -704,11 +706,13 @@ internal static class CombatAudit
         var rows = GameDataManager.GetCurrent()?.BtlPassiveData?.Rows;
         if (rows == null) { Refuse("the game's tables are not loaded"); return; }
         int n = 0;
+        var types = new Dictionary<string, string>();   // what an effect does, which its id need not say
+        foreach (var e in GameDataManager.GetCurrent().BtlPassiveEffectData.Rows) if (e != null) types[e.ID.ToString()] = e.Type.ToString();
         foreach (var r in rows)
         {
             if (r == null) continue;
             n++;
-            string line = $"passive id={S(r.ID)} effect={S(r.EffectId)}";
+            string line = $"passive id={S(r.ID)} effect={S(r.EffectId)} type={(types.TryGetValue(r.EffectId.ToString(), out var type) ? type : "-")}";
             if (line.Contains(filter, StringComparison.OrdinalIgnoreCase)) Say(line);
         }
         Say($"done passives {n}");
@@ -907,6 +911,18 @@ internal static class CombatAudit
         Say($"done hurt h={H(Key(foe))} hp={foe.Parameter.GetHp()}");
     }
 
+    // All but <keep> of the room's living enemies die, as in a clear. The room stays uncleared: in a cleared room the game
+    // takes no HP from a Noah (BattleSystemFlg.IsNoHit_NotMapGimmick), so a strike cannot be tried there.
+    static void Thin(int keep, string cmd)
+    {
+        var alive = Foes().Where(c => c.Parameter != null && c.Parameter.GetHp() > 0).OrderBy(c => c.gameObject.name.Contains("Rat0") ? 0 : 1).ThenBy(c => GeneratorOf(c).StartsWith("dev_") ? 1 : 0).ThenBy(c => GeneratorOf(c), StringComparer.Ordinal).ToList();
+        var die = alive.Skip(keep).ToList();
+        if (die.Count > 0) Force(cmd, "E");
+        // With its death burst, as a clear gives it: one left without it stays a corpse and the room can never be called clear.
+        foreach (var c in die) { c.Parameter.SetHp(0); c.OnDead(Me); if (!c.IsDeath()) c.bDeath = true; c.DeadEffect(); }
+        Say($"done thin killed={die.Count} rats={alive.Take(keep).Count(c => c.gameObject.name.Contains("Rat0"))} cleared={(Gm.GetStageMng().IsClearContent() ? 1 : 0)} kept={string.Join(",", alive.Take(keep).Select(c => GeneratorOf(c)))}");
+    }
+
     static void StartClear(string cmd)
     {
         if (Gm.GetStageMng().IsClearContent() && !Foes().Any()) { Refuse("this room is already clear"); return; }
@@ -1048,6 +1064,7 @@ internal static class CombatAudit
         Poll();
         TraceAudit.Tick();
         HitAudit.Tick();
+        HurtAudit.Tick();
     }
 
     // After "dev room": once play is free in the new room again, Noah has to be on camera there. The goal room's first

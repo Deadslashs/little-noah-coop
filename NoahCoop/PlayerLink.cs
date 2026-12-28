@@ -22,7 +22,7 @@ namespace NoahCoop
         internal const int Size = 44 + RoomAddress.Size, WorldSize = 20 + RoomAddress.Size;
         const float Lifetime = 2;
 
-        struct Pose { internal float Sent, Time; internal Vector2 At; internal int Way, Animation; internal ushort Orientation; internal RoomAddress Room; }
+        struct Pose { internal float Sent, Time; internal Vector2 At; internal int Way, Effects, Animation; internal ushort Orientation; internal RoomAddress Room; }
         static readonly List<Pose> poses = new();   // the other player's, oldest first
         static readonly byte[] outgoing = new byte[Size];
         internal static RoomAddress Here => here;
@@ -48,12 +48,15 @@ namespace NoahCoop
 
         internal static void Reset()
         {
+            NoahPictures.Clear();
             if (visible || SecondPlayer.Active || SecondPlayer.Hidden) SecondPlayer.Despawn("the co-op world is gone");
             poses.Clear(); visible = haveHere = false; PlayerLook.Reset(); clips.Clear(); playing.Clear();
             other = 0; heardAt = worldAt = nextSpawn = retry = 0;
         }
 
         internal static bool Fresh(float now) => poses.Count > 0 && now - heardAt < Lifetime;
+        // How much longer than the quickest movement something the other player sent at this time of its clock has taken.
+        internal static float Late(float sent) => poses.Count > 0 ? Time.realtimeSinceStartup - sent - offset : 0;
 
         // From RouteLink: already known to come from the server and to name this attachment.
         internal static void Receive(byte[] b, int size)
@@ -74,6 +77,12 @@ namespace NoahCoop
                     PlayerLook.Receive(b, size);
                 return;
             }
+            // What happened to the other player's Noah (v0.5.2-b step 07), to be shown.
+            if (b[3] == 30)
+            {
+                if (Active && size == Hurts.Size && to == link && b[16] == other) HurtShow.Receive(b, to, here);
+                return;
+            }
             if (b[3] != 14 || size != Size || !Active || b[16] == RouteLink.Slot) return;
             uint seq = BitConverter.ToUInt32(b, 12);
             if (to == link && unchecked((int)(seq - received)) <= 0) return;   // late, also when it is from before the other player came back
@@ -82,7 +91,7 @@ namespace NoahCoop
             var p = new Pose
             {
                 Orientation = BitConverter.ToUInt16(b, 18), At = new Vector2(BitConverter.ToSingle(b, 20), BitConverter.ToSingle(b, 24)),
-                Way = BitConverter.ToInt32(b, 28), Animation = BitConverter.ToInt32(b, 32), Time = BitConverter.ToSingle(b, 36), Sent = BitConverter.ToUInt32(b, 40) / 1000f, Room = RoomAddress.Read(b.AsSpan(44)),
+                Way = (sbyte)b[28], Effects = (int)(BitConverter.ToUInt32(b, 28) >> 8), Animation = BitConverter.ToInt32(b, 32), Time = BitConverter.ToSingle(b, 36), Sent = BitConverter.ToUInt32(b, 40) / 1000f, Room = RoomAddress.Read(b.AsSpan(44)),
             };
             if (poses.Count > 0 && !p.Room.SameRoom(poses[^1].Room)) poses.Clear();
             // offset is the shortest way a packet has taken (plus the two clocks' difference); lateness is what this one took beyond it.
@@ -133,7 +142,7 @@ namespace NoahCoop
             if (playing)
             {
                 var next = RoomAddress.Get(gm.GetStageMng());
-                if (here.Map.IsValid() && next.Map.IsValid() && !next.SameRoom(here)) PlayerLook.ClearEffects();
+                if (here.Map.IsValid() && next.Map.IsValid() && !next.SameRoom(here)) { PlayerLook.ClearEffects(); NoahPictures.Clear(); }
                 here = next;
                 if (now >= nextSend && !RouteLink.Cut) { nextSend = now + 1 / 30f; Send(gm, me, now); PlayerLook.Send(gm, me, here, now); }
                 ServerEncounters.Repeat(now);
@@ -143,7 +152,7 @@ namespace NoahCoop
                             gm.mState.state is not (GameStateType.EnterDungeon or GameStateType.EndDungeon or GameStateType.EnterStage or GameStateType.NextStage or GameStateType.MapJump or GameStateType.ReturnTitle or GameStateType.LoadResult);
             if (!together)
             {
-                if (visible) { Plugin.L.LogInfo($"[players] P{other} is not shown: {(!playing ? "this game is loading" : !Fresh(now) ? "nothing heard for 2 s" : "in another room")}"); PlayerLook.ClearEffects(); SecondPlayer.Hide("not in this room"); }
+                if (visible) { Plugin.L.LogInfo($"[players] P{other} is not shown: {(!playing ? "this game is loading" : !Fresh(now) ? "nothing heard for 2 s" : "in another room")}"); PlayerLook.ClearEffects(); NoahPictures.Clear(); SecondPlayer.Hide("not in this room"); }
                 visible = false;
                 return;
             }
@@ -190,7 +199,8 @@ namespace NoahCoop
             b[16] = (byte)RouteLink.Slot; b[17] = 0;
             BitConverter.GetBytes(Orientation(me)).CopyTo(b, 18);
             BitConverter.GetBytes(tr.position.x).CopyTo(b, 20); BitConverter.GetBytes(tr.position.y).CopyTo(b, 24);
-            BitConverter.GetBytes((int)me.Character.GetCharaWay()).CopyTo(b, 28);
+            // The facing in the low byte; above it, which of its blinking and status pictures this game shows on its Noah.
+            BitConverter.GetBytes(((int)me.Character.GetCharaWay() & 255) | NoahPictures.Own(me) << 8).CopyTo(b, 28);
             BitConverter.GetBytes(string.IsNullOrEmpty(clip) ? 0 : Animator.StringToHash(clip)).CopyTo(b, 32);
             BitConverter.GetBytes(state?.mCurrentAnimData?.ElapsedTime ?? 0f).CopyTo(b, 36);
             BitConverter.GetBytes((uint)(now * 1000)).CopyTo(b, 40);
@@ -274,6 +284,7 @@ namespace NoahCoop
                 if (t >= b.Sent) { a = b; at = b.At; }
                 else if (t > a.Sent && (b.At - a.At).sqrMagnitude < 16) at = Vector2.Lerp(a.At, b.At, (t - a.Sent) / (b.Sent - a.Sent));   // further apart: it was moved, not walking
                 Show(chara, at, a.Way, a.Orientation, a.Animation, a.Time);
+                NoahPictures.Show(chara, a.Effects);
                 PlayerLook.Render(chara, t);
             }
             catch (Exception e) { retry = now + 2; Plugin.L.LogWarning("[players] showing the other player: " + e.Message); }

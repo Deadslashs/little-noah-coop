@@ -1,0 +1,314 @@
+{
+  "graphics": {
+    "jobs": "as shipped",
+    "P1": "gfx-enable-gfx-jobs=1 gfx-enable-native-gfx-jobs=1",
+    "P2": "gfx-enable-gfx-jobs=1 gfx-enable-native-gfx-jobs=1",
+    "gpuAtStart": "0 %, 2386 MiB, 21937 MiB"
+  },
+  "build": {
+    "launcher": "A234D819E97A",
+    "noahCoop": "96C05E9F3223",
+    "driver": "AD8BF5A414D8"
+  },
+  "requested": [
+    "j:heal",
+    "j:solo"
+  ],
+  "completed": [
+    "j:heal",
+    "j:solo"
+  ],
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "health": {},
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "96C05E9F3223",
+      "NoahTestDriver.dll": "AD8BF5A414D8"
+    },
+    "P2": {
+      "NoahCoop.dll": "96C05E9F3223",
+      "NoahTestDriver.dll": "AD8BF5A414D8"
+    },
+    "server": {
+      "NoahCoop.dll": "96C05E9F3223",
+      "NoahTestDriver.dll": "AD8BF5A414D8"
+    }
+  },
+  "damage": {
+    "clearHeal": "P1 50 P2 50",
+    "j-heal": {
+      "counts": {
+        "developer": 7,
+        "filled": 0,
+        "losses": 2,
+        "heals": 7,
+        "refusedByProtection": 0,
+        "lethal": 0,
+        "revived": 0,
+        "P1": 1,
+        "P2": 1
+      },
+      "failures": [],
+      "partnerMs": [
+        14,
+        78,
+        66,
+        102,
+        81,
+        53,
+        104,
+        117,
+        67,
+        41,
+        65,
+        61
+      ],
+      "serverMs": [
+        1,
+        68,
+        50,
+        102,
+        74,
+        52,
+        102,
+        102,
+        51,
+        33,
+        52,
+        49
+      ],
+      "protectionMs": [
+        1662,
+        1650
+      ],
+      "blinkStartMs": [
+        131,
+        108
+      ],
+      "blinkEndMs": [
+        129,
+        147
+      ]
+    },
+    "soloProtectionMs": [
+      1650,
+      1666
+    ],
+    "clearHealSolo": 50
+  },
+  "logs j": {
+    "P1": {
+      "lines": 362,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "P2": {
+      "lines": 265,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "server": {
+      "lines": 250,
+      "errors": 0,
+      "exceptions": 0
+    }
+  },
+  "findings": [
+    "nothing the game has gives HealUp",
+    "nothing the game has gives DefeatHeal"
+  ],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 645505254, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "j: P1 records its Noahs",
+      "passed": true,
+      "detail": "dev: done dmg on"
+    },
+    {
+      "check": "j: P2 records its Noahs",
+      "passed": true,
+      "detail": "dev: done dmg on"
+    },
+    {
+      "check": "j: server records its Noahs",
+      "passed": true,
+      "detail": "dev: done dmg on"
+    },
+    {
+      "check": "j: the stage has another fight room that is not cleared",
+      "passed": true,
+      "detail": "ma_0101_C_02_01 ma_0101_A_02_01 ma_0101_C_03_01"
+    },
+    {
+      "check": "j: the server moves to ma_0101_C_02_01",
+      "passed": true,
+      "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+    },
+    {
+      "check": "j: P1 follows into ma_0101_C_02_01",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "j: P2 follows into ma_0101_C_02_01",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "j: P1's HP is set to 30 (developer)",
+      "passed": true,
+      "detail": "dev: done dmg hp 30"
+    },
+    {
+      "check": "j: one of them is a herb that heals",
+      "passed": true,
+      "detail": "idr0001"
+    },
+    {
+      "check": "j: P1's HP is set to 30 (developer)",
+      "passed": true,
+      "detail": "dev: done dmg hp 30"
+    },
+    {
+      "check": "j: a herb heals P1",
+      "passed": true,
+      "detail": "30 -> 70"
+    },
+    {
+      "check": "j: P1's HP is set to 90 (developer)",
+      "passed": true,
+      "detail": "dev: done dmg hp 90"
+    },
+    {
+      "check": "j: a herb never takes P1 above the most HP",
+      "passed": true,
+      "detail": "90 -> 100"
+    },
+    {
+      "check": "j: P2's HP is set to 30 (developer)",
+      "passed": true,
+      "detail": "dev: done dmg hp 30"
+    },
+    {
+      "check": "j: a herb heals P2",
+      "passed": true,
+      "detail": "30 -> 70"
+    },
+    {
+      "check": "j: P2's HP is set to 90 (developer)",
+      "passed": true,
+      "detail": "dev: done dmg hp 90"
+    },
+    {
+      "check": "j: a herb never takes P2 above the most HP",
+      "passed": true,
+      "detail": "90 -> 100"
+    },
+    {
+      "check": "j: the server spawns 1 ChrRat0_E",
+      "passed": true,
+      "detail": "dev: done spawn h=27.1 name=Pfb_ChrRat0_E hp=20 at=3.01,5.03 state=Poped after 0 frames"
+    },
+    {
+      "check": "j: P1's HP is set to 40 (developer)",
+      "passed": true,
+      "detail": "dev: done dmg hp 40"
+    },
+    {
+      "check": "j: P2's HP is set to 40 (developer)",
+      "passed": true,
+      "detail": "dev: done dmg hp 40"
+    },
+    {
+      "check": "j: j-heal: every loss and heal once, in the struck game only, and shown to the partner",
+      "passed": true,
+      "detail": "0 failures; "
+    },
+    {
+      "check": "j: solo, P1 goes to a fight room",
+      "passed": true,
+      "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+    },
+    {
+      "check": "j: solo, the room has enemies and is not cleared",
+      "passed": true,
+      "detail": "0 ge_0101_C_10 ge_0101_C_11 ge_0101_C_12"
+    },
+    {
+      "check": "j: P1's HP is set to 100 (developer)",
+      "passed": true,
+      "detail": "dev: done dmg hp 100"
+    },
+    {
+      "check": "j: solo, an enemy takes HP from P1",
+      "passed": true,
+      "detail": "3 losses; utc=1798419626586 frame=16921 seq=198 role=solo event=nhit at=stg_0101_n/ma_0101_C_02_01/0 who=own of=1/1 attackerType=Enemy attacker=ge_0101_C_11 name=Pfb_ChrRat0_E value=10.27 heal=0 gimmick=0 hit=10.0 quiet=0 calls=damage:10@100 hpBefore=100 hpAfter=90 protectedBefore=0.00"
+    },
+    {
+      "check": "j: P1's HP is set to 30 (developer)",
+      "passed": true,
+      "detail": "dev: done dmg hp 30"
+    },
+    {
+      "check": "j: solo, a herb heals P1",
+      "passed": true,
+      "detail": "idr0001, 30 -> 70"
+    },
+    {
+      "check": "j: solo, nothing is told about a hit or a heal",
+      "passed": true,
+      "detail": "0 messages"
+    },
+    {
+      "check": "j: P1's HP is set to 40 (developer)",
+      "passed": true,
+      "detail": "dev: done dmg hp 40"
+    },
+    {
+      "check": "j: the server's room is cleared, so that the session can be stopped",
+      "passed": true,
+      "detail": "dev: refused: this room is already clear"
+    },
+    {
+      "check": "j: no unhandled exception or error in P1's log",
+      "passed": true,
+      "detail": "362 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "j: P1's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "j: no unhandled exception or error in P2's log",
+      "passed": true,
+      "detail": "265 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "j: P2's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "j: no unhandled exception or error in server's log",
+      "passed": true,
+      "detail": "250 lines, 0 errors, 0 exception lines "
+    }
+  ]
+}

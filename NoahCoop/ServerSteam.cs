@@ -279,6 +279,7 @@ namespace NoahCoop
                 if (len == ServerEnemies.HitSize && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 25) { ServerSlots.EnemyDamage(from, packet); continue; }   // a hit on an enemy (v0.5.2-b step 06)
                 if (len == ServerEnemies.AttackSize && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 28) { ServerSlots.EnemyAttack(from, packet); continue; }   // an attack of a player's (v0.5.2-b step 06)
                 if (len >= ServerSlots.ViewHead && len <= ServerSlots.ViewHead + 16 * ServerSlots.ViewMost && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 27) { ServerSlots.EnemyScreen(from, packet, (int)len); continue; }   // the enemies on a player's screen (v0.5.2-b step 05)
+                if (len == Hurts.Size && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 29) { ServerSlots.Hurt(from, packet); continue; }   // what happened to a player's own Noah (v0.5.2-b step 07)
                 // Ready and start (step 07).
                 if (len == 25 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 10) { ServerSlots.SetReady(from, packet); continue; }
                 if (len == 24 && packet[0] == 78 && packet[1] == 83 && packet[2] == 1 && packet[3] == 11) { ServerSlots.Start(from, packet); continue; }

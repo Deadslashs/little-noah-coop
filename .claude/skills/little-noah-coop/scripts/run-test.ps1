@@ -18,15 +18,11 @@ else {
     $wrong = foreach ($f in 'NoahCoop.dll', 'NoahTestDriver.dll') { foreach ($c in Get-Copies $f) { if ($c.Hash -ne $known.$f) { "$($c.Copy) $f $($c.Hash)" } } }
     if ($wrong) { $stop += "the copies do not hold their original plugins ($($wrong -join '; ')). Restore them first" }
 }
-# A game that sees a DualSense itself, not DS4Windows' stand-in, often crashes while starting (docs/TESTING.md, step 06).
-# DS4Windows running is not enough: without its virtual Xbox controller the game still gets the DualSense.
+# A game that sees a DualSense often crashes while starting (docs/TESTING.md, steps 06 and 07). DS4Windows' virtual Xbox
+# controller does not hide it: with both connected four of five starts crashed within two seconds of the game noticing the
+# DualSense (v0.5.2-b step 07). So the DualSense has to be off, whatever DS4Windows does.
 $pads = @(Get-PnpDevice -PresentOnly -Class HIDClass -ErrorAction SilentlyContinue | Where-Object InstanceId -match '^HID\\.*054C.*PID(&|_)(0CE6|0DF2)')   # BTHENUM\ is only the pairing: it stays when the controller is off
-if ($pads -and !$DirectPad) {
-    $standIn = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object InstanceId -match 'VID_045E&PID_028E')
-    if (!(Get-Process DS4Windows -ErrorAction SilentlyContinue) -or !$standIn) {
-        $stop += 'a DualSense is connected and DS4Windows is not standing in for it, so a test game would likely crash while starting. Turn the controller off or let DS4Windows take it (-DirectPad starts anyway)'
-    }
-}
+if ($pads -and !$DirectPad) { $stop += 'a DualSense is connected, so a test game would likely crash while starting. DS4Windows does not hide it. Turn the controller off (-DirectPad starts anyway)' }
 if (!$DryRun) {   # Noted, never a reason to refuse: no driver crash has been traced to other programs' GPU use (the user's decision)
     $g = 1..5 | ForEach-Object { , ((nvidia-smi --query-gpu=utilization.gpu,memory.free --format=csv,noheader,nounits) -split ',' | ForEach-Object { [int]$_ }); Start-Sleep 1 }
     $use = ($g | ForEach-Object { $_[0] } | Measure-Object -Minimum).Minimum; $free = ($g | ForEach-Object { $_[1] } | Measure-Object -Minimum).Minimum

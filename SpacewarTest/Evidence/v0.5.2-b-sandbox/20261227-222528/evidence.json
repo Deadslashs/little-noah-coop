@@ -1,0 +1,584 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-27T22:37:34.7270274Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "9B6C1477F8CDCBF44D1BBA452EE0D71881351EED52874BBC4B23819B1DDCB65B",
+    "noahCoopShort": "9B6C1477F8CD",
+    "testDriverSha256": "E6724A7F4051B94EB7ED702D221C950FCA5BB3EAB0843BD83B3665FCCC162D9B",
+    "testDriverShort": "E6724A7F4051",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 62628,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-27T22:25:31.3693639Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 61192,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-27T22:25:46.0505842Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 3496,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-27T22:26:12.3554768Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 53576,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-222528\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-222528\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\da48f0a9acf847e788d60cf7ba796f5b\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-222528\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-222528\\Watch\\server\"",
+        "startedUtc": "2026-12-27T22:26:52.7077463Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261227-222528 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Developer commands do nothing in normal hosting or without the opt-in file; opted in, one server and two games record a co-op fight, with everything forced marked in each record."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "6B8D261DAE0E",
+      "noahCoop": "9B6C1477F8CD",
+      "driver": "E6724A7F4051"
+    },
+    "requested": [
+      "j:strike"
+    ],
+    "completed": [
+      "j:strike"
+    ],
+    "saves": {
+      "before": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "53962A1FD655",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      }
+    },
+    "health": {},
+    "copies": {
+      "P1": {
+        "NoahCoop.dll": "9B6C1477F8CD",
+        "NoahTestDriver.dll": "E6724A7F4051"
+      },
+      "P2": {
+        "NoahCoop.dll": "9B6C1477F8CD",
+        "NoahTestDriver.dll": "E6724A7F4051"
+      },
+      "server": {
+        "NoahCoop.dll": "9B6C1477F8CD",
+        "NoahTestDriver.dll": "E6724A7F4051"
+      }
+    },
+    "damage": {
+      "j-strike": {
+        "counts": {
+          "losses": 0,
+          "heals": 0,
+          "refusedByProtection": 0,
+          "lethal": 0,
+          "revived": 0,
+          "P1": 0,
+          "P2": 0
+        },
+        "failures": [],
+        "partnerMs": [],
+        "serverMs": [],
+        "protectionMs": []
+      },
+      "protection": []
+    },
+    "logs j": {
+      "P1": {
+        "lines": 398,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "P2": {
+        "lines": 390,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "server": {
+        "lines": 316,
+        "errors": 0,
+        "exceptions": 0
+      }
+    },
+    "findings": [],
+    "checks": [
+      {
+        "check": "the forced seed is used exactly once and its patch removed",
+        "passed": true,
+        "detail": "seed: the run's seed is forced to 796719460 (drawn 58116292, use 1); seed: the patch is removed after 1 use"
+      },
+      {
+        "check": "j: P1 records its Noahs",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg on"
+      },
+      {
+        "check": "j: P2 records its Noahs",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg on"
+      },
+      {
+        "check": "j: server records its Noahs",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg on"
+      },
+      {
+        "check": "j: the server moves to ma_0101_C_02_01",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "j: P1 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "j: P2 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "j: the room has none of its own enemies",
+        "passed": true,
+        "detail": "dev: done clear 9 enemies"
+      },
+      {
+        "check": "j: the server spawns 1 ChrRat0_E",
+        "passed": true,
+        "detail": "dev: done spawn h=27.1 name=Pfb_ChrRat0_E hp=20 at=3.00,5.03 state=Poped after 0 frames"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: an enemy's own attack takes HP from P1, and none from P2 (strike 1)",
+        "passed": false,
+        "detail": "0 losses for P1, 0 for P2; "
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: an enemy's own attack takes HP from P1, and none from P2 (strike 2)",
+        "passed": false,
+        "detail": "0 losses for P1, 0 for P2; "
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: an enemy's own attack takes HP from P2, and none from P1 (strike 1)",
+        "passed": false,
+        "detail": "0 losses for P2, 0 for P1; "
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: an enemy's own attack takes HP from P2, and none from P1 (strike 2)",
+        "passed": false,
+        "detail": "0 losses for P2, 0 for P1; "
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: one swing takes HP from both Noahs, each in its own game",
+        "passed": false,
+        "detail": ""
+      },
+      {
+        "check": "j: the room has none of its own enemies",
+        "passed": true,
+        "detail": "dev: done clear 1 enemies"
+      },
+      {
+        "check": "j: the server spawns 3 ChrRat0_E",
+        "passed": true,
+        "detail": "dev: done spawn h=31.1 name=Pfb_ChrRat0_E hp=20 at=4.61,5.03 state=Poped after 146 frames"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: P2 has dev_0001",
+        "passed": false,
+        "detail": "not in its list"
+      },
+      {
+        "check": "j: P1 takes a hit after the protection ends",
+        "passed": false,
+        "detail": "0 losses"
+      },
+      {
+        "check": "j: a hit on P1 inside the protection takes nothing",
+        "passed": false,
+        "detail": "0 hits refused by the protection"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: P1 has dev_0001",
+        "passed": false,
+        "detail": "not in its list"
+      },
+      {
+        "check": "j: P2 takes a hit after the protection ends",
+        "passed": false,
+        "detail": "0 losses"
+      },
+      {
+        "check": "j: a hit on P2 inside the protection takes nothing",
+        "passed": false,
+        "detail": "0 hits refused by the protection"
+      },
+      {
+        "check": "j: there is a message of P1's to send again",
+        "passed": false,
+        "detail": ""
+      },
+      {
+        "check": "j: there is a message of P2's to send again",
+        "passed": false,
+        "detail": ""
+      },
+      {
+        "check": "j: j-strike: every loss and heal once, in the struck game only, and shown to the partner",
+        "passed": true,
+        "detail": "0 failures; "
+      },
+      {
+        "check": "j: the checker refuses an untouched copy (passes)",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: the checker refuses a loss to alter",
+        "passed": false,
+        "detail": ""
+      },
+      {
+        "check": "j: the server moves to ma_0101_C_03_01",
+        "passed": true,
+        "detail": "dev: done room key=3 map=ma_0101_C_03_01"
+      },
+      {
+        "check": "j: P1 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "j: P2 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "j: the room has none of its own enemies",
+        "passed": true,
+        "detail": "dev: done clear 8 enemies"
+      },
+      {
+        "check": "j: the server spawns 1 ChrRat0_E",
+        "passed": true,
+        "detail": "dev: done spawn h=38.1 name=Pfb_ChrRat0_E hp=20 at=3.00,0.52 state=Poped after 0 frames"
+      },
+      {
+        "check": "j: P1, a message of the previous room is refused",
+        "passed": false,
+        "detail": ""
+      },
+      {
+        "check": "j: P2, a message of the previous room is refused",
+        "passed": false,
+        "detail": ""
+      },
+      {
+        "check": "j: the server moves to ma_0101_C_02_01",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "j: P1 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "j: P2 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "j: the room has none of its own enemies",
+        "passed": true,
+        "detail": "dev: done clear 3 enemies"
+      },
+      {
+        "check": "j: the server spawns 1 ChrRat0_E",
+        "passed": true,
+        "detail": "dev: done spawn h=42.1 name=Pfb_ChrRat0_E hp=20 at=3.00,0.52 state=Poped after 0 frames"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: P1's number is dropped by P2 when it arrives more than a second late",
+        "passed": false,
+        "detail": "0 losses; "
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": false,
+        "detail": "dev: refused: unknown command dev dmg hp 100"
+      },
+      {
+        "check": "j: P2's number is dropped by P1 when it arrives more than a second late",
+        "passed": false,
+        "detail": "0 losses; "
+      },
+      {
+        "check": "j: the server's room is cleared, so that the session can be stopped",
+        "passed": true,
+        "detail": "dev: done clear 1 enemies"
+      },
+      {
+        "check": "j: no unhandled exception or error in P1's log",
+        "passed": true,
+        "detail": "398 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "j: P1's game refused no skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "j: no unhandled exception or error in P2's log",
+        "passed": true,
+        "detail": "390 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "j: P2's game refused no skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "j: no unhandled exception or error in server's log",
+        "passed": true,
+        "detail": "316 lines, 0 errors, 0 exception lines "
+      }
+    ]
+  },
+  "failures": [
+    "j: P1 records its Noahs - dev: refused: unknown command dev dmg on",
+    "j: P2 records its Noahs - dev: refused: unknown command dev dmg on",
+    "j: server records its Noahs - dev: refused: unknown command dev dmg on",
+    "j: P1's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: P2's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: an enemy's own attack takes HP from P1, and none from P2 (strike 1) - 0 losses for P1, 0 for P2; ",
+    "j: P1's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: P2's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: an enemy's own attack takes HP from P1, and none from P2 (strike 2) - 0 losses for P1, 0 for P2; ",
+    "j: P1's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: P2's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: an enemy's own attack takes HP from P2, and none from P1 (strike 1) - 0 losses for P2, 0 for P1; ",
+    "j: P1's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: P2's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: an enemy's own attack takes HP from P2, and none from P1 (strike 2) - 0 losses for P2, 0 for P1; ",
+    "j: P1's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: P2's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: P1's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: P2's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: P1's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: P2's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: P1's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: P2's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: one swing takes HP from both Noahs, each in its own game - ",
+    "j: P1's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: P2's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: P2 has dev_0001 - not in its list",
+    "j: P1 takes a hit after the protection ends - 0 losses",
+    "j: a hit on P1 inside the protection takes nothing - 0 hits refused by the protection",
+    "j: P1's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: P2's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: P1 has dev_0001 - not in its list",
+    "j: P2 takes a hit after the protection ends - 0 losses",
+    "j: a hit on P2 inside the protection takes nothing - 0 hits refused by the protection",
+    "j: there is a message of P1's to send again - ",
+    "j: there is a message of P2's to send again - ",
+    "j: the checker refuses a loss to alter - ",
+    "j: P1, a message of the previous room is refused - ",
+    "j: P2, a message of the previous room is refused - ",
+    "j: P1's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: P1's number is dropped by P2 when it arrives more than a second late - 0 losses; ",
+    "j: P2's HP is set to 100 (developer) - dev: refused: unknown command dev dmg hp 100",
+    "j: P2's number is dropped by P1 when it arrives more than a second late - 0 losses; "
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, P2 let in by the server driver's stand-in, so without the driver on the server only P1 is in the world. A forced action is marked in the other processes by the test script, not by the mod."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-sandbox-bepinex.log",
+      "01-sandbox-driver-trace.log",
+      "01-sandbox-watchdog-status.txt",
+      "01-sandbox-watchdog.log",
+      "01-sandbox-watchdog.txt",
+      "combat-j-strike-P1.log",
+      "combat-j-strike-P2.log",
+      "combat-j-strike-server.log",
+      "combat-last-P1.log",
+      "combat-last-P2.log",
+      "combat-last-server.log",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "sandbox-p2-hang.log",
+      "sandbox-p2-mod.log",
+      "sandbox-p2-trace.log",
+      "saves.json",
+      "server-01-sandbox.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

@@ -24,7 +24,7 @@
 . "$PSScriptRoot\RunGuard.ps1"
 . "$PSScriptRoot\Assert-Logs.ps1"
 . "$PSScriptRoot\Assert-Run.ps1"
-$request = Get-NoahRunRequest $Cases $env:NOAH_AGGRO_PARTS $env:NOAH_TRIGGER_PARTS $env:NOAH_SPAWN_PARTS $env:NOAH_HIT_PARTS
+$request = Get-NoahRunRequest $Cases $env:NOAH_AGGRO_PARTS $env:NOAH_TRIGGER_PARTS $env:NOAH_SPAWN_PARTS $env:NOAH_HIT_PARTS $env:NOAH_DMG_PARTS
 $observed.requested = $request.Items; $observed.completed = [Collections.Generic.List[string]]::new()
 if ($request.Problems.Count) { throw "$($request.Problems -join '; ')" }
 # Each case's body runs as a function: what it sets stays inside it. What cases do share, and only this: $caseFlow.Stop
@@ -301,7 +301,7 @@ try {
         Close-Game 'a'
         Stop-Hosting 'a'
         Complete-Case 'a' $caseMark   # before the return: a run of this case alone ends here
-        if ($Cases -notmatch '[b-i]') { $caseFlow.Stop = $true; return }
+        if ($Cases -notmatch '[b-j]') { $caseFlow.Stop = $true; return }
         Close-Window $main; [void]$launcher.WaitForExit(10000)
         # The next case hosts a new session on fresh copies of the early save.
         Remove-Item -LiteralPath (Join-Path $data 'Sessions') -Recurse -Force
@@ -309,7 +309,7 @@ try {
     }
     if ($Cases -match 'a') { Invoke-CaseA; if ($caseFlow.Stop) { return } }
 
-    if ($Cases -match '[bcdefghi]') {
+    if ($Cases -match '[bcdefghij]') {
         Host-Both
         $observed.copies = [ordered]@{}
         foreach ($pair in @(@('P1', $testRoot), @('P2', $guestRoot), @('server', $serverCopy))) {
@@ -379,6 +379,13 @@ try {
         $caseResult = [Collections.Generic.List[string]]::new()
         Invoke-CaseI -AskedParts $env:NOAH_HIT_PARTS -Result $caseResult
         $observed.completed.AddRange($caseResult); Check-Logs 'i'
+    }
+
+    function Invoke-CaseJ([string]$AskedParts, [Collections.Generic.List[string]]$Result) { . "$PSScriptRoot\DamageSandbox.ps1" }
+    if ($Cases -match 'j') {
+        $caseResult = [Collections.Generic.List[string]]::new()
+        Invoke-CaseJ -AskedParts $env:NOAH_DMG_PARTS -Result $caseResult
+        $observed.completed.AddRange($caseResult); Check-Logs 'j'
     }
 
     function Invoke-CaseC {
@@ -686,7 +693,7 @@ try {
     $observed.findings = $findings
     [IO.File]::WriteAllText((Join-Path $ctx.EvidenceDir 'saves.json'), (Format-ServerEvidenceText -Context $ctx -Text ($observed.saves | ConvertTo-Json -Depth 5)))
     if ($Cases -match '[bcd]') { Check-Logs 'the sandbox cases' }
-    if ($Cases -match '[bcdefghi]') {
+    if ($Cases -match '[bcdefghij]') {
         Close-P2 'sandbox'
         Stop-Hosting 'sandbox'
     }

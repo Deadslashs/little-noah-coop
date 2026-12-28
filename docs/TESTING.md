@@ -2948,3 +2948,78 @@ Use isolated profiles. Capture phase logs, both cameras, the server log, wave ID
 Before a major public release, play with another person on separate PCs. Verify the features in scope, including Steam discovery, invitations and recovery from real network interruptions when available. Keep anything the sandbox cannot exercise explicitly unverified until tested.
 
 Record issues found during these sessions in the [roadmap Bugs section](https://deadslashs.github.io/little-noah-coop-roadmap/#bugs). Include the build, steps, expected behavior, what each player saw, open or resolved status and the retest result. Keep raw logs, save files and player identifiers private. Mark a report resolved after reproducing the scenario on a fixed build and confirming the fix. Keep sandbox failures with the relevant development task.
+
+### v0.5.2-b step 07: apply damage and healing once
+
+**28 December 2026.** Build: mod `96C05E9F3223`, test driver `AD8BF5A414D8`, launcher `9FC872DC09B7`, built on `0e57530d` (the DLL carries the commit, so the same source built after a commit has another hash). Seed 796719460.
+
+**Change.** Each game tells the other what happened to its own Noah ([ServerHurt.cs](../NoahCoop/ServerHurt.cs), messages 29 and 30, protocol 13); the partner gets the game's own number, hit flash, sound, invincibility blinking and status effect; the server records a lethal hit and a revival on their own lines. Design in [PERSISTENT-SESSION.md](PERSISTENT-SESSION.md#damage-and-healing-of-a-player-v052-b-step-07). One fault of the mod found and fixed on the way: the server passed the new message on with its whole receive buffer and the partner dropped it.
+
+**Test.** Sandbox case `j` ([DamageSandbox.ps1](../SpacewarTest/Scenarios/DamageSandbox.ps1), checker [Assert-Damage.ps1](../SpacewarTest/Scenarios/Assert-Damage.ps1), recorder `HurtAudit.cs`), parts by `NOAH_DMG_PARTS`: `strike`, `status`, `heal`, `lethal`, `solo`. Developer commands move and hold enemies and players and set HP; no command deals damage.
+
+**Result, run [003114](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-003114)** (all parts, 18.7 min): 124 checks passed, 2 failed, personal saves unchanged, plugins restored. The 2 failed checks are three complaints of the checker's blinking rule: one blink recorded before the struck game had begun recording, two at a time when the other game was in town. With both cases excluded, the checker re-run offline on the recorded files of all four co-op parts gives no failure.
+
+- **Strikes.** An enemy's own attack took HP from P1 twice and from P2 twice (`ge_0101_C_10`, a rat), each once, in the struck game only; one swing took HP from both. The partner's copy and the server reached the same HP: 1 to 137 ms to the partner (medians 33 to 66 by part), 0 to 135 ms to the server.
+- **Hurt feedback on the partner's screen:** number, hit flash, pose, `damage` effect and blinking. Blinking started 93 to 137 ms and ended 86 to 164 ms after the struck game's.
+- **Invincibility:** a second hit inside the window took nothing (once on each player), later hits did. From the hit to the end of the protection: co-op 1632 to 1682 ms, solo 1648 and 1666 ms.
+- **Status:** a burn from `ChrGag0_E` ticked 4 times on each player and ended; the effect showed on the partner's copy and ended with it.
+- **Healing:** a herb (`idr0001`) healed 30 to 70 and 90 to 100, never above the most HP, and the partner and server followed.
+- **Lethal hit:** recorded once for each player with enemy, amount, HP and room. With the extra life `acc_0630` P2's record shows the lethal hit and then the revival, and the server's run went on in its room. P2 kept being attacked after P1 fell.
+- **Refused:** the same message again, a message for the other player's Noah, one from the previous room, one more than a second late (both players each).
+- **Solo:** 3 hits taken, herb 30 to 70, no messages.
+- **The checker fails** 12 altered copies of the records (hit also on the partner's copy, taken twice, HP change not told, no number, no flash, no blinking, partner or server HP unchanged, never judged, number dropped, loss inside the protection, false lethal) and passes an untouched one.
+
+**The step, sentence by sentence.** Unless said otherwise the build is mod `96C05E9F3223`, driver `AD8BF5A414D8`.
+
+| Sentence | Proven by | Not reached |
+|---|---|---|
+| "Compare server enemy HP with both screens after alternating and simultaneous hits." | Offline, records of run [211312](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-211312) (step 06, mod `3FDE652656EC`); the condition is below. Step 07 changed nothing in how enemy hits are counted | Not measured again on step 07's build |
+| "Let an enemy strike each Noah in turn." | Run [003114](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-003114), `strike`: a rat's own attack, P1 twice, P2 twice, one swing on both | Enemies and players were put in place by developer commands |
+| "Apply player damage once in the struck player's own game." | [003114](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-003114): all co-op parts; offline, 44 changes of HP on the two Noahs (hits, ticks, heals), none on a partner's copy, none without a message, all accepted by the server. A forged repeat, wrong player, previous room and late number are refused or dropped | Several hits on one player within half a second (no two were that close); a lost or reordered network |
+| "Show matching party HP and hurt feedback to the partner." | [003114](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-003114): the partner's HP right in the 41 cases where both were in one room, 1 to 137 ms later (the other three: P2 elsewhere, dropped as `another_room`); number, flash, pose, `damage` effect and blinking | Whether it looks right to a person |
+| "Check healing, brief invincibility and status expiry." | [003114](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-003114): herb `idr0001`, never above the most HP; protection 1632 to 1682 ms (solo 1648, 1666); a burn of 4 ticks on each player that ends on both screens. [005518](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-005518): a clearing accessory healed both, 40 to 50 | Poison or any other status; a status that stage 1 gives without a developer placing the enemy (`ChrGag0_E` was placed); a status from a trap; heal on kill and `HealUp` (no source found); the potion button (this save carries none) |
+| "Record lethal hits separately from run outcomes." | [003114](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-003114): one `lethal hit` line for each player with enemy, amount, HP, room and time; one `revived` line after P2's, the extra life from the accessory `acc_0630` given by a developer command; the server's run stayed in its room and P2 was attacked on | A lethal fall, trap or status tick; where enemies aim between the death and the removal of the character |
+| "Native revival and results follow in v0.5.3-b, downed players in v0.5.4-b." | Nothing changed there; what happens is under findings | A revival's and a results screen's look |
+
+Also not reached anywhere: traps and falls against a player, critical hits on a player (none carried the mark), two PCs.
+
+**Targeted regressions** for what everyone uses (the movement message carries the pictures, the protocol number is 13): `-Part Move` [010208](../SpacewarTest/Evidence/v0.5.1-b-move/20261228-010208), 36 checks passed; `-Part Access` [010749](../SpacewarTest/Evidence/v0.5.1-b-access/20261228-010749), 38 checks passed. Both on the same build
+
+**Findings, nothing changed.**
+
+- **Heal on clear works natively solo; in co-op it waits for the room clear reaching the players' games (step 12).** With the accessory `acc_0600` and 40 HP, a clear gave 50 to both players in run [005518](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-005518), where their games cleared the room, and left both at 40 in run [003114](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-003114), where only the server recorded the clear (`event=clear`, `ClearContent`) and P1's and P2's games recorded none before the room was left. Not a healing fault.
+- **After a death without an extra life** the fallen player's own game is in town 3 s later with full HP, and the server removes that character about 12 s after the hit ("its player is not in this room"). P2 plays on. Revival and results are v0.5.3-b, downed players v0.5.4-b.
+- **Heal on kill and raised healing have no source to test with.** No accessory and no passive in the game's tables has an effect of type `DefeatHeal` or `HealUp` (both looked up in run [005518](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-005518)). The game's code for heal on kill (`BattleCharaData.OnDefeatChara`) heals the Noah it is called on, by chance; who it is called on when the partner kills was not established. Other sources than those two tables, if any, were not looked at.
+
+**Open for step 12 (match clear state), which owns room clears.** Why a player's game sometimes does not clear a room the server has cleared is not known. In run 003114 every wave of the room had ended in P1's and P2's records (`wv_0101_C_02_01`, `_02`, `_Thi` and the test's `dev_wave_0001`, `0004`, `0005`) and neither game cleared; in run 005518, with one test wave (`dev_wave_0001`), both did. The test-added waves are the likely difference (compare step 06, run 194129: waves the server never starts) but that is not shown; in run 195524, case `c`, all three games cleared a room by fighting. To settle it: a room no `dev` enemy was ever added to in that launch, the last enemy killed by a real hit, and the moment each of the three games clears. Nothing about the room clear was changed in step 07.
+
+**First sentence of the step (server enemy HP against both screens), offline from run [211312](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-211312), fight records.** The condition: only samples taken at least 600 ms after the last change of that enemy's server HP and at least 600 ms after that game's own last hit on it, not within 100 ms before the next change, not within 2 s of the test's `weaken` or `tough`, living enemies only. 367 samples of P1 and 345 of P2 (72 and 57 after both players had hit within 8 s): none differs. Without the two exclusions for the game's own hits and the test's settings, P2 has 9 that differ at 600 ms; three of them are one instant (1798406166366), where the test's refill to 30000 had reached the server and P2's copy still showed 20.
+
+**Runs.** "Jobs" is the engine's two graphics job settings in `LittleNoah_Data\boot.config` of the two playable test copies (the game ships with them on). GPU figures were not taken at the first three starts.
+
+| Run | Local start | Jobs | Lost to the driver | What happened |
+|---|---|---|---|---|
+| [222528](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-222528) | 01:25 | on | no | FAIL: the test driver did not register the new `dev dmg` command (fixed) |
+| [223822](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-223822) | 01:38 | on | yes | `nvlddmkm` 153 |
+| [224010](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-224010) | 01:40 | on | yes | `LittleNoah.exe` then crashed in `UnityPlayer.dll` (offset d9bd30, 01:40:52) |
+| [225758](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-225758) | 01:57 | on | yes | GPU 28 %, 7,446 MiB used, 16,877 MiB free; Path of Exile and DS4Windows running. The game saw a "DualSense Wireless Controller" behind DS4Windows' Xbox pad, and started |
+| [230331](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-230331) | 02:03 | off | no | P1's game crashed while starting (`UnityPlayer.dll`, `c0000005`, offset 40b1d0); last Player.log line a failed d3d11 texture view (80070057). GPU 0 %, 2,526 MiB used. DualSense seen |
+| [230523](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-230523) | 02:05 | off | no | the same crash, same offset. GPU 30 %, 5,950 MiB used |
+| [230846](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-230846) | 02:08 | on | no | the same crash, same offset, with the game as shipped. GPU 23 %, 6,415 MiB used |
+| [231159](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-231159) | 02:11 | on | no | the same crash, same offset |
+| [232016](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-232016) | 02:20 | on | no | first run into the fight: the strikes were tried in a cleared room, where the game takes no HP from a Noah |
+| [232638](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-232638) | 02:26 | on | no | 55 checks passed, 19 failed; mod `1DE7C1037043` |
+| [234636](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-234636) | 02:46 | on | no | 29 passed, 1 failed: a slip of the test; the strikes passed |
+| [235154](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261227-235154) | 02:51 | on | no | 120 passed, 8 failed: blinking and status pictures missing on the partner (added after it) |
+| [001351](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-001351) | 03:13 | on | no | stopped: stronger enemies the test had left in the room killed both players; showed the blinking ending 0.6 s late (fixed) |
+| [003114](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-003114) | 03:31 | on | no | the result above |
+| [005144](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-005144) | 03:51 | on | yes | `heal,solo` only: `nvlddmkm` 153 before the fight |
+| [005518](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-005518) | 03:55 | on | no | `heal,solo` only: VERIFIED, 36 checks passed, 0 failed |
+
+**Graphics jobs: tried and dropped.** The first two starts with them off crashed at offset 40b1d0, and the next two as shipped crashed the same way, so the setting is not the cause of that crash. It was never tried on a start that got as far as play. The trial's code was taken out again; the copies are as shipped.
+
+**The starting crash.** A lead, not proof: in all four crashed starts the last line of P1's trace is "A real controller is left out: DualSense Wireless Controller" less than 2 s before the crash, and every start since the controller was turned off has worked. Offset 40b1d0 is in the Windows event log only since 02:03 on 28 December (four starts). The mod and driver builds are those of 225758, which reached the town at 01:59 with the same two pads. What changed is not known.
+
+**Base rate of lost runs.** Since 26 December 17:00, among runs with a game trace and before tonight's step 07 runs: 8 of 89 have `LOST` in their steps.log. Of the 16 step 07 runs above, 4 were lost to the driver.
+
+**Not verified.** What the table's right column lists; a disconnect during a status.

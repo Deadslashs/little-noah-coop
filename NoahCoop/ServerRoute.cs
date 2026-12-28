@@ -690,7 +690,7 @@ namespace NoahCoop
             if (net == IntPtr.Zero) return;
             for (int i = 0; i < 64 && Receive(out uint size, out ulong from); i++)
             {
-                if (from == Target && size > 20 && buffer[0] == 78 && buffer[1] == 83 && buffer[2] == 1 && buffer[3] is 14 or 15 or 17)
+                if (from == Target && size > 20 && buffer[0] == 78 && buffer[1] == 83 && buffer[2] == 1 && buffer[3] is 14 or 15 or 17 or 30)
                 {
                     if (buffer.AsSpan(4, 8).SequenceEqual(hello.AsSpan(4, 8))) Moved(buffer, (int)size);
                     continue;

@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-27T23:26:11.1410729Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "1DE7C103704376DDF01C2B92938D9E9E9CBC31D83237591454F1036559D5A308",
+    "noahCoopShort": "1DE7C1037043",
+    "testDriverSha256": "12D9A6743EE1EE79E9B97F7BFB94FBF999956569D086D0C85DC093F3FE5A9C54",
+    "testDriverShort": "12D9A6743EE1",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server",
+      "watchdog-5:watchdog"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 51040,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-27T23:20:19.2920818Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 71524,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-27T23:21:21.2345720Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 56204,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-27T23:21:49.9687472Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 55136,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-232016\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-232016\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\a45d1a46b48944bf84376a86afa43189\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-232016\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-232016\\Watch\\server\"",
+        "startedUtc": "2026-12-27T23:22:31.4235223Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "watchdog-5",
+        "role": "watchdog",
+        "pid": 30904,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --watchdog \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261227-232016\\Watch\\watchdog.txt\"",
+        "startedUtc": "2026-12-27T23:26:04.6821426Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261227-232016 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Developer commands do nothing in normal hosting or without the opt-in file; opted in, one server and two games record a co-op fight, with everything forced marked in each record."
+  ],
+  "observed": {
+    "graphics": {
+      "jobs": "as shipped",
+      "P1": "gfx-enable-gfx-jobs=1 gfx-enable-native-gfx-jobs=1",
+      "P2": "gfx-enable-gfx-jobs=1 gfx-enable-native-gfx-jobs=1",
+      "gpuAtStart": "2 %, 2531 MiB, 21792 MiB"
+    },
+    "build": {
+      "launcher": "C900DB3ABA0D",
+      "noahCoop": "1DE7C1037043",
+      "driver": "12D9A6743EE1"
+    },
+    "requested": [
+      "j:strike"
+    ],
+    "completed": [],
+    "saves": {
+      "before": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "53962A1FD655",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      }
+    },
+    "health": {},
+    "copies": {
+      "P1": {
+        "NoahCoop.dll": "1DE7C1037043",
+        "NoahTestDriver.dll": "12D9A6743EE1"
+      },
+      "P2": {
+        "NoahCoop.dll": "1DE7C1037043",
+        "NoahTestDriver.dll": "12D9A6743EE1"
+      },
+      "server": {
+        "NoahCoop.dll": "1DE7C1037043",
+        "NoahTestDriver.dll": "12D9A6743EE1"
+      }
+    },
+    "damage": {},
+    "checks": [
+      {
+        "check": "the forced seed is used exactly once and its patch removed",
+        "passed": true,
+        "detail": "seed: the run's seed is forced to 796719460 (drawn 273643353, use 1); seed: the patch is removed after 1 use"
+      },
+      {
+        "check": "j: P1 records its Noahs",
+        "passed": true,
+        "detail": "dev: done dmg on"
+      },
+      {
+        "check": "j: P2 records its Noahs",
+        "passed": true,
+        "detail": "dev: done dmg on"
+      },
+      {
+        "check": "j: server records its Noahs",
+        "passed": true,
+        "detail": "dev: done dmg on"
+      },
+      {
+        "check": "j: the server moves to ma_0101_C_02_01",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "j: P1 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "j: P2 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "j: the room has none of its own enemies",
+        "passed": true,
+        "detail": "dev: done clear 9 enemies"
+      },
+      {
+        "check": "j: the server spawns 1 ChrRat0_E",
+        "passed": true,
+        "detail": "dev: done spawn h=27.1 name=Pfb_ChrRat0_E hp=20 at=2.99,5.03 state=Poped after 0 frames"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: an enemy's own attack takes HP from P1, and none from P2 (strike 1)",
+        "passed": false,
+        "detail": "0 losses for P1, 0 for P2; "
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: an enemy's own attack takes HP from P1, and none from P2 (strike 2)",
+        "passed": false,
+        "detail": "0 losses for P1, 0 for P2; "
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: an enemy's own attack takes HP from P2, and none from P1 (strike 1)",
+        "passed": false,
+        "detail": "0 losses for P2, 0 for P1; "
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      }
+    ]
+  },
+  "failures": [
+    "j: an enemy's own attack takes HP from P1, and none from P2 (strike 1) - 0 losses for P1, 0 for P2; ",
+    "j: an enemy's own attack takes HP from P1, and none from P2 (strike 2) - 0 losses for P1, 0 for P2; ",
+    "j: an enemy's own attack takes HP from P2, and none from P1 (strike 1) - 0 losses for P2, 0 for P1; ",
+    "GUARD: watched process 71524 has exited"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, P2 let in by the server driver's stand-in, so without the driver on the server only P1 is in the world. A forced action is marked in the other processes by the test script, not by the mod."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-failure-bepinex.log",
+      "01-failure-driver-trace.log",
+      "01-failure-watchdog-status.txt",
+      "01-failure-watchdog.log",
+      "01-failure-watchdog.txt",
+      "combat-last-P1.log",
+      "combat-last-P2.log",
+      "combat-last-server.log",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "p2-game-hang.log",
+      "p2-game-mod.log",
+      "p2-game-trace.log",
+      "server-01-failure.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

@@ -6,7 +6,7 @@
 - A run swaps its own `NoahCoop.dll` and `NoahTestDriver.dll` into the copies and puts the originals back. The candidates live in `NoahCoopLauncher/obj/launcher-tests`.
 - The **mod** is `NoahCoop/`. The **test driver** is `SpacewarTest/GameDriver/`, only in the copies: bots, developer commands, recorders.
 - Each run writes `SpacewarTest/Evidence/<category>/<UTC stamp>/` with `steps.log`, `summary.json`, the three processes' logs and `combat.log` records. Stamps are UTC, the user's clock is not: give them local times, never a stamp as if it were a time.
-- Before a run, check that the game will not see a DualSense directly (it then often crashes while starting): no `HID\...054C...0CE6` device under `Get-PnpDevice -PresentOnly -Class HIDClass`, or DS4Windows running with its virtual Xbox controller (`VID_045E&PID_028E`) present. `run-test.ps1` refuses otherwise; `-DirectPad` overrides.
+- Before a run the DualSense must be off: no `HID\...054C...0CE6` device under `Get-PnpDevice -PresentOnly -Class HIDClass`. A game that sees it often crashes while starting. DS4Windows' virtual Xbox controller does not hide it: with both connected four of five starts crashed (v0.5.2-b step 07). `run-test.ps1` refuses while it is connected; `-DirectPad` overrides.
 - One run at a time, for everyone: other sessions and agents use the same copies.
 
 ## Starting one

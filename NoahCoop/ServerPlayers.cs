@@ -69,7 +69,7 @@ namespace NoahCoop
                 return;
             }
             if (m.Accepted++ == 0) ServerMode.Log($"Players: {Name(s)} moves its own character");
-            var way = (ActionWay)BitConverter.ToInt32(packet, 28);
+            var way = (ActionWay)(sbyte)packet[28];   // above the low byte: pictures for the other player's game only
             if ((at - m.Pos).sqrMagnitude > .0004f || way != m.Way) { m.MovedAt = now; m.Told = false; }
             m.Last = BitConverter.ToUInt32(packet, 12); m.At = now; m.Pos = at; m.Way = way;
             foreach (var o in slots)
