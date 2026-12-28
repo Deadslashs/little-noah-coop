@@ -243,7 +243,15 @@ namespace NoahCoop
             var c = s.Chara;
             s.Chara = null;
             if (c == null) return;
-            try { if (Listed(Manager, c)) Manager.DeactiveChara(c.Hdl, false); }
+            try
+            {
+                if (!c.WasCollected)
+                {
+                    foreach (var col in c.GetComponentsInChildren<Collider2D>(true)) if (col.enabled) col.enabled = false;
+                    foreach (var body in c.GetComponentsInChildren<Rigidbody2D>(true)) if (body.simulated) body.simulated = false;
+                }
+                if (Listed(Manager, c)) Manager.DeactiveChara(c.Hdl, false);
+            }
             catch (Exception e) { ServerMode.Log($"Slots: removing {Name(s)}'s character failed: {e.Message}"); return; }
             ServerMode.Log($"Slots: {Name(s)}'s character was removed ({why})");
         }

@@ -115,6 +115,46 @@ namespace NoahCoop
             leader = now;
         }
 
+        // Why a connection that sent a gameplay packet does not hold a slot right now (S51, S52), and which player (1, 2 or 0) it belongs to.
+        static int unknownRefused;
+        static string NotTakingPart(ulong from, byte[] packet, out int who)
+        {
+            ulong attachment = BitConverter.ToUInt64(packet, 4);
+            var byAttach = slots.FirstOrDefault(x => x.Attachment == attachment);
+            if (byAttach != null)
+            {
+                who = byAttach.Number;
+                return byAttach.LostAt > 0 ? "link lost" : byAttach.Waiting ? "waiting" : "not taking part";
+            }
+            if (Closed(attachment))
+            {
+                who = packet.Length > 16 && packet[16] is 1 or 2 ? packet[16] : 0;
+                return "link closed";
+            }
+            if (ServerAccess.Current(from, attachment, out ulong player, out _) != JoinCode.None)
+            {
+                var byPlayer = slots.FirstOrDefault(x => x.Player == player);
+                who = byPlayer?.Number ?? (packet.Length > 16 && packet[16] is 1 or 2 ? packet[16] : 0);
+                return byPlayer != null ? (byPlayer.LostAt > 0 ? "link lost" : byPlayer.Waiting ? "waiting" : "not taking part") : "not in world";
+            }
+            who = packet.Length > 16 && packet[16] is 1 or 2 ? packet[16] : 0;
+            return "not taking part";
+        }
+
+        static void RefuseOutOfPlay(int who, string kind, string area, string about, string why, int logLimit = 5)
+        {
+            if (who is 1 or 2)
+            {
+                var m = Of(slots[who - 1]);
+                string key = kind + " " + why;
+                m.Refused.TryGetValue(key, out int n);
+                m.Refused[key] = n + 1;
+                if (n < logLimit) ServerMode.Log($"{area}: refused {about} from P{who}: {why}");
+                return;
+            }
+            if (++unknownRefused <= logLimit) ServerMode.Log($"{area}: refused {about} from a game that takes no part: {why}");
+        }
+
         static string Numbers(Func<Slot, bool> which) => string.Join(",", slots.Where(which).Select(s => s.Number));
         static string LinkLines => $"leader={leader}\nlost={Numbers(s => s.LostAt > 0)}\nwaiting={Numbers(s => s.Waiting)}";
         static string toldLinks, toldSession;

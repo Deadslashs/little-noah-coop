@@ -310,6 +310,19 @@ namespace NoahCoop
             if (any) EnemyHpGaugeManager.GetInstance().ShowHpGauge(other);
         }
 
+        internal static void HideGauge(BattleCharaData other)
+        {
+            if (other == null) return;
+            try
+            {
+                var list = EnemyHpGaugeManager.GetInstance()?.m_GaugeList;
+                if (list == null) return;
+                foreach (var g in list)
+                    if (g != null && g.IsUsed() && g.CharaData?.Pointer == other.Pointer) g.DisableHpGauge();
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[players] HideGauge failed: " + e.Message); }
+        }
+
         // After the other Noah has been placed: its Lilliputs where they were at that moment, then the effects that began by then.
         internal static void Render(BattleCharaData other, float t)
         {

@@ -37,6 +37,7 @@ namespace NoahCoop
             if (!Active) return;
             CompanionBag.ReleaseActors();
             ReleaseRing();
+            PlayerLook.HideGauge(P2Chara);
             try { if (!P2Chara.WasCollected) P2Chara.gameObject.SetActive(false); }
             catch (Exception e) { Plugin.L.LogWarning("[p2] Hide failed, despawning: " + e.Message); Despawn("hide failed"); return; }
             hiddenChara = P2Chara; hiddenCtrl = P2Ctrl;
@@ -408,6 +409,7 @@ namespace NoahCoop
             if (P2Chara == null && P2Ctrl == null) return;
             CompanionBag.ReleaseActors();
             ReleaseRing();
+            PlayerLook.HideGauge(P2Chara);
             try { if (P2Chara != null && !P2Chara.WasCollected && Gm != null) Gm.DeactiveChara(P2Chara.Hdl, false); }
             catch (Exception e) { Plugin.L.LogWarning("[p2] DeactiveChara failed: " + e.Message); }
             P2Chara = null; P2Ctrl = null; UpdatingP2 = false;

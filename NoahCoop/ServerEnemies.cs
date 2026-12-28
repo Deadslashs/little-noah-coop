@@ -339,7 +339,7 @@ namespace NoahCoop
 
         // The link is cut or left: what was heard before it says nothing any more. Nothing is made or ended until the server
         // speaks again.
-        internal static void Forget() { latest = null; pending.Clear(); attacks.Clear(); }
+        internal static void Forget() { latest = null; pending.Clear(); attacks.Clear(); EnemyPuppet.Forget(); }
 
         // From RouteLink: already known to come from the server and to name this attachment.
         internal static void Receive(byte[] b, int size)

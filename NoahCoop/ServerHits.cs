@@ -244,9 +244,15 @@ namespace NoahCoop
         internal static void EnemyAttack(ulong from, byte[] packet)
         {
             var s = Holder(from, packet);
-            if (s == null) return;
-            float now = Time.realtimeSinceStartup;
             uint number = BitConverter.ToUInt32(packet, 21);
+            if (s == null)
+            {
+                string off = NotTakingPart(from, packet, out int who);
+                RefuseOutOfPlay(who, "damage", "Enemies", $"attack {number}", off);
+                Judged(who, packet, off, default, default);
+                return;
+            }
+            float now = Time.realtimeSinceStartup;
             var r = Accept(s, packet, now, false, out string why);
             if (r != null && !RoomAddress.Read(packet.AsSpan(71)).SameRoom(room)) why = "from another room";
             if (why != null) RefuseHit(s, $"attack {number}", why);
@@ -257,10 +263,16 @@ namespace NoahCoop
         internal static void EnemyDamage(ulong from, byte[] packet)
         {
             var s = Holder(from, packet);
-            if (s == null) return;
-            float now = Time.realtimeSinceStartup;
             uint number = BitConverter.ToUInt32(packet, 21);
             var id = ServerEnemies.Read(packet, 33);
+            if (s == null)
+            {
+                string off = NotTakingPart(from, packet, out int who);
+                RefuseOutOfPlay(who, "damage", "Enemies", $"damage to {id} by attack {number}", off);
+                Judged(who, packet, off, default, default);
+                return;
+            }
+            float now = Time.realtimeSinceStartup;
             void Refuse(string why)
             {
                 RefuseHit(s, $"damage to {id} by attack {number}", why);

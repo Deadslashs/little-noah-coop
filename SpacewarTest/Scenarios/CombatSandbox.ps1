@@ -24,7 +24,7 @@
 . "$PSScriptRoot\RunGuard.ps1"
 . "$PSScriptRoot\Assert-Logs.ps1"
 . "$PSScriptRoot\Assert-Run.ps1"
-$request = Get-NoahRunRequest $Cases $env:NOAH_AGGRO_PARTS $env:NOAH_TRIGGER_PARTS $env:NOAH_SPAWN_PARTS $env:NOAH_HIT_PARTS $env:NOAH_DMG_PARTS $env:NOAH_TARGET_PARTS
+$request = Get-NoahRunRequest $Cases $env:NOAH_AGGRO_PARTS $env:NOAH_TRIGGER_PARTS $env:NOAH_SPAWN_PARTS $env:NOAH_HIT_PARTS $env:NOAH_DMG_PARTS $env:NOAH_TARGET_PARTS $env:NOAH_DISC_PARTS
 $observed.requested = $request.Items; $observed.completed = [Collections.Generic.List[string]]::new()
 if ($request.Problems.Count) { throw "$($request.Problems -join '; ')" }
 # Each case's body runs as a function: what it sets stays inside it. What cases do share, and only this: $caseFlow.Stop
@@ -309,7 +309,7 @@ try {
     }
     if ($Cases -match 'a') { Invoke-CaseA; if ($caseFlow.Stop) { return } }
 
-    if ($Cases -match '[bcdefghijk]') {
+    if ($Cases -match '[bcdefghijkl]') {
         Host-Both
         $observed.copies = [ordered]@{}
         foreach ($pair in @(@('P1', $testRoot), @('P2', $guestRoot), @('server', $serverCopy))) {
@@ -393,6 +393,13 @@ try {
         $caseResult = [Collections.Generic.List[string]]::new()
         Invoke-CaseK -AskedParts $env:NOAH_TARGET_PARTS -Result $caseResult
         $observed.completed.AddRange($caseResult); Check-Logs 'k'
+    }
+
+    function Invoke-CaseL([string]$AskedParts, [Collections.Generic.List[string]]$Result) { . "$PSScriptRoot\DisconnectSandbox.ps1" }
+    if ($Cases -match 'l') {
+        $caseResult = [Collections.Generic.List[string]]::new()
+        Invoke-CaseL -AskedParts $env:NOAH_DISC_PARTS -Result $caseResult
+        $observed.completed.AddRange($caseResult); Check-Logs 'l'
     }
 
     function Invoke-CaseC {
@@ -700,7 +707,7 @@ try {
     $observed.findings = $findings
     [IO.File]::WriteAllText((Join-Path $ctx.EvidenceDir 'saves.json'), (Format-ServerEvidenceText -Context $ctx -Text ($observed.saves | ConvertTo-Json -Depth 5)))
     if ($Cases -match '[bcd]') { Check-Logs 'the sandbox cases' }
-    if ($Cases -match '[bcdefghijk]') {
+    if ($Cases -match '[bcdefghijkl]') {
         Close-P2 'sandbox'
         Stop-Hosting 'sandbox'
     }

@@ -276,6 +276,7 @@ internal static class EncounterAudit
         var post = AccessTools.Method(Mod("RouteLink"), "Post");
         var here = P("PlayerLink", "Here");
         int me = (int)P("RouteLink", "Slot");
+        if (me == 0) me = (int)P("RouteLink", "Place");
         var po = FindSwitch(idStr);
         var pos = po != null ? po.transform.position : Vector3.zero;
         var id = new IntKey128(idStr);
@@ -308,6 +309,7 @@ internal static class EncounterAudit
         var post = AccessTools.Method(Mod("RouteLink"), "Post");
         var here = P("PlayerLink", "Here");
         int me = (int)P("RouteLink", "Slot");
+        if (me == 0) me = (int)P("RouteLink", "Place");
         var pos = DriverLoop.Gm?.GetPlayerCtrl()?.Character?.transform.position ?? Vector3.zero;
         var elem = kind == 2 ? StageManager.ElementIdFire : default;
         var b = (byte[])build.Invoke(null, new object[] { me, kind, 950000u, pos.x, pos.y, new IntKey128(idStr), elem, here });

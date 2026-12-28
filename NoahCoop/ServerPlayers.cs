@@ -58,7 +58,12 @@ namespace NoahCoop
         internal static void Command(ulong from, byte[] packet)
         {
             var s = Holder(from, packet);
-            if (s == null) return;
+            if (s == null)
+            {
+                string off = NotTakingPart(from, packet, out int who);
+                if (who is 1 or 2) RefuseOutOfPlay(who, "move", "Players", "a movement command", off, 1);
+                return;
+            }
             float now = Time.realtimeSinceStartup;
             var at = new Vector2(BitConverter.ToSingle(packet, 20), BitConverter.ToSingle(packet, 24));
             var m = Of(s); string why = Refusal(s, packet, at);
@@ -87,7 +92,12 @@ namespace NoahCoop
         internal static void Look(ulong from, byte[] packet, int size)
         {
             var s = Holder(from, packet);
-            if (s == null) return;
+            if (s == null)
+            {
+                string off = NotTakingPart(from, packet, out int who);
+                if (who is 1 or 2) RefuseOutOfPlay(who, "look", "Players", "a look update", off, 1);
+                return;
+            }
             var m = Of(s);
             string why = packet[16] != s.Number ? packet[16] is 1 or 2 ? $"for P{packet[16]}'s character" : "for no player's character" : PlayerLook.Fault(packet, size);
             why ??= !haveRoom || !RoomAddress.Read(packet.AsSpan(24)).SameRoom(room) ? "from another room" : null;

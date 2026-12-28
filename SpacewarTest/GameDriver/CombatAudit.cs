@@ -535,6 +535,7 @@ internal static class CombatAudit
         switch (what)
         {
             case "status": Status(); return;
+            case "gear": Gear(); return;
             case "rooms": Rooms(); return;
             case "enemytable": EnemyTable(filter); return;
             case "items": Items(filter); return;
@@ -563,6 +564,21 @@ internal static class CombatAudit
     }
 
     static void Status() => Status(s => Say(s));
+    static void Gear()
+    {
+        var me = Me;
+        var st = GameMain.GetCurrent()?.GetGameStatus();
+        var b = st?.BtlDataStatus;
+        var allies = new List<string>();
+        if (Gm?.mAllyCharaMng?.charaList is { } list)
+            foreach (var e in list) if (e != null && e.GetSmnId().IsValid()) allies.Add(S(e.GetSmnId()));
+        var acc = new List<string>();
+        if (b?.AccessoryList != null) foreach (var a in b.AccessoryList) acc.Add(S(a));
+        var cry = new List<string>();
+        if (b?.CrystalList != null) foreach (var c in b.CrystalList) cry.Add(S(c));
+        acc.Sort(StringComparer.Ordinal); cry.Sort(StringComparer.Ordinal);
+        Say($"done gear role={Role} hp={(me?.Parameter?.GetHp() ?? -1)}/{(me?.Parameter?.GetMaxHp() ?? -1)} skin={S(me?.Parameter?.CharaId)} allies=[{string.Join(",", allies)}] accessories=[{string.Join(",", acc)}] crystals=[{string.Join(",", cry)}] potions={(b == null ? "-" : $"{b.PotionNum}/{b.PotionNumMax}")} gold={(b?.Gold ?? -1)} mana={(st == null ? -1 : st.PlaydataStatus.Mana)}");
+    }
     static void Status(Action<string> say)
     {
         var st = Gm?.GetStageMng(); var status = GameMain.GetCurrent()?.GetGameStatus()?.BtlDataStatus;

@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "step": "12",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "S51",
+    "D5"
+  ],
+  "timestampUtc": "2026-12-28T09:53:57.6799597Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "not-applicable",
+    "noahCoopShort": "not-applicable",
+    "testDriverSha256": "not-loaded",
+    "testDriverShort": "not-loaded",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": false,
+    "auditModes": [],
+    "startupOrder": [],
+    "processes": []
+  },
+  "actions": [
+    "Evidence 20261228-095353 (LauncherHosting, step 12). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Only Host Co-op starts a local server and watchdog. Repeated clicks, a failed start and an occupied session never give a session a second server or change its checkpoints."
+  ],
+  "observed": {
+    "checks": []
+  },
+  "failures": [
+    "A host settings file already exists in the test root: <repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-host.txt"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "The joined lobby does not exist; joining the server is steps 04-06."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-failure-bepinex.log",
+      "01-failure-driver-trace.log",
+      "evidence.json",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "server-01-failure.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

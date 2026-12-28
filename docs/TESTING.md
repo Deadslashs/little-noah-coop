@@ -3145,3 +3145,46 @@ The run itself ended FAIL on two faults of the judges, neither of the game. The 
 - A tick is told by the game of the player whose status it is, and the server takes its word (the known limit of step 06).
 - A shared pause, two PCs, and how it feels: the tuning values wait for a playtest.
 - The stronger-player and fire situations come from bot fights, one kind of play.
+
+### v0.5.2-b step 09: remove a disconnected fighter
+
+**Result (28 December 2026): sandbox VERIFIED** on `NoahCoop.dll` `F5EEFE071FE9`, `NoahTestDriver.dll` `814C48AAF8A0` and launcher `B6F327BC9CB8`, in run [094341](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-094341) (62 checks passed, 0 failed, 0 errors across all three logs, saves unchanged, plugins restored). Rules: S12, S32, S51, S52, D5.
+
+**What changed.**
+
+- **Immediate disappearance on the remaining player's screen** ([ServerRoute.cs](../NoahCoop/ServerRoute.cs), [PlayerLink.cs](../NoahCoop/PlayerLink.cs), [PlayerLook.cs](../NoahCoop/PlayerLook.cs), [SecondPlayer.cs](../NoahCoop/SecondPlayer.cs)): `RouteLink` tracks active participants (`TakesPart`) from `N S 1 8` (`players=...`) and calls `PlayerLink.Exclude` immediately when the other player leaves play, hiding the remote Noah, disabling its `EnemyHpGauge` (`HideGauge`), releasing its Lilliputs and clearing its effects without waiting for the 2 s movement timeout. In-flight movement, look and hurt packets (`14`, `17`, `30`) from a non-participating slot are dropped.
+- **Stop outgoing combat traffic on link loss** ([ServerHurt.cs](../NoahCoop/ServerHurt.cs), [RemoteEffects.cs](../NoahCoop/RemoteEffects.cs), [ServerEncounters.cs](../NoahCoop/ServerEncounters.cs), [ServerEnemies.cs](../NoahCoop/ServerEnemies.cs)): `RouteLink.Cut` stops outgoing hurt, effect and switch reports on the disconnected game, and `ServerEnemies.Forget` also clears `EnemyPuppet`.
+- **Explicit server-side rejection & immediate collider cleanup** ([ServerSlots.cs](../NoahCoop/ServerSlots.cs), [ServerLinks.cs](../NoahCoop/ServerLinks.cs), [ServerHits.cs](../NoahCoop/ServerHits.cs), [ServerHurt.cs](../NoahCoop/ServerHurt.cs), [ServerEncounters.cs](../NoahCoop/ServerEncounters.cs), [ServerPlayers.cs](../NoahCoop/ServerPlayers.cs)): `RemoveCharacter` disables stand-in colliders and rigidbodies before `DeactiveChara`. Gameplay packets arriving while `Holder` is null are classified (`link lost`, `waiting`, `link closed`, `not taking part`), rate-limited in the server log, counted in `Refused`, and recorded via `Judged` / `HurtJudged`.
+
+**Test.** Sandbox case `l` ([DisconnectSandbox.ps1](../SpacewarTest/Scenarios/DisconnectSandbox.ps1)), judged by [Assert-Disconnect.ps1](../SpacewarTest/Scenarios/Assert-Disconnect.ps1) with altered-copy negative controls for every rule (`steam`: 4 controls; `drop-p2` and `drop-p1`: 10 controls each; 24 altered copies refused in run [094341](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-094341)). Command: `run-test.ps1 -Part Sandbox -Cases l -Seed 796719460` (room `ma_0101_C_02_01`).
+
+| Part | What it shows | Outcome (run [094341](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-094341)) |
+|---|---|---|
+| `steam` | real server Steam login outage during live combat (`failsteam logoff` + `refuse 50`, ~22 s) with working gameplay links (S32) | passed: 0 drops, `part1=True part2=True leader=1`, both visible (`othermodel=Pfb_ChrNoa0(Clone)`), both targeted (`aimP1=80`, `aimP2=173`), both landed accepted damaging hits (`hitsP1=1`, `hitsP2=1`), unauthenticated hello declined while Steam away, Steam reconnected without restart |
+| `drop-p2` | P2 drops mid-attack (`link cut 12` -> `Lost` -> `link late` -> `Waiting`); exact HP & gear snapshot (`dev gear`: `70/140`, skin, 4 Lilliputs, `acc_0010`, `icr0001`) | passed: server `p2=none`, `kept2=True`, `leader=1`; P1 `othermodel=none gauge=none made=0 colliders=0 noahs=1 looping=0`; P2 paused (`dt=0.0000`, `SystemMenu`); late hit refused (`link_lost`), waiting hit/hurt/encounter/movement refused (`waiting`); exact HP (`70/140`, no free heal) & gear preserved on P2 and server; P1 kept fighting (`aimAfter=243`, `aimDropped=0`, `attacksAtDropped=0`, `acceptedDropped=0`, `remainingHits=2`) |
+| `drop-p1` | P1 drops mid-attack while traffic keeps flowing (`link mute on` -> `Lost` -> `Waiting` -> `link cut on` 10 s expiry -> `link_closed`); exact HP & gear snapshot (`70/140`, skin, 4 Lilliputs, `acc_0010`, `icr0001`) | passed: P2 excluded P1 immediately on `TellAll` (`[players] P1 is excluded: no longer taking part`) and took lead (`leader=2`, `"The host lost connection. You lead for now."`); server `p1=none`, `kept1=True`; P2 `othermodel=none gauge=none made=0 colliders=0 noahs=1 looping=0`; P1 paused; hits refused across all three states (`link_lost`, `waiting`, `link_closed`), waiting hurt/encounter/start refused; exact HP (`70/140`) & gear preserved; P2 kept fighting (`aimAfter=661`, `aimDropped=0`, `attacksAtDropped=0`, `acceptedDropped=0`), finished wave 1, spawned and cleared wave 2, and cleared the room alone (`cleared=1`) |
+
+**Targeted regressions** on the closing build (`NoahCoop.dll` `F5EEFE071FE9`, `NoahTestDriver.dll` `814C48AAF8A0`, launcher `B6F327BC9CB8`), for the touched link, routing, partner-display and combat paths:
+
+- Link loss, town & run recovery, crashes and exits (`-Part Link`): run [095437](../SpacewarTest/Evidence/v0.5.1-b-link/20261228-095437) VERIFIED, 37 passed, 0 failed, 0 errors, saves unchanged.
+- Ordinary two-player combat (`-Part Sandbox -Cases c -Seed 796719460`): run [100122](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-100122) VERIFIED, 81 passed, 0 failed, 0 errors, saves unchanged.
+- Not repeated: `ServerEnemyAi.cs` was not modified in step 09; Step 08's `case k` and `case h` results remain valid.
+
+**Runs.**
+
+| Run | Local start | Lost to the driver | What happened |
+|---|---|---|---|
+| [092449](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-092449) | 12:24 | no | case `l`, first run: FAIL, 42 passed, 2 failed — both test-script bugs (`@(Since ...)` double-wrapped empty array to count 1 in `steam`, and `Wait-Links` regex omitted `lost1=False` though P1 had already reconnected as waiting); 0 mod errors |
+| [093446](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-093446) | 12:34 | no | case `l`, second run: FAIL, 61 passed, 1 failed — P2 killed wave 1 so wave 2 spawned 4 enemies still at `hit tough 30000`; 0 mod errors |
+| [094341](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-094341) | 12:43 | no | case `l`, closing run: **VERIFIED**, 62 passed, 0 failed |
+| [095235](../SpacewarTest/Evidence/v0.5.1-b-link/20261228-095235) | 12:52 | yes | `-Part Link`: LOST (`nvlddmkm` 153 at 12:53:09); left `NoahCoop-host.txt` |
+| [095353](../SpacewarTest/Evidence/v0.5.1-b-link/20261228-095353) | 12:53 | no | `-Part Link`: FAIL at startup precheck due to leftover `NoahCoop-host.txt` from 095235 (cleaned by finally) |
+| [095437](../SpacewarTest/Evidence/v0.5.1-b-link/20261228-095437) | 12:54 | no | `-Part Link` regression: **VERIFIED**, 37 passed, 0 failed |
+| [100122](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-100122) | 13:01 | no | `-Part Sandbox -Cases c` regression: **VERIFIED**, 81 passed, 0 failed |
+
+#### Not verified (step 09)
+
+- Live return into an active run and restoring the disconnected player's state on safe return (v0.5.5-b).
+- Downed-state preservation on disconnect and no free revival from downed (v0.5.4-b).
+- Both players disconnecting / last active player disconnecting encounter reset (S47, S53; v0.5.5-b).
+- Boss fights (step 13) and real two-PC latency / real network drops (v0.5.6-b).

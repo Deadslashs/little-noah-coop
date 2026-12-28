@@ -122,6 +122,7 @@ namespace NoahCoop
         }
         static void CaptureLink()
         {
+            if (RouteLink.Cut) return;
             var gm = SecondPlayer.Gm; var me = gm?.GetPlayerCtrl()?.Character; var other = PlayerLink.Shown;
             float now = Time.realtimeSinceStartup;
             for (int i = going.Count - 1; i >= 0; i--)

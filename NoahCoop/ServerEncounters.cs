@@ -67,7 +67,7 @@ namespace NoahCoop
 
         static void ReportSwitch(byte kind, IntKey128 placementId, IntKey128 elementId)
         {
-            if (ServerMode.Active || !PlayerLink.Active || !PlayerLink.InServerRoom || !placementId.IsValid()) return;
+            if (ServerMode.Active || !PlayerLink.Active || RouteLink.Cut || !PlayerLink.InServerRoom || !placementId.IsValid()) return;
             var gm = ProbeBehaviour.Manager;
             var me = gm == null || gm.WasCollected ? null : gm.GetPlayerCtrl()?.Character;
             var here = PlayerLink.Here;
@@ -248,7 +248,12 @@ namespace NoahCoop
         internal static void Encounter(ulong from, byte[] packet)
         {
             var s = Holder(from, packet);
-            if (s == null) return;
+            if (s == null)
+            {
+                string off = NotTakingPart(from, packet, out int who);
+                RefuseOutOfPlay(who, "encounter", "Encounters", "trigger", off);
+                return;
+            }
             float now = Time.realtimeSinceStartup;
             var m = Of(s);
             var gm = Manager;

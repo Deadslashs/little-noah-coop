@@ -1,0 +1,542 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-28T09:42:36.1641082Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "F5EEFE071FE9883A902E5A202A69226EFBB3E61BD113E9E83B47C99AC09D07CD",
+    "noahCoopShort": "F5EEFE071FE9",
+    "testDriverSha256": "814C48AAF8A0F9DFC5FD7E681C4F104E04F6A3896A4C70A062BA1216D613DA14",
+    "testDriverShort": "814C48AAF8A0",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 67384,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-28T09:34:48.1619424Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 3076,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-28T09:35:03.2481725Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 65312,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-28T09:35:28.7261134Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 74092,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-093446\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-093446\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\3e034cfabc4f412181ce2a230d7ec796\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-093446\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261228-093446\\Watch\\server\"",
+        "startedUtc": "2026-12-28T09:36:08.7832178Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261228-093446 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Developer commands do nothing in normal hosting or without the opt-in file; opted in, one server and two games record a co-op fight, with everything forced marked in each record."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "B6F327BC9CB8",
+      "noahCoop": "F5EEFE071FE9",
+      "driver": "814C48AAF8A0"
+    },
+    "requested": [
+      "l:steam",
+      "l:drop-p2",
+      "l:drop-p1"
+    ],
+    "completed": [
+      "l:steam",
+      "l:drop-p2",
+      "l:drop-p1"
+    ],
+    "saves": {
+      "before": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "53962A1FD655",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      }
+    },
+    "health": {},
+    "copies": {
+      "P1": {
+        "NoahCoop.dll": "F5EEFE071FE9",
+        "NoahTestDriver.dll": "814C48AAF8A0"
+      },
+      "P2": {
+        "NoahCoop.dll": "F5EEFE071FE9",
+        "NoahTestDriver.dll": "814C48AAF8A0"
+      },
+      "server": {
+        "NoahCoop.dll": "F5EEFE071FE9",
+        "NoahTestDriver.dll": "814C48AAF8A0"
+      }
+    },
+    "disconnect": {
+      "steam": {
+        "counts": {
+          "aim": 252,
+          "aimP1": 79,
+          "aimP2": 173,
+          "hitsP1": 1,
+          "hitsP2": 1,
+          "drops": 0
+        },
+        "failures": []
+      },
+      "drop-p2": {
+        "counts": {
+          "aimAfter": 243,
+          "aimDropped": 0,
+          "aimRemaining": 243,
+          "attacksAtDropped": 0,
+          "acceptedDropped": 0,
+          "rejectedHits": 2,
+          "rejectedHurts": 1,
+          "remainingHits": 2
+        },
+        "failures": [],
+        "gearBefore": "dev: done gear role=P2 hp=71/140 skin=ChrNoa0 allies=[sm_ChrRat0,sm_ChrLut0,sm_ChrJan0,sm_ChrArc0] accessories=[acc_0010] crystals=[icr0001] potions=0/0 gold=0 mana=0",
+        "gearAfter": "dev: done gear role=solo hp=71/140 skin=ChrNoa0 allies=[sm_ChrRat0,sm_ChrLut0,sm_ChrJan0,sm_ChrArc0] accessories=[acc_0010] crystals=[icr0001] potions=0/0 gold=0 mana=0"
+      },
+      "drop-p1": {
+        "counts": {
+          "aimAfter": 661,
+          "aimDropped": 0,
+          "aimRemaining": 661,
+          "attacksAtDropped": 0,
+          "acceptedDropped": 0,
+          "rejectedHits": 3,
+          "rejectedHurts": 1,
+          "remainingHits": 2
+        },
+        "failures": [],
+        "gearBefore": "dev: done gear role=P1 hp=71/140 skin=ChrNoa0 allies=[sm_ChrRat0,sm_ChrLut0,sm_ChrJan0,sm_ChrArc0] accessories=[acc_0010] crystals=[icr0001] potions=0/0 gold=0 mana=110",
+        "gearAfter": "dev: done gear role=solo hp=71/140 skin=ChrNoa0 allies=[sm_ChrRat0,sm_ChrLut0,sm_ChrJan0,sm_ChrArc0] accessories=[acc_0010] crystals=[icr0001] potions=0/0 gold=0 mana=110"
+      }
+    },
+    "logs l": {
+      "P1": {
+        "lines": 340,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "P2": {
+        "lines": 390,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "server": {
+        "lines": 462,
+        "errors": 0,
+        "exceptions": 0
+      }
+    },
+    "findings": [],
+    "checks": [
+      {
+        "check": "the forced seed is used exactly once and its patch removed",
+        "passed": true,
+        "detail": "seed: the run's seed is forced to 796719460 (drawn 808377955, use 1); seed: the patch is removed after 1 use"
+      },
+      {
+        "check": "l: P1 takes the starting Lilliputs on foot",
+        "passed": true,
+        "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+      },
+      {
+        "check": "l: P1 is given Arc0",
+        "passed": true,
+        "detail": "dev: done hit give sm_ChrArc0 slot=1 stock=4"
+      },
+      {
+        "check": "l: P2 takes the starting Lilliputs on foot",
+        "passed": true,
+        "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+      },
+      {
+        "check": "l: P2 is given Arc0",
+        "passed": true,
+        "detail": "dev: done hit give sm_ChrArc0 slot=1 stock=4"
+      },
+      {
+        "check": "l: the server moves to ma_0101_C_02_01",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "l: P1 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "l: P2 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "l: the room has its one enemy and is not cleared",
+        "passed": true,
+        "detail": "ge_0101_C_10 dev: done thin killed=4 rats=1 cleared=0 kept=ge_0101_C_10"
+      },
+      {
+        "check": "l: steam: both players keep fighting and stay targeted through a Steam outage",
+        "passed": true,
+        "detail": "0 failures; "
+      },
+      {
+        "check": "l: steam: checker refuses altered copy (data)",
+        "passed": true,
+        "detail": "steam outage record is empty (aim=0, verdicts=0)"
+      },
+      {
+        "check": "l: steam: checker refuses altered copy (both-hits)",
+        "passed": true,
+        "detail": "expected real accepted hits from both players during Steam outage (P1=1, P2=0)"
+      },
+      {
+        "check": "l: steam: checker refuses altered copy (both-targets)",
+        "passed": true,
+        "detail": "expected enemies to target both players during Steam outage (P1=79, P2=0)"
+      },
+      {
+        "check": "l: steam: checker refuses altered copy (stay-in)",
+        "passed": true,
+        "detail": "players did not stay active and visible through Steam outage (server=' link: server part1=True waiting1=False lost1=False kept1=True attached1=True part2=False waiting2=False lost2=False kept2=True attached2=True leader=1 connected=2 empty=False frozen=False state=Main dt=0.0000 runs=Popup+Window ready=False left=none shared=Play yes=0 turn=724708677 hold= menus= ', P1=' party: game me=P1 skin=ChrNoa0 model=Pfb_ChrNoa0(Clone) height=1.00 hp=140/140 party=[sm_ChrRat0,sm_ChrLut0,sm_ChrJan0,sm_ChrArc0] othermodel=Pfb_ChrNoa0(Clone) otherheight=1.00 otherhp=140/140 copyhp=100/100 gauge=1.00 otherparty=[sm_ChrRat0,sm_ChrLut0,sm_ChrJan0,sm_ChrArc0] made=4 colliders=0 noahs=2 fxsent=26 fxgot=18 fxmade=18 fxunknown=0 looping=0 state=Main free=True ', P2=' party: game me=P2 skin=ChrNoa0 model=Pfb_ChrNoa0(Clone) height=1.00 hp=140/140 party=[sm_ChrRat0,sm_ChrLut0,sm_ChrJan0,sm_ChrArc0] othermodel=Pfb_ChrNoa0(Clone) otherheight=1.00 otherhp=140/140 copyhp=100/100 gauge=1.00 otherparty=[sm_ChrRat0,sm_ChrLut0,sm_ChrJan0,sm_ChrArc0] made=4 colliders=0 noahs=2 fxsent=25 fxgot=21 fxmade=21 fxunknown=0 looping=0 state=Main free=True ', drops=0)"
+      },
+      {
+        "check": "l: P2 HP set to 80 before hit",
+        "passed": true,
+        "detail": "dev: done dmg hp 80"
+      },
+      {
+        "check": "l: P2 took a real enemy hit (non-max HP and real Hurt packet recorded)",
+        "passed": true,
+        "detail": "hsent before=0 after=1"
+      },
+      {
+        "check": "l: drop-p2: P2 has a recorded real hit before disconnect",
+        "passed": true,
+        "detail": "count=1"
+      },
+      {
+        "check": "l: drop-p2: waiting P2 encounter interaction is refused on the server",
+        "passed": true,
+        "detail": "Encounters: refused trigger from P2: waiting"
+      },
+      {
+        "check": "l: drop-p2: P2 excluded immediately, late/waiting hits & hurts rejected, HP/gear kept, P1 fights on",
+        "passed": true,
+        "detail": "0 failures; "
+      },
+      {
+        "check": "l: drop-p2: checker refuses altered copy (data)",
+        "passed": true,
+        "detail": "no ai-aim lines after cutoff 1798450705728"
+      },
+      {
+        "check": "l: drop-p2: checker refuses altered copy (no-target)",
+        "passed": true,
+        "detail": "1 ai-aim sample(s) targeted disconnected P2 after cutoff (first: utc=1798450705767 frame=137421 seq=420 role=server event=ai-aim at=stg_0101_n/ma_0101_C_02_01/0 h=22.1 gen=ge_0101_C_10 to=P2 p1=1,0.02,140,140 d1=1.574)"
+      },
+      {
+        "check": "l: drop-p2: checker refuses altered copy (no-attack-at-dropped)",
+        "passed": true,
+        "detail": "1 enemy attack(s) started at disconnected P2 after cutoff (first: utc=1798450706228 frame=999 seq=999 role=server event=ai-action at=stg_0101_n/ma_0101_C_02_01/0 h=22.1 gen=ge_0101_C_10 action=- skill=en_Rat0_atk01 at=P2 way=Left side=Left)"
+      },
+      {
+        "check": "l: drop-p2: checker refuses altered copy (no-accepted-hit)",
+        "passed": true,
+        "detail": "1 accepted attack/hit verdict(s) from disconnected/waiting P2 after cutoff (first: utc=1798450709630 frame=139503 seq=472 role=server event=verdict at=stg_0101_n/ma_0101_C_02_01/0 player=2 refused=- type=hit counter=9 slot=2 visit=3751390792 attack=536870918 hit=10.0 gen=ge_0101_C_10 amount=13 element=1 flags=0 cleared=0)"
+      },
+      {
+        "check": "l: drop-p2: checker refuses altered copy (late-hit-rejected)",
+        "passed": true,
+        "detail": "no rejected late/waiting hit verdict recorded for P2 after cutoff"
+      },
+      {
+        "check": "l: drop-p2: checker refuses altered copy (waiting-hurt-rejected)",
+        "passed": true,
+        "detail": "no rejected late/waiting hurt verdict recorded for P2 after cutoff"
+      },
+      {
+        "check": "l: drop-p2: checker refuses altered copy (remaining-hits)",
+        "passed": true,
+        "detail": "remaining P1 landed no accepted damaging hit after cutoff"
+      },
+      {
+        "check": "l: drop-p2: checker refuses altered copy (disappeared)",
+        "passed": true,
+        "detail": "Lost exclusion incomplete (serverGone=True clientGone=False dropHeld=True; sm=' move: server p1=3.320,0.005,Right accepted1=3656 refused1=[from-another-room:562,look-from-another-room:366] p2=none accepted2=2914 refused2=[from-another-room:551,look-from-another-room:361] own=0.013,4.525,Right noahs=2 place=ma_0101_C_02_01/796719460 '; rp=' party: game me=P1 skin=ChrNoa0 model=Pfb_ChrNoa0(Clone) height=1.00 hp=140/140 party=[sm_ChrRat0,sm_ChrLut0,sm_ChrJan0,sm_ChrArc0] othermodel=Pfb_ChrNoa0(Clone) otherheight=0.00 otherhp=71/140 copyhp=/ gauge=none otherparty=[sm_ChrRat0,sm_ChrLut0,sm_ChrJan0,sm_ChrArc0] made=0 colliders=0 noahs=1 fxsent=28 fxgot=27 fxmade=27 fxunknown=0 looping=0 state=Main free=True '; dl=' link: game waits=nothing cut=True world=Admitted slot=2 holding=True paused=True own=0.053,0.025 state=Menu free=False dt=0.0000 scale=1.00 focus=True menus=SystemMenu pause=play votes= turn=724708677 ')"
+      },
+      {
+        "check": "l: drop-p2: checker refuses altered copy (gear-preserved)",
+        "passed": true,
+        "detail": "HP/gear changed or not below max (before='dev: done gear role=P2 hp=71/140 skin=ChrNoa0 allies=[sm_ChrRat0,sm_ChrLut0,sm_ChrJan0,sm_ChrArc0] accessories=[acc_0010] crystals=[icr0001] potions=0/0 gold=0 mana=0', lost='dev: done gear role=P2 hp=71/140 skin=ChrNoa0 allies=[sm_ChrRat0,sm_ChrLut0,sm_ChrJan0,sm_ChrArc0] accessories=[acc_0010] crystals=[icr0001] potions=0/0 gold=0 mana=0', after='dev: done gear role=solo hp=140/140 skin=ChrNoa0 allies=[sm_ChrRat0,sm_ChrLut0,sm_ChrJan0,sm_ChrArc0] accessories=[acc_0010] crystals=[icr0001] potions=0/0 gold=0 mana=0', srvHp 71/140->71/140)"
+      },
+      {
+        "check": "l: drop-p2: checker refuses altered copy (leader)",
+        "passed": true,
+        "detail": "expected leader=1 in Lost ('link: server part1=True waiting1=False lost1=False kept1=True attached1=True part2=False waiting2=False lost2=True kept2=True attached2=True leader=2 connected=1 empty=False frozen=False state=Main dt=0.0016 runs=Battle+Player+Object+Chara+Effect+Map+Camera+HUD+Popup+Window ready=True left=none shared=Play yes=0 turn=724708678 hold= menus=') and Waiting ('link: server part1=True waiting1=False lost1=False kept1=True attached1=True part2=False waiting2=True lost2=False kept2=True attached2=True leader=1 connected=2 empty=False frozen=False state=Main dt=0.0020 runs=Battle+Player+Object+Chara+Effect+Map+Camera+HUD+Popup+Window ready=True left=none shared=Play yes=0 turn=724708678 hold= menus=')"
+      },
+      {
+        "check": "l: P1 takes the starting Lilliputs on foot",
+        "passed": true,
+        "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+      },
+      {
+        "check": "l: P1 is given Arc0",
+        "passed": true,
+        "detail": "dev: done hit give sm_ChrArc0 slot=1 stock=4"
+      },
+      {
+        "check": "l: P2 takes the starting Lilliputs on foot",
+        "passed": true,
+        "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+      },
+      {
+        "check": "l: P2 is given Arc0",
+        "passed": true,
+        "detail": "dev: done hit give sm_ChrArc0 slot=1 stock=4"
+      },
+      {
+        "check": "l: the server moves to ma_0101_C_02_01",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "l: P1 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "l: P2 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "l: the room has its one enemy and is not cleared",
+        "passed": true,
+        "detail": "ge_0101_C_10 dev: done thin killed=4 rats=1 cleared=0 kept=ge_0101_C_10"
+      },
+      {
+        "check": "l: P1 HP set to 80 before hit",
+        "passed": true,
+        "detail": "dev: done dmg hp 80"
+      },
+      {
+        "check": "l: P1 took a real enemy hit (non-max HP and real Hurt packet recorded)",
+        "passed": true,
+        "detail": "hsent before=0 after=1"
+      },
+      {
+        "check": "l: drop-p1: P1 has a recorded real hit before disconnect",
+        "passed": true,
+        "detail": "count=1"
+      },
+      {
+        "check": "l: drop-p1: P2 excluded P1 immediately on TellAll (without waiting 2 s for movement timeout)",
+        "passed": true,
+        "detail": "[Info   :  NoahCoop] [players] P1 is excluded: no longer taking part"
+      },
+      {
+        "check": "l: drop-p1: P2 is told that host lost connection and P2 leads",
+        "passed": true,
+        "detail": "The host lost connection. You lead for now."
+      },
+      {
+        "check": "l: drop-p1: waiting P1 encounter and start command are refused",
+        "passed": true,
+        "detail": "enc=1 start=1"
+      },
+      {
+        "check": "l: drop-p1: hit over closed link is refused as link_closed",
+        "passed": true,
+        "detail": "utc=1798450927332 frame=257075 seq=908 role=server event=verdict at=stg_0101_n/ma_0101_C_02_01/0 player=1 refused=link_closed type=hit counter=21 slot=1 visit=3751390797 attack=268435464 hit=24.0 gen=ge_0101_C_10 amount=12 element=1 flags=0 cleared=0"
+      },
+      {
+        "check": "l: drop-p1: P2 leads, kills the enemy and clears the room while P1 stays out",
+        "passed": false,
+        "detail": "dev: done hit hps 4 cleared=0"
+      },
+      {
+        "check": "l: drop-p1: P1 excluded immediately, late/waiting hits & hurts rejected, HP/gear kept, P2 leads & clears",
+        "passed": true,
+        "detail": "0 failures; "
+      },
+      {
+        "check": "l: drop-p1: checker refuses altered copy (data)",
+        "passed": true,
+        "detail": "no ai-aim lines after cutoff 1798450893285"
+      },
+      {
+        "check": "l: drop-p1: checker refuses altered copy (no-target)",
+        "passed": true,
+        "detail": "1 ai-aim sample(s) targeted disconnected P1 after cutoff (first: utc=1798450893319 frame=240101 seq=441 role=server event=ai-aim at=stg_0101_n/ma_0101_C_02_01/0 h=43.1 gen=ge_0101_C_10 to=P1 p2=1,0.01,140,140 d2=3.077)"
+      },
+      {
+        "check": "l: drop-p1: checker refuses altered copy (no-attack-at-dropped)",
+        "passed": true,
+        "detail": "1 enemy attack(s) started at disconnected P1 after cutoff (first: utc=1798450893785 frame=999 seq=999 role=server event=ai-action at=stg_0101_n/ma_0101_C_02_01/0 h=22.1 gen=ge_0101_C_10 action=- skill=en_Rat0_atk01 at=P1 way=Left side=Left)"
+      },
+      {
+        "check": "l: drop-p1: checker refuses altered copy (no-accepted-hit)",
+        "passed": true,
+        "detail": "1 accepted attack/hit verdict(s) from disconnected/waiting P1 after cutoff (first: utc=1798450897158 frame=242096 seq=493 role=server event=verdict at=stg_0101_n/ma_0101_C_02_01/0 player=1 refused=- type=hit counter=19 slot=1 visit=3751390797 attack=268435464 hit=24.0 gen=ge_0101_C_10 amount=12 element=1 flags=0 cleared=0)"
+      },
+      {
+        "check": "l: drop-p1: checker refuses altered copy (late-hit-rejected)",
+        "passed": true,
+        "detail": "no rejected late/waiting hit verdict recorded for P1 after cutoff"
+      },
+      {
+        "check": "l: drop-p1: checker refuses altered copy (waiting-hurt-rejected)",
+        "passed": true,
+        "detail": "no rejected late/waiting hurt verdict recorded for P1 after cutoff"
+      },
+      {
+        "check": "l: drop-p1: checker refuses altered copy (remaining-hits)",
+        "passed": true,
+        "detail": "remaining P2 landed no accepted damaging hit after cutoff"
+      },
+      {
+        "check": "l: drop-p1: checker refuses altered copy (disappeared)",
+        "passed": true,
+        "detail": "Lost exclusion incomplete (serverGone=True clientGone=False dropHeld=True; sm=' move: server p1=none accepted1=7251 refused1=[from-another-room:1394,look-from-another-room:508] p2=3.400,0.005,Right accepted2=2482 refused2=[damage-not-in-a-run-room:1,from-another-room:1381,look-from-another-room:182] own=-0.013,4.525,Right noahs=2 place=ma_0101_C_02_01/796719460 '; rp=' party: game me=P2 skin=ChrNoa0 model=Pfb_ChrNoa0(Clone) height=1.00 hp=140/140 party=[sm_ChrRat0,sm_ChrLut0,sm_ChrJan0,sm_ChrArc0] othermodel=Pfb_ChrNoa0(Clone) otherheight=0.00 otherhp=71/140 copyhp=/ gauge=none otherparty=[sm_ChrRat0,sm_ChrLut0,sm_ChrJan0,sm_ChrArc0] made=0 colliders=0 noahs=1 fxsent=56 fxgot=51 fxmade=51 fxunknown=0 looping=0 state=Main free=True '; dl=' link: game waits=nothing cut=True world=Admitted slot=1 holding=True paused=True own=0.400,0.025 state=Menu free=False dt=0.0000 scale=1.00 focus=True menus=SystemMenu pause=play votes= turn=724708679 ')"
+      },
+      {
+        "check": "l: drop-p1: checker refuses altered copy (gear-preserved)",
+        "passed": true,
+        "detail": "HP/gear changed or not below max (before='dev: done gear role=P1 hp=71/140 skin=ChrNoa0 allies=[sm_ChrRat0,sm_ChrLut0,sm_ChrJan0,sm_ChrArc0] accessories=[acc_0010] crystals=[icr0001] potions=0/0 gold=0 mana=110', lost='dev: done gear role=P1 hp=71/140 skin=ChrNoa0 allies=[sm_ChrRat0,sm_ChrLut0,sm_ChrJan0,sm_ChrArc0] accessories=[acc_0010] crystals=[icr0001] potions=0/0 gold=0 mana=110', after='dev: done gear role=solo hp=140/140 skin=ChrNoa0 allies=[sm_ChrRat0,sm_ChrLut0,sm_ChrJan0,sm_ChrArc0] accessories=[acc_0010] crystals=[icr0001] potions=0/0 gold=0 mana=110', srvHp 71/140->71/140)"
+      },
+      {
+        "check": "l: drop-p1: checker refuses altered copy (leader)",
+        "passed": true,
+        "detail": "expected leader=2 in Lost ('link: server part1=False waiting1=False lost1=True kept1=True attached1=True part2=True waiting2=False lost2=False kept2=True attached2=True leader=1 connected=1 empty=False frozen=False state=Main dt=0.0025 runs=Battle+Player+Object+Chara+Effect+Map+Camera+HUD+Popup+Window ready=True left=none shared=Play yes=0 turn=724708680 hold= menus=') and Waiting ('link: server part1=False waiting1=True lost1=False kept1=True attached1=True part2=True waiting2=False lost2=False kept2=True attached2=True leader=2 connected=2 empty=False frozen=False state=Main dt=0.0015 runs=Battle+Player+Object+Chara+Effect+Map+Camera+HUD+Popup+Window ready=True left=none shared=Play yes=0 turn=724708680 hold= menus=')"
+      },
+      {
+        "check": "l: the room is left cleared, so that the session can be stopped",
+        "passed": true,
+        "detail": "dev: done clear 4 enemies"
+      },
+      {
+        "check": "l: no unhandled exception or error in P1's log",
+        "passed": true,
+        "detail": "340 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "l: P1's game refused no skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "l: no unhandled exception or error in P2's log",
+        "passed": true,
+        "detail": "390 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "l: P2's game refused no skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "l: no unhandled exception or error in server's log",
+        "passed": true,
+        "detail": "462 lines, 0 errors, 0 exception lines "
+      }
+    ]
+  },
+  "failures": [
+    "l: drop-p1: P2 leads, kills the enemy and clears the room while P1 stays out - dev: done hit hps 4 cleared=0"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, P2 let in by the server driver's stand-in, so without the driver on the server only P1 is in the world. A forced action is marked in the other processes by the test script, not by the mod."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-sandbox-bepinex.log",
+      "01-sandbox-driver-trace.log",
+      "01-sandbox-watchdog-status.txt",
+      "01-sandbox-watchdog.log",
+      "01-sandbox-watchdog.txt",
+      "combat-l-drop-p1-P1.log",
+      "combat-l-drop-p1-P2.log",
+      "combat-l-drop-p1-server.log",
+      "combat-l-drop-p2-P1.log",
+      "combat-l-drop-p2-P2.log",
+      "combat-l-drop-p2-server.log",
+      "combat-l-steam-P1.log",
+      "combat-l-steam-P2.log",
+      "combat-l-steam-server.log",
+      "combat-last-P1.log",
+      "combat-last-P2.log",
+      "combat-last-server.log",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "sandbox-p2-hang.log",
+      "sandbox-p2-mod.log",
+      "sandbox-p2-trace.log",
+      "saves.json",
+      "server-01-sandbox.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

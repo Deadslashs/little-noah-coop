@@ -43,7 +43,7 @@ namespace NoahCoop
         // This player's own Noah, in its own copy of the server's run. Never in solo play, in the two-game mode or on the server.
         static bool OwnNoah(BattleCharaData c)
         {
-            if (ServerMode.Active || SteamLobby.PlayingOnline || !PlayerLink.Active || c == null) return false;
+            if (ServerMode.Active || SteamLobby.PlayingOnline || !PlayerLink.Active || RouteLink.Cut || c == null) return false;
             var gm = Manager;
             var stage = gm?.GetStageMng();
             return stage != null && PlayerLink.InRunCopy(stage) && gm.GetPlayerCtrl()?.Character?.Pointer == c.Pointer;
@@ -290,7 +290,13 @@ namespace NoahCoop
         internal static void Hurt(ulong from, byte[] packet)
         {
             var s = Holder(from, packet);
-            if (s == null) return;
+            if (s == null)
+            {
+                string off = NotTakingPart(from, packet, out int who);
+                RefuseOutOfPlay(who, "hurt", "Players", "what its Noah took", off);
+                HurtJudged(who, packet, off);
+                return;
+            }
             var state = hurts[s.Number - 1];
             if (state.For != s.Attachment) { state.For = s.Attachment; state.Last = 0; }
             byte what = packet[17];

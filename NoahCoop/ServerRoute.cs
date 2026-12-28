@@ -475,6 +475,8 @@ namespace NoahCoop
         internal static JoinCode Admission { get; private set; }
         internal static int Slot { get; private set; }
         internal static string Party { get; private set; } = "";
+        static byte partyMask;
+        internal static bool TakesPart(int slot) => Admission == JoinCode.Admitted && slot is 1 or 2 && (partyMask & (1 << slot)) != 0;
         // Step 14 (S12, S13): this is P2's game and P1 takes no part, so P2 leads but cannot start a run.
         internal static bool HostAway => Admission == JoinCode.Admitted && Slot == 2 && Party.Length > 0 && !Party.Split(',').Contains("1");
         // ---- Step 12 (S51): the link itself, by the pulses of both sides (LinkPulse) ----
@@ -561,7 +563,7 @@ namespace NoahCoop
         static bool Transmit(byte[] b, int size, bool reliable) => SteamAPI_ISteamNetworking_SendP2PPacket(net, Target, b, (uint)size, reliable ? 2 : 0, Channel);
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         static void Moved(byte[] b, int size) => PlayerLink.Receive(b, size);
-        static void Out() { Admission = JoinCode.None; Slot = 0; Party = ""; GuestReady = InRun = false; wantReady = null; startId = 0; wait = 0; HostLobby = 0; PauseVote.Forget(); HostDecision.Forget(); }
+        static void Out() { Admission = JoinCode.None; Slot = 0; Party = ""; partyMask = 0; GuestReady = InRun = false; wantReady = null; startId = 0; wait = 0; HostLobby = 0; PauseVote.Forget(); HostDecision.Forget(); }
         // Step 07: whether P2 says it is ready, the number of runs the server has started and whether one is on.
         internal static bool GuestReady { get; private set; }
         internal static bool InRun { get; private set; }
@@ -746,8 +748,17 @@ namespace NoahCoop
                     if (code != Admission || buffer[13] != Slot || party != Party)
                         Plugin.L.LogInfo($"[route] the server's world: {code}{(buffer[13] > 0 ? $", this game is P{buffer[13]}" : "")}; players in it: {(party.Length > 0 ? party : "none")}");
                     Admission = code; Slot = buffer[13]; Party = party;
+                    partyMask = 0;
+                    if (code == JoinCode.Admitted)
+                        foreach (var p in party.Split(','))
+                            if (p == "1") partyMask |= 2; else if (p == "2") partyMask |= 4;
                     HostDecision.Told(told);
-                    if (code == JoinCode.Admitted) { News(told, party, inRun); PauseVote.Told(told); if (!Cut) LinkHold.End("it takes part again"); } else { otherWas = null; PauseVote.Forget(); }
+                    if (code == JoinCode.Admitted)
+                    {
+                        if (Slot is 1 or 2 && !TakesPart(3 - Slot)) PlayerLink.Exclude(3 - Slot);
+                        News(told, party, inRun); PauseVote.Told(told); if (!Cut) LinkHold.End("it takes part again");
+                    }
+                    else { otherWas = null; PauseVote.Forget(); }
                     if (code == JoinCode.Reserved && LinkHold.Holding && !Cut) LinkHold.Say(ExplainAdmission());
                     continue;
                 }

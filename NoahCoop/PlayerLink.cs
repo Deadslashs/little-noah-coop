@@ -54,6 +54,20 @@ namespace NoahCoop
             other = 0; heardAt = worldAt = nextSpawn = retry = 0;
         }
 
+        // S52: the server says the other player no longer takes part (link lost, left or waiting). Hide at once; do not wait for movement to time out.
+        internal static void Exclude(int slot)
+        {
+            if (other != slot && !visible && !SecondPlayer.Active) return;
+            poses.Clear(); heardAt = 0;
+            PlayerLook.ClearEffects(); NoahPictures.Clear();
+            if (visible || SecondPlayer.Active)
+            {
+                Plugin.L.LogInfo($"[players] P{slot} is excluded: no longer taking part");
+                SecondPlayer.Hide("no longer taking part");
+            }
+            visible = false;
+        }
+
         internal static bool Fresh(float now) => poses.Count > 0 && now - heardAt < Lifetime;
         // How much longer than the quickest movement something the other player sent at this time of its clock has taken.
         internal static float Late(float sent) => poses.Count > 0 ? Time.realtimeSinceStartup - sent - offset : 0;
@@ -72,7 +86,7 @@ namespace NoahCoop
             // What it looks like counts only beside its movement, over the same connection of both players, and in this player's room.
             if (b[3] == 17)
             {
-                if (Active && size >= PlayerLook.Head && to == link && b[16] == other && b[17] == life && Fresh(now) &&
+                if (Active && size >= PlayerLook.Head && to == link && b[16] == other && RouteLink.TakesPart(other) && b[17] == life && Fresh(now) &&
                     haveHere && here.Map.IsValid() && RoomAddress.Read(b.AsSpan(24)).SameRoom(here))
                     PlayerLook.Receive(b, size);
                 return;
@@ -80,10 +94,10 @@ namespace NoahCoop
             // What happened to the other player's Noah (v0.5.2-b step 07), to be shown.
             if (b[3] == 30)
             {
-                if (Active && size == Hurts.Size && to == link && b[16] == other) HurtShow.Receive(b, to, here);
+                if (Active && size == Hurts.Size && to == link && b[16] == other && RouteLink.TakesPart(other)) HurtShow.Receive(b, to, here);
                 return;
             }
-            if (b[3] != 14 || size != Size || !Active || b[16] == RouteLink.Slot) return;
+            if (b[3] != 14 || size != Size || !Active || b[16] == RouteLink.Slot || !RouteLink.TakesPart(b[16])) return;
             uint seq = BitConverter.ToUInt32(b, 12);
             if (to == link && unchecked((int)(seq - received)) <= 0) return;   // late, also when it is from before the other player came back
             if (to != link || b[16] != other || b[17] != life) { link = to; other = b[16]; life = b[17]; poses.Clear(); PlayerLook.Forget(); }
@@ -148,11 +162,11 @@ namespace NoahCoop
                 ServerEncounters.Repeat(now);
                 Follow(gm, now);
             }
-            bool together = playing && here.Map.IsValid() && Fresh(now) && here.SameRoom(poses[^1].Room) && !gm.IsFadeMoving() &&
+            bool together = playing && here.Map.IsValid() && RouteLink.TakesPart(other) && Fresh(now) && here.SameRoom(poses[^1].Room) && !gm.IsFadeMoving() &&
                             gm.mState.state is not (GameStateType.EnterDungeon or GameStateType.EndDungeon or GameStateType.EnterStage or GameStateType.NextStage or GameStateType.MapJump or GameStateType.ReturnTitle or GameStateType.LoadResult);
             if (!together)
             {
-                if (visible) { Plugin.L.LogInfo($"[players] P{other} is not shown: {(!playing ? "this game is loading" : !Fresh(now) ? "nothing heard for 2 s" : "in another room")}"); PlayerLook.ClearEffects(); NoahPictures.Clear(); SecondPlayer.Hide("not in this room"); }
+                if (visible) { Plugin.L.LogInfo($"[players] P{other} is not shown: {(!playing ? "this game is loading" : !RouteLink.TakesPart(other) ? "no longer taking part" : !Fresh(now) ? "nothing heard for 2 s" : "in another room")}"); PlayerLook.ClearEffects(); NoahPictures.Clear(); SecondPlayer.Hide("not in this room"); }
                 visible = false;
                 return;
             }
