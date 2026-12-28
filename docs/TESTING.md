@@ -2965,7 +2965,7 @@ Record issues found during these sessions in the [roadmap Bugs section](https://
 - **Status:** a burn from `ChrGag0_E` ticked 4 times on each player and ended; the effect showed on the partner's copy and ended with it.
 - **Healing:** a herb (`idr0001`) healed 30 to 70 and 90 to 100, never above the most HP, and the partner and server followed.
 - **Lethal hit:** recorded once for each player with enemy, amount, HP and room. With the extra life `acc_0630` P2's record shows the lethal hit and then the revival, and the server's run went on in its room. P2 kept being attacked after P1 fell.
-- **Refused:** the same message again, a message for the other player's Noah, one from the previous room, one more than a second late (both players each).
+- **Refused or dropped** (both players each): the same message again, a message for the other player's Noah and a hit from the previous room are refused by the server; a number more than a second late is not shown. **By design not refused:** a lethal hit or a revival of the same run that arrives after its room was left. It is still recorded, marked "the server has left it", so that the history of the run is complete.
 - **Solo:** 3 hits taken, herb 30 to 70, no messages.
 - **The checker fails** 12 altered copies of the records (hit also on the partner's copy, taken twice, HP change not told, no number, no flash, no blinking, partner or server HP unchanged, never judged, number dropped, loss inside the protection, false lethal) and passes an untouched one.
 
@@ -3023,3 +3023,10 @@ Also not reached anywhere: traps and falls against a player, critical hits on a 
 **Base rate of lost runs.** Since 26 December 17:00, among runs with a game trace and before tonight's step 07 runs: 8 of 89 have `LOST` in their steps.log. Of the 16 step 07 runs above, 4 were lost to the driver.
 
 **Not verified.** What the table's right column lists; a disconnect during a status.
+
+#### Outside review of `fc1c7fc0`
+
+**28 December 2026: accepted at 100 %, two minor points, both corrected the same day without a new run.**
+
+- **Messages from the previous room.** The roadmap said that all of them are refused. A lethal hit and a revival are kept on purpose ([ServerHurt.cs](../NoahCoop/ServerHurt.cs), `ofRun`); the roadmap and the result above now say so. The code is unchanged. That a late one is kept is read from the code: no run delayed one past a room change.
+- **One swing on both players.** The check accepted any two losses within 500 ms. It now asks that both name the same enemy and fall in the same attack of that enemy in the server's record (`Test-NoahOneSwing` in [Assert-Damage.ps1](../SpacewarTest/Scenarios/Assert-Damage.ps1)). Judged again offline on run [003114](../SpacewarTest/Evidence/v0.5.2-b-sandbox/20261228-003114), part `strike`: two swings hit both players, from attacks of `ge_0101_C_10` that the server started at 1798418108309 and 1798418123710, with the losses 7 and 3 ms apart. The other 61 of the 63 pairs of a P1 loss and a P2 loss are told apart (38 two enemies, 23 two attacks). Four altered copies are refused for their own reason and the untouched one passes. The changed script has not run in a game yet; it does with the next run of case `j`.
