@@ -1,0 +1,204 @@
+{
+  "build": {
+    "launcher": "B469DC2F32D4",
+    "noahCoop": "1DBEC4D10418",
+    "driver": "CDAFA7F7EF2A"
+  },
+  "requested": [
+    "g:switch1",
+    "g:solo"
+  ],
+  "completed": [
+    "g:switch1",
+    "g:solo"
+  ],
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "health": {},
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "1DBEC4D10418",
+      "NoahTestDriver.dll": "CDAFA7F7EF2A"
+    },
+    "P2": {
+      "NoahCoop.dll": "1DBEC4D10418",
+      "NoahTestDriver.dll": "CDAFA7F7EF2A"
+    },
+    "server": {
+      "NoahCoop.dll": "1DBEC4D10418",
+      "NoahTestDriver.dll": "CDAFA7F7EF2A"
+    }
+  },
+  "spawn": {
+    "parts": "switch1,solo",
+    "switch1 server": {
+      "cores": 0.27
+    },
+    "switch1": {
+      "room": "stg_0101_n/ma_0102_A_mns_01/ma_0102_A_mns_01",
+      "enemies": 10,
+      "failures": [
+        "rule 5: P1 never made the server's ge_01mns01_028",
+        "rule 5: P2 never made the server's ge_01mns01_028"
+      ]
+    }
+  },
+  "logs g": {
+    "P1": {
+      "lines": 301,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "P2": {
+      "lines": 258,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "server": {
+      "lines": 448,
+      "errors": 0,
+      "exceptions": 0
+    }
+  },
+  "findings": [
+    "g: switch1, ma_0102_A_mns_01 was cleared by a developer clear on the server"
+  ],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 725797193, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "g: P1 sets up the run's first room without enemies of its own",
+      "passed": true,
+      "detail": "this game makes none of its own here: room=stg_0101_n/ma_0101_A_sta/6 seed=796719460 has 0 records in 0 waves"
+    },
+    {
+      "check": "g: P2 sets up the run's first room without enemies of its own",
+      "passed": true,
+      "detail": "this game makes none of its own here: room=stg_0101_n/ma_0101_A_sta/6 seed=796719460 has 0 records in 0 waves"
+    },
+    {
+      "check": "g: switch1: P1 records its enemies' skills",
+      "passed": true,
+      "detail": "dev: done ai on"
+    },
+    {
+      "check": "g: switch1: P2 records its enemies' skills",
+      "passed": true,
+      "detail": "dev: done ai on"
+    },
+    {
+      "check": "g: switch1: server records its enemies' skills",
+      "passed": true,
+      "detail": "dev: done ai on"
+    },
+    {
+      "check": "P1 MH_Switch (distant (beyond server camera)) starts inactive",
+      "passed": true,
+      "detail": "switch=po_mns_02 dist=13.32 inCam=False wave=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/5"
+    },
+    {
+      "check": "P1 activates MH_Switch (distant (beyond server camera), po_mns_02): matches native activation",
+      "passed": true,
+      "detail": "server=wave id=wav_mns cond=None run=True pop=False end=False enemies=0/5; P1=wave id=wav_mns cond=None run=True pop=False end=False enemies=0/5"
+    },
+    {
+      "check": "duplicate MH_Switch activation from P1 is rejected",
+      "passed": true,
+      "detail": "refused1=[encounter-duplicate:1]"
+    },
+    {
+      "check": "g: switch1-first, the three lists match",
+      "passed": true,
+      "detail": "Match after 2: "
+    },
+    {
+      "check": "g: switch1, the wave P1's switch starts holds enemies placed in the air",
+      "passed": true,
+      "detail": "ChrGag0_MH at fly_0001 -2.50,2.00; ChrGag0_MH at fly_0002 2.50,2.50; ChrGag0_MH at fly_0003 -1.00,3.00; ChrGag0_MH at fly_0004 1.00,3.50"
+    },
+    {
+      "check": "g: switch1: the games' copies start the server's skills (rule 7)",
+      "passed": true,
+      "detail": "0 failures "
+    },
+    {
+      "check": "g: switch1: three jump attacks in a row of one enemy start and end in both games",
+      "passed": true,
+      "detail": "longest row 7; 1 enemies used it"
+    },
+    {
+      "check": "g: switch1, the server's developer clear kills the Monster House's wave",
+      "passed": true,
+      "detail": "10 of 10 enemies died; dev: done clear 10 enemies"
+    },
+    {
+      "check": "g: switch1-clear, the three lists are clear",
+      "passed": true,
+      "detail": "Match after 2: "
+    },
+    {
+      "check": "g: switch1 passes Assert-Spawn",
+      "passed": false,
+      "detail": "10 enemies rule 5: P1 never made the server's ge_01mns01_028; rule 5: P2 never made the server's ge_01mns01_028"
+    },
+    {
+      "check": "g: solo, P1 is in the co-op run before it leaves",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0102_A_mns_01/ma_0102_A_mns_01"
+    },
+    {
+      "check": "g: solo, P1 goes to the fight room",
+      "passed": true,
+      "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+    },
+    {
+      "check": "g: solo, the run has the co-op run's seed",
+      "passed": true,
+      "detail": "seed 796719460"
+    },
+    {
+      "check": "g: solo, the game out of co-op makes its enemies itself and the checker sees them as local",
+      "passed": true,
+      "detail": "5 local of 5 enemies"
+    },
+    {
+      "check": "g: no unhandled exception or error in P1's log",
+      "passed": true,
+      "detail": "301 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "g: P1's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "g: no unhandled exception or error in P2's log",
+      "passed": true,
+      "detail": "258 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "g: P2's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "g: no unhandled exception or error in server's log",
+      "passed": true,
+      "detail": "448 lines, 0 errors, 0 exception lines "
+    }
+  ]
+}

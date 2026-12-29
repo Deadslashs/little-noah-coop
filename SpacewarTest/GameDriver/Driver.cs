@@ -739,7 +739,7 @@ public partial class DriverLoop : MonoBehaviour
             string names="none";
             if(list!=null && at+1<count && list[at+1]?.List!=null){var o=list[at+1].List; var n=new System.Collections.Generic.List<string>(); for(int i=0;i<o.Count;i++) n.Add(o[i]?.Data?.StageId.ToString()??"?"); names=string.Join(" | ",n);}
             Log("nextstage: stage "+(at+1)+" of "+count+" ("+stage.GetStageId()+"), option "+pick+" of "+names+(at+1>=count?" (last stage)":""));
-            GameUtility.ReserveNextStage(pick,true);
+            CombatAudit.RunAuthorized(() => GameUtility.ReserveNextStage(pick,true));
             return;
         }
         if(cmd=="frame"){ScreenCapture.CaptureScreenshot(Path.Combine(Dir,"current.png"));return;}

@@ -31,14 +31,16 @@ namespace NoahCoop
     // stand-in has no perks at all and the handler fails on it. A killer's own perks already run in the killer's own game.
     internal static partial class ServerEnemies
     {
-        internal const int Head = 28 + RoomAddress.Size;
+        internal const int Head = 61 + RoomAddress.Size;
         internal const byte Alive = 1, Killed = 2, Gone = 3, Fled = 4, OwnEnded = 5;
+        internal const byte RoomCleared = 1, DoorsOpen = 2, HasSwitch = 4;
         const float OwnLimit = 6;   // a copy that has not ended by its own last action after this long is ended
 
         sealed class Entry { internal byte State, Target, Way; internal IntKey128 Chara, Skill; internal int Hp, Max; internal float X, Y, Age; }
         sealed class Listed
         {
             internal uint Counter, Applied, Visit; internal RoomAddress Room; internal float At;
+            internal byte RoomFlags; internal IntKey128 SwitchId, ElementId;
             internal readonly Dictionary<IntKey128, byte> Waves = new();
             internal readonly Dictionary<IntKey128, Entry> Enemies = new();
         }
@@ -112,13 +114,47 @@ namespace NoahCoop
                 foreach (var row in data.WaveList)
                 {
                     var w = row.Value;
-                    if (w == null || w.bPoped) continue;
-                    bool run = list != null && list.Waves.TryGetValue(row.Key, out byte flags) && (flags & 3) != 0;
+                    if (w == null) continue;
+                    byte flags = list != null && list.Waves.TryGetValue(row.Key, out byte f) ? f : (byte)0;
+                    bool run = (flags & 1) != 0, pop = (flags & 2) != 0, end = (flags & 4) != 0;
                     if (run && !w.bRun) Say($"wave {row.Key} started here: room={Room} the server started it");
                     w.bRun = run;
+                    w.bPoped = pop;
+                    w.bEnd = end;
                 }
             }
             catch (Exception e) { Fault(e); }
+            return false;
+        }
+
+        // Step 12: clients never advance, pop, or end waves by themselves; all wave state comes from the server.
+        [HarmonyPrefix, HarmonyPatch(typeof(EnemyGenerator), nameof(EnemyGenerator.UpdateWaveGenerate))]
+        static bool WaveGenerate(EnemyGenerator __instance) => !Theirs(__instance);
+
+        // Includes dying enemies still finishing their native death animation in GetActiveList(), matching native
+        // IsEndGenerateGroupAll which waits until DeadEffect + DeadChara have removed every enemy from the room.
+        static bool HasActiveLocalEnemy(GameManager gm)
+        {
+            if (gm == null) return false;
+            foreach (var a in gm.GetActiveList())
+                if (a.Value is { } c && c.BuildCharaType is (BattleCharaData.CharaType.Enemy or BattleCharaData.CharaType.Boss))
+                    return true;
+            return false;
+        }
+
+        // Step 12: clients never clear a room before the server clears it; once the server clears and no enemy
+        // remains active locally, MainState.Update runs native ClearContent(), DoorObjectManager.UpdateAppear(), and ClearHeal.
+        [HarmonyPrefix, HarmonyPatch(typeof(EnemyGenerator), nameof(EnemyGenerator.IsEndGenerateGroupAll))]
+        static bool RoomEnded(EnemyGenerator __instance, ref bool __result)
+        {
+            if (!Theirs(__instance)) return true;
+            try
+            {
+                if (Enter(__instance) == null) { __result = false; return false; }
+                var list = ForThisRoom;
+                __result = list != null && (list.RoomFlags & RoomCleared) != 0 && !HasActiveLocalEnemy(Manager);
+            }
+            catch (Exception e) { Fault(e); __result = false; }
             return false;
         }
 
@@ -145,6 +181,37 @@ namespace NoahCoop
             if (list == null) return;
             if (pending.RemoveAll(p => Time.realtimeSinceStartup - p.At > 5) > 0) Plugin.L.LogWarning($"[enemies] the server did not answer a damage report within 5 s (room={Room})");
             if (list.Visit != visit) { visit = list.Visit; pending.Clear(); left.Clear(); waiting.Clear(); }
+            // Step 12: mirror server-confirmed Monster House switch & door lockdown strictly after the server.
+            if ((list.RoomFlags & HasSwitch) != 0 && list.SwitchId.IsValid())
+                ServerEncounters.SyncSwitchFromServer(gm, list.SwitchId, list.ElementId);
+            if (gm.GetDoorObjMng() is { } dm && dm.mList != null)
+            {
+                if ((list.RoomFlags & DoorsOpen) == 0)
+                {
+                    bool lockedAny = false;
+                    foreach (var kv in dm.mList)
+                        if (kv.Value is { } d && d.Obj?.Obj is { } door && !door.WasCollected && door.gameObject.activeInHierarchy && !door.IsClose() && !door.bDelete)
+                        {
+                            d.bFreeDelete = true;
+                            d.bClearContents = true;
+                            lockedAny = true;
+                        }
+                    if (lockedAny) dm.UpdateDelete();
+                }
+                else if ((list.RoomFlags & DoorsOpen) != 0)
+                {
+                    bool needAppear = false;
+                    foreach (var kv in dm.mList)
+                        if (kv.Value is { } d)
+                        {
+                            d.bFreeDelete = false;
+                            if ((list.RoomFlags & RoomCleared) != 0 && gm.GetStageMng()?.IsClearContent() == true &&
+                                d.bClearContents && (d.Obj?.Obj == null || d.Obj.Obj.WasCollected || !d.Obj.Obj.gameObject.activeInHierarchy))
+                                needAppear = true;
+                        }
+                    if (needAppear) dm.UpdateAppear();
+                }
+            }
             var active = new Dictionary<long, BattleCharaData>();
             foreach (var e in gm.GetActiveList()) if (e.Value != null) active[Key(e.Key)] = e.Value;
             BattleCharaData Present(EnemyGenerator.GenerateData d) =>
@@ -221,7 +288,7 @@ namespace NoahCoop
                     {
                         copy.Ended = true;
                         Say($"ended {id} chara={d.Data.CharaId} wave={wave} room={Room} because it was {how}");
-                        if (e.State is Killed or OwnEnded) Kill(c); else gm.DeadChara(d.CharaHdl);
+                        if (e.State is Killed or OwnEnded) Kill(gm, c, d); else gm.DeadChara(d.CharaHdl);
                         if (e.State == Fled) gm.GetUI()?.PlayEscapeEnemyEnd();   // the game's own banner, which its act would have shown
                     }
                 }
@@ -293,17 +360,20 @@ namespace NoahCoop
         }
 
         // The game's own death, as for a kill made elsewhere (WorldSync.Apply), with no killer named. The death burst is
-        // called at once: left to itself such an enemy stands on for seconds and can still act.
-        static void Kill(BattleCharaData c)
+        // called once and the enemy deactivated immediately (matching BattleCharaData.UpdateCharacter) so UpdateCharacter
+        // never runs DeadEffect a second time for double drops.
+        static void Kill(GameManager gm, BattleCharaData c, EnemyGenerator.GenerateData d)
         {
             if (c.IsDeath()) return;
             ending = true;
             try
             {
                 c.Parameter.SetHp(0);
+                if (d != null) d.bDead = true;
                 c.OnDead(null);
                 if (!c.IsDeath()) c.bDeath = true;
                 c.DeadEffect();
+                gm.DeadChara(c.Hdl);
             }
             finally { ending = false; }
         }
@@ -349,7 +419,14 @@ namespace NoahCoop
             // Counters start higher after every restart of the server, so only a late packet is older.
             if (heard != 0 && unchecked((int)(counter - heard)) <= 0) return;
             heard = counter;
-            var list = new Listed { Counter = counter, Applied = BitConverter.ToUInt32(b, 16), Visit = seen, Room = RoomAddress.Read(b.AsSpan(24)), At = Time.realtimeSinceStartup };
+            var list = new Listed
+            {
+                Counter = counter, Applied = BitConverter.ToUInt32(b, 16), Visit = seen,
+                Room = RoomAddress.Read(b.AsSpan(24)), At = Time.realtimeSinceStartup,
+                RoomFlags = b[24 + RoomAddress.Size],
+                SwitchId = Read(b, 25 + RoomAddress.Size),
+                ElementId = Read(b, 41 + RoomAddress.Size),
+            };
             int waves = BitConverter.ToUInt16(b, Head - 4), enemies = BitConverter.ToUInt16(b, Head - 2), at = Head;
             for (int i = 0; i < waves; i++, at += 17)
             {
@@ -385,7 +462,7 @@ namespace NoahCoop
 
     internal static partial class ServerSlots
     {
-        sealed class Tracked { internal bool Seen, Died, Reported; internal float Since; internal Act Own; }
+        sealed class Tracked { internal bool Seen, Died, Reported; internal float Since, MinY, OutSince; internal Act Own; }
         sealed class Reports
         {
             internal ulong For; internal uint Last, Hit, Visit; internal bool Here;   // Last: any message; Hit: the last hit
@@ -443,6 +520,44 @@ namespace NoahCoop
             var key = new byte[16];
             void Id(IntKey128 k) { ServerEnemies.Put(key, 0, k); body.AddRange(key); change.AddRange(key); }
             void Both(byte[] v) { body.AddRange(v); change.AddRange(v); }
+            var stage = gm.GetStageMng();
+            byte roomFlags = stage != null && stage.IsClearContent() ? ServerEnemies.RoomCleared : (byte)0;
+            bool lockedBarrier = false;
+            if (gm.GetPlacementObjMng()?.BehaviorList is { } pmList)
+                foreach (var kv in pmList)
+                    if (kv.Value?.Obj is { } po && !po.WasCollected && po.gameObject.activeInHierarchy &&
+                        po.Category is (PlecementCategory.LockingDoor or PlecementCategory.MonsterDoor))
+                    {
+                        lockedBarrier = true;
+                        break;
+                    }
+            bool anyDoorObjClosed = false;
+            if (gm.GetDoorObjMng()?.mList is { } dmList)
+                foreach (var kv in dmList)
+                    if (kv.Value != null)
+                    {
+                        var door = kv.Value.Obj?.Obj;
+                        if (door == null || door.WasCollected || !door.gameObject.activeInHierarchy || door.IsClose() || door.bDelete)
+                        {
+                            anyDoorObjClosed = true;
+                            break;
+                        }
+                    }
+            if (!lockedBarrier && !anyDoorObjClosed) roomFlags |= ServerEnemies.DoorsOpen;
+            IntKey128 switchId = default, elementId = default;
+            bool mnsRunning = !data.WaveList.TryGetValue(new IntKey128("wav_mns"), out var mnsW) || mnsW == null || mnsW.bRun;
+            if (mnsRunning && gm.GetPlacementObjMng() is { } pm && pm.BehaviorList != null)
+                foreach (var kv in pm.BehaviorList)
+                    if (kv.Value?.Obj is { } po && !po.WasCollected && po.Category is (PlecementCategory.MH_Switch or PlecementCategory.MH_Switch_S) && po.bActivate)
+                    {
+                        roomFlags |= ServerEnemies.HasSwitch;
+                        switchId = po.PlacementId;
+                        elementId = stage != null ? stage.GetCurrentMapElementId() : default;
+                        break;
+                    }
+            change.Add(roomFlags);
+            ServerEnemies.Put(key, 0, switchId); change.AddRange(key);
+            ServerEnemies.Put(key, 0, elementId); change.AddRange(key);
             foreach (var row in data.WaveList)
             {
                 var w = row.Value;
@@ -459,8 +574,24 @@ namespace NoahCoop
                 var c = d.CharaHdl is { } h && h.IsValid() && active.TryGetValue(ServerEnemies.Key(h), out var found) && found.Parameter != null ? found : null;
                 if (c != null)
                 {
-                    if (t == null) enemies[row.Key] = t = new Tracked { Seen = true, Since = now };
+                    var pos = c.transform.position;
+                    if (t == null) enemies[row.Key] = t = new Tracked { Seen = true, Since = now, MinY = pos.y };
                     if (c.IsDeath() || c.Parameter.GetHp() <= 0) t.Died = true;
+                    else if (!ServerMode.CombatHeld && c.Character != null)
+                    {
+                        if (c.Character.IsGround()) { if (pos.y < t.MinY) t.MinY = pos.y; t.OutSince = 0; }
+                        else if (pos.y < -30f || pos.y < t.MinY - 12f)
+                        {
+                            if (t.OutSince == 0) t.OutSince = now;
+                            if (pos.y < -30f || now - t.OutSince >= 2f)
+                            {
+                                ServerMode.Log(FormattableString.Invariant($"Enemies: {row.Key} fell out of bounds at {pos.x:F2},{pos.y:F2} in {room.Stage}/{room.Map}/{room.Key}; removing from server"));
+                                gm.DeadChara(c.Hdl);
+                                c = null;
+                            }
+                        }
+                        else t.OutSince = 0;
+                    }
                 }
                 bool ended = d.State == EnemyGenerator.PopState.End, died = d.bDead || t is { Died: true };
                 if (died && t is { Reported: false, Own: null }) t.Own = OwnEnd(row.Key, now);
@@ -500,6 +631,9 @@ namespace NoahCoop
                 BitConverter.GetBytes(ReportsOf(s, s.Attachment).Last).CopyTo(b, 16);
                 BitConverter.GetBytes(enemyVisit).CopyTo(b, 20);
                 room.Write(b.AsSpan(24));
+                b[24 + RoomAddress.Size] = roomFlags;
+                ServerEnemies.Put(b, 25 + RoomAddress.Size, switchId);
+                ServerEnemies.Put(b, 41 + RoomAddress.Size, elementId);
                 BitConverter.GetBytes((ushort)waves).CopyTo(b, ServerEnemies.Head - 4);
                 BitConverter.GetBytes((ushort)count).CopyTo(b, ServerEnemies.Head - 2);
                 body.CopyTo(b, ServerEnemies.Head);

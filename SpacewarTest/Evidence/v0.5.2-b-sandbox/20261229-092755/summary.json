@@ -1,0 +1,178 @@
+{
+  "build": {
+    "launcher": "B469DC2F32D4",
+    "noahCoop": "1DBEC4D10418",
+    "driver": "CDAFA7F7EF2A"
+  },
+  "requested": [
+    "n:hurt"
+  ],
+  "completed": [
+    "n:hurt"
+  ],
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "health": {},
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "1DBEC4D10418",
+      "NoahTestDriver.dll": "CDAFA7F7EF2A"
+    },
+    "P2": {
+      "NoahCoop.dll": "1DBEC4D10418",
+      "NoahTestDriver.dll": "CDAFA7F7EF2A"
+    },
+    "server": {
+      "NoahCoop.dll": "1DBEC4D10418",
+      "NoahTestDriver.dll": "CDAFA7F7EF2A"
+    }
+  },
+  "reactions": {
+    "hurt": {
+      "passed": false,
+      "counts": {
+        "P1Hits": 1,
+        "P1SeenByP2": 3,
+        "P2Hits": 3,
+        "P2SeenByP1": 10
+      },
+      "notes": [
+        "P1Hits=1 P1AnimOnP2=3 P2Hits=3 P2AnimOnP1=10"
+      ],
+      "failures": [
+        "hurt-P1-watcher-hit: bystander P2 took 1 damage while testing P1's hurt"
+      ]
+    }
+  },
+  "logs n": {
+    "P1": {
+      "lines": 193,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "P2": {
+      "lines": 193,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "server": {
+      "lines": 263,
+      "errors": 0,
+      "exceptions": 0
+    }
+  },
+  "findings": [],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 602660640, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "n: P1 takes starting Lilliputs on foot",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "n: P2 takes starting Lilliputs on foot",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "n: the server moves to ma_0101_C_02_01",
+      "passed": true,
+      "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+    },
+    {
+      "check": "n: P1 follows into stg_0101_n/ma_0101_C_02_01/0",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "n: P2 follows into stg_0101_n/ma_0101_C_02_01/0",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "n: room has one rat and is not cleared",
+      "passed": true,
+      "detail": "rat=ge_0101_C_10 dev: done thin killed=4 rats=1 cleared=0 kept=ge_0101_C_10"
+    },
+    {
+      "check": "n: hurt: all reaction acceptance rules hold",
+      "passed": false,
+      "detail": "1 failures: hurt-P1-watcher-hit: bystander P2 took 1 damage while testing P1's hurt"
+    },
+    {
+      "check": "n: hurt: negative control refused (hurt: P2 missed P1 hurt animation)",
+      "passed": true,
+      "detail": "hurt-P1-partner-anim: P2 did not show P1's hurt animation (partner anim=reaction*); hurt-P1-watcher-hit: bystander P2 took 1 damage while testing P1's hurt"
+    },
+    {
+      "check": "n: hurt: negative control refused (hurt: P1 missed P2 hurt animation)",
+      "passed": true,
+      "detail": "hurt-P1-watcher-hit: bystander P2 took 1 damage while testing P1's hurt; hurt-P2-partner-anim: P1 did not show P2's hurt animation (partner anim=reaction*)"
+    },
+    {
+      "check": "n: hurt: negative control refused (hurt: bystander also took damage)",
+      "passed": true,
+      "detail": "hurt-P1-watcher-hit: bystander P2 took 2 damage while testing P1's hurt"
+    },
+    {
+      "check": "n: the server moves to 2",
+      "passed": true,
+      "detail": "dev: done room key=2 map=ma_0101_alc_smn"
+    },
+    {
+      "check": "n: P1 follows into stg_0101_n/ma_0101_alc_smn/2",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_alc_smn/2; it is in stg_0101_n/ma_0101_alc_smn/2"
+    },
+    {
+      "check": "n: P2 follows into stg_0101_n/ma_0101_alc_smn/2",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_alc_smn/2; it is in stg_0101_n/ma_0101_alc_smn/2"
+    },
+    {
+      "check": "n: moved to a cleared room so hosting stops cleanly",
+      "passed": true,
+      "detail": "key=2"
+    },
+    {
+      "check": "n: no unhandled exception or error in P1's log",
+      "passed": true,
+      "detail": "193 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "n: P1's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "n: no unhandled exception or error in P2's log",
+      "passed": true,
+      "detail": "193 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "n: P2's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "n: no unhandled exception or error in server's log",
+      "passed": true,
+      "detail": "263 lines, 0 errors, 0 exception lines "
+    }
+  ]
+}

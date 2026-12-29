@@ -655,7 +655,7 @@ namespace NoahCoop
                         }
                         Say($"Resuming in the checkpoint room {stage.GetStageId()}/{stage.GetMapData(to).mapId} (restart began at the stage entrance)");
                         savedRoom = to; savedStage = stage.GetStageId(); haveSavedRoom = true; roomSince = 0;
-                        GameUtility.ReserveStageMapJump(to, pos, (ActionWay)int.Parse(p[10]), default);
+                        ServerNoah.RunAuthorized(() => GameUtility.ReserveStageMapJump(to, pos, (ActionWay)int.Parse(p[10]), default));
                         return;
                     }
                     awaitingRoom = false;

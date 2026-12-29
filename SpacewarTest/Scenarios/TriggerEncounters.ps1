@@ -33,13 +33,13 @@ Wait-Clients-Follow
 
 # Step 05's rule 7 over this part too: all three record their enemies' skills (developer commands, opted in for it).
 $recorders = [ordered]@{ P1 = $testRoot; P2 = $guestRoot; server = $serverCopy }
-function Recorder([string]$who, [string]$command, [string]$pattern = '^dev: (done|refused|error)') { if ($who -eq 'server') { Driver $command $pattern } else { Ask $who $command $pattern } }
+function Recorder([string]$who, [string]$command, [string]$pattern = '^dev: (done|refused|error)') { if ($who -eq 'server') { Driver $command ($pattern -replace '^\^', '') } else { Ask $who $command $pattern } }
 foreach ($w in $recorders.Keys) {
     $dir = Join-Path $recorders[$w] 'SpacewarTest\GameDriver'
     Remove-Item -LiteralPath (Join-Path $dir 'combat.log') -Force -ErrorAction SilentlyContinue
     Set-Content -LiteralPath (Join-Path $dir 'combat-dev.txt') ''
     [void](Recorder $w 'combat track on' '^dev: combat: tracking on')
-    $r = Recorder $w 'dev ai on'; Check "$w records its enemies' skills" ($r -match '^dev: done') $r
+    $r = Recorder $w 'dev ai on'; Check "$w records its enemies' skills" ([bool](@($r) -match 'dev: done')) "$r"
 }
 
 $mhCatalog = @(Enc-MhMaps)

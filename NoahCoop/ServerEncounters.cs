@@ -33,7 +33,7 @@ namespace NoahCoop
         internal const int Size = 58 + RoomAddress.Size;
         internal const float ReportMargin = 1.5f, TrackMargin = 3.0f;
 
-        internal static bool Authorizing;
+        internal static bool Authorizing, ApplyingFromServer;
         internal static int IdleBlocked { get; private set; }
 
         // Pending validated MonsterHouseMenu element choice (Variant 2: MH_Switch_S)
@@ -67,7 +67,7 @@ namespace NoahCoop
 
         static void ReportSwitch(byte kind, IntKey128 placementId, IntKey128 elementId)
         {
-            if (ServerMode.Active || !PlayerLink.Active || RouteLink.Cut || !PlayerLink.InServerRoom || !placementId.IsValid()) return;
+            if (ServerMode.Active || !PlayerLink.Active || !PlayerLink.InServerRoom || !placementId.IsValid()) return;
             var gm = ProbeBehaviour.Manager;
             var me = gm == null || gm.WasCollected ? null : gm.GetPlayerCtrl()?.Character;
             var here = PlayerLink.Here;
@@ -76,10 +76,30 @@ namespace NoahCoop
             if (open.ContainsKey(placementId)) return;
             var pos = me.transform.position;
             var b = BuildPacket(RouteLink.Slot, kind, ++sent, pos.x, pos.y, placementId, elementId, here);
-            RouteLink.Post(b, true);
-            open[placementId] = new Report { Packet = b, Next = Time.realtimeSinceStartup + .5f, Tries = 1 };
+            if (!RouteLink.Cut) RouteLink.Post(b, true);
+            open[placementId] = new Report { Packet = b, Next = Time.realtimeSinceStartup + .5f, Tries = RouteLink.Cut ? 0 : 1 };
             Plugin.L.LogInfo($"[encounters] reported {(kind == KindSwitchSuper ? "MH_Switch_S" : "MH_Switch")} {placementId}" +
                 (elementId.IsValid() ? $" element={elementId}" : "") + $" in {here.Map} at {pos.x:F2},{pos.y:F2}");
+        }
+
+        // Step 12: apply a Monster House switch activation only after the server has activated it.
+        internal static void SyncSwitchFromServer(GameManager gm, IntKey128 switchId, IntKey128 elementId)
+        {
+            if (gm == null || !switchId.IsValid()) return;
+            var stage = gm.GetStageMng();
+            if (stage != null && elementId.IsValid() && stage.GetCurrentMapElementId() != elementId)
+                stage.SetElementId(elementId);
+            var po = gm.GetPlacementObjMng()?.GetObjectBehavior(switchId)
+                ?? FindSwitch(switchId, PlecementCategory.MH_Switch)
+                ?? FindSwitch(switchId, PlecementCategory.MH_Switch_S);
+            if (po == null || po.WasCollected || po.bActivate) return;
+            ApplyingFromServer = true;
+            try
+            {
+                po.ActivateMHSwitch(gm.GetPlayerCtrl()?.Character);
+                Plugin.L.LogInfo($"[encounters] activated {po.Category} {switchId}" + (elementId.IsValid() ? $" element={elementId}" : "") + " from the server");
+            }
+            finally { ApplyingFromServer = false; }
         }
 
         // Every frame while this game has a room.
@@ -216,26 +236,57 @@ namespace NoahCoop
 
         // ---- Harmony hooks: native MH_Switch / MH_Switch_S paths only ----
         [HarmonyPrefix, HarmonyPatch(typeof(PlacementObjectBehavior), nameof(PlacementObjectBehavior.OnAction))]
-        static void BeforePlacementAction(PlacementObjectBehavior __instance)
+        static bool BeforePlacementAction(PlacementObjectBehavior __instance, ref bool __result)
         {
-            if (ServerMode.Active || __instance == null || __instance.WasCollected) return;
+            if (ServerMode.Active || __instance == null || __instance.WasCollected) return true;
             if (__instance.Category == PlecementCategory.MH_Switch && !__instance.bActivate && __instance.IsEnableAction())
+            {
+                if (PlayerLink.Active && PlayerLink.InServerRoom && !ApplyingFromServer)
+                {
+                    // Step 12: send the request to the server and wait for server confirmation before flipping locally
+                    // so wav_mns never runs in a player's game ahead of the server.
+                    ReportSwitch(KindSwitch, __instance.PlacementId, default);
+                    __result = true;
+                    return false;
+                }
                 ReportSwitch(KindSwitch, __instance.PlacementId, default);
+            }
+            return true;
         }
 
         [HarmonyPrefix, HarmonyPatch(typeof(MonsterHouseMenu), nameof(MonsterHouseMenu.OnClick))]
-        static void BeforeMonsterHouseClick(MonsterHouseSlot _slot)
+        static bool BeforeMonsterHouseClick(MonsterHouseMenu __instance, MonsterHouseSlot _slot)
         {
-            if (ServerMode.Active || _slot == null || !_slot.ElementId.IsValid()) return;
+            if (ServerMode.Active || _slot == null || !_slot.ElementId.IsValid()) return true;
             var sw = FindActiveSwitchByCategory(PlecementCategory.MH_Switch_S);
-            if (sw != null) ReportSwitch(KindSwitchSuper, sw.PlacementId, _slot.ElementId);
+            if (sw != null)
+            {
+                ReportSwitch(KindSwitchSuper, sw.PlacementId, _slot.ElementId);
+                if (PlayerLink.Active && PlayerLink.InServerRoom && !ApplyingFromServer)
+                {
+                    // Close the element menu locally without setting StageManager.ElementId yet; the server sets it
+                    // first and broadcasts the confirmed switch + element so ct0012/wav_mns never run early.
+                    if (__instance != null)
+                    {
+                        __instance.DeactivateMenu();
+                        __instance.bExit = true;
+                    }
+                    return false;
+                }
+            }
+            return true;
         }
 
         [HarmonyPrefix, HarmonyPatch(typeof(PlacementObjectBehavior), nameof(PlacementObjectBehavior.ActivateMHSwitch))]
         static bool GuardActivateMHSwitch(PlacementObjectBehavior __instance)
         {
             var id = __instance != null ? __instance.PlacementId : default;
-            if (!ServerMode.Active || ServerNoah.StageAuditActive || ServerNoah.BossAuditActive || Authorizing || TriggeredInRoom.Contains(id)) return true;
+            if (!ServerMode.Active)
+            {
+                if (PlayerLink.Active && PlayerLink.InServerRoom && !ApplyingFromServer) return false;
+                return true;
+            }
+            if (ServerNoah.StageAuditActive || ServerNoah.BossAuditActive || Authorizing || TriggeredInRoom.Contains(id)) return true;
             IdleBlocked++;
             if (blockedInRoom.Add(id))
                 ServerMode.Log($"Encounters: idle server Noah did not activate Monster House switch {id}");

@@ -1,0 +1,181 @@
+{
+  "build": {
+    "launcher": "B469DC2F32D4",
+    "noahCoop": "1DBEC4D10418",
+    "driver": "CDAFA7F7EF2A"
+  },
+  "requested": [
+    "m:failsave"
+  ],
+  "completed": [
+    "m:failsave"
+  ],
+  "saves": {
+    "before": {
+      "P1": "53962A1FD655",
+      "P2": "53962A1FD655",
+      "server-slot": "53962A1FD655",
+      "originals": [
+        "real/SaveData00.sav 275694B5A99A",
+        "real/SystemSave.sav B5932BDE23EA",
+        "early/SaveData00.sav 53962A1FD655",
+        "early/SystemSave.sav 6253ABDB6BAA"
+      ]
+    }
+  },
+  "health": {},
+  "copies": {
+    "P1": {
+      "NoahCoop.dll": "1DBEC4D10418",
+      "NoahTestDriver.dll": "CDAFA7F7EF2A"
+    },
+    "P2": {
+      "NoahCoop.dll": "1DBEC4D10418",
+      "NoahTestDriver.dll": "CDAFA7F7EF2A"
+    },
+    "server": {
+      "NoahCoop.dll": "1DBEC4D10418",
+      "NoahTestDriver.dll": "CDAFA7F7EF2A"
+    }
+  },
+  "pause": {
+    "failsave": {
+      "passed": true,
+      "counts": {
+        "retrySrv": 4,
+        "retryCli": 8,
+        "actsHold": 0,
+        "accHold": 0,
+        "hpHold": 0,
+        "dmgHold": 0,
+        "rejPaused": 1,
+        "hitsAfter": 3,
+        "dups": 0
+      },
+      "failed": [],
+      "controls": {
+        "duplicate accepted hit": true,
+        "server unfroze during failed-save retry": true,
+        "loaded P2 did not pause in failsave hold": true,
+        "player damaged during failsave hold or load": true,
+        "forged hit not refused during failsave hold": true,
+        "checkpoint not saved on resume": true
+      }
+    }
+  },
+  "logs m": {
+    "P1": {
+      "lines": 246,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "P2": {
+      "lines": 245,
+      "errors": 0,
+      "exceptions": 0
+    },
+    "server": {
+      "lines": 300,
+      "errors": 0,
+      "exceptions": 0
+    }
+  },
+  "findings": [],
+  "checks": [
+    {
+      "check": "the forced seed is used exactly once and its patch removed",
+      "passed": true,
+      "detail": "seed: the run's seed is forced to 796719460 (drawn 307917109, use 1); seed: the patch is removed after 1 use"
+    },
+    {
+      "check": "m: P1 takes the starting Lilliputs on foot",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "m: P2 takes the starting Lilliputs on foot",
+      "passed": true,
+      "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+    },
+    {
+      "check": "m: the server moves to ma_0101_C_02_01",
+      "passed": true,
+      "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+    },
+    {
+      "check": "m: P1 follows into stg_0101_n/ma_0101_C_02_01/0",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "m: P2 follows into stg_0101_n/ma_0101_C_02_01/0",
+      "passed": true,
+      "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+    },
+    {
+      "check": "m: the room has its one enemy and is not cleared",
+      "passed": true,
+      "detail": "ge_0101_C_10 dev: done thin killed=4 rats=1 cleared=0 kept=ge_0101_C_10"
+    },
+    {
+      "check": "m:failsave: found a second fight room in stage",
+      "passed": true,
+      "detail": "cur=stg_0101_n/ma_0101_C_02_01/0 next=ma_0101_A_02_01/1"
+    },
+    {
+      "check": "m:failsave: server jumped to room 2",
+      "passed": true,
+      "detail": "dev: done room key=1 map=ma_0101_A_02_01"
+    },
+    {
+      "check": "m:failsave: P1 followed into room 2 during auto-retries",
+      "passed": true,
+      "detail": "room2=stg_0101_n/ma_0101_A_02_01/1 P1=stg_0101_n/ma_0101_A_02_01/1"
+    },
+    {
+      "check": "m:failsave: P1 landed a hit in room 2 during auto-retries",
+      "passed": true,
+      "detail": "k=4"
+    },
+    {
+      "check": "m:failsave: checker rules hold",
+      "passed": true,
+      "detail": "retrySrv=4 retryCli=8 actsHold=0 accHold=0 hpHold=0 dmgHold=0 rejPaused=1 hitsAfter=3 dups=0 "
+    },
+    {
+      "check": "m:failsave: altered-copy controls refused (6/6)",
+      "passed": true,
+      "detail": "failed controls: "
+    },
+    {
+      "check": "m: the room is left cleared, so that the session can be stopped",
+      "passed": true,
+      "detail": "dev: done clear 4 enemies"
+    },
+    {
+      "check": "m: no unhandled exception or error in P1's log",
+      "passed": true,
+      "detail": "246 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "m: P1's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "m: no unhandled exception or error in P2's log",
+      "passed": true,
+      "detail": "245 lines, 0 errors, 0 exception lines "
+    },
+    {
+      "check": "m: P2's game refused no skill the server started",
+      "passed": true,
+      "detail": "0 refusals "
+    },
+    {
+      "check": "m: no unhandled exception or error in server's log",
+      "passed": true,
+      "detail": "300 lines, 0 errors, 0 exception lines "
+    }
+  ]
+}

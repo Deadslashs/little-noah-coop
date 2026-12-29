@@ -18,7 +18,16 @@ namespace NoahCoop
     // Each of these is counted and reported in the server log.
     internal static class ServerNoah
     {
-        static int bodiesOff, hitsIgnored, thinksSkipped, goldRefused, pickupsRefused;
+        static int bodiesOff, hitsIgnored, thinksSkipped, goldRefused, pickupsRefused, roomMovesRefused;
+        internal static bool AuthorizedMove;
+        internal static int RoomMovesRefused => roomMovesRefused;
+        internal static void RunAuthorized(Action act)
+        {
+            bool prev = AuthorizedMove;
+            AuthorizedMove = true;
+            try { act(); }
+            finally { AuthorizedMove = prev; }
+        }
         static IntPtr parked;
         static float nextReport;
 
@@ -214,7 +223,7 @@ namespace NoahCoop
             }
         }
 
-        internal static string Summary => $"hits ignored {hitsIgnored}, enemy turns skipped {thinksSkipped}, gold refused {goldRefused}, pickups refused {pickupsRefused}, put back at pin {pinReturns}, coin and mana gathering refused {gathersRefused}, gets refused {getsRefused}";
+        internal static string Summary => $"hits ignored {hitsIgnored}, enemy turns skipped {thinksSkipped}, gold refused {goldRefused}, pickups refused {pickupsRefused}, put back at pin {pinReturns}, coin and mana gathering refused {gathersRefused}, gets refused {getsRefused}, room moves refused {roomMovesRefused}";
 
         [HarmonyPrefix, HarmonyPatch(typeof(BattleCharaData), nameof(BattleCharaData.UpdateHit))]
         static bool NoHits(BattleCharaData __instance)
@@ -298,6 +307,31 @@ namespace NoahCoop
         {
             if (!ServerMode.Active || SaveAuditOpening || ServerEncounters.Authorizing) return true;
             pickupsRefused++;
+            return false;
+        }
+
+        // v0.5.2-b step 12: refuse any room/stage/warp transition on the server that NoahCoop did not ask for,
+        // while keeping all native scripted moves working:
+        //   - initial startup/load (GameManager.StartGame, !IsGameStarted || IsLoading);
+        //   - native state-machine & cutscene transitions outside Main (EnterDungeon, EnterStage, NextStage, Event, PhaseUpdate, Dead, LoadResult);
+        //   - explicit stage/dungeon/save load jump targets (bEnterDungeon || bEnterStage || bLoadData).
+        // Prevents the inactive server Noah from ever triggering a doorway (FuncitonPointIn door_N, DoorIn) or map jump.
+        [HarmonyPrefix, HarmonyPatch(typeof(GameStateTarget), nameof(GameStateTarget.Reserve))]
+        static bool GuardRoomMove(BaseStateTarget __0)
+        {
+            if (!ServerMode.Active || ServerMode.MakingTemplate || StageAuditActive || BossAuditActive || AuthorizedMove || __0 == null) return true;
+            if (__0.Type is not (StateTargetType.MapJump or StateTargetType.NextStage or StateTargetType.Warp)) return true;
+            var gm = ProbeBehaviour.Manager;
+            if (gm == null || gm.WasCollected || !gm.IsGameStarted() || gm.IsLoading()) return true;
+            if (gm.mState.state != GameStateType.Main) return true;
+            var mj = __0.TryCast<MapJumpTarget>();
+            if (mj != null && (mj.bEnterDungeon || mj.bEnterStage || mj.bLoadData)) return true;
+            roomMovesRefused++;
+            var stage = gm.GetStageMng();
+            string where = stage != null && stage.GetDungeonId().IsValid() ? $"{stage.GetStageId()}/{stage.GetCurrentMapId()}/{stage.GetCurrentMapKey()}" : "town";
+            var me = Native;
+            string pos = me != null ? $"{me.transform.position.x:F2},{me.transform.position.y:F2}" : "?";
+            ServerMode.Log($"Server Noah refused an unauthorized room change ({__0.Type}) in {where} at {pos} ({roomMovesRefused} times)");
             return false;
         }
     }

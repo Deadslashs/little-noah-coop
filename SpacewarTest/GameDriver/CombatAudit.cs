@@ -418,6 +418,7 @@ internal static class CombatAudit
         var h = new Harmony("noah.test.combat");
         h.Patch(AccessTools.Method(typeof(BattleCharaData), nameof(BattleCharaData.UpdateHit)), prefix: new HarmonyMethod(typeof(CombatAudit), nameof(HitBefore)), postfix: new HarmonyMethod(typeof(CombatAudit), nameof(HitAfter)));
         h.Patch(AccessTools.Method(typeof(BattleCharaData), nameof(BattleCharaData.OnDead)), prefix: new HarmonyMethod(typeof(CombatAudit), nameof(Dead)));
+        h.Patch(AccessTools.Method(typeof(BattleCharaData), nameof(BattleCharaData.DeadEffect)), prefix: new HarmonyMethod(typeof(CombatAudit), nameof(DeadBurst)));
         h.Patch(AccessTools.Method(typeof(StageManager), nameof(StageManager.ClearContent)), postfix: new HarmonyMethod(typeof(CombatAudit), nameof(Cleared)));
         h.Patch(AccessTools.Method(typeof(GameStateTarget), nameof(GameStateTarget.Reserve)), postfix: new HarmonyMethod(typeof(CombatAudit), nameof(Reserved)));
     }
@@ -457,6 +458,16 @@ internal static class CombatAudit
     {
         if (log == null) return;
         try { Death(__instance, __0); } catch (Exception e) { DriverLoop.Log("combat death: " + e.Message); }
+    }
+    static void DeadBurst(BattleCharaData __instance)
+    {
+        if (log == null || __instance == null || !Foe(__instance)) return;
+        try
+        {
+            var s = Know(__instance);
+            Here("deadeffect", $"h={H(Key(__instance))} gen={s.Gen} name={s.Name}");
+        }
+        catch (Exception e) { DriverLoop.Log("combat deadeffect: " + e.Message); }
     }
     static void Cleared()
     {
@@ -550,6 +561,8 @@ internal static class CombatAudit
             case "native" when w.Length == 3 && w[2] is "on" or "off": Native(w[2] == "on", cmd); return;
             case "next": Say($"done next {spawnCount + 1}"); return;
             case "flyers": Flyers(); return;
+            case "doors": DoorsState(); return;
+            case "faildoor": FailDoor(); return;
         }
         if (!InRoom(out var why)) { Refuse(why); return; }
         if (what == "room" && w.Length is 3 or 4) GoTo(w[2], w.Length == 4 ? w[3] : null, cmd);
@@ -608,6 +621,71 @@ internal static class CombatAudit
         return doors.Count == 0 ? "-" : string.Join(",", doors);
     }
 
+    internal static void RunAuthorized(Action act)
+    {
+        var m = Mod("ServerNoah") is { } t ? AccessTools.Method(t, "RunAuthorized") : null;
+        if (m != null) m.Invoke(null, new object[] { act }); else act();
+    }
+
+    static void DoorsState()
+    {
+        var gm = Gm;
+        var st = gm?.GetStageMng();
+        if (gm == null || st == null) { Refuse("not in a room"); return; }
+        var lockedIds = new HashSet<string>(StringComparer.Ordinal);
+        var sws = new List<string>();
+        if (gm.GetPlacementObjMng()?.BehaviorList is { } plist)
+            foreach (var kv in plist)
+                if (kv.Value?.Obj is { } po && !po.WasCollected)
+                {
+                    if (po.Category is (PlecementCategory.LockingDoor or PlecementCategory.MonsterDoor) && po.gameObject.activeInHierarchy)
+                        lockedIds.Add(S(kv.Key));
+                    else if (po.Category is (PlecementCategory.MH_Switch or PlecementCategory.MH_Switch_S))
+                        sws.Add($"{S(po.PlacementId)}:{(po.bActivate ? 1 : 0)}");
+                }
+        var doorIds = new SortedSet<string>(StringComparer.Ordinal);
+        if (st.mCurrentMapData?.doorList is { } mapDoors)
+            foreach (var kv in mapDoors) doorIds.Add(S(kv.Key));
+        var dmClosed = new HashSet<string>(StringComparer.Ordinal);
+        if (gm.GetDoorObjMng()?.mList is { } dlist)
+            foreach (var kv in dlist)
+            {
+                if (kv.Value == null) continue;
+                string id = S(kv.Key);
+                doorIds.Add(id);
+                var o = kv.Value.Obj?.Obj;
+                if (o == null || o.WasCollected || !o.gameObject.activeInHierarchy || o.IsClose() || o.bDelete) dmClosed.Add(id);
+            }
+        foreach (var id in lockedIds) doorIds.Add(id);
+        int open = 0, closed = 0, total = doorIds.Count;
+        var active = new List<string>();
+        foreach (var id in doorIds)
+        {
+            if (lockedIds.Contains(id) || dmClosed.Contains(id)) closed++;
+            else { open++; active.Add(id); }
+        }
+        int refused = ModP("ServerNoah", "RoomMovesRefused") is int r ? r : 0;
+        Say($"done doors role={Role} room={Room()} cleared={(st.IsClearContent() ? 1 : 0)} open={open} closed={closed} total={total} active=[{string.Join(",", active)}] switches=[{string.Join(",", sws)}] roomMovesRefused={refused}");
+    }
+
+    static void FailDoor()
+    {
+        if (Role != "server") { Refuse("server only"); return; }
+        var gm = Gm; var pc = gm?.GetPlayerCtrl(); var me = pc?.Character;
+        if (gm == null || pc == null || me == null) { Refuse("no server Noah"); return; }
+        Vector3? target = null; string name = "-";
+        foreach (var p in UnityEngine.Object.FindObjectsOfType<FunctionPointBehavior>())
+            if (p != null && p.gameObject.activeInHierarchy && S(p.GetTargetId()).StartsWith("door")) { target = p.transform.position; name = S(p.GetTargetId()); break; }
+        if (target == null)
+            foreach (var d in UnityEngine.Object.FindObjectsOfType<DoorObjectBehavior>())
+                if (d != null && d.gameObject.activeInHierarchy) { target = d.transform.position; name = S(d.GetTargetId()); break; }
+        if (target == null) { Refuse("no doorway in this room"); return; }
+        Force("faildoor", "P");
+        // Warp the server's Noah straight into the doorway WITHOUT ServerNoah.AuthorizedMove (step 03 repro).
+        pc.Warp(target.Value, false);
+        Say($"done faildoor door={name} at={P(target.Value)} room={Room()}");
+    }
+
     static void Rooms()
     {
         var maps = Gm?.GetStageMng()?.mapList;
@@ -636,7 +714,7 @@ internal static class CombatAudit
         var id = new IntKey128(arg);
         if (arg is "fight" or "boss" || GameDataManager.GetCurrent()?.MapData?.Find(id) == null) { Refuse($"no {arg} room here"); return; }
         Force(cmd, "T");
-        GameUtility.ReserveMapJump(id, new IntKey128("toDoor_0"));
+        RunAuthorized(() => GameUtility.ReserveMapJump(id, new IntKey128("toDoor_0")));
         Say($"done room map={arg} (not a room of this stage: the game's map jump to its first door)");
     }
 
@@ -657,8 +735,11 @@ internal static class CombatAudit
             bool floor = d.Value.exitType.ToString().EndsWith("Bottom");
             if ((!have || floor) && Spot(stage, to, d.Value, out var found)) { spot = found; have = true; if (floor) break; }
         }
-        if (have) GameUtility.ReserveStageMapJump(to.mapKey, spot, default);
-        else GameUtility.ReserveStageMapJump(to.mapKey, Me.transform.position, ActionWay.Right, default);
+        RunAuthorized(() =>
+        {
+            if (have) GameUtility.ReserveStageMapJump(to.mapKey, spot, default);
+            else GameUtility.ReserveStageMapJump(to.mapKey, Me.transform.position, ActionWay.Right, default);
+        });
     }
 
     // Where walking back through this door's neighbour arrives: the neighbour's own link to it.
@@ -960,7 +1041,7 @@ internal static class CombatAudit
         var die = alive.Skip(keep).ToList();
         if (die.Count > 0) Force(cmd, "E");
         // With its death burst, as a clear gives it: one left without it stays a corpse and the room can never be called clear.
-        foreach (var c in die) { c.Parameter.SetHp(0); c.OnDead(Me); if (!c.IsDeath()) c.bDeath = true; c.DeadEffect(); }
+        foreach (var c in die) { c.Parameter.SetHp(0); c.OnDead(Me); if (!c.IsDeath()) c.bDeath = true; c.DeadEffect(); Gm.DeadChara(c.Hdl); }
         Say($"done thin killed={die.Count} rats={alive.Take(keep).Count(c => c.gameObject.name.Contains("Rat0"))} cleared={(Gm.GetStageMng().IsClearContent() ? 1 : 0)} kept={string.Join(",", alive.Take(keep).Select(c => GeneratorOf(c)))}");
     }
 
@@ -986,7 +1067,7 @@ internal static class CombatAudit
         if (fresh.Count > 0) Touch(clearing, "dev clear", fresh.Select(c => "enemy:" + Id(c)));
         foreach (var c in fresh) { killed[Key(c)] = now; burst.Remove(Key(c)); kills++; lastKill = now; c.Parameter.SetHp(0); c.OnDead(Me); if (!c.IsDeath()) c.bDeath = true; }
         // The game's own death burst, should an enemy still stand there a while after its death. Once: each call pays out drops.
-        foreach (var c in alive) if (c.IsDeath() && killed.TryGetValue(Key(c), out var at) && now - at > 2f && burst.Add(Key(c))) c.DeadEffect();
+        foreach (var c in alive) if (c.IsDeath() && killed.TryGetValue(Key(c), out var at) && now - at > 2f && burst.Add(Key(c))) { c.DeadEffect(); gm.DeadChara(c.Hdl); }
         if (alive.Count > 0 && now - lastKill > 20f) { clearing = 0; Say($"error: clear: nothing died for 20 s after {kills} kills, left: {string.Join(";", alive.Select(c => $"{H(Key(c))}:hp{c.Parameter.GetHp()}:dead{(c.IsDeath() ? 1 : 0)}"))}"); return; }
         if (alive.Count > 0) { emptySince = 0; }
         else

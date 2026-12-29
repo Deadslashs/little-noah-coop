@@ -1,0 +1,648 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-29T07:12:17.7245118Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "E3A37389CD797C917633E3A8649393EE1F5BB54AC326A495091016312830D704",
+    "noahCoopShort": "E3A37389CD79",
+    "testDriverSha256": "E964C62B2B773906F1A9FBEBC9E77AB7446AB2C4A5A4D00D05B12AB0A0CB6491",
+    "testDriverShort": "E964C62B2B77",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 60760,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-29T07:03:37.1528021Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 8568,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-29T07:03:51.9114215Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 71016,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-29T07:04:17.6076434Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 51524,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261229-070334\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261229-070334\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\8e938ae7614e45c89924f03c397ffc70\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261229-070334\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261229-070334\\Watch\\server\"",
+        "startedUtc": "2026-12-29T07:04:58.9053013Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261229-070334 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Developer commands do nothing in normal hosting or without the opt-in file; opted in, one server and two games record a co-op fight, with everything forced marked in each record."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "75866CD637B4",
+      "noahCoop": "E3A37389CD79",
+      "driver": "E964C62B2B77"
+    },
+    "requested": [
+      "o:waves-p1",
+      "o:oob-p2",
+      "o:doorguard",
+      "o:mh"
+    ],
+    "completed": [
+      "o:waves-p1",
+      "o:oob-p2",
+      "o:doorguard",
+      "o:mh"
+    ],
+    "saves": {
+      "before": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "53962A1FD655",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      }
+    },
+    "health": {},
+    "copies": {
+      "P1": {
+        "NoahCoop.dll": "E3A37389CD79",
+        "NoahTestDriver.dll": "E964C62B2B77"
+      },
+      "P2": {
+        "NoahCoop.dll": "E3A37389CD79",
+        "NoahTestDriver.dll": "E964C62B2B77"
+      },
+      "server": {
+        "NoahCoop.dll": "E3A37389CD79",
+        "NoahTestDriver.dll": "E964C62B2B77"
+      }
+    },
+    "clear": {
+      "waves-p1": {
+        "passed": false,
+        "counts": {
+          "spawned": 9,
+          "killed": 9,
+          "oob": 0,
+          "waves": 3,
+          "refusedDead": 1
+        },
+        "notes": [
+          "room=stg_0101_n/ma_0101_C_02_01/0 spawned=9 killed=9 oob=0 waves=3 minWaveDelay=29ms clearDelay=(P1=28ms,P2=31ms) refusedDead=1"
+        ],
+        "failures": [
+          "clear-heal: P1 HP did not increase on room clear (before=60 after=60)",
+          "clear-heal: P2 HP did not increase on room clear (before=60 after=60)"
+        ]
+      },
+      "oob-p2": {
+        "passed": false,
+        "counts": {
+          "spawned": 5,
+          "killed": 4,
+          "oob": 1,
+          "waves": 4,
+          "refusedDead": 0
+        },
+        "notes": [
+          "room=stg_0101_n/ma_0101_A_02_01/1 spawned=5 killed=4 oob=1 waves=4 minWaveDelay=1106ms clearDelay=(P1=ms,P2=ms) refusedDead=0"
+        ],
+        "failures": [
+          "clear-missing: server recorded no clear event after spawn in stg_0101_n/ma_0101_A_02_01/1",
+          "death-count: server recorded 0 death(s) for ge_0101_A_10 (expected 1)",
+          "deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_10 (expected 1)",
+          "death-count: P1 recorded 0 death(s) for ge_0101_A_10 (expected 1)",
+          "deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_10 (expected 1)",
+          "death-count: P2 recorded 0 death(s) for ge_0101_A_10 (expected 1)",
+          "deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_10 (expected 1)",
+          "death-count: server recorded 0 death(s) for ge_0101_A_11 (expected 1)",
+          "deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_11 (expected 1)",
+          "death-count: P1 recorded 0 death(s) for ge_0101_A_11 (expected 1)",
+          "deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_11 (expected 1)",
+          "death-count: P2 recorded 0 death(s) for ge_0101_A_11 (expected 1)",
+          "deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_11 (expected 1)",
+          "death-count: server recorded 0 death(s) for ge_0101_A_07 (expected 1)",
+          "deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_07 (expected 1)",
+          "death-count: P1 recorded 0 death(s) for ge_0101_A_07 (expected 1)",
+          "deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_07 (expected 1)",
+          "death-count: P2 recorded 0 death(s) for ge_0101_A_07 (expected 1)",
+          "deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_07 (expected 1)",
+          "death-count: server recorded 0 death(s) for ge_0101_A_08 (expected 1)",
+          "deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_08 (expected 1)",
+          "death-count: P1 recorded 0 death(s) for ge_0101_A_08 (expected 1)",
+          "deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_08 (expected 1)",
+          "death-count: P2 recorded 0 death(s) for ge_0101_A_08 (expected 1)",
+          "deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_08 (expected 1)",
+          "clear-census: sample o-oob-p2-clear-2 Differ: server: 4 alive where the room should be clear; P1: 4 alive where the room should be clear; P2: 4 alive where the room should be clear",
+          "doors-after: server cleared=0 (expected 1)",
+          "doors-after: P1 cleared=0 (expected 1)",
+          "doors-after: P2 cleared=0 (expected 1)",
+          "last-killer: server recorded no accepted killing hit in stg_0101_n/ma_0101_A_02_01/1"
+        ]
+      },
+      "doorguard": {
+        "passed": true,
+        "counts": {
+          "refusedExits": 1,
+          "refusedDelta": 1
+        },
+        "notes": [
+          "refusedExits=1 roomMovesRefused=0->1 stayedRoom=stg_0101_n/ma_0101_alc_smn/2 authorizedMoved=True"
+        ],
+        "failures": []
+      },
+      "mh-p1": {
+        "passed": true,
+        "counts": {
+          "spawned": 10,
+          "killed": 10,
+          "oob": 0,
+          "waves": 5,
+          "refusedDead": 0
+        },
+        "notes": [
+          "room=stg_0101_n/ma_0102_A_mns_01/ma_0102_A_mns_01 spawned=10 killed=10 oob=0 waves=5 minWaveDelay=21ms clearDelay=(P1=ms,P2=ms) refusedDead=0"
+        ],
+        "failures": []
+      },
+      "mh-p2": {
+        "passed": false,
+        "counts": {
+          "spawned": 10,
+          "killed": 10,
+          "oob": 0,
+          "waves": 3,
+          "refusedDead": 0
+        },
+        "notes": [
+          "room=stg_0101_n/ma_0102_A_emh_01/ma_0102_A_emh_01 spawned=10 killed=10 oob=0 waves=3 minWaveDelay=19ms clearDelay=(P1=ms,P2=ms) refusedDead=0"
+        ],
+        "failures": [
+          "death-count: P2 recorded 0 death(s) for ge_01emh01_001 (expected 1)",
+          "deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_001 (expected 1)",
+          "death-count: P2 recorded 0 death(s) for ge_01emh01_009 (expected 1)",
+          "deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_009 (expected 1)",
+          "death-count: P2 recorded 0 death(s) for ge_01emh01_007 (expected 1)",
+          "deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_007 (expected 1)",
+          "death-count: P2 recorded 0 death(s) for ge_01emh01_008 (expected 1)",
+          "deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_008 (expected 1)",
+          "death-count: P2 recorded 0 death(s) for ge_01emh01_005 (expected 1)",
+          "deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_005 (expected 1)",
+          "death-count: P2 recorded 0 death(s) for ge_01emh01_004 (expected 1)",
+          "deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_004 (expected 1)",
+          "death-count: P2 recorded 0 death(s) for ge_01emh01_002 (expected 1)",
+          "deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_002 (expected 1)",
+          "death-count: P2 recorded 0 death(s) for ge_01emh01_010 (expected 1)",
+          "deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_010 (expected 1)",
+          "death-count: P2 recorded 0 death(s) for ge_01emh01_006 (expected 1)",
+          "deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_006 (expected 1)",
+          "death-count: P2 recorded 0 death(s) for ge_01emh01_003 (expected 1)",
+          "deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_003 (expected 1)",
+          "mh-switch: P2 did not show activated switch after MH ([po_mns_07:0])"
+        ]
+      }
+    },
+    "logs o": {
+      "P1": {
+        "lines": 605,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "P2": {
+        "lines": 435,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "server": {
+        "lines": 545,
+        "errors": 0,
+        "exceptions": 0
+      }
+    },
+    "findings": [],
+    "checks": [
+      {
+        "check": "the forced seed is used exactly once and its patch removed",
+        "passed": true,
+        "detail": "seed: the run's seed is forced to 796719460 (drawn 196757477, use 1); seed: the patch is removed after 1 use"
+      },
+      {
+        "check": "o: P1 takes starting Lilliputs on foot",
+        "passed": true,
+        "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+      },
+      {
+        "check": "o: P2 takes starting Lilliputs on foot",
+        "passed": true,
+        "detail": "Native local equipment [ sm_ChrRat0 sm_ChrLut0 sm_ChrJan0]"
+      },
+      {
+        "check": "o: found ClearHeal accessory (Serenity Bandage)",
+        "passed": true,
+        "detail": "acc_0600"
+      },
+      {
+        "check": "o: server moves to ma_0101_C_02_01",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "o: P1 follows into stg_0101_n/ma_0101_C_02_01/0",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "o: P2 follows into stg_0101_n/ma_0101_C_02_01/0",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "o: waves-p1: all step 12 acceptance rules hold",
+        "passed": false,
+        "detail": "2 failures: clear-heal: P1 HP did not increase on room clear (before=60 after=60); clear-heal: P2 HP did not increase on room clear (before=60 after=60)"
+      },
+      {
+        "check": "o: waves-p1: negative control refused (waves-p1: P1 wave run 1 ms before server)",
+        "passed": true,
+        "detail": "wave-lead: P1 set wv_0101_C_02_01 run=1 1 ms before server; wave-lead: P1 set wv_0101_C_02_01 popped=1 1 ms before server; wave-lead: P1 set wv_0101_C_02_01 end=1 55250 ms before server; clear-heal: P1 HP did not increase on room clear (before=60 after=60); clear-heal: P2 HP did not increase on room clear (before=60 after=60)"
+      },
+      {
+        "check": "o: waves-p1: negative control refused (waves-p1: P2 wave popped 1 ms before server)",
+        "passed": true,
+        "detail": "wave-lead: P2 set wv_0101_C_02_01 run=1 1 ms before server; wave-lead: P2 set wv_0101_C_02_01 popped=1 1 ms before server; wave-lead: P2 set wv_0101_C_02_01 end=1 55250 ms before server; clear-heal: P1 HP did not increase on room clear (before=60 after=60); clear-heal: P2 HP did not increase on room clear (before=60 after=60)"
+      },
+      {
+        "check": "o: waves-p1: negative control refused (waves-p1: P1 cleared room 1 ms before server)",
+        "passed": true,
+        "detail": "clear-lead: P1 cleared stg_0101_n/ma_0101_C_02_01/0 1 ms before server; clear-heal: P1 HP did not increase on room clear (before=60 after=60); clear-heal: P2 HP did not increase on room clear (before=60 after=60)"
+      },
+      {
+        "check": "o: waves-p1: negative control refused (waves-p1: P2 fired double deadeffect (double drops))",
+        "passed": true,
+        "detail": "deadeffect-count: P2 recorded 2 deadeffect(s) for ge_0101_C_10 (expected 1); clear-heal: P1 HP did not increase on room clear (before=60 after=60); clear-heal: P2 HP did not increase on room clear (before=60 after=60)"
+      },
+      {
+        "check": "o: waves-p1: negative control refused (waves-p1: P1 missing deadeffect)",
+        "passed": true,
+        "detail": "deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_C_11 (expected 1); clear-heal: P1 HP did not increase on room clear (before=60 after=60); clear-heal: P2 HP did not increase on room clear (before=60 after=60)"
+      },
+      {
+        "check": "o: waves-p1: negative control refused (waves-p1: P2 clear census still has living enemy)",
+        "passed": false,
+        "detail": "clear-heal: P1 HP did not increase on room clear (before=60 after=60); clear-heal: P2 HP did not increase on room clear (before=60 after=60)"
+      },
+      {
+        "check": "o: waves-p1: negative control refused (waves-p1: P1 door unlocked during fight)",
+        "passed": true,
+        "detail": "doors-during: P1 had 1 open door(s) during active fight (expected 0); clear-heal: P1 HP did not increase on room clear (before=60 after=60); clear-heal: P2 HP did not increase on room clear (before=60 after=60)"
+      },
+      {
+        "check": "o: waves-p1: negative control refused (waves-p1: P2 doors mismatch after clear)",
+        "passed": false,
+        "detail": "clear-heal: P1 HP did not increase on room clear (before=60 after=60); clear-heal: P2 HP did not increase on room clear (before=60 after=60)"
+      },
+      {
+        "check": "o: waves-p1: negative control refused (waves-p1: late/simultaneous hit not refused)",
+        "passed": true,
+        "detail": "simul-late: server refused 0 late/simultaneous hits with enemy_not_alive in stg_0101_n/ma_0101_C_02_01/0; clear-heal: P1 HP did not increase on room clear (before=60 after=60); clear-heal: P2 HP did not increase on room clear (before=60 after=60)"
+      },
+      {
+        "check": "o: waves-p1: negative control refused (waves-p1: P2 ClearHeal did not heal)",
+        "passed": true,
+        "detail": "clear-heal: P1 HP did not increase on room clear (before=60 after=60); clear-heal: P2 HP did not increase on room clear (before=60 after=60)"
+      },
+      {
+        "check": "o: server moves to ma_0101_A_02_01",
+        "passed": true,
+        "detail": "dev: done room key=1 map=ma_0101_A_02_01"
+      },
+      {
+        "check": "o: P1 follows into stg_0101_n/ma_0101_A_02_01/1",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_A_02_01/1; it is in stg_0101_n/ma_0101_A_02_01/1"
+      },
+      {
+        "check": "o: P2 follows into stg_0101_n/ma_0101_A_02_01/1",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_A_02_01/1; it is in stg_0101_n/ma_0101_A_02_01/1"
+      },
+      {
+        "check": "o: oob-p2 has at least 2 living enemies so one can fall out of bounds and P2 kills the rest",
+        "passed": true,
+        "detail": "alive=5"
+      },
+      {
+        "check": "o: oob-p2: all step 12 acceptance rules hold",
+        "passed": false,
+        "detail": "30 failures: clear-missing: server recorded no clear event after spawn in stg_0101_n/ma_0101_A_02_01/1; death-count: server recorded 0 death(s) for ge_0101_A_10 (expected 1); deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_10 (expected 1); death-count: P1 recorded 0 death(s) for ge_0101_A_10 (expected 1)"
+      },
+      {
+        "check": "o: oob-p2: negative control refused (oob-p2: OOB enemy fired deadeffect on P1)",
+        "passed": true,
+        "detail": "clear-missing: server recorded no clear event after spawn in stg_0101_n/ma_0101_A_02_01/1; death-count: server recorded 0 death(s) for ge_0101_A_10 (expected 1); deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_10 (expected 1); death-count: P1 recorded 0 death(s) for ge_0101_A_10 (expected 1); deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_10 (expected 1); death-count: P2 recorded 0 death(s) for ge_0101_A_10 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_10 (expected 1); death-count: server recorded 0 death(s) for ge_0101_A_11 (expected 1); deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_11 (expected 1); death-count: P1 recorded 0 death(s) for ge_0101_A_11 (expected 1); deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_11 (expected 1); death-count: P2 recorded 0 death(s) for ge_0101_A_11 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_11 (expected 1); death-count: server recorded 0 death(s) for ge_0101_A_07 (expected 1); deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_07 (expected 1); death-count: P1 recorded 0 death(s) for ge_0101_A_07 (expected 1); deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_07 (expected 1); death-count: P2 recorded 0 death(s) for ge_0101_A_07 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_07 (expected 1); death-count: server recorded 0 death(s) for ge_0101_A_08 (expected 1); deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_08 (expected 1); death-count: P1 recorded 0 death(s) for ge_0101_A_08 (expected 1); deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_08 (expected 1); death-count: P2 recorded 0 death(s) for ge_0101_A_08 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_08 (expected 1); oob-deadeffect: P1 recorded 1 deadeffect(s) for out-of-bounds enemy ge_0101_A_09 (expected 0); clear-census: sample o-oob-p2-clear-2 Differ: server: 4 alive where the room should be clear; P1: 4 alive where the room should be clear; P2: 4 alive where the room should be clear; doors-after: server cleared=0 (expected 1); doors-after: P1 cleared=0 (expected 1); doors-after: P2 cleared=0 (expected 1); last-killer: server recorded no accepted killing hit in stg_0101_n/ma_0101_A_02_01/1"
+      },
+      {
+        "check": "o: oob-p2: negative control refused (oob-p2: OOB enemy recorded death on server)",
+        "passed": true,
+        "detail": "clear-missing: server recorded no clear event after spawn in stg_0101_n/ma_0101_A_02_01/1; death-count: server recorded 0 death(s) for ge_0101_A_10 (expected 1); deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_10 (expected 1); death-count: P1 recorded 0 death(s) for ge_0101_A_10 (expected 1); deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_10 (expected 1); death-count: P2 recorded 0 death(s) for ge_0101_A_10 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_10 (expected 1); death-count: server recorded 0 death(s) for ge_0101_A_11 (expected 1); deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_11 (expected 1); death-count: P1 recorded 0 death(s) for ge_0101_A_11 (expected 1); deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_11 (expected 1); death-count: P2 recorded 0 death(s) for ge_0101_A_11 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_11 (expected 1); death-count: server recorded 0 death(s) for ge_0101_A_07 (expected 1); deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_07 (expected 1); death-count: P1 recorded 0 death(s) for ge_0101_A_07 (expected 1); deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_07 (expected 1); death-count: P2 recorded 0 death(s) for ge_0101_A_07 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_07 (expected 1); death-count: server recorded 0 death(s) for ge_0101_A_08 (expected 1); deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_08 (expected 1); death-count: P1 recorded 0 death(s) for ge_0101_A_08 (expected 1); deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_08 (expected 1); death-count: P2 recorded 0 death(s) for ge_0101_A_08 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_08 (expected 1); oob-death: server recorded 1 death(s) for out-of-bounds enemy ge_0101_A_09 (expected 0); clear-census: sample o-oob-p2-clear-2 Differ: server: 4 alive where the room should be clear; P1: 4 alive where the room should be clear; P2: 4 alive where the room should be clear; doors-after: server cleared=0 (expected 1); doors-after: P1 cleared=0 (expected 1); doors-after: P2 cleared=0 (expected 1); last-killer: server recorded no accepted killing hit in stg_0101_n/ma_0101_A_02_01/1"
+      },
+      {
+        "check": "o: oob-p2: negative control refused (oob-p2: OOB enemy missing removed on P2)",
+        "passed": true,
+        "detail": "clear-missing: server recorded no clear event after spawn in stg_0101_n/ma_0101_A_02_01/1; death-count: server recorded 0 death(s) for ge_0101_A_10 (expected 1); deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_10 (expected 1); death-count: P1 recorded 0 death(s) for ge_0101_A_10 (expected 1); deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_10 (expected 1); death-count: P2 recorded 0 death(s) for ge_0101_A_10 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_10 (expected 1); death-count: server recorded 0 death(s) for ge_0101_A_11 (expected 1); deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_11 (expected 1); death-count: P1 recorded 0 death(s) for ge_0101_A_11 (expected 1); deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_11 (expected 1); death-count: P2 recorded 0 death(s) for ge_0101_A_11 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_11 (expected 1); death-count: server recorded 0 death(s) for ge_0101_A_07 (expected 1); deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_07 (expected 1); death-count: P1 recorded 0 death(s) for ge_0101_A_07 (expected 1); deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_07 (expected 1); death-count: P2 recorded 0 death(s) for ge_0101_A_07 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_07 (expected 1); death-count: server recorded 0 death(s) for ge_0101_A_08 (expected 1); deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_08 (expected 1); death-count: P1 recorded 0 death(s) for ge_0101_A_08 (expected 1); deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_08 (expected 1); death-count: P2 recorded 0 death(s) for ge_0101_A_08 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_08 (expected 1); oob-removed: P2 did not record removed for out-of-bounds enemy ge_0101_A_09; clear-census: sample o-oob-p2-clear-2 Rejected: P2: the list disagrees with the record's own spawn and removal lines (listed 20.1#2=ge_0101_A_10 23.1=ge_0101_A_07 26.1=ge_0101_A_08 30.1=ge_0101_A_11; the lines leave 20.1#2=ge_0101_A_10 21.1#2=ge_0101_A_09 23.1=ge_0101_A_07 26.1=ge_0101_A_08 30.1=ge_0101_A_11); server: 4 alive where the room should be clear; P1: 4 alive where the room should be clear; doors-after: server cleared=0 (expected 1); doors-after: P1 cleared=0 (expected 1); doors-after: P2 cleared=0 (expected 1); last-killer: server recorded no accepted killing hit in stg_0101_n/ma_0101_A_02_01/1"
+      },
+      {
+        "check": "o: oob-p2: negative control refused (oob-p2: final kill attributed to P1 instead of P2)",
+        "passed": true,
+        "detail": "clear-missing: server recorded no clear event after spawn in stg_0101_n/ma_0101_A_02_01/1; death-count: server recorded 0 death(s) for ge_0101_A_10 (expected 1); deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_10 (expected 1); death-count: P1 recorded 0 death(s) for ge_0101_A_10 (expected 1); deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_10 (expected 1); death-count: P2 recorded 0 death(s) for ge_0101_A_10 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_10 (expected 1); death-count: server recorded 0 death(s) for ge_0101_A_11 (expected 1); deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_11 (expected 1); death-count: P1 recorded 0 death(s) for ge_0101_A_11 (expected 1); deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_11 (expected 1); death-count: P2 recorded 0 death(s) for ge_0101_A_11 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_11 (expected 1); death-count: server recorded 0 death(s) for ge_0101_A_07 (expected 1); deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_07 (expected 1); death-count: P1 recorded 0 death(s) for ge_0101_A_07 (expected 1); deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_07 (expected 1); death-count: P2 recorded 0 death(s) for ge_0101_A_07 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_07 (expected 1); death-count: server recorded 0 death(s) for ge_0101_A_08 (expected 1); deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_08 (expected 1); death-count: P1 recorded 0 death(s) for ge_0101_A_08 (expected 1); deadeffect-count: P1 recorded 0 deadeffect(s) for ge_0101_A_08 (expected 1); death-count: P2 recorded 0 death(s) for ge_0101_A_08 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_0101_A_08 (expected 1); clear-census: sample o-oob-p2-clear-2 Differ: server: 4 alive where the room should be clear; P1: 4 alive where the room should be clear; P2: 4 alive where the room should be clear; doors-after: server cleared=0 (expected 1); doors-after: P1 cleared=0 (expected 1); doors-after: P2 cleared=0 (expected 1); last-killer: server recorded no accepted killing hit in stg_0101_n/ma_0101_A_02_01/1"
+      },
+      {
+        "check": "o: server moves to ma_0101_alc_smn",
+        "passed": true,
+        "detail": "dev: done room key=2 map=ma_0101_alc_smn"
+      },
+      {
+        "check": "o: P1 follows into stg_0101_n/ma_0101_alc_smn/2",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_alc_smn/2; it is in stg_0101_n/ma_0101_alc_smn/2"
+      },
+      {
+        "check": "o: P2 follows into stg_0101_n/ma_0101_alc_smn/2",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_alc_smn/2; it is in stg_0101_n/ma_0101_alc_smn/2"
+      },
+      {
+        "check": "o: server moves to ma_0101_C_02_01",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "o: P1 follows into stg_0101_n/ma_0101_C_02_01/0",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "o: P2 follows into stg_0101_n/ma_0101_C_02_01/0",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "o: doorguard: all step 12 acceptance rules hold",
+        "passed": true,
+        "detail": "0 failures: "
+      },
+      {
+        "check": "o: doorguard: negative control refused (doorguard: unauthorized MapJump not refused)",
+        "passed": true,
+        "detail": "door-exit-refused: server combat log had no refused MapJump exit during faildoor"
+      },
+      {
+        "check": "o: doorguard: negative control refused (doorguard: roomMovesRefused did not increment)",
+        "passed": true,
+        "detail": "door-counter: ServerNoah.RoomMovesRefused did not increment (0 -> 0)"
+      },
+      {
+        "check": "o: doorguard: negative control refused (doorguard: server changed room during faildoor)",
+        "passed": true,
+        "detail": "door-stayed: server changed room during faildoor (stg_0101_n/ma_0101_alc_smn/2 -> stg_0101_n/other/99)"
+      },
+      {
+        "check": "o: doorguard: negative control refused (doorguard: authorized room move failed)",
+        "passed": true,
+        "detail": "door-authorized: subsequent authorized room move did not move all three processes cleanly"
+      },
+      {
+        "check": "P1 MH_Switch (distant (beyond server camera)) starts inactive",
+        "passed": true,
+        "detail": "switch=po_mns_02 dist=13.32 inCam=False wave=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/5"
+      },
+      {
+        "check": "idle server Noah cannot activate MH_Switch",
+        "passed": true,
+        "detail": "idleBlocked 0->1, wav_mns=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/5"
+      },
+      {
+        "check": "invalid MH_Switch requests from P1 are rejected",
+        "passed": true,
+        "detail": "refused1=[encounter-for-no-player's-character:1,encounter-for-P2's-character:1,encounter-from-another-room:1,encounter-no-real-position:1,encounter-outside-trigger-boundary:1,encounter-player-position-outside-trigger:1,encounter-unknown-encounter-trigger:1]"
+      },
+      {
+        "check": "P1 activates MH_Switch (distant (beyond server camera), po_mns_02): matches native activation",
+        "passed": true,
+        "detail": "server=wave id=wav_mns cond=None run=True pop=False end=False enemies=0/5; P1=wave id=wav_mns cond=None run=True pop=True end=False enemies=1/5"
+      },
+      {
+        "check": "duplicate MH_Switch activation from P1 is rejected",
+        "passed": true,
+        "detail": "refused1=[encounter-duplicate:1,encounter-for-no-player's-character:1,encounter-for-P2's-character:1,encounter-from-another-room:1,encounter-no-real-position:1,encounter-outside-trigger-boundary:1,encounter-player-position-outside-trigger:1,encounter-unknown-encounter-trigger:1]"
+      },
+      {
+        "check": "o: mh-p1: all step 12 acceptance rules hold",
+        "passed": true,
+        "detail": "0 failures: "
+      },
+      {
+        "check": "o: mh-p1: negative control refused (mh-p1: P1 wav_mns started 1 ms before server)",
+        "passed": true,
+        "detail": "wave-lead: P1 set wav_mns run=1 1 ms before server; wave-lead: P1 set wav_mns popped=1 2076 ms before server; wave-lead: P1 set wav_mns end=1 11637 ms before server"
+      },
+      {
+        "check": "o: mh-p1: negative control refused (mh-p1: P2 wav_mns popped 1 ms before server)",
+        "passed": true,
+        "detail": "wave-lead: P2 set wav_mns popped=1 1 ms before server; wave-lead: P2 set wav_mns end=1 9562 ms before server"
+      },
+      {
+        "check": "o: mh-p1: negative control refused (mh-p1: P2 door unlocked during MH fight)",
+        "passed": true,
+        "detail": "doors-during: P2 had 1 open door(s) during active fight (expected 0)"
+      },
+      {
+        "check": "o: mh-p1: negative control refused (mh-p1: idle server Noah not blocked)",
+        "passed": true,
+        "detail": "idle-noah: idle server Noah switch attempt was not blocked (delta=0)"
+      },
+      {
+        "check": "P2 MH_Switch_S (distant (beyond server camera)) starts inactive",
+        "passed": true,
+        "detail": "switch=po_mns_07 dist=13.32 inCam=False wave=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/5"
+      },
+      {
+        "check": "idle server Noah cannot activate MH_Switch_S",
+        "passed": true,
+        "detail": "idleBlocked 1->2, wav_mns=wave id=wav_mns cond=None run=False pop=False end=False enemies=0/5"
+      },
+      {
+        "check": "invalid MH_Switch_S requests from P2 are rejected",
+        "passed": true,
+        "detail": "refused2=[encounter-for-no-player's-character:1,encounter-for-P1's-character:1,encounter-from-another-room:1,encounter-invalid-element:1,encounter-no-real-position:1,encounter-outside-trigger-boundary:1,encounter-player-position-outside-trigger:1,encounter-unknown-encounter-trigger:1]"
+      },
+      {
+        "check": "P2 activates MH_Switch_S (distant (beyond server camera), po_mns_07) via MonsterHouseMenu: matches native activation",
+        "passed": false,
+        "detail": "server elem=Ice wave id=wav_mns cond=None run=True pop=False end=False enemies=0/5; P2 elem=none wave id=wav_mns cond=None run=False pop=False end=False enemies=0/5"
+      },
+      {
+        "check": "duplicate MH_Switch_S activation from P2 is rejected",
+        "passed": true,
+        "detail": "refused2=[encounter-duplicate:1,encounter-for-no-player's-character:1,encounter-for-P1's-character:1,encounter-from-another-room:1,encounter-invalid-element:1,encounter-no-real-position:1,encounter-outside-trigger-boundary:1,encounter-player-position-outside-trigger:1,encounter-unknown-encounter-trigger:1]"
+      },
+      {
+        "check": "o: mh-p2: all step 12 acceptance rules hold",
+        "passed": false,
+        "detail": "21 failures: death-count: P2 recorded 0 death(s) for ge_01emh01_001 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_001 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_009 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_009 (expected 1)"
+      },
+      {
+        "check": "o: mh-p2: negative control refused (mh-p2: P1 wav_mns started 1 ms before server)",
+        "passed": true,
+        "detail": "wave-lead: P1 set wav_mns run=1 1 ms before server; wave-lead: P1 set wav_mns popped=1 1 ms before server; wave-lead: P1 set wav_mns end=1 1 ms before server; death-count: P2 recorded 0 death(s) for ge_01emh01_001 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_001 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_009 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_009 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_007 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_007 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_008 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_008 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_005 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_005 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_004 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_004 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_002 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_002 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_010 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_010 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_006 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_006 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_003 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_003 (expected 1); mh-switch: P2 did not show activated switch after MH ([po_mns_07:0])"
+      },
+      {
+        "check": "o: mh-p2: negative control refused (mh-p2: P2 wav_mns popped 1 ms before server)",
+        "passed": false,
+        "detail": "death-count: P2 recorded 0 death(s) for ge_01emh01_001 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_001 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_009 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_009 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_007 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_007 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_008 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_008 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_005 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_005 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_004 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_004 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_002 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_002 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_010 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_010 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_006 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_006 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_003 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_003 (expected 1); mh-switch: P2 did not show activated switch after MH ([po_mns_07:0])"
+      },
+      {
+        "check": "o: mh-p2: negative control refused (mh-p2: P2 door unlocked during MH fight)",
+        "passed": true,
+        "detail": "death-count: P2 recorded 0 death(s) for ge_01emh01_001 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_001 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_009 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_009 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_007 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_007 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_008 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_008 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_005 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_005 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_004 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_004 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_002 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_002 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_010 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_010 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_006 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_006 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_003 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_003 (expected 1); doors-during: P2 had 1 open door(s) during active fight (expected 0); mh-switch: P2 did not show activated switch after MH ([po_mns_07:0])"
+      },
+      {
+        "check": "o: mh-p2: negative control refused (mh-p2: idle server Noah not blocked)",
+        "passed": true,
+        "detail": "death-count: P2 recorded 0 death(s) for ge_01emh01_001 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_001 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_009 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_009 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_007 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_007 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_008 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_008 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_005 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_005 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_004 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_004 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_002 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_002 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_010 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_010 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_006 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_006 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_003 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_003 (expected 1); idle-noah: idle server Noah switch attempt was not blocked (delta=0); mh-switch: P2 did not show activated switch after MH ([po_mns_07:0])"
+      },
+      {
+        "check": "o: no unhandled exception or error in P1's log",
+        "passed": true,
+        "detail": "605 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "o: P1's game refused no skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "o: no unhandled exception or error in P2's log",
+        "passed": true,
+        "detail": "435 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "o: P2's game refused no skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "o: no unhandled exception or error in server's log",
+        "passed": true,
+        "detail": "545 lines, 0 errors, 0 exception lines "
+      }
+    ]
+  },
+  "failures": [
+    "o: waves-p1: all step 12 acceptance rules hold - 2 failures: clear-heal: P1 HP did not increase on room clear (before=60 after=60); clear-heal: P2 HP did not increase on room clear (before=60 after=60)",
+    "o: waves-p1: negative control refused (waves-p1: P2 clear census still has living enemy) - clear-heal: P1 HP did not increase on room clear (before=60 after=60); clear-heal: P2 HP did not increase on room clear (before=60 after=60)",
+    "o: waves-p1: negative control refused (waves-p1: P2 doors mismatch after clear) - clear-heal: P1 HP did not increase on room clear (before=60 after=60); clear-heal: P2 HP did not increase on room clear (before=60 after=60)",
+    "o: oob-p2: all step 12 acceptance rules hold - 30 failures: clear-missing: server recorded no clear event after spawn in stg_0101_n/ma_0101_A_02_01/1; death-count: server recorded 0 death(s) for ge_0101_A_10 (expected 1); deadeffect-count: server recorded 0 deadeffect(s) for ge_0101_A_10 (expected 1); death-count: P1 recorded 0 death(s) for ge_0101_A_10 (expected 1)",
+    "P2 activates MH_Switch_S (distant (beyond server camera), po_mns_07) via MonsterHouseMenu: matches native activation - server elem=Ice wave id=wav_mns cond=None run=True pop=False end=False enemies=0/5; P2 elem=none wave id=wav_mns cond=None run=False pop=False end=False enemies=0/5",
+    "o: mh-p2: all step 12 acceptance rules hold - 21 failures: death-count: P2 recorded 0 death(s) for ge_01emh01_001 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_001 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_009 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_009 (expected 1)",
+    "o: mh-p2: negative control refused (mh-p2: P2 wav_mns popped 1 ms before server) - death-count: P2 recorded 0 death(s) for ge_01emh01_001 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_001 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_009 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_009 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_007 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_007 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_008 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_008 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_005 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_005 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_004 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_004 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_002 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_002 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_010 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_010 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_006 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_006 (expected 1); death-count: P2 recorded 0 death(s) for ge_01emh01_003 (expected 1); deadeffect-count: P2 recorded 0 deadeffect(s) for ge_01emh01_003 (expected 1); mh-switch: P2 did not show activated switch after MH ([po_mns_07:0])"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, P2 let in by the server driver's stand-in, so without the driver on the server only P1 is in the world. A forced action is marked in the other processes by the test script, not by the mod."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-sandbox-bepinex.log",
+      "01-sandbox-driver-trace.log",
+      "01-sandbox-watchdog-status.txt",
+      "01-sandbox-watchdog.log",
+      "01-sandbox-watchdog.txt",
+      "clear-doorguard.json",
+      "clear-mh-p1.json",
+      "clear-mh-p2.json",
+      "clear-oob-p2.json",
+      "clear-waves-p1.json",
+      "combat-last-P1.log",
+      "combat-last-P2.log",
+      "combat-last-server.log",
+      "combat-o-doorguard-P1.log",
+      "combat-o-doorguard-P2.log",
+      "combat-o-doorguard-server.log",
+      "combat-o-mh-p1-P1.log",
+      "combat-o-mh-p1-P2.log",
+      "combat-o-mh-p1-server.log",
+      "combat-o-mh-p2-P1.log",
+      "combat-o-mh-p2-P2.log",
+      "combat-o-mh-p2-server.log",
+      "combat-o-oob-p2-P1.log",
+      "combat-o-oob-p2-P2.log",
+      "combat-o-oob-p2-server.log",
+      "combat-o-waves-p1-P1.log",
+      "combat-o-waves-p1-P2.log",
+      "combat-o-waves-p1-server.log",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "sandbox-p2-hang.log",
+      "sandbox-p2-mod.log",
+      "sandbox-p2-trace.log",
+      "saves.json",
+      "server-01-sandbox.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

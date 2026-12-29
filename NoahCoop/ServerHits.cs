@@ -483,9 +483,11 @@ namespace NoahCoop
             t.Reported = true;
             var wave = d.Data.WaveGroupId;
             ServerMode.Log($"Enemies: {Name(s)}'s report killed {id} chara={d.Data.CharaId} wave={wave} room={room.Stage}/{room.Map}/{room.Key} damage={damage} hp={before}");
+            d.bDead = true;
             c.OnDead(null);   // no killer is named (see ServerEnemies)
             if (!c.IsDeath()) c.bDeath = true;
-            c.DeadEffect();   // at once, as in a player's game
+            c.DeadEffect();   // once: spawns 1 set of drops, increments defeat count
+            gm.DeadChara(c.Hdl);   // remove at once so BattleCharaData.UpdateCharacter never runs DeadEffect a second time
             if (!enemies.TryGetValue(id, out t)) enemies[id] = t = new Tracked { Seen = true, Since = now };
             t.Died = true;
         }
