@@ -1,0 +1,1379 @@
+{
+  "schemaVersion": 1,
+  "step": "01",
+  "scenario": "LauncherHosting",
+  "decisions": [
+    "D7"
+  ],
+  "timestampUtc": "2026-12-29T06:01:49.8033976Z",
+  "verificationLevel": "sandbox",
+  "outcome": "FAIL",
+  "build": {
+    "noahCoopSha256": "E4B38168E5BA529B4E3DDDB9038B398C3B02CFBC6DA739F8CA3428D48D1367DB",
+    "noahCoopShort": "E4B38168E5BA",
+    "testDriverSha256": "F80DDB4917FE728FB1348FE4ACEAD76160F585FC6C882E4A3426E89E925749BE",
+    "testDriverShort": "F80DDB4917FE",
+    "steamProbeSha256": "not-used",
+    "steamProbeShort": "not-used"
+  },
+  "setup": {
+    "serverCopy": "<repo>\\SpacewarTest\\Dual\\Server",
+    "profileMode": "isolated",
+    "sourceSave": "FreshSave copy in an isolated P1 profile",
+    "testDriverLoaded": true,
+    "auditModes": [],
+    "startupOrder": [
+      "launcher-1:launcher",
+      "player-2:player",
+      "player-3:player",
+      "server-4:server"
+    ],
+    "processes": [
+      {
+        "tag": "launcher-1",
+        "role": "launcher",
+        "pid": 66176,
+        "arguments": "\"<repo>\\NoahCoopLauncher\\obj\\launcher-tests\\NoahCoopLauncher.exe\" --dev --test-root \"<repo>\\SpacewarTest\\Dual\\Host\"",
+        "startedUtc": "2026-12-29T05:40:22.7290524Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-2",
+        "role": "player",
+        "pid": 16880,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Host\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-29T05:40:36.7405540Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "player-3",
+        "role": "player",
+        "pid": 44416,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\Guest\\LittleNoah.exe\" -screen-fullscreen 0 -screen-width 640 -screen-height 360",
+        "startedUtc": "2026-12-29T05:41:02.7732714Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      },
+      {
+        "tag": "server-4",
+        "role": "server",
+        "pid": 20240,
+        "arguments": "\"<repo>\\SpacewarTest\\Dual\\LauncherServer\\LittleNoah.exe\" -batchmode -nographics -logFile \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261229-054019\\Watch\\server-unity.log\" -noah-sessions \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261229-054019\\Sessions\" -noah-slot 1 -noah-playthrough-store \"<repo>\\SpacewarTest\\Dual\\Host\\BepInEx\\config\\NoahCoop-playthroughs.txt\" -noah-seed \"<repo>\\SpacewarTest\\Dual\\Host\\TestSaves\\93e12395804545c680eb3cae08983f9b\\SaveData00.sav\" -noah-session-template \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261229-054019\\SeedTemplate\" -noah-template 53962A1FD655092437279C2EEF41914BD3104CFCBA145CCFCD751D24F5E44779 -noah-system-template 6253ABDB6BAAC2356C6F44AAA1EC882826CB98AE54F7C27CC7F699894D5D9BAD -noah-empty-timeout 15 -noah-watch \"<repo>\\SpacewarTest\\Dual\\LauncherRuns\\20261229-054019\\Watch\\server\"",
+        "startedUtc": "2026-12-29T05:41:43.5181036Z",
+        "stoppedUtc": null,
+        "exitCode": null
+      }
+    ]
+  },
+  "actions": [
+    "Evidence 20261229-054019 (LauncherHosting, step 01). NoahCoop=not-applicable TestDriver=not-loaded"
+  ],
+  "expectations": [
+    "Developer commands do nothing in normal hosting or without the opt-in file; opted in, one server and two games record a co-op fight, with everything forced marked in each record."
+  ],
+  "observed": {
+    "build": {
+      "launcher": "3DA24F5EFD87",
+      "noahCoop": "E4B38168E5BA",
+      "driver": "F80DDB4917FE"
+    },
+    "requested": [
+      "j:strike",
+      "j:status",
+      "j:heal",
+      "j:lethal",
+      "j:solo"
+    ],
+    "completed": [
+      "j:strike",
+      "j:status",
+      "j:heal",
+      "j:lethal",
+      "j:solo"
+    ],
+    "saves": {
+      "before": {
+        "P1": "53962A1FD655",
+        "P2": "53962A1FD655",
+        "server-slot": "53962A1FD655",
+        "originals": [
+          "real/SaveData00.sav 275694B5A99A",
+          "real/SystemSave.sav B5932BDE23EA",
+          "early/SaveData00.sav 53962A1FD655",
+          "early/SystemSave.sav 6253ABDB6BAA"
+        ]
+      }
+    },
+    "health": {},
+    "copies": {
+      "P1": {
+        "NoahCoop.dll": "E4B38168E5BA",
+        "NoahTestDriver.dll": "F80DDB4917FE"
+      },
+      "P2": {
+        "NoahCoop.dll": "E4B38168E5BA",
+        "NoahTestDriver.dll": "F80DDB4917FE"
+      },
+      "server": {
+        "NoahCoop.dll": "E4B38168E5BA",
+        "NoahTestDriver.dll": "F80DDB4917FE"
+      }
+    },
+    "damage": {
+      "j-strike": {
+        "counts": {
+          "developer": 12,
+          "filled": 0,
+          "losses": 39,
+          "heals": 0,
+          "refusedByProtection": 0,
+          "lethal": 0,
+          "revived": 0,
+          "P1": 20,
+          "P2": 19
+        },
+        "failures": [],
+        "partnerMs": [
+          44,
+          79,
+          93,
+          113,
+          35,
+          103,
+          14,
+          23,
+          22,
+          9,
+          58,
+          15,
+          31,
+          34,
+          74,
+          126,
+          5,
+          83,
+          130,
+          97,
+          47,
+          64,
+          51,
+          34,
+          70,
+          150,
+          13,
+          53,
+          35,
+          54,
+          60,
+          55,
+          112,
+          33,
+          110,
+          51,
+          71,
+          17,
+          73,
+          103,
+          16,
+          50,
+          99,
+          132,
+          61,
+          72,
+          29,
+          23,
+          25,
+          104
+        ],
+        "serverMs": [
+          43,
+          64,
+          83,
+          110,
+          20,
+          88,
+          10,
+          15,
+          17,
+          8,
+          45,
+          12,
+          20,
+          23,
+          61,
+          125,
+          4,
+          75,
+          118,
+          96,
+          43,
+          50,
+          36,
+          24,
+          63,
+          133,
+          7,
+          41,
+          22,
+          41,
+          54,
+          43,
+          102,
+          28,
+          108,
+          48,
+          66,
+          14,
+          59,
+          91,
+          2,
+          44,
+          91,
+          128,
+          46,
+          68,
+          23,
+          16,
+          23,
+          104
+        ],
+        "protectionMs": [
+          1670,
+          1660,
+          1640,
+          1650,
+          1652,
+          1643,
+          1644,
+          1650,
+          1672,
+          1653,
+          1667,
+          1660,
+          1651,
+          1674,
+          1665,
+          1646,
+          1640,
+          1632,
+          1647,
+          1637,
+          1634,
+          1667,
+          1650,
+          1634,
+          1634,
+          1658,
+          1654,
+          1652,
+          1674,
+          1641,
+          1686,
+          1676,
+          1670,
+          1675,
+          1638,
+          1655,
+          1654,
+          1637,
+          1664
+        ],
+        "blinkStartMs": [
+          95,
+          129,
+          136,
+          97,
+          107,
+          108,
+          109,
+          99,
+          115,
+          118,
+          91,
+          103,
+          99,
+          147,
+          97,
+          97,
+          98,
+          118,
+          104,
+          96,
+          118,
+          110,
+          96,
+          116,
+          125,
+          105,
+          100,
+          156,
+          136,
+          100,
+          99,
+          115,
+          95,
+          88,
+          112,
+          125,
+          141
+        ],
+        "blinkEndMs": [
+          110,
+          135,
+          110,
+          120,
+          138,
+          142,
+          133,
+          132,
+          101,
+          119,
+          142,
+          146,
+          114,
+          138,
+          109,
+          100,
+          110,
+          98,
+          97,
+          128,
+          103,
+          111,
+          90,
+          113,
+          113,
+          101,
+          97,
+          116,
+          120,
+          96,
+          127,
+          130,
+          107,
+          139,
+          108,
+          104,
+          139
+        ]
+      },
+      "protection": [
+        1670,
+        1660,
+        1640,
+        1650,
+        1652,
+        1643,
+        1644,
+        1650,
+        1672,
+        1653,
+        1667,
+        1660,
+        1651,
+        1674,
+        1665,
+        1646,
+        1640,
+        1632,
+        1647,
+        1637,
+        1634,
+        1667,
+        1650,
+        1634,
+        1634,
+        1658,
+        1654,
+        1652,
+        1674,
+        1641,
+        1686,
+        1676,
+        1670,
+        1675,
+        1638,
+        1655,
+        1654,
+        1637,
+        1664
+      ],
+      "j-status": {
+        "counts": {
+          "developer": 4,
+          "filled": 0,
+          "losses": 22,
+          "heals": 0,
+          "refusedByProtection": 0,
+          "lethal": 0,
+          "revived": 0,
+          "P1": 10,
+          "P2": 12
+        },
+        "failures": [],
+        "partnerMs": [
+          81,
+          6,
+          31,
+          126,
+          125,
+          71,
+          117,
+          108,
+          121,
+          89,
+          123,
+          7,
+          53,
+          82,
+          14,
+          113,
+          20,
+          110,
+          29,
+          22,
+          120
+        ],
+        "serverMs": [
+          73,
+          20,
+          26,
+          115,
+          110,
+          56,
+          113,
+          101,
+          110,
+          79,
+          114,
+          6,
+          47,
+          66,
+          5,
+          104,
+          10,
+          93,
+          8,
+          12,
+          107
+        ],
+        "protectionMs": [
+          1633,
+          1639,
+          1651,
+          1647,
+          1665,
+          1658,
+          1633,
+          1656,
+          1638,
+          1631,
+          1650,
+          1639,
+          1639,
+          1649,
+          1647,
+          1634
+        ],
+        "blinkStartMs": [
+          115,
+          106,
+          115,
+          110,
+          125,
+          104,
+          125,
+          125,
+          106,
+          93,
+          116,
+          97,
+          103,
+          104,
+          96,
+          106,
+          106
+        ],
+        "blinkEndMs": [
+          122,
+          138,
+          113,
+          94,
+          101,
+          112,
+          121,
+          121,
+          106,
+          106,
+          103,
+          134,
+          279,
+          160,
+          119,
+          133,
+          139
+        ]
+      },
+      "clearHeal": "P1 40 P2 40",
+      "j-heal": {
+        "counts": {
+          "developer": 7,
+          "filled": 0,
+          "losses": 1,
+          "heals": 5,
+          "refusedByProtection": 0,
+          "lethal": 0,
+          "revived": 0,
+          "P1": 1,
+          "P2": 0
+        },
+        "failures": [],
+        "partnerMs": [
+          103,
+          114,
+          94,
+          24,
+          56,
+          72,
+          79,
+          41,
+          128,
+          43
+        ],
+        "serverMs": [
+          89,
+          108,
+          79,
+          14,
+          50,
+          58,
+          67,
+          33,
+          116,
+          38
+        ],
+        "protectionMs": [
+          1653
+        ],
+        "blinkStartMs": [
+          105
+        ],
+        "blinkEndMs": [
+          153
+        ]
+      },
+      "afterDeath": [
+        "+3s state=Menu room=town hp=100"
+      ],
+      "j-lethal": {
+        "counts": {
+          "developer": 3,
+          "filled": 1,
+          "losses": 4,
+          "heals": 0,
+          "refusedByProtection": 0,
+          "lethal": 2,
+          "revived": 1,
+          "P1": 1,
+          "P2": 3
+        },
+        "failures": [],
+        "partnerMs": [
+          67,
+          64,
+          21,
+          16,
+          37
+        ],
+        "serverMs": [
+          50,
+          60,
+          21,
+          0,
+          24,
+          59,
+          38
+        ],
+        "protectionMs": [
+          1650,
+          1643
+        ],
+        "blinkStartMs": [
+          121,
+          121,
+          120
+        ],
+        "blinkEndMs": [
+          118,
+          142,
+          137
+        ]
+      },
+      "soloProtectionMs": [
+        1651,
+        1650
+      ],
+      "clearHealSolo": 50
+    },
+    "logs j": {
+      "P1": {
+        "lines": 606,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "P2": {
+        "lines": 501,
+        "errors": 0,
+        "exceptions": 0
+      },
+      "server": {
+        "lines": 501,
+        "errors": 0,
+        "exceptions": 0
+      }
+    },
+    "findings": [
+      "nothing the game has gives HealUp",
+      "nothing the game has gives DefeatHeal"
+    ],
+    "checks": [
+      {
+        "check": "the forced seed is used exactly once and its patch removed",
+        "passed": true,
+        "detail": "seed: the run's seed is forced to 796719460 (drawn 873401344, use 1); seed: the patch is removed after 1 use"
+      },
+      {
+        "check": "j: P1 records its Noahs",
+        "passed": true,
+        "detail": "dev: done dmg on"
+      },
+      {
+        "check": "j: P2 records its Noahs",
+        "passed": true,
+        "detail": "dev: done dmg on"
+      },
+      {
+        "check": "j: server records its Noahs",
+        "passed": true,
+        "detail": "dev: done dmg on"
+      },
+      {
+        "check": "j: the server moves to ma_0101_C_02_01",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "j: P1 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "j: P2 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: an enemy's own attack takes HP from P1, and none from P2 (strike 1)",
+        "passed": true,
+        "detail": "1 losses for P1, 0 for P2; utc=1798522970970 frame=7477 seq=84 role=P1 event=nhit at=stg_0101_n/ma_0101_C_02_01/0 who=own of=1/1 attackerType=Enemy attacker=ge_0101_C_10 name=Pfb_ChrRat0_E value=10.01 heal=0 gimmick=0 hit=9.0 quiet=0 calls=damage:10@100 hpBefore=100 hpAfter=90 protectedBefore=0.00"
+      },
+      {
+        "check": "j: the attack is ge_0101_C_10's own",
+        "passed": true,
+        "detail": "utc=1798522970970 frame=7477 seq=84 role=P1 event=nhit at=stg_0101_n/ma_0101_C_02_01/0 who=own of=1/1 attackerType=Enemy attacker=ge_0101_C_10 name=Pfb_ChrRat0_E value=10.01 heal=0 gimmick=0 hit=9.0 quiet=0 calls=damage:10@100 hpBefore=100 hpAfter=90 protectedBefore=0.00"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: an enemy's own attack takes HP from P1, and none from P2 (strike 2)",
+        "passed": true,
+        "detail": "1 losses for P1, 0 for P2; utc=1798523010131 frame=9817 seq=256 role=P1 event=nhit at=stg_0101_n/ma_0101_C_02_01/0 who=own of=1/1 attackerType=Enemy attacker=ge_0101_C_10 name=Pfb_ChrRat0_E value=10.31 heal=0 gimmick=0 hit=14.0 quiet=0 calls=damage:10@100 hpBefore=100 hpAfter=90 protectedBefore=0.00"
+      },
+      {
+        "check": "j: the attack is ge_0101_C_10's own",
+        "passed": true,
+        "detail": "utc=1798523010131 frame=9817 seq=256 role=P1 event=nhit at=stg_0101_n/ma_0101_C_02_01/0 who=own of=1/1 attackerType=Enemy attacker=ge_0101_C_10 name=Pfb_ChrRat0_E value=10.31 heal=0 gimmick=0 hit=14.0 quiet=0 calls=damage:10@100 hpBefore=100 hpAfter=90 protectedBefore=0.00"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: an enemy's own attack takes HP from P2, and none from P1 (strike 1)",
+        "passed": true,
+        "detail": "1 losses for P2, 0 for P1; utc=1798523026324 frame=9226 seq=320 role=P2 event=nhit at=stg_0101_n/ma_0101_C_02_01/0 who=own of=1/1 attackerType=Enemy attacker=ge_0101_C_10 name=Pfb_ChrRat0_E value=9.55 heal=0 gimmick=0 hit=10.0 quiet=0 calls=damage:9@100 hpBefore=100 hpAfter=91 protectedBefore=0.00"
+      },
+      {
+        "check": "j: the attack is ge_0101_C_10's own",
+        "passed": true,
+        "detail": "utc=1798523026324 frame=9226 seq=320 role=P2 event=nhit at=stg_0101_n/ma_0101_C_02_01/0 who=own of=1/1 attackerType=Enemy attacker=ge_0101_C_10 name=Pfb_ChrRat0_E value=9.55 heal=0 gimmick=0 hit=10.0 quiet=0 calls=damage:9@100 hpBefore=100 hpAfter=91 protectedBefore=0.00"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: an enemy's own attack takes HP from P2, and none from P1 (strike 2)",
+        "passed": true,
+        "detail": "1 losses for P2, 0 for P1; utc=1798523042682 frame=10202 seq=393 role=P2 event=nhit at=stg_0101_n/ma_0101_C_02_01/0 who=own of=1/1 attackerType=Enemy attacker=ge_0101_C_10 name=Pfb_ChrRat0_E value=9.75 heal=0 gimmick=0 hit=11.0 quiet=0 calls=damage:9@100 hpBefore=100 hpAfter=91 protectedBefore=0.00"
+      },
+      {
+        "check": "j: the attack is ge_0101_C_10's own",
+        "passed": true,
+        "detail": "utc=1798523042682 frame=10202 seq=393 role=P2 event=nhit at=stg_0101_n/ma_0101_C_02_01/0 who=own of=1/1 attackerType=Enemy attacker=ge_0101_C_10 name=Pfb_ChrRat0_E value=9.75 heal=0 gimmick=0 hit=11.0 quiet=0 calls=damage:9@100 hpBefore=100 hpAfter=91 protectedBefore=0.00"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: one swing takes HP from both Noahs, each in its own game",
+        "passed": true,
+        "detail": "ge_0101_C_10, one attack started at 1798523057205 on the server; the losses 1798523058285 and 1798523058272, 13 ms apart"
+      },
+      {
+        "check": "j: the one-swing rule, an untouched copy (passes)",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: the one-swing rule, another enemy hit the second player",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: the one-swing rule, a second attack started between the two losses",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: the one-swing rule, the server recorded no attack of that enemy",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: the one-swing rule, only one player was hit",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: the server spawns 5 ChrRat0_E",
+        "passed": true,
+        "detail": "dev: done spawn h=33.1 name=Pfb_ChrRat0_E hp=20 at=4.61,5.03 state=Poped after 16 frames"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P1 takes a hit after the protection ends",
+        "passed": true,
+        "detail": "14 losses"
+      },
+      {
+        "check": "j: a hit on P1 inside the protection takes nothing",
+        "passed": false,
+        "detail": "0 hits refused by the protection"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2 takes a hit after the protection ends",
+        "passed": true,
+        "detail": "14 losses"
+      },
+      {
+        "check": "j: a hit on P2 inside the protection takes nothing",
+        "passed": false,
+        "detail": "0 hits refused by the protection"
+      },
+      {
+        "check": "j: there is a message of P1's to send again",
+        "passed": true,
+        "detail": "utc=1798523242187 frame=23667 seq=2602 role=P1 event=hsent at=stg_0101_n/ma_0101_C_02_01/0 k=24 forged=0 counter=25 slot=1 what=32 visit=3758624262 amount=9 hp=91 max=100 cause=2 enemy=dev_0002 sentms=399465"
+      },
+      {
+        "check": "j: P1, the same message again is refused",
+        "passed": true,
+        "detail": "same: late"
+      },
+      {
+        "check": "j: P1, a message for the other player's Noah is refused",
+        "passed": true,
+        "detail": "new slot=2: for_P2's_character"
+      },
+      {
+        "check": "j: P2 shows nothing for P1's forgeries",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: there is a message of P2's to send again",
+        "passed": true,
+        "detail": "utc=1798523242200 frame=22107 seq=2586 role=P2 event=hsent at=stg_0101_n/ma_0101_C_02_01/0 k=20 forged=0 counter=21 slot=2 what=32 visit=3758624262 amount=9 hp=43 max=100 cause=2 enemy=dev_0002 sentms=373513"
+      },
+      {
+        "check": "j: P2, the same message again is refused",
+        "passed": true,
+        "detail": "same: late"
+      },
+      {
+        "check": "j: P2, a message for the other player's Noah is refused",
+        "passed": true,
+        "detail": "new slot=1: for_P1's_character"
+      },
+      {
+        "check": "j: P1 shows nothing for P2's forgeries",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: j-strike: every loss and heal once, in the struck game only, and shown to the partner",
+        "passed": true,
+        "detail": "0 failures; "
+      },
+      {
+        "check": "j: the checker refuses an untouched copy (passes)",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: the checker refuses the same hit also taken by the partner's copy",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: the checker refuses the same hit taken twice",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: the checker refuses a change of HP that was not told",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: the checker refuses no number on the partner's screen",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: the checker refuses no flash on the partner's copy",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: the checker refuses no blinking on the partner's copy",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: the checker refuses the partner's copy keeps its HP",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: the checker refuses the server keeps its HP",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: the checker refuses the server never judged it",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: the checker refuses the number dropped",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: the checker refuses a loss inside the protection",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: the checker refuses a hit called lethal that was not",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "check": "j: the server moves to ma_0101_C_03_01",
+        "passed": true,
+        "detail": "dev: done room key=3 map=ma_0101_C_03_01"
+      },
+      {
+        "check": "j: P1 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "j: P2 follows into ma_0101_C_03_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_03_01/3; it is in stg_0101_n/ma_0101_C_03_01/3"
+      },
+      {
+        "check": "j: P1, a message of the previous room is refused",
+        "passed": true,
+        "detail": "utc=1798523294435 frame=27267 seq=15505 role=server event=hjudged at=stg_0101_n/ma_0101_C_03_01/3 player=1 counter=27 slot=1 what=32 visit=3758624262 amount=9 hp=91 max=100 cause=2 enemy=dev_0002 sentms=399465 refused=from_another_room"
+      },
+      {
+        "check": "j: P2, a message of the previous room is refused",
+        "passed": true,
+        "detail": "utc=1798523297168 frame=27431 seq=15539 role=server event=hjudged at=stg_0101_n/ma_0101_C_03_01/3 player=2 counter=23 slot=2 what=32 visit=3758624262 amount=9 hp=43 max=100 cause=2 enemy=dev_0002 sentms=373513 refused=from_another_room"
+      },
+      {
+        "check": "j: the server moves to ma_0101_C_02_01",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "j: P1 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "j: P2 follows into ma_0101_C_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_C_02_01/0; it is in stg_0101_n/ma_0101_C_02_01/0"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P1's number is dropped by P2 when it arrives more than a second late",
+        "passed": true,
+        "detail": "1 losses; late"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2's number is dropped by P1 when it arrives more than a second late",
+        "passed": true,
+        "detail": "1 losses; late"
+      },
+      {
+        "check": "j: the server spawns 2 ChrGag0_E",
+        "passed": true,
+        "detail": "dev: done spawn h=42.1 name=Pfb_ChrGag0_E hp=20 at=3.80,0.52 state=Poped after 4 frames"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: a status from an enemy ticks on P1",
+        "passed": true,
+        "detail": "4 ticks; utc=1798523543119 frame=41635 seq=708 role=P1 event=nhit at=stg_0101_n/ma_0101_C_02_01/0 who=own of=1/1 attackerType=StatusEffect attacker=- name=- value=4.00 heal=0 gimmick=0 hit=0.0 quiet=0 calls=- hpBefore=91 hpAfter=91 protectedBefore=0.45"
+      },
+      {
+        "check": "j: P1's status ends",
+        "passed": true,
+        "detail": "0 ticks after"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: a status from an enemy ticks on P2",
+        "passed": true,
+        "detail": "4 ticks; utc=1798523585452 frame=42591 seq=994 role=P2 event=nhit at=stg_0101_n/ma_0101_C_02_01/0 who=own of=1/1 attackerType=StatusEffect attacker=- name=- value=4.00 heal=0 gimmick=0 hit=0.0 quiet=0 calls=- hpBefore=82 hpAfter=82 protectedBefore=0.45"
+      },
+      {
+        "check": "j: P2's status ends",
+        "passed": true,
+        "detail": "0 ticks after"
+      },
+      {
+        "check": "j: j-status: every loss and heal once, in the struck game only, and shown to the partner",
+        "passed": true,
+        "detail": "0 failures; "
+      },
+      {
+        "check": "j: P1's HP is set to 30 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 30"
+      },
+      {
+        "check": "j: one of them is a herb that heals",
+        "passed": true,
+        "detail": "idr0001"
+      },
+      {
+        "check": "j: P1's HP is set to 30 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 30"
+      },
+      {
+        "check": "j: a herb heals P1",
+        "passed": true,
+        "detail": "30 -> 70"
+      },
+      {
+        "check": "j: P1's HP is set to 90 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 90"
+      },
+      {
+        "check": "j: a herb never takes P1 above the most HP",
+        "passed": true,
+        "detail": "90 -> 100"
+      },
+      {
+        "check": "j: P2's HP is set to 30 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 30"
+      },
+      {
+        "check": "j: a herb heals P2",
+        "passed": true,
+        "detail": "30 -> 70"
+      },
+      {
+        "check": "j: P2's HP is set to 90 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 90"
+      },
+      {
+        "check": "j: a herb never takes P2 above the most HP",
+        "passed": true,
+        "detail": "90 -> 100"
+      },
+      {
+        "check": "j: the server spawns 1 ChrRat0_E",
+        "passed": true,
+        "detail": "dev: done spawn h=45.1 name=Pfb_ChrRat0_E hp=20 at=3.00,0.52 state=Poped after 0 frames"
+      },
+      {
+        "check": "j: P1's HP is set to 40 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 40"
+      },
+      {
+        "check": "j: P2's HP is set to 40 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 40"
+      },
+      {
+        "check": "j: j-heal: every loss and heal once, in the struck game only, and shown to the partner",
+        "passed": true,
+        "detail": "0 failures; "
+      },
+      {
+        "check": "j: the stage has another fight room that is not cleared",
+        "passed": true,
+        "detail": "ma_0101_A_02_01 ma_0101_C_03_01"
+      },
+      {
+        "check": "j: the server moves to ma_0101_A_02_01",
+        "passed": true,
+        "detail": "dev: done room key=1 map=ma_0101_A_02_01"
+      },
+      {
+        "check": "j: P1 follows into ma_0101_A_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_A_02_01/1; it is in stg_0101_n/ma_0101_A_02_01/1"
+      },
+      {
+        "check": "j: P2 follows into ma_0101_A_02_01",
+        "passed": true,
+        "detail": "stg_0101_n/ma_0101_A_02_01/1; it is in stg_0101_n/ma_0101_A_02_01/1"
+      },
+      {
+        "check": "j: the game has an accessory for an extra life",
+        "passed": true,
+        "detail": "acc_0630"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2's HP is set to 1 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 1"
+      },
+      {
+        "check": "j: the server records P2's lethal hit and then its revival, each once",
+        "passed": true,
+        "detail": "2026-12-29T05:55:35.7504307Z Players: lethal hit on P2 by enemy ge_0101_A_09 (ChrRat0_E) amount=9 hp=0/100 room=stg_0101_n/ma_0101_A_02_01/1 | 2026-12-29T05:55:42.6551252Z Players: P2 revived by its own game, hp=100/100 room=stg_0101_n/ma_0101_A_02_01/1"
+      },
+      {
+        "check": "j: P2 is alive again in the same room, and the server's run goes on",
+        "passed": true,
+        "detail": "HP 100; server stg_0101_n/ma_0101_A_02_01/1, P2 stg_0101_n/ma_0101_A_02_01/1"
+      },
+      {
+        "check": "j: P1's HP is set to 1 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 1"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: the server records P1's lethal hit once, with the enemy, the amount and the room",
+        "passed": true,
+        "detail": "2026-12-29T05:56:07.3971190Z Players: lethal hit on P1 by enemy ge_0101_A_09 (ChrRat0_E) amount=9 hp=0/100 room=stg_0101_n/ma_0101_A_02_01/1"
+      },
+      {
+        "check": "j: P2 shows its copy of P1 with no HP",
+        "passed": true,
+        "detail": "0"
+      },
+      {
+        "check": "j: P2's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: P2 plays on: the enemy attacks it",
+        "passed": true,
+        "detail": "2 more losses"
+      },
+      {
+        "check": "j: the server's run is still in its room",
+        "passed": true,
+        "detail": "server stg_0101_n/ma_0101_A_02_01/1, P2 stg_0101_n/ma_0101_A_02_01/1"
+      },
+      {
+        "check": "j: j-lethal: every loss and heal once, in the struck game only, and shown to the partner",
+        "passed": true,
+        "detail": "0 failures; "
+      },
+      {
+        "check": "j: solo, P1 goes to a fight room",
+        "passed": true,
+        "detail": "dev: done room key=0 map=ma_0101_C_02_01"
+      },
+      {
+        "check": "j: solo, the room has enemies and is not cleared",
+        "passed": true,
+        "detail": "0 ge_0101_C_10 ge_0101_C_11 ge_0101_C_12"
+      },
+      {
+        "check": "j: P1's HP is set to 100 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 100"
+      },
+      {
+        "check": "j: solo, an enemy takes HP from P1",
+        "passed": true,
+        "detail": "3 losses; utc=1798524042388 frame=71469 seq=211 role=solo event=nhit at=stg_0101_n/ma_0101_C_02_01/0 who=own of=1/1 attackerType=Enemy attacker=ge_0101_C_12 name=Pfb_ChrRat0_E value=10.37 heal=0 gimmick=0 hit=120.0 quiet=0 calls=damage:10@100 hpBefore=100 hpAfter=90 protectedBefore=0.00"
+      },
+      {
+        "check": "j: P1's HP is set to 30 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 30"
+      },
+      {
+        "check": "j: solo, a herb heals P1",
+        "passed": true,
+        "detail": "idr0001, 30 -> 70"
+      },
+      {
+        "check": "j: solo, nothing is told about a hit or a heal",
+        "passed": true,
+        "detail": "0 messages"
+      },
+      {
+        "check": "j: P1's HP is set to 40 (developer)",
+        "passed": true,
+        "detail": "dev: done dmg hp 40"
+      },
+      {
+        "check": "j: the server's room is cleared, so that the session can be stopped",
+        "passed": true,
+        "detail": "dev: done clear 1 enemies"
+      },
+      {
+        "check": "j: no unhandled exception or error in P1's log",
+        "passed": true,
+        "detail": "606 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "j: P1's game refused no skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "j: no unhandled exception or error in P2's log",
+        "passed": true,
+        "detail": "501 lines, 0 errors, 0 exception lines "
+      },
+      {
+        "check": "j: P2's game refused no skill the server started",
+        "passed": true,
+        "detail": "0 refusals "
+      },
+      {
+        "check": "j: no unhandled exception or error in server's log",
+        "passed": true,
+        "detail": "501 lines, 0 errors, 0 exception lines "
+      }
+    ]
+  },
+  "failures": [
+    "j: a hit on P1 inside the protection takes nothing - 0 hits refused by the protection",
+    "j: a hit on P2 inside the protection takes nothing - 0 hits refused by the protection"
+  ],
+  "coverageGaps": [
+    "P1's game is opened from the test copy, not through Steam.",
+    "Both games use one Steam account on one PC, P2 let in by the server driver's stand-in, so without the driver on the server only P1 is in the world. A forced action is marked in the other processes by the test script, not by the mod."
+  ],
+  "saveComparison": {
+    "unchanged": true,
+    "realSaveCount": 2,
+    "earlySaveCount": 2,
+    "differences": []
+  },
+  "logs": {
+    "modErrors": 0,
+    "hangs": 0,
+    "files": [
+      "01-sandbox-bepinex.log",
+      "01-sandbox-driver-trace.log",
+      "01-sandbox-watchdog-status.txt",
+      "01-sandbox-watchdog.log",
+      "01-sandbox-watchdog.txt",
+      "combat-j-heal-P1.log",
+      "combat-j-heal-P2.log",
+      "combat-j-heal-server.log",
+      "combat-j-lethal-P1.log",
+      "combat-j-lethal-P2.log",
+      "combat-j-lethal-server.log",
+      "combat-j-solo-P1.log",
+      "combat-j-solo-P2.log",
+      "combat-j-solo-server.log",
+      "combat-j-status-P1.log",
+      "combat-j-status-P2.log",
+      "combat-j-status-server.log",
+      "combat-j-strike-P1.log",
+      "combat-j-strike-P2.log",
+      "combat-j-strike-server.log",
+      "combat-last-P1.log",
+      "combat-last-P2.log",
+      "combat-last-server.log",
+      "evidence.json",
+      "last-game-hang.log",
+      "last-game-mod.log",
+      "last-game-trace.log",
+      "sandbox-p2-hang.log",
+      "sandbox-p2-mod.log",
+      "sandbox-p2-trace.log",
+      "saves.json",
+      "server-01-sandbox.log",
+      "steps.log",
+      "summary.json",
+      "summary.txt"
+    ]
+  }
+}

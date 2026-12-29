@@ -15,14 +15,14 @@ namespace NoahCoop
     // warning mark, and each new skill through the game's own BattleSkill.RunSkill, so that its hits, shots and sounds
     // are the game's. An action older than half a second is not started.
     // v0.5.2-b step 11 (D9): hit reactions, attack interruptions, knockback and stun are decided natively by the server
-    // and sent reliably (packet 31) and in packet 26 (bit 32 stun, bit 64 reacting); both clients replay the exact
-    // server-chosen ReactionParam / GuardReactionParam and keep stun synced with the server. The message forms are in
-    // ServerEnemyAi.cs and ServerHits.cs.
+    // and sent reliably (packet 31) and in packet 26 (bit 32 stun, bit 64 reacting, bit 128 invulnerable); both clients
+    // replay the exact server-chosen ReactionParam / GuardReactionParam and mirror stun and invulnerability natively.
+    // The message forms are in ServerEnemyAi.cs and ServerHits.cs.
     internal static class EnemyPuppet
     {
         internal const int ReactionSize = 88;
         const float Delay = .1f, Silent = .25f, TooOld = .5f;
-        struct Place { internal float Sent; internal Vector2 At; internal byte Way, Move; }
+        struct Place { internal float Sent; internal Vector2 At; internal byte Way, Move; internal bool Reacting; }
         struct PendingReaction
         {
             internal float Received;
@@ -35,8 +35,8 @@ namespace NoahCoop
         {
             internal readonly List<Place> Places = new();
             internal readonly Queue<PendingReaction> Reactions = new();
-            internal float Heard, Age, AgeAt;
-            internal ushort Number, Done, StartedNumber; internal bool Known, Has, Running, Stunned, ServerReacting, LocalPaused, Follows, Own, Aim, Mark, Marked, Held;
+            internal float Heard, Age, AgeAt, ReactEndedAt;
+            internal ushort Number, Done, StartedNumber; internal bool Known, Has, Running, Stunned, ServerReacting, Invulnerable, InvulApplied, LocalPaused, Follows, Own, Aim, Mark, Marked, Held;
             internal IntKey128 Skill; internal byte Target; internal byte Way; internal readonly float[] At = new float[9];
         }
         static readonly Dictionary<IntKey128, Puppet> puppets = new();
@@ -81,6 +81,7 @@ namespace NoahCoop
                 var id = ServerEnemies.Read(b, at);
                 var place = new Place { Sent = time, At = new Vector2(BitConverter.ToSingle(b, at + 16), BitConverter.ToSingle(b, at + 20)), Way = b[at + 24], Move = b[at + 25] };
                 byte flags = b[at + 26];
+                place.Reacting = (flags & 64) != 0;
                 ushort number = BitConverter.ToUInt16(b, at + 27);
                 at += 29;
                 if (!float.IsFinite(place.At.x) || !float.IsFinite(place.At.y) || (flags & 1) != 0 && at + ServerSlots.ActionExtra > size) return;
@@ -96,6 +97,7 @@ namespace NoahCoop
                 p.Running = (flags & 16) != 0;
                 p.Stunned = (flags & 32) != 0;
                 p.ServerReacting = (flags & 64) != 0;
+                p.Invulnerable = (flags & 128) != 0;
                 if (!p.Has) continue;
                 p.Follows = (flags & 4) != 0; p.Own = (flags & 8) != 0;
                 p.Skill = ServerEnemies.Read(b, at); p.Target = b[at + 16]; p.Way = b[at + 17];
@@ -278,6 +280,13 @@ namespace NoahCoop
             }
         }
 
+        static void SyncInvulnerable(BattleCharaData c, Puppet p)
+        {
+            if (p.Invulnerable == p.InvulApplied) return;
+            p.InvulApplied = p.Invulnerable;
+            c.SetNoHit(p.Invulnerable);
+        }
+
         static void ApplyReaction(BattleCharaData c, IntKey128 id, Puppet p, PendingReaction r)
         {
             var body = c.Character;
@@ -391,21 +400,34 @@ namespace NoahCoop
                 if (p.Mark) player.CreateExclamationEffect(); else player.EndExclamationEffect();
             }
             SyncStun(c, id, p);
-            if (p.Reactions.Count > 0 || body.IsReaction() || c.IsFreeze()) { p.Held = true; return; }
+            SyncInvulnerable(c, p);
+            if (p.Reactions.Count > 0 || body.IsReaction() || c.IsFreeze()) { p.Held = true; p.ReactEndedAt = 0f; return; }
             if (c.StatusEffect?.IsStatusEffect(StatusEffectType.Stun) == true)
             {
-                p.Held = true;
+                p.Held = true; p.ReactEndedAt = 0f;
                 if (p.Has && p.Number != p.Done && p.Age + (now - p.AgeAt) > TooOld) { p.Done = p.Number; Say($"left out {p.Skill} of {id}: this game's copy is stunned"); }
                 return;
             }
             if (now - p.Heard > Silent)
             {
+                if (p.InvulApplied) { p.InvulApplied = false; c.SetNoHit(false); }
                 if (!body.IsSkillAction()) body.SetMove(CharaStateAction.Stand, body.GetCharaWay());
                 return;
             }
             if (p.Places.Count == 0) return;
             float t = now - offset - Delay;
             var ps = p.Places;
+            if (p.Held)
+            {
+                // Discard stale mid-reaction buffered samples (e.g., 100 ms-delayed airborne Blow frames) and wait
+                // briefly for the server's post-reaction grounded sample so a landed copy never snaps back into mid-air.
+                while (ps.Count > 1 && ps[0].Reacting) ps.RemoveAt(0);
+                if (p.ServerReacting || ps[0].Reacting)
+                {
+                    if (p.ReactEndedAt == 0f) p.ReactEndedAt = now;
+                    if (now - p.ReactEndedAt < .25f) return;
+                }
+            }
             while (ps.Count > 2 && ps[1].Sent <= t) ps.RemoveAt(0);
             Place a = ps[0], b = ps.Count > 1 ? ps[1] : a;
             var at = a.At;
@@ -413,8 +435,9 @@ namespace NoahCoop
             else if (t > a.Sent && (b.At - a.At).sqrMagnitude < 16) at = Vector2.Lerp(a.At, b.At, (t - a.Sent) / (b.Sent - a.Sent));
             if (p.Held)
             {
-                p.Held = false;
-                Say(FormattableString.Invariant($"rejoined {id} after a reaction: {Vector2.Distance(c.transform.position, at):F2} units"));
+                p.Held = false; p.ReactEndedAt = 0f;
+                var cur = (Vector2)c.transform.position;
+                Say(FormattableString.Invariant($"rejoined {id} after a reaction: {Vector2.Distance(cur, at):F2} units (dx={Mathf.Abs(cur.x - at.x):F2}, dy={Mathf.Abs(cur.y - at.y):F2})"));
             }
             body.SetPosition(at);
             var way = (ActionWay)a.Way;

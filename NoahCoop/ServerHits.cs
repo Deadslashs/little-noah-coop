@@ -228,8 +228,9 @@ namespace NoahCoop
                                 if (IsStunOrFreeze(hit.StatusEffectSetData)) impact.StatusSetId = hit.StatusEffectSetData.ID;
                                 // Step 11 (D9): HitData is a large ValueType in mHitInfo.Data; mutate in place inside
                                 // hits._items so the client never plays an unauthorized local reaction or stun on a
-                                // surviving enemy. Leave local killing blows untouched so native UpdateHit runs OnDead cleanly.
-                                if (estHp > Mathf.CeilToInt(hit.Value))
+                                // surviving enemy. Leave local killing blows untouched so native UpdateHit runs OnDead cleanly;
+                                // Little Noah truncates hit.Value to int in UpdateHit, so compare against (int)hit.Value.
+                                if (estHp > (int)hit.Value)
                                     SuppressLocalReaction(hits, i, hit, impact.StatusSetId.IsValid());
                             }
                         }

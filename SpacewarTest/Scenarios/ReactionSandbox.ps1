@@ -137,7 +137,7 @@ if ($parts -ccontains 'interrupt') {
     $Result.Add('n:interrupt')
 }
 
-# ---- Part 2: invul (brief enemy invincibility refuses hits + 0 reactions, resumes cleanly) ----
+# ---- Part 2: invul (brief enemy invincibility blocks local damage/popups + server refuses forged hits; resumes cleanly) ----
 if ($parts -ccontains 'invul') {
     Step '== n: invul =='
     [void](Dev 'server' 'freeze off')
@@ -148,23 +148,37 @@ if ($parts -ccontains 'invul') {
     Settle 1000
     New-Records
 
+    # Land one normal hit first so we have a real current-room combat hit packet k to forge against invul on the server.
+    Swing 'P1' 1; Settle 900
+    $forgeHit = @(Lines-Of 'P1' " event=sent .* forged=0 type=hit .* gen=$ratGen " | Where-Object { $_ -match ' attack=[1-9]' -and $_ -notmatch ' hit=0\.0 ' })[-1]
+    $forgeK = if ($forgeHit) { Value $forgeHit 'k' } else { $null }
+
     $invulStart = Now-Utc
-    $nhr = Dev 'server' "hit nohit $ratGen 3.5"
+    $nhr = Dev 'server' "hit nohit $ratGen 4.0"
     Check "n: server sets native brief invincibility on $ratGen" ($nhr -match '^dev: done hit nohit .* nohit=1') $nhr
-    # P1 strikes twice during the 3.5 s invulnerability window (Battle clock is running, only AI think/act held).
-    Swing 'P1' 1; Settle 900
-    Swing 'P1' 1; Settle 900
+    # Allow Packet 26 bit 128 (Invulnerable) to reach P1 & P2 before natural swings.
+    Settle 350
+    $invulSynced = Now-Utc
+    # P1 strikes twice during the 4.0 s invulnerability window: local client must show 0 damage and 0 damage popups.
+    Swing 'P1' 1; Settle 800
+    Swing 'P1' 1; Settle 800
+    # Also send a forged combat hit packet directly to the server while invincible to prove server-side refusal too.
+    if ($forgeK) {
+        $fr1 = Dev 'P1' "hit forge $forgeK new impact=991"
+        Step "n: invul forged hit during invul -> $fr1"
+        Settle 400
+    }
     $invulEnd = Now-Utc
-    # Wait for native mNoHitInterval to expire naturally (total > 4.5 s since SetNoHitInterval 3.5), then strike again.
+    # Wait for native mNoHitInterval to expire naturally (total > 5.0 s since SetNoHitInterval 4.0), then strike again.
     Settle 3200
     Beside 'P1' $ratGen -1.1; Settle 400
     Swing 'P1' 1; Settle 1000
     Swing 'P1' 1; Settle 1200
     [void](Dev 'server' 'ai hold off')
 
-    $recs = @{}; foreach ($w in $all) { $recs[$w] = Lines-Of $w ' event=(verdict|srv-react|cli-react|ai-reaction|impact) ' }
-    $res = Test-ReactionInvul -Records $recs -InvulStartUtc $invulStart -InvulEndUtc $invulEnd -TargetGen $ratGen
-    Judge-Part 'invul' $res $recs @{ InvulStartUtc = $invulStart; InvulEndUtc = $invulEnd; TargetGen = $ratGen }
+    $recs = @{}; foreach ($w in $all) { $recs[$w] = Lines-Of $w ' event=(verdict|srv-react|cli-react|ai-reaction|impact|hit|popup) ' }
+    $res = Test-ReactionInvul -Records $recs -InvulStartUtc $invulStart -InvulSyncedUtc $invulSynced -InvulEndUtc $invulEnd -TargetGen $ratGen
+    Judge-Part 'invul' $res $recs @{ InvulStartUtc = $invulStart; InvulSyncedUtc = $invulSynced; InvulEndUtc = $invulEnd; TargetGen = $ratGen }
     $Result.Add('n:invul')
 }
 

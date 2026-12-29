@@ -26,19 +26,26 @@ function Get-ReactionSpans([object[]]$events) {
         } elseif ($e.part -eq 'end' -and $open.ContainsKey($k)) {
             $b = $open[$k]; $open.Remove($k)
             $bx = [double]::Parse($b.x, $inv); $ex = [double]::Parse($e.x, $inv)
+            $by = if ($b.ContainsKey('y')) { [double]::Parse($b.y, $inv) } else { 0.0 }
+            $ey = if ($e.ContainsKey('y')) { [double]::Parse($e.y, $inv) } else { 0.0 }
             $spans.Add([pscustomobject]@{
                 Gen = $b.gen; H = $b.h; Dead = ($b.dead -eq '1' -or $e.dead -eq '1')
                 StartUtc = [long]$b.utc; EndUtc = [long]$e.utc
                 StartX = $bx; EndX = $ex; Dx = ($ex - $bx)
+                StartY = $by; EndY = $ey; Dy = ($ey - $by)
+                EndGround = ($e.ground -eq '1')
             })
         }
     }
     foreach ($b in $open.Values) {
         $bx = [double]::Parse($b.x, $inv)
+        $by = if ($b.ContainsKey('y')) { [double]::Parse($b.y, $inv) } else { 0.0 }
         $spans.Add([pscustomobject]@{
             Gen = $b.gen; H = $b.h; Dead = ($b.dead -eq '1')
             StartUtc = [long]$b.utc; EndUtc = [long]$b.utc
-            StartX = $bx; EndX = $bx; Dx = 0.0; Unclosed = $true
+            StartX = $bx; EndX = $bx; Dx = 0.0
+            StartY = $by; EndY = $by; Dy = 0.0
+            EndGround = ($b.ground -eq '1'); Unclosed = $true
         })
     }
     @($spans | Sort-Object StartUtc)
@@ -70,7 +77,7 @@ function Test-ReactionInterrupt {
     if ($p1Int.Count -lt 1) { $fail.Add('p1-interrupt: server had no P1 attack interruption') }
     if ($p2Int.Count -lt 1) { $fail.Add('p2-interrupt: server had no P2 attack interruption') }
 
-    $kbP1 = 0; $kbP2 = 0; $blowP1 = 0; $blowP2 = 0; $maxDrift = 0.0; $maxDurDiff = 0; $matchedAll = 0
+    $kbP1 = 0; $kbP2 = 0; $blowP1 = 0; $blowP2 = 0; $maxDrift = 0.0; $maxYDrift = 0.0; $max2DDrift = 0.0; $maxDurDiff = 0; $matchedAll = 0
     foreach ($sr in $srvReacts) {
         $t = [long]$sr.utc; $gen = $sr.gen; $isBlow = ($sr.pt -eq 'Blow')
         # Both clients must apply the reaction via cli-react played=1 within 500 ms.
@@ -121,9 +128,15 @@ function Test-ReactionInterrupt {
                     }
                 }
                 foreach ($pair in @(@('P1', $m1[0]), @('P2', $m2[0]))) {
-                    $drift = [Math]::Abs($pair[1].EndX - $s.EndX)
-                    if ($drift -gt $maxDrift) { $maxDrift = $drift }
-                    if ($drift -gt 1.0) { $fail.Add("kb-drift: $($pair[0]) landed at $($pair[1].EndX.ToString('F2')) vs server $($s.EndX.ToString('F2')) (drift $($drift.ToString('F2'))) on $gen at $t") }
+                    $dxDrift = [Math]::Abs($pair[1].EndX - $s.EndX)
+                    $dyDrift = [Math]::Abs($pair[1].EndY - $s.EndY)
+                    $d2 = [Math]::Sqrt($dxDrift * $dxDrift + $dyDrift * $dyDrift)
+                    if ($dxDrift -gt $maxDrift) { $maxDrift = $dxDrift }
+                    if ($dyDrift -gt $maxYDrift) { $maxYDrift = $dyDrift }
+                    if ($d2 -gt $max2DDrift) { $max2DDrift = $d2 }
+                    if ($dxDrift -gt 0.5) { $fail.Add("kb-drift: $($pair[0]) landed X=$($pair[1].EndX.ToString('F2')) vs server $($s.EndX.ToString('F2')) (dx $($dxDrift.ToString('F2'))) on $gen at $t") }
+                    if ($dyDrift -gt 0.15) { $fail.Add("kb-ydrift: $($pair[0]) landed Y=$($pair[1].EndY.ToString('F2')) vs server $($s.EndY.ToString('F2')) (dy $($dyDrift.ToString('F2'))) on $gen at $t") }
+                    if ($s.EndGround -and !$pair[1].EndGround) { $fail.Add("kb-ground: $($pair[0]) ended airborne (ground=0, Y=$($pair[1].EndY.ToString('F2'))) while server landed (ground=1, Y=$($s.EndY.ToString('F2'))) on $gen at $t") }
                 }
             }
         }
@@ -144,10 +157,10 @@ function Test-ReactionInterrupt {
         }
     }
 
-    $notes.Add("srvReacts=$($srvReacts.Count) (P1=$($p1Srv.Count), P2=$($p2Srv.Count)), interrupts=(P1=$($p1Int.Count), P2=$($p2Int.Count)), matchedKB=(P1=$kbP1, P2=$kbP2), matchedBlow=(P1=$blowP1, P2=$blowP2), maxEndXDrift=$($maxDrift.ToString('F2')), maxDurDiff=${maxDurDiff}ms")
+    $notes.Add("srvReacts=$($srvReacts.Count) (P1=$($p1Srv.Count), P2=$($p2Srv.Count)), interrupts=(P1=$($p1Int.Count), P2=$($p2Int.Count)), matchedKB=(P1=$kbP1, P2=$kbP2), matchedBlow=(P1=$blowP1, P2=$blowP2), maxEndXDrift=$($maxDrift.ToString('F2')), maxEndYDrift=$($maxYDrift.ToString('F2')), maxEnd2DDrift=$($max2DDrift.ToString('F2')), maxDurDiff=${maxDurDiff}ms")
     [pscustomobject]@{
         Passed = ($fail.Count -eq 0); Failures = @($fail); Notes = @($notes)
-        Counts = [ordered]@{ srvReacts = $srvReacts.Count; p1Reacts = $p1Srv.Count; p2Reacts = $p2Srv.Count; p1Int = $p1Int.Count; p2Int = $p2Int.Count; kbP1 = $kbP1; kbP2 = $kbP2; blowP1 = $blowP1; blowP2 = $blowP2; maxDrift = [Math]::Round($maxDrift, 2); maxDurDiff = $maxDurDiff }
+        Counts = [ordered]@{ srvReacts = $srvReacts.Count; p1Reacts = $p1Srv.Count; p2Reacts = $p2Srv.Count; p1Int = $p1Int.Count; p2Int = $p2Int.Count; kbP1 = $kbP1; kbP2 = $kbP2; blowP1 = $blowP1; blowP2 = $blowP2; maxDrift = [Math]::Round($maxDrift, 2); maxYDrift = [Math]::Round($maxYDrift, 2); max2DDrift = [Math]::Round($max2DDrift, 2); maxDurDiff = $maxDurDiff }
     }
 }
 
@@ -196,14 +209,15 @@ function Test-ReactionNoFlinch {
     }
 }
 
-# ---- Part 3: invul (enemy brief invincibility refuses damage + 0 reaction; resumes cleanly after expiry) ----
+# ---- Part 3: invul (enemy brief invincibility blocks local damage/popups + refuses server hits + 0 reaction; resumes cleanly) ----
 function Test-ReactionInvul {
-    param([hashtable]$Records, [long]$InvulStartUtc, [long]$InvulEndUtc, [string]$TargetGen)
+    param([hashtable]$Records, [long]$InvulStartUtc, [long]$InvulSyncedUtc = 0, [long]$InvulEndUtc, [string]$TargetGen)
+    if ($InvulSyncedUtc -le 0) { $InvulSyncedUtc = $InvulStartUtc }
     $fail = [Collections.Generic.List[string]]::new()
     $notes = [Collections.Generic.List[string]]::new()
     $srv = @(Get-ReactEvents $Records.server ' event=(verdict|srv-react|ai-reaction) ')
-    $p1  = @(Get-ReactEvents $Records.P1     ' event=(cli-react|ai-reaction) ')
-    $p2  = @(Get-ReactEvents $Records.P2     ' event=(cli-react|ai-reaction) ')
+    $p1  = @(Get-ReactEvents $Records.P1     ' event=(cli-react|ai-reaction|impact|hit|popup) ')
+    $p2  = @(Get-ReactEvents $Records.P2     ' event=(cli-react|ai-reaction|impact|hit|popup) ')
 
     $refusedInvul = @($srv | Where-Object { $_.event -eq 'verdict' -and $_.type -eq 'hit' -and $_.gen -eq $TargetGen -and $_.refused -eq 'enemy_is_invulnerable' -and [long]$_.utc -ge $InvulStartUtc -and [long]$_.utc -le $InvulEndUtc })
     $acceptedDuring = @($srv | Where-Object { $_.event -eq 'verdict' -and $_.type -eq 'hit' -and $_.gen -eq $TargetGen -and $_.refused -eq '-' -and [long]$_.utc -ge $InvulStartUtc -and [long]$_.utc -le $InvulEndUtc })
@@ -217,14 +231,29 @@ function Test-ReactionInvul {
         $bad = @($evs | Where-Object { $_.event -eq 'ai-reaction' -and $_.part -eq 'begin' -and $_.dead -ne '1' -and $_.gen -eq $TargetGen -and [long]$_.utc -ge $InvulStartUtc -and [long]$_.utc -le $InvulEndUtc })
         if ($bad.Count -gt 0) { $fail.Add("invul-react: $who played $($bad.Count) reaction(s) on $TargetGen during invulnerability window") }
     }
+    $localDmgDuring = 0; $popupsDuring = 0
+    foreach ($pair in @(@('P1', $p1), @('P2', $p2))) {
+        $who = $pair[0]; $evs = $pair[1]
+        $badDmg = @($evs | Where-Object {
+            [long]$_.utc -ge $InvulSyncedUtc -and [long]$_.utc -le $InvulEndUtc -and (
+                ($_.event -eq 'impact' -and $_.gen -eq $TargetGen -and ([int]$_.hpAfter -lt [int]$_.hpBefore -or [int]$_.dmgcalls -gt 0)) -or
+                ($_.event -eq 'hit' -and $_.side -eq 'enemy' -and [int]$_.hpAfter -lt [int]$_.hpBefore)
+            )
+        })
+        $badPop = @($evs | Where-Object { $_.event -eq 'popup' -and $_.view -eq 'Damage' -and [long]$_.utc -ge $InvulSyncedUtc -and [long]$_.utc -le $InvulEndUtc })
+        $localDmgDuring += $badDmg.Count
+        $popupsDuring += $badPop.Count
+        if ($badDmg.Count -gt 0) { $fail.Add("invul-local-dmg: $who reduced enemy HP locally $($badDmg.Count) time(s) on $TargetGen during invulnerability window") }
+        if ($badPop.Count -gt 0) { $fail.Add("invul-popup: $who displayed $($badPop.Count) damage popup(s) during invulnerability window") }
+    }
     if ($acceptedAfter.Count -lt 1 -or $reactAfter.Count -lt 1) {
         $fail.Add("invul-resume: hits/reactions did not resume on $TargetGen after invulnerability expired (accepted=$($acceptedAfter.Count) react=$($reactAfter.Count))")
     }
 
-    $notes.Add("gen=$TargetGen refusedInvul=$($refusedInvul.Count) acceptedDuring=$($acceptedDuring.Count) acceptedAfter=$($acceptedAfter.Count) reactAfter=$($reactAfter.Count)")
+    $notes.Add("gen=$TargetGen refusedInvul=$($refusedInvul.Count) acceptedDuring=$($acceptedDuring.Count) localDmgDuring=$localDmgDuring popupsDuring=$popupsDuring acceptedAfter=$($acceptedAfter.Count) reactAfter=$($reactAfter.Count)")
     [pscustomobject]@{
         Passed = ($fail.Count -eq 0); Failures = @($fail); Notes = @($notes)
-        Counts = [ordered]@{ refusedInvul = $refusedInvul.Count; acceptedDuring = $acceptedDuring.Count; acceptedAfter = $acceptedAfter.Count; reactAfter = $reactAfter.Count }
+        Counts = [ordered]@{ refusedInvul = $refusedInvul.Count; acceptedDuring = $acceptedDuring.Count; localDmgDuring = $localDmgDuring; popupsDuring = $popupsDuring; acceptedAfter = $acceptedAfter.Count; reactAfter = $reactAfter.Count }
     }
 }
 
@@ -314,7 +343,7 @@ function Test-ReactionControls {
         switch ($Part) {
             'interrupt' { Test-ReactionInterrupt -Records $recs -WindowStart ($Params.WindowStart ?? 0) }
             'noflinch'  { Test-ReactionNoFlinch  -Records $recs -FrontEndUtc $Params.FrontEndUtc -BackStartUtc $Params.BackStartUtc -ArmoredGen $Params.ArmoredGen }
-            'invul'     { Test-ReactionInvul     -Records $recs -InvulStartUtc $Params.InvulStartUtc -InvulEndUtc $Params.InvulEndUtc -TargetGen $Params.TargetGen }
+            'invul'     { Test-ReactionInvul     -Records $recs -InvulStartUtc $Params.InvulStartUtc -InvulSyncedUtc ($Params.InvulSyncedUtc ?? $Params.InvulStartUtc) -InvulEndUtc $Params.InvulEndUtc -TargetGen $Params.TargetGen }
             'stun'      { Test-ReactionStun      -Records $recs -TargetGen $Params.TargetGen }
             'hurt'      { Test-ReactionHurt      -Records $recs -P1WindowEndUtc $Params.P1WindowEndUtc -P2WindowStartUtc $Params.P2WindowStartUtc }
         }
@@ -361,6 +390,13 @@ function Test-ReactionControls {
                 } else { $_ }
             })
         }
+        Try-Ctrl 'P1 Blow ended airborne' 'kb-ydrift:|kb-ground:' { param($c)
+            $c.P1 = @($c.P1 | ForEach-Object {
+                if ($_ -match ' event=ai-reaction .* part=end ') {
+                    ($_ -replace ' ground=1', ' ground=0') -replace ' y=[-\d.]+', ' y=0.47'
+                } else { $_ }
+            })
+        }
     } elseif ($Part -eq 'noflinch') {
         Try-Ctrl 'client reacted on front hit' 'noflinch-unauthorized:' { param($c)
             $t = [long]$Params.FrontEndUtc - 500
@@ -387,6 +423,14 @@ function Test-ReactionControls {
         }
         Try-Ctrl 'no refusal recorded during invul' 'invul-refuse:' { param($c)
             $c.server = @($c.server | Where-Object { $_ -notmatch 'refused=enemy_is_invulnerable' })
+        }
+        Try-Ctrl 'P1 showed damage popup during invul' 'invul-popup:' { param($c)
+            $t = [long]((([long]($Params.InvulSyncedUtc ?? $Params.InvulStartUtc)) + $Params.InvulEndUtc) / 2)
+            $c.P1 = @($c.P1) + @("utc=$t frame=100 seq=99999 role=P1 event=popup at=x value=9 view=Damage")
+        }
+        Try-Ctrl 'P1 lowered enemy HP locally during invul' 'invul-local-dmg:' { param($c)
+            $t = [long]((([long]($Params.InvulSyncedUtc ?? $Params.InvulStartUtc)) + $Params.InvulEndUtc) / 2)
+            $c.P1 = @($c.P1) + @("utc=$t frame=100 seq=99999 role=P1 event=impact at=x h=25.1 gen=$($Params.TargetGen) dmgcalls=1 hpBefore=29948 hpAfter=29939")
         }
     } elseif ($Part -eq 'stun') {
         Try-Ctrl 'P2 missed stun begin' 'stun-client-begin:' { param($c) $c.P2 = @($c.P2 | Where-Object { $_ -notmatch ' event=ai-stun .* part=begin ' }) }

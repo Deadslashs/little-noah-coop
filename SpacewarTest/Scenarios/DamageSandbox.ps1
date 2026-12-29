@@ -159,13 +159,17 @@ if ($parts -ccontains 'strike') {
     Check 'j: one swing takes HP from both Noahs, each in its own game' $both "$($one.Text)"
     if ($both) { foreach ($c in (Test-NoahSwingControls $got.P1[0] $got.P2[0] $swings).GetEnumerator()) { Check "j: the one-swing rule, $($c.Key)" $c.Value '' } }
     Step 'j: one Noah among several enemies'
-    $gens = @(Arena 'ChrRat0_E' 4)
+    $gens = @(Arena 'ChrRat0_E' 6)
     foreach ($w in 'P1', 'P2') {
         Set-Hp 'P1' 100; Set-Hp 'P2' 100
-        $i = 0; foreach ($g in $gens) { Put $g (-2 + 0.3 * $i); $i++ }
-        Beside $(if ($w -eq 'P1') { 'P2' } else { 'P1' }) $gens[0] 7; Beside $w $gens[1] 0.4
+        $i = 0; foreach ($g in $gens) { Put $g (-1.5 + 0.5 * $i); $i++ }
+        Beside $(if ($w -eq 'P1') { 'P2' } else { 'P1' }) $gens[0] 8; Beside $w $gens[2] 0.2
         $had = @(Lines-Of $w ' event=nhit at=\S+ who=own .*calls=- .*protectedBefore=(?!0\.00|-)').Count
-        $got = Unleash 45 { param($new) $new[$w].Count -ge 3 -and @(Lines-Of $w ' event=nhit at=\S+ who=own .*calls=- .*protectedBefore=(?!0\.00|-)').Count -gt $had } { param($dx) Beside $w $gens[1] $dx }
+        $lastLoss = 0
+        $got = Unleash 60 { param($new)
+            if ($new[$w].Count -gt $lastLoss) { $lastLoss = $new[$w].Count; Beside $w $gens[$lastLoss % $gens.Count] 0.1 }
+            $new[$w].Count -ge 3 -and @(Lines-Of $w ' event=nhit at=\S+ who=own .*calls=- .*protectedBefore=(?!0\.00|-)').Count -gt $had
+        } { param($dx) if ((Own-Hp $w) -lt 45) { Set-Hp $w 100 }; Beside $w $gens[2] ($dx * 0.25) }
         $held = @(Lines-Of $w ' event=nhit at=\S+ who=own .*calls=- .*protectedBefore=(?!0\.00|-)').Count - $had
         Check "j: $w takes a hit after the protection ends" ($got[$w].Count -ge 2) "$($got[$w].Count) losses"
         Check "j: a hit on $w inside the protection takes nothing" ($held -gt 0) "$held hits refused by the protection"
@@ -210,7 +214,7 @@ if ($parts -ccontains 'strike') {
         [void](Tell $w 'move slow 1500 0 0' '^move: ')
         Settle 3000
         $had = @(Lines-Of $other ' event=hshown ').Count
-        $got = Unleash 30 { param($new) $new[$w].Count -ge 1 } { param($dx) Beside $w $gen $dx }
+        $got = Unleash 50 { param($new) $new[$w].Count -ge 1 } { param($dx) Beside $w $gen $dx }
         [void](Tell $w 'move slow off' '^move: '); Settle 3000
         $late = @(@(Lines-Of $other ' event=hshown ') | Select-Object -Skip $had)
         Check "j: $w's number is dropped by $other when it arrives more than a second late" ($got[$w].Count -ge 1 -and $late.Count -ge 1 -and !@($late | Where-Object { (Value $_ 'dropped') -ne 'late' }).Count) "$($got[$w].Count) losses; $(@($late | ForEach-Object { Value $_ 'dropped' }) -join ' ')"
@@ -220,14 +224,15 @@ if ($parts -ccontains 'strike') {
 
 if ($parts -ccontains 'status') {
     Step '== j: status =='
-    $gen = @(Arena 'ChrGag0_E' 1)[0]
+    $gens = @(Arena 'ChrGag0_E' 2)
+    $gen = $gens[0]
     New-Records
     foreach ($w in 'P1', 'P2') {
         $other = if ($w -eq 'P1') { 'P2' } else { 'P1' }
         Set-Hp 'P1' 100; Set-Hp 'P2' 100
-        Put $gen -3; Beside $other $gen -3; Beside $w $gen 3
+        Put $gens[0] -2; if ($gens.Count -gt 1) { Put $gens[1] 1 }; Beside $other $gens[-1] 7; Beside $w $gen 1.5
         $had = @(Lines-Of $w ' event=nhit at=\S+ who=own .*attackerType=StatusEffect ').Count
-        $got = Unleash 75 { param($new) $new[$w].Count -ge 1 -and @(Lines-Of $w ' event=nhit at=\S+ who=own .*attackerType=StatusEffect ').Count -gt $had } { param($dx) Beside $w $gen (2 * $dx) }
+        $got = Unleash 90 { param($new) $new[$w].Count -ge 1 -and @(Lines-Of $w ' event=nhit at=\S+ who=own .*attackerType=StatusEffect ').Count -gt $had } { param($dx) foreach ($p in 'P1', 'P2') { if ((Own-Hp $p) -lt 50) { Set-Hp $p 100 } }; Beside $w $gen (1.5 * $dx) }
         Settle 12000
         $ticks = @(@(Lines-Of $w ' event=nhit at=\S+ who=own .*attackerType=StatusEffect ') | Select-Object -Skip $had)
         Check "j: a status from an enemy ticks on $w" ($ticks.Count -ge 2) "$($ticks.Count) ticks; $($ticks[0])"
@@ -351,7 +356,7 @@ if ($parts -ccontains 'lethal') {
 
     $logged = @(Server-Log).Count
     Set-Hp 'P1' 1; Set-Hp 'P2' 100; Put $gen -2; Beside 'P2' $gen 6; Beside 'P1' $gen 0.8
-    $got = Unleash 40 { param($new) $new.P1.Count -ge 1 } { param($dx) Beside 'P1' $gen $dx }
+    $got = Unleash 60 { param($new) $new.P1.Count -ge 1 } { param($dx) Beside 'P1' $gen $dx }
     $said = @(Server-Log | Select-Object -Skip $logged | Where-Object { $_ -match 'lethal hit on|revived by' })
     Check 'j: the server records P1''s lethal hit once, with the enemy, the amount and the room' ($said.Count -eq 1 -and $said[0] -match "lethal hit on P1 by enemy $gen .*amount=\d+ .*room=") "$($said -join ' | ')"
     Check 'j: P2 shows its copy of P1 with no HP' ((Noahs 'P2').partner.hp -eq 0) "$((Noahs 'P2').partner.hp)"

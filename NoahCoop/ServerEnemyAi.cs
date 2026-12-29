@@ -415,7 +415,8 @@ namespace NoahCoop
                 bool mark = Mark(c);
                 bool stunned = c.StatusEffect?.IsStatusEffect(StatusEffectType.Stun) == true;
                 bool reacting = c.Character.IsReaction() || c.IsFreeze();
-                e.Add((byte)((say ? 1 : 0) | (mark ? 2 : 0) | (say && act.Follows ? 4 : 0) | (say && act.Own ? 8 : 0) | (running ? 16 : 0) | (stunned ? 32 : 0) | (reacting ? 64 : 0)));
+                bool invul = EnemyInvulnerable(c);
+                e.Add((byte)((say ? 1 : 0) | (mark ? 2 : 0) | (say && act.Follows ? 4 : 0) | (say && act.Own ? 8 : 0) | (running ? 16 : 0) | (stunned ? 32 : 0) | (reacting ? 64 : 0) | (invul ? 128 : 0)));
                 e.AddRange(BitConverter.GetBytes(act?.Number ?? 0));
                 if (say)
                 {
